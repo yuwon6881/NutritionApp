@@ -193,16 +193,24 @@ public static class RecordEndpoints
         app.MapPost("/api/coach/accept",async(AcceptInput input,CoachingService coach,CancellationToken ct)=>await coach.Accept(input.Id,input.Revision,ct));
         app.MapPost("/api/coach/decline",async(AcceptInput input,CoachingService coach,CancellationToken ct)=>await coach.Decline(input.Id,input.Revision,ct));
         app.MapPost("/api/goal/complete",async(GoalDecisionInput input,CoachingService coach,CancellationToken ct)=>await coach.CompleteGoal(input.Id,input.Revision,input.Decision,ct));
-        app.MapGet("/api/export",async(ExportService export,CancellationToken ct)=>{
-            var payload=await export.BuildJsonDocument(ct);
-            var bytes=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(payload,Json.Options);
-            return Results.File(bytes,"application/json","nutrition-export.json");
+        // Exports stream to the response so their memory and Cloud Run's buffered-response cap do not grow
+        // with the account's history. A failure before the first flush is an ordinary error response;
+        // a later one aborts the transfer, which the client reports as a failed download.
+        app.MapGet("/api/export",async(HttpContext http,ExportService export,CancellationToken ct)=>{
+            StartDownload(http,"application/json","nutrition-export.json");
+            await export.WriteJsonDocument(http.Response.Body,ct);
         }).RequireRateLimiting("export");
-        app.MapGet("/api/export/csv",async(ExportService export,CancellationToken ct)=>{
-            using var ms=new MemoryStream();
-            await export.WriteCsvBundle(ms,ct);
-            return Results.File(ms.ToArray(),"application/zip","nutrition-export-csv.zip");
+        app.MapGet("/api/export/csv",async(HttpContext http,ExportService export,CancellationToken ct)=>{
+            StartDownload(http,"application/zip","nutrition-export-csv.zip");
+            await export.WriteCsvBundle(http.Response.Body,ct);
         }).RequireRateLimiting("export");
+    }
+
+    private static void StartDownload(HttpContext http, string contentType, string fileName)
+    {
+        http.Response.ContentType = contentType;
+        http.Response.Headers.ContentDisposition = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue("attachment") { FileName = fileName, FileNameStar = fileName }.ToString();
+        http.Response.Headers.CacheControl = "no-store";
     }
 
     private static async Task<IResult> TrainingSummary(HttpContext http, AppDb db, WorkoutSummaryService training,

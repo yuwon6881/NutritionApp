@@ -6,7 +6,7 @@ import {GoogleHealthDay, GoogleHealthFreshness, GoogleHealthStatus, calculateKno
 import {niceTicks} from '../lib/barChart';
 import {bucketAxisLabel, bucketReadoutLabel, dateSpan} from '../lib/chartLabels';
 import {Button} from './ui/Button';
-import {BAR_AXIS_WIDTH, BarChartFrame, BarChartNav} from './ui/BarChartFrame';
+import {BAR_AXIS_WIDTH, BarChartFrame, BarChartNav, SelectedSlot} from './ui/BarChartFrame';
 import {useBarViewport, useRevealBar} from './ui/useBarViewport';
 import {useChartScrub} from './ui/useChartScrub';
 import {SkeletonChart,SkeletonRegion} from './ui/Skeleton';
@@ -124,8 +124,8 @@ export function GoogleHealthProgressChart({
           <BarChartNav range={visibleSpan}/>
           <BarChartFrame viewport={viewport} height={HEIGHT} axis={axis} plotProps={scrub.svgProps} pager="days"
             label={`Daily step counts over the last 30 days. Average is ${average !== null ? number(average) : 'unavailable'} steps per day.`}>
+            {selected && <SelectedSlot index={scrub.index} slot={slot} top={TOP - 8} bottom={HEIGHT - 2}/>}
             {ticks.map(value => <line key={value} className={value === 0 ? 'chart-baseline' : 'chart-grid'} x1={0} x2={contentWidth} y1={y(value)} y2={y(value)}/>)}
-            {selected && <rect className="bar-slot-selected" x={scrub.index * slot + 1} y={TOP - 6} width={Math.max(0, slot - 2)} height={BASE - TOP + 10} rx={6}/>}
             {days.map((day, index) => {
               const x = slot * (index + .5) - bar / 2;
               const [weekday, date] = bucketAxisLabel(day.date, 'daily');

@@ -5,7 +5,7 @@ import type {EnergyUnit,TrajectoryPoint} from '../types';
 import {displayEnergy,energyLabel} from '../lib/units';
 import {dateAxisOffsets,dateAxisStep,niceTicks} from '../lib/barChart';
 import {dateSpan} from '../lib/chartLabels';
-import {monthYear,readableDate,readoutDate,shortDate} from '../lib/format';
+import {monthYear,readoutDate,shortDate} from '../lib/format';
 import {holdLabel,holdRuns,lineRuns,maintenanceDays,type MaintenanceDay} from '../lib/maintenanceTrend';
 import {BAR_AXIS_WIDTH,BarChartFrame,BarChartNav} from './ui/BarChartFrame';
 import {useBarViewport,useRevealBar} from './ui/useBarViewport';
@@ -67,9 +67,7 @@ export function MaintenanceChart({points,energyUnit,rangeStart,rangeEnd}:{points
         <BarChartNav range={visibleSpan}/>
         <BarChartFrame viewport={viewport} height={height} axis={axis} plotProps={scrub.svgProps} pager="days"
           label={`Estimated maintenance across ${days.length} days; held on ${heldDays} of them.`}>
-          {holds.map(run=><rect key={run.from} className="maintenance-hold-band" x={run.from*slot} y={TOP-6} width={(run.to-run.from+1)*slot} height={base-TOP+6}>
-            <title>{readableDate(days[run.from].date)} to {readableDate(days[run.to].date)}: {holdLabel[run.kind]}</title>
-          </rect>)}
+          {holds.map(run=><rect key={run.from} className="maintenance-hold-band" x={run.from*slot} y={TOP-6} width={(run.to-run.from+1)*slot} height={base-TOP+6}/>)}
           {ticks.map(value=><line key={value} x1={0} y1={y(value)} x2={contentWidth} y2={y(value)} className="chart-grid"/>)}
           <line x1={x(selectedIndex)} x2={x(selectedIndex)} y1={TOP-6} y2={base} className="chart-crosshair"/>
           {lines.map(run=><polyline key={run.from} points={path(run.from,run.to)} className={run.held?'maintenance-trend-line is-held':'maintenance-trend-line'}/>)}

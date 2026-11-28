@@ -6,7 +6,7 @@ import type {ProgressWeightPoint,WeightUnit} from '../types';
 import {displayWeight,weightLabel,weightValue} from '../lib/units';
 import {dateAxisOffsets,dateAxisStep,niceTicks} from '../lib/barChart';
 import {dateSpan} from '../lib/chartLabels';
-import {monthYear,readableDate,readoutDate,shortDate} from '../lib/format';
+import {monthYear,readoutDate,shortDate} from '../lib/format';
 import {BAR_AXIS_WIDTH,BarChartFrame,BarChartNav} from './ui/BarChartFrame';
 import {useBarViewport,useRevealBar,type BarViewport} from './ui/useBarViewport';
 import {useWindowTier} from './ui/useWindowTier';
@@ -69,7 +69,7 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
   useRevealBar(viewport,selected?dayOf(selected.date):0);
   // Dots shrink with the day width so neighbouring weigh-ins never merge into a smear.
   const dotRadius=Math.max(1.75,Math.min(2.75,slot*.42));
-  const dot=(point:ProgressWeightPoint,isSelected:boolean)=><circle key={`scale-${point.date}`} cx={x(point.date)} cy={y(point.scaleKg)} r={isSelected?5:dotRadius} className={isSelected?'scale-dot is-selected':'scale-dot'}><title>{readableDate(point.date)}: {displayWeight(point.scaleKg,weightUnit,1)} {unit} on the scale</title></circle>;
+  const dot=(point:ProgressWeightPoint,isSelected:boolean)=><circle key={`scale-${point.date}`} cx={x(point.date)} cy={y(point.scaleKg)} r={isSelected?5:dotRadius} className={isSelected?'scale-dot is-selected':'scale-dot'}/>;
   // Up to 400 dots: scrubbing swaps only the selected one, so React skips the unchanged elements.
   // x and y derive only from these values.
   const dots=useMemo(()=>series.map(point=>dot(point,false)),[series,slot,start,low,high,weightUnit]);
@@ -110,7 +110,7 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
       </>}
       {view!=='scale'&&<>
         {segments('trendKg').map((points,index)=><polyline key={index} points={line(points,'trendKg')} className="trend-line"/>)}
-        {selected.trendKg!==null&&<circle cx={x(selected.date)} cy={y(selected.trendKg)} r={5.5} className="trend-dot is-selected"><title>{readableDate(selected.date)}: {displayWeight(selected.trendKg,weightUnit,1)} {unit} trend</title></circle>}
+        {selected.trendKg!==null&&<circle cx={x(selected.date)} cy={y(selected.trendKg)} r={5.5} className="trend-dot is-selected"/>}
       </>}
       {labelDates.map(date=>{
         const at=x(date);

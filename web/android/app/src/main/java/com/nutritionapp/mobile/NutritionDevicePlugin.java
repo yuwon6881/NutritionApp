@@ -37,6 +37,28 @@ public class NutritionDevicePlugin extends Plugin {
         try { IncomingImageStore.get(getContext()).discard(call.getString("id")); call.resolve(); }
         catch (Exception failure) { call.reject("The shared image could not be cleared.", "share_delete_failed"); }
     }
+    private ExportFileStore exports() { return new ExportFileStore(getContext().getCacheDir()); }
+
+    @PluginMethod public void beginExportFile(PluginCall call) {
+        try { exports().begin(call.getString("name")); call.resolve(); }
+        catch (Exception failure) { call.reject("The export file could not be started.", "export_write_failed"); }
+    }
+
+    @PluginMethod public void appendExportFile(PluginCall call) {
+        try { exports().append(call.getString("name"), call.getString("base64")); call.resolve(); }
+        catch (Exception failure) { call.reject("The export file could not be written.", "export_write_failed"); }
+    }
+
+    @PluginMethod public void finishExportFile(PluginCall call) {
+        try {
+            JSObject result = new JSObject();
+            result.put("uri", android.net.Uri.fromFile(exports().finish(call.getString("name"))).toString());
+            call.resolve(result);
+        } catch (Exception failure) { call.reject("The export file could not be finished.", "export_write_failed"); }
+    }
+
+    @PluginMethod public void discardExportFile(PluginCall call) { exports().discard(); call.resolve(); }
+
     void shortcutReady() { notifyListeners("shortcutReady", new JSObject(), true); }
 
     @PluginMethod public void getPendingShortcut(PluginCall call) {

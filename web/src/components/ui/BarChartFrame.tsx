@@ -37,6 +37,18 @@ export function BarChartFrame({viewport,height,axis,label,plotProps,pager,childr
   </div>;
 }
 
+/**
+ * The selected slot's column. It sits behind the gridlines and bars and runs down
+ * through the slot's axis label, so the bar and its date read as one selected column.
+ * Callers render it first; the readout above the chart carries the values, so the
+ * chart has no hover tooltip of its own.
+ */
+export function SelectedSlot({index,slot,top,bottom}:{index:number;slot:number;top:number;bottom:number}){
+  if(index<0)return null;
+  const inset=Math.min(4,slot*.08);
+  return <rect className="bar-slot-selected" x={index*slot+inset} y={top} width={Math.max(0,slot-inset*2)} height={Math.max(0,bottom-top)} rx={Math.min(10,slot/4)}/>;
+}
+
 /** The dates currently in view. The scroller's faded edge shows where more days wait. */
 export function BarChartNav({range}:{range:string}){
   return <div className="bar-chart-nav">

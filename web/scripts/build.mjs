@@ -39,7 +39,8 @@ const KIB = 1024;
 // Remaining macros, daily fiber, dashboard shortcuts, Quick Add macros/label, plan step jumps, body measurement copy, data export, and offline PWA share target precache add a small first-load and precache allowance.
 // The scrolling Coach step rail, labelled plan quick edits, and the self-explaining Partial mark add a small precache allowance.
 // The Dashboard Today nutrition carousel (Remaining / Current views via SwipeCarousel) adds a small first-load and precache allowance.
-const budgets = { firstLoad: 520 * KIB, precache: 1386 * KIB };
+// Streamed export downloads (stall timeout instead of a deadline) and the shared selected-column chart highlight add a small precache allowance.
+const budgets = { firstLoad: 520 * KIB, precache: 1388 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
