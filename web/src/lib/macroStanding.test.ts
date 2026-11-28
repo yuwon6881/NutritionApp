@@ -29,6 +29,11 @@ describe('macroStanding',()=>{
     expect(macroStandingCaption(macroStanding(130,130))).toBe('On target');
     expect(macroStandingCaption(macroStanding(40,null))).toBe('g eaten');
     expect(macroStandingCaption(macroStanding(null,130))).toBe('Not reported');
+    expect(macroStandingCaption(macroStanding(52,130),'current')).toBe('g eaten');
+    expect(macroStandingCaption(macroStanding(150,100),'current')).toBe('g eaten');
+    expect(macroStandingCaption(macroStanding(130,130),'current')).toBe('g eaten');
+    expect(macroStandingCaption(macroStanding(40,null),'current')).toBe('g eaten');
+    expect(macroStandingCaption(macroStanding(null,130),'current')).toBe('Not reported');
     expect(macroStandingLabel('Protein',52,130)).toBe('Protein: 52 g eaten of 130 g, 78 g left');
     expect(macroStandingLabel('Fat',150,100)).toBe('Fat: 150 g eaten of 100 g, 50 g over');
     expect(macroStandingLabel('Carbs',40,null)).toBe('Carbs: 40 g eaten, no target');

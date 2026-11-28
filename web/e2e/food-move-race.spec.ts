@@ -23,7 +23,7 @@ test.beforeAll(async({request})=>{
   session=await request.storageState();
 });
 
-test('bulk move issued while the batch that created those entries is still syncing clears its pending badges without a reload',async({page,context})=>{
+test('bulk move issued while the batch that created those entries is still syncing clears its pending badges without a reload',async({page,context},info)=>{
   await context.addCookies(session.cookies);
 
   const held:Array<()=>void>=[];
@@ -57,6 +57,27 @@ test('bulk move issued while the batch that created those entries is still synci
   await expect(page.getByText('Food A',{exact:true})).toBeVisible();
   await expect(page.getByText('Food D',{exact:true})).toBeVisible();
   await expect(page.getByText('Pending sync').first()).toBeVisible();
+  // Verify the pending sync indicator sits cleanly inside the trailing aside under energy at all tiers.
+  const row2224Preview=page.locator('[data-time-row="22:24"]');
+  for(const [theme,width] of [['dark',1440],['light',768],['dark',390]] as const){
+    await page.evaluate(value=>{document.documentElement.dataset.theme=value;},theme);
+    await page.setViewportSize({width,height:900});
+    const firstCard=row2224Preview.locator('.food-time-card').first();
+    const asideBox=await firstCard.locator('.food-time-card-aside').boundingBox();
+    const energyBox=await firstCard.locator('.food-time-card-energy').boundingBox();
+    const syncBox=await firstCard.locator('.sync-label').boundingBox();
+    expect(asideBox).not.toBeNull();
+    expect(energyBox).not.toBeNull();
+    expect(syncBox).not.toBeNull();
+    expect(syncBox!.y).toBeGreaterThanOrEqual(energyBox!.y+energyBox!.height-2);
+    expect(syncBox!.y+syncBox!.height).toBeLessThanOrEqual(asideBox!.y+asideBox!.height+1);
+    expect(syncBox!.x).toBeGreaterThanOrEqual(asideBox!.x-1);
+    expect(syncBox!.x+syncBox!.width).toBeLessThanOrEqual(asideBox!.x+asideBox!.width+1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+    await row2224Preview.screenshot({path:info.outputPath(`pending-sync-${theme}-${width}.png`)});
+  }
+  await page.evaluate(()=>{document.documentElement.dataset.theme='light';});
+  await page.setViewportSize({width:1280,height:720});
   // Only the first create has reached the server yet (drain sends one at a time); later ones
   // haven't even been dispatched, so at most one held resolver exists right now - that's expected.
 

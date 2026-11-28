@@ -10,7 +10,7 @@
 .swipe-carousel-track::-webkit-scrollbar{display:none}
 .swipe-carousel-track[data-reduced]{transition:none}
 .swipe-carousel-track[data-navigating]{scroll-snap-type:none}
-.swipe-carousel-slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.swipe-carousel-slide{position:relative;flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
 /* The page leaving fades as the one arriving rises, so a view change reads as one motion, not a jump. */
 .swipe-carousel-slide{transition:opacity 140ms var(--motion-ease)}
 .swipe-carousel-slide[inert]{opacity:.25}

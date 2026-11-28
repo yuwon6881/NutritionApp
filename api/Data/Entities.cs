@@ -26,6 +26,7 @@ public class AppUser
     public string? ProgressTab { get; set; }         // "weight"|"energy"|"body"|"activity"
     public string? WeightChartView { get; set; }     // "both"|"scale"|"trend"
     public string? EnergyChartView { get; set; }     // "intake"|"balance"|"maintenance"|"coaching"
+    public string? TodayNutritionView { get; set; }  // "remaining"|"current"
     public string? WeightPeriod { get; set; }        // "week"|"month"|"six-months"|"year"|"all"
     public string? EnergyPeriod { get; set; }        // "week"|"month"|"six-months"|"year"|"all"
     public string ProfileJson { get; set; } = "";

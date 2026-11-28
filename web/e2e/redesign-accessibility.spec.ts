@@ -107,12 +107,12 @@ test('200% text enlargement on dense Dashboard and Log food without clipping or 
   const viewportWidth=page.viewportSize()!.width;
   await expect.poll(async()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewportWidth+1);
 
-  // Dense dashboard: energy overview triplet (left value, ring, target value) without inventing h2
-  const energyPanel=page.locator('.energy-panel');
+  // Dense dashboard: energy overview triplet (side value, ring, target value) without inventing h2
+  const energyPanel=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .energy-panel');
   await expect(energyPanel).toBeVisible();
   expect(await energyPanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
 
-  const leftSide=energyPanel.locator('.energy-side.energy-left');
+  const leftSide=energyPanel.locator('.energy-side').first();
   const leftStrong=leftSide.locator('strong');
   const ring=energyPanel.locator('.energy-ring');
   const targetSide=energyPanel.locator('.energy-side.energy-target');

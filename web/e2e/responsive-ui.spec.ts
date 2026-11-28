@@ -86,8 +86,9 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
       await page.getByRole('button',{name,exact:true}).click();
       await expect(page.locator('[data-page-heading]')).toHaveText(name);
       if(name==='Dashboard'){
-        await expect(page.locator('.energy-ring')).not.toHaveClass(/energy-ring-intro/);
-        await expect(page.locator('.energy-ring .ring-value')).toHaveText('1,060');
+        const activeRing=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .energy-ring');
+        await expect(activeRing).not.toHaveClass(/energy-ring-intro/);
+        await expect(activeRing.locator('.ring-value')).toHaveText('1,440');
       }
       if(name==='Food Log'){
         await expect(page.locator('[data-time-row="08:00"]')).toBeVisible();

@@ -128,9 +128,11 @@ test('cached training remains visible while a refresh is pending',async({page})=
   });
   try{
     await seed(page);
+    await page.locator('.activity-card').getByRole('button',{name:'Next view: Workouts',exact:true}).click();
     await expect(page.getByText('Cached training',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Food Log',exact:true}).click();
     await page.getByRole('button',{name:'Dashboard',exact:true}).click();
+    await page.locator('.activity-card').getByRole('button',{name:'Next view: Workouts',exact:true}).click();
     await expect(page.getByRole('status').filter({hasText:'Refreshing…'})).toBeVisible();
     complete();
     await expect(page.getByText('Refreshing…',{exact:true})).not.toBeVisible();
@@ -164,6 +166,7 @@ test('a settled empty Workout card refreshes quietly and lists up-next program d
   });
   try{
     await seed(page);
+    await page.locator('.activity-card').getByRole('button',{name:'Next view: Workouts',exact:true}).click();
     // A known answer stays on screen during the refresh instead of a loading state.
     await expect(page.getByText('No workouts',{exact:true})).toBeVisible();
     await expect(page.getByText('Loading workouts',{exact:true})).toHaveCount(0);

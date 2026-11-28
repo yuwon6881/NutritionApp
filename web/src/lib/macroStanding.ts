@@ -1,3 +1,4 @@
+import type {TodayNutritionView} from '../types';
 import {number} from './format';
 
 /**
@@ -13,7 +14,7 @@ import {number} from './format';
  */
 export type MacroStanding={
   kind:'left'|'over'|'on'|'logged'|'unknown';
-  /** The figure the ring's centre shows: grams left, over, or logged; null when unknown or on target. */
+  /** The figure the ring's centre shows in remaining view: grams left, over, or logged; null when unknown or on target. */
   grams:number|null;
   fill:number;
   overflow:number;
@@ -32,8 +33,9 @@ export function macroStanding(value:number|null|undefined,target:number|null|und
     :{kind:'over',grams:-difference,fill,overflow};
 }
 
-/** The ring's centre caption for a standing, kept short enough for a small ring. */
-export function macroStandingCaption(standing:MacroStanding):string{
+/** The ring's centre caption for a standing and view, kept short enough for a small ring. */
+export function macroStandingCaption(standing:MacroStanding,view:TodayNutritionView='remaining'):string{
+  if(view==='current')return standing.kind==='unknown'?'Not reported':'g eaten';
   switch(standing.kind){
     case 'left':return 'g left';
     case 'over':return 'g over';

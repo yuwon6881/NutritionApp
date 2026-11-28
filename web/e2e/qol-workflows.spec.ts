@@ -15,7 +15,7 @@ test.describe('quality of life workflows', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({ timeout: 30000 });
 
-    const macrosCard = page.locator('.daily-grid > .macros');
+    const macrosCard = page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .daily-grid > .macros');
     await expect(macrosCard).toContainText(/\d+\s+g\s+(?:left|over)|On target/);
     await expect(macrosCard).not.toContainText('Fiber');
 

@@ -55,6 +55,7 @@ public sealed class DashboardPreferencesTests
         Assert.Null(user.ProgressTab);
         Assert.Null(user.WeightChartView);
         Assert.Null(user.EnergyChartView);
+        Assert.Null(user.TodayNutritionView);
         Assert.Null(user.WeightPeriod);
         Assert.Null(user.EnergyPeriod);
 
@@ -64,6 +65,7 @@ public sealed class DashboardPreferencesTests
             progressTab = "energy",
             weightChartView = "trend",
             energyChartView = "balance",
+            todayNutritionView = "current",
             weightPeriod = "six-months",
             energyPeriod = "year"
         }), default);
@@ -73,6 +75,7 @@ public sealed class DashboardPreferencesTests
         Assert.Equal("energy", saved.ProgressTab);
         Assert.Equal("trend", saved.WeightChartView);
         Assert.Equal("balance", saved.EnergyChartView);
+        Assert.Equal("current", saved.TodayNutritionView);
         Assert.Equal("six-months", saved.WeightPeriod);
         Assert.Equal("year", saved.EnergyPeriod);
 
@@ -87,6 +90,7 @@ public sealed class DashboardPreferencesTests
         Assert.Equal("energy", saved.ProgressTab);
         Assert.Equal("scale", saved.WeightChartView);
         Assert.Equal("balance", saved.EnergyChartView);
+        Assert.Equal("current", saved.TodayNutritionView);
         Assert.Equal("six-months", saved.WeightPeriod);
         Assert.Equal("year", saved.EnergyPeriod);
 
@@ -94,13 +98,15 @@ public sealed class DashboardPreferencesTests
         var r3 = await sync.Apply(Op("settings", user.Id, r2, new
         {
             energyChartView = "maintenance",
-            weightChartView = "both"
+            weightChartView = "both",
+            todayNutritionView = "remaining"
         }), default);
 
         saved = await db.Users.SingleAsync(u => u.Id == user.Id);
         Assert.Equal(r3, saved.CoachingSettingsRevision);
         Assert.Equal("both", saved.WeightChartView);
         Assert.Equal("maintenance", saved.EnergyChartView);
+        Assert.Equal("remaining", saved.TodayNutritionView);
 
         var r4 = await sync.Apply(Op("settings", user.Id, r3, new
         {
@@ -116,6 +122,7 @@ public sealed class DashboardPreferencesTests
     [InlineData("progressTab", "invalid_tab", "Choose a valid progress tab.")]
     [InlineData("weightChartView", "invalid_view", "Choose a valid weight chart view.")]
     [InlineData("energyChartView", "invalid_view", "Choose a valid energy chart view.")]
+    [InlineData("todayNutritionView", "invalid_view", "Choose a valid Today nutrition view.")]
     [InlineData("weightPeriod", "invalid_period", "Choose a valid weight period.")]
     [InlineData("energyPeriod", "invalid_period", "Choose a valid energy period.")]
     public async Task Invalid_dashboard_preferences_are_rejected(string field, string invalidValue, string expectedMessage)
@@ -148,6 +155,7 @@ public sealed class DashboardPreferencesTests
             user.ProgressTab = "energy";
             user.WeightChartView = "scale";
             user.EnergyChartView = "balance";
+            user.TodayNutritionView = "current";
             user.WeightPeriod = "week";
             user.EnergyPeriod = "month";
 
@@ -172,6 +180,7 @@ public sealed class DashboardPreferencesTests
             Assert.Equal("energy", settings.GetProperty("progressTab").GetString());
             Assert.Equal("scale", settings.GetProperty("weightChartView").GetString());
             Assert.Equal("balance", settings.GetProperty("energyChartView").GetString());
+            Assert.Equal("current", settings.GetProperty("todayNutritionView").GetString());
             Assert.Equal("week", settings.GetProperty("weightPeriod").GetString());
             Assert.Equal("month", settings.GetProperty("energyPeriod").GetString());
 
@@ -182,6 +191,7 @@ public sealed class DashboardPreferencesTests
             Assert.Equal("energy", stateSettings.GetProperty("progressTab").GetString());
             Assert.Equal("scale", stateSettings.GetProperty("weightChartView").GetString());
             Assert.Equal("balance", stateSettings.GetProperty("energyChartView").GetString());
+            Assert.Equal("current", stateSettings.GetProperty("todayNutritionView").GetString());
             Assert.Equal("week", stateSettings.GetProperty("weightPeriod").GetString());
             Assert.Equal("month", stateSettings.GetProperty("energyPeriod").GetString());
         }

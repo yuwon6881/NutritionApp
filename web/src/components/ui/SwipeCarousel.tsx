@@ -13,6 +13,15 @@ const saveDelayMs=350;
 /** How far a finger must travel past the first or last view before the carousel wraps round. */
 const wrapSwipePx=56;
 
+/** Direction (`1` past end, `-1` before start) when a swipe starts and stays at a track boundary. */
+export function edgeWrapDirection({dx,dy,startIndex,startScrollLeft,scrollLeft,maxScroll,count}:{dx:number;dy:number;startIndex:number;startScrollLeft:number;scrollLeft:number;maxScroll:number;count:number}):-1|0|1{
+  if(count<2||Math.abs(dx)<wrapSwipePx||Math.abs(dx)<Math.abs(dy)*1.5)return 0;
+  const tolerance=4;
+  if(dx<0&&startIndex===count-1&&startScrollLeft>=maxScroll-tolerance&&scrollLeft>=maxScroll-tolerance)return 1;
+  if(dx>0&&startIndex===0&&startScrollLeft<=tolerance&&scrollLeft<=tolerance)return -1;
+  return 0;
+}
+
 /**
  * True when the touched element handles sideways movement itself: a chart that scrolls its bars, or
  * one that scrubs under the finger. A swipe there belongs to the chart and never wraps the carousel.
@@ -60,6 +69,8 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
   const pendingEmit=useRef<string|undefined>(undefined);
   const navTimer=useRef(0);
   const frame=useRef(0);
+  const touching=useRef(false);
+  const settleTimer=useRef(0);
   const current=Math.min(Math.max(0,active),slides.length-1);
 
   const flushEmit=useCallback(()=>{
@@ -134,7 +145,7 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
 
   const settle=useCallback(()=>{
     const track=trackRef.current;
-    if(!track||!track.clientWidth)return;
+    if(!track||!track.clientWidth||touching.current)return;
     // While the width is settling a scroll position is not a reading; look again once it has.
     const wait=resizingUntil.current-performance.now();
     if(wait>0){window.setTimeout(()=>settleRef.current(),wait+20);return;}
@@ -148,31 +159,32 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
     }
     delete track.dataset.navigating;
     const next=Math.round(track.scrollLeft/track.clientWidth);
-    if(Math.abs(track.scrollLeft-next*track.clientWidth)>tolerance)return;
-    if(next>=0&&next<slides.length){
-      setActive(next);
-      if(next!==reportedRef.current){
-        reportedRef.current=next;
-        emit(slides[next].id);
-      }
+    if(next<0||next>=slides.length)return;
+    if(Math.abs(track.scrollLeft-next*track.clientWidth)>tolerance){
+      // Finish CSS scroll-snap cleanly when the browser stopped between two slides after release.
+      navigateTo(next,!reduced);
     }
-  },[slides,clearNavigating,emit]);
+    setActive(next);
+    if(next!==reportedRef.current){
+      reportedRef.current=next;
+      emit(slides[next].id);
+    }
+  },[slides,clearNavigating,emit,navigateTo,reduced]);
   const settleRef=useRef(settle);
   settleRef.current=settle;
   useEffect(()=>{
     const track=trackRef.current;
     if(!track)return;
-    let timer=0;
     let raf=0;
     const onScroll=()=>{
-      window.clearTimeout(timer);
-      timer=window.setTimeout(settle,60);
+      window.clearTimeout(settleTimer.current);
+      settleTimer.current=window.setTimeout(settle,80);
       if(!raf)raf=window.requestAnimationFrame(()=>{raf=0;follow();});
     };
     track.addEventListener('scroll',onScroll,{passive:true});
     track.addEventListener('scrollend',settle,{passive:true});
     return()=>{
-      window.clearTimeout(timer);
+      window.clearTimeout(settleTimer.current);
       window.cancelAnimationFrame(raf);
       track.removeEventListener('scroll',onScroll);
       track.removeEventListener('scrollend',settle);
@@ -225,25 +237,37 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
   const takeOver=()=>{if(programmaticUntil.current>0)clearNavigating();};
 
   // The track cannot scroll past its ends, so a swipe that pushes beyond one is read here and wraps.
-  const edgeSwipe=useRef<{x:number;y:number}|null>(null);
+  const edgeSwipe=useRef<{x:number;y:number;index:number;scrollLeft:number}|null>(null);
   const startTouch=(event:React.TouchEvent<HTMLDivElement>)=>{
+    touching.current=true;
+    window.clearTimeout(settleTimer.current);
     takeOver();
     const track=trackRef.current;
     const touch=event.touches[0];
-    const atEnd=current===0||current===slides.length-1;
+    const atEnd=slides.length>1&&(current===0||current===slides.length-1);
     edgeSwipe.current=track&&touch&&event.touches.length===1&&atEnd&&!ownsSidewaysTouch(event.target,track)
-      ?{x:touch.clientX,y:touch.clientY}:null;
+      ?{x:touch.clientX,y:touch.clientY,index:current,scrollLeft:track.scrollLeft}:null;
   };
   const endTouch=(event:React.TouchEvent<HTMLDivElement>)=>{
+    touching.current=false;
     const start=edgeSwipe.current;
     edgeSwipe.current=null;
+    const track=trackRef.current;
     const touch=event.changedTouches[0];
-    if(!start||!touch)return;
-    const dx=touch.clientX-start.x;
-    const dy=touch.clientY-start.y;
-    if(Math.abs(dx)<wrapSwipePx||Math.abs(dx)<Math.abs(dy)*1.5)return;
-    if(dx<0&&current===slides.length-1)step(1);
-    else if(dx>0&&current===0)step(-1);
+    if(start&&touch&&track){
+      const wrap=edgeWrapDirection({
+        dx:touch.clientX-start.x,
+        dy:touch.clientY-start.y,
+        startIndex:start.index,
+        startScrollLeft:start.scrollLeft,
+        scrollLeft:track.scrollLeft,
+        maxScroll:Math.max(0,track.scrollWidth-track.clientWidth),
+        count:slides.length,
+      });
+      if(wrap!==0){step(wrap);return;}
+    }
+    window.clearTimeout(settleTimer.current);
+    settleTimer.current=window.setTimeout(()=>settleRef.current(),80);
   };
   const previous=slides[(current-1+slides.length)%slides.length];
   const next=slides[(current+1)%slides.length];
@@ -254,10 +278,10 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
       {toolbar&&<div className="swipe-carousel-toolbar">{toolbar}</div>}
     </div>
     <div ref={trackRef} className="swipe-carousel-track" style={height?{height}:undefined} data-reduced={reduced||undefined}
-      onPointerDown={takeOver} onTouchStart={startTouch} onTouchEnd={endTouch} onTouchCancel={()=>{edgeSwipe.current=null;}}>
+      onPointerDown={takeOver} onTouchStart={startTouch} onTouchEnd={endTouch} onTouchCancel={()=>{touching.current=false;edgeSwipe.current=null;window.clearTimeout(settleTimer.current);settleTimer.current=window.setTimeout(()=>settleRef.current(),80);}}>
       {slides.map((slide,index)=><div key={slide.id} ref={element=>{slideRefs.current[index]=element;}}
         className="swipe-carousel-slide" role="group" aria-roledescription="slide" aria-label={`${slide.ariaLabel}, ${index+1} of ${slides.length}`}
-        id={`${baseId}-${slide.id}`} inert={index!==current}>
+        id={`${baseId}-${slide.id}`} inert={index!==current} aria-hidden={index!==current||undefined}>
         {slide.content}
       </div>)}
     </div>

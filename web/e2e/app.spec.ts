@@ -429,7 +429,7 @@ test('accepted daily targets and offline cadence edits stay explicit',async({pag
   const proposal=await (await context.request.get('/api/coach/preview')).json();expect(proposal.canAccept).toBeTruthy();expect(proposal.result.dailyCalories).toHaveLength(7);expect(proposal.result.dailyCalories.reduce((sum:number,value:number)=>sum+value,0)).toBe(proposal.result.weeklyCalories);
   await page.goto('/');
   // The waiting proposal makes a check-in due: it replaces the ring, and no target is shown until it is reviewed.
-  const energyPanel=page.locator('.energy-panel');
+  const energyPanel=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .energy-panel');
   await expect(energyPanel.getByRole('button',{name:'Review this week',exact:true})).toBeVisible();
   await expect(energyPanel.locator('.energy-ring')).toHaveCount(0);
   await expect(energyPanel.getByText('kcal target')).toHaveCount(0);

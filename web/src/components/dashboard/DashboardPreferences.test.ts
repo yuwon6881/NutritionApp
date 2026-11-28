@@ -2,11 +2,12 @@ import {describe,expect,it,vi} from 'vitest';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import type {NutritionStore} from '../../useNutritionStore';
-import type {AppState,LocalData,Mutation,ProgressPeriod,WeightChartView,EnergyChartView} from '../../types';
+import type {AppState,LocalData,Mutation,ProgressPeriod,TodayNutritionView,WeightChartView,EnergyChartView} from '../../types';
 import {enqueueMutation,project} from '../../lib/projection';
 import {SwipeCarousel} from '../ui/SwipeCarousel';
 import {WeightProgressCard} from './WeightProgressCard';
 import {EnergyProgressCard} from './EnergyProgressCard';
+import {TodayNutritionCard} from './TodayNutritionCard';
 
 describe('Dashboard preferences persistence', () => {
   const baseState: AppState = {
@@ -30,6 +31,7 @@ describe('Dashboard preferences persistence', () => {
       heightUnit: 'cm',
       weightChartView: 'both',
       energyChartView: 'maintenance',
+      todayNutritionView: 'current',
       weightPeriod: 'six-months',
       energyPeriod: 'year'
     }
@@ -146,5 +148,51 @@ describe('Dashboard preferences persistence', () => {
     expect(projected.settings?.energyChartView).toBe('coaching');
     expect(projected.settings?.energyPeriod).toBe('all');
     expect(projected.settings?.weightChartView).toBe('both');
+  });
+
+  it('persists TodayNutritionCard view changes and renders the saved active slide', async () => {
+    let local: LocalData = { state: baseState, queue: [] };
+    const store = {
+      state: baseState,
+      local,
+      mutate: async (op: Omit<Mutation, 'id' | 'holdUntil'>) => {
+        local = enqueueMutation(local, { ...op, id: `m-${local.queue.length + 1}` });
+        return `m-${local.queue.length}`;
+      }
+    } as unknown as NutritionStore;
+
+    const html = renderToStaticMarkup(
+      createElement(TodayNutritionCard, {
+        store,
+        entries: [],
+        savedDay: undefined,
+        total: 1320,
+        targets: { calories: 2409, protein: 133, carbs: 289, fat: 80 },
+        energyUnit: 'kcal',
+        intro: false,
+        goalDecision: false,
+        checkIn: undefined,
+        checkInReady: false,
+        onOpenCheckIn: () => {},
+        onOpenGoal: () => {},
+      })
+    );
+
+    expect(html).toContain('Current');
+    expect(html).toContain('Remaining');
+
+    await store.mutate({
+      kind: 'settings',
+      recordId: baseState.id,
+      expectedRevision: 5,
+      data: { todayNutritionView: 'remaining' as TodayNutritionView },
+      delete: false
+    });
+
+    expect(local.queue).toHaveLength(1);
+    expect(local.queue[0].data).toEqual({ todayNutritionView: 'remaining' });
+    const projected = project(baseState, local.queue);
+    expect(projected.settings?.todayNutritionView).toBe('remaining');
+    expect(projected.settings?.energyChartView).toBe('maintenance');
   });
 });

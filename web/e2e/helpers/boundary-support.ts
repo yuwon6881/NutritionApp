@@ -93,7 +93,7 @@ export async function assertPanelsFitViewport(page:Page){
  * 3-column repeat grid, border-top, no border-left, and child elements contained without horizontal overflow.
  */
 export async function assertMacroLayout(page:Page){
-  const macros=page.locator('.daily-grid > .macros:visible').first();
+  const macros=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .daily-grid > .macros:visible').first();
   await expect(macros).toBeVisible();
   const styles=await macros.evaluate(el=>{
     const cs=getComputedStyle(el);

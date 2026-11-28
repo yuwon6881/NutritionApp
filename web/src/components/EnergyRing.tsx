@@ -1,36 +1,48 @@
-import type {EnergyUnit} from '../types';
+import type {EnergyUnit,TodayNutritionView} from '../types';
 import {displayEnergy,energyLabel} from '../lib/units';
 import {useIntroProgress} from './ui/useIntroProgress';
 
 const circumference=301.59;
 
 /**
- * Today's calories against the target, with the logged calories inside the
- * ring; the Dashboard shows what is left and the target beside it. On the first
- * Dashboard of a launch the ring draws in while the logged figure counts up to
- * its value; the accessible name always carries the true numbers.
+ * Today's calories against the target, with either the remaining or logged calories inside
+ * the ring; the Dashboard shows the matching pair beside it. On the first Dashboard of a launch
+ * the ring draws in while the centre figure counts toward its value; the accessible name always
+ * carries the true numbers.
  *
  * With `pending`, food that is about to be logged draws as a lighter arc after
  * the logged arc, and the centre reads what would be left or over afterwards.
  */
-export function EnergyRing({total,target,energyUnit,intro,pending}:{total:number;target:number|null|undefined;energyUnit:EnergyUnit;intro:boolean;pending?:number}){
+export function EnergyRing({total,target,energyUnit,intro,pending,view='current'}:{total:number;target:number|null|undefined;energyUnit:EnergyUnit;intro:boolean;pending?:number;view?:TodayNutritionView}){
   const progress=useIntroProgress(intro);
   const ratio=target?Math.min(total/target,1):0;
   const after=total+(pending??0);
   const pendingRatio=target?Math.min(after/target,1)-ratio:0;
   const unit=energyLabel(energyUnit);
+  const hasTarget=target!=null&&target>0;
+  const showRemaining=pending==null&&view==='remaining'&&hasTarget;
+  const trueDiff=hasTarget?target-total:0;
+  const trueAbs=displayEnergy(Math.abs(trueDiff),energyUnit);
+  const trueOver=trueDiff<0&&trueAbs!=='0';
   const label=pending!=null
     ?target
       ?`${displayEnergy(after,energyUnit)} of ${displayEnergy(target,energyUnit)} ${unit} after logging, including ${displayEnergy(pending,energyUnit)} ${unit} from this batch`
       :`${displayEnergy(after,energyUnit)} ${unit} after logging`
-    :target
-      ?`${displayEnergy(total,energyUnit)} of ${displayEnergy(target,energyUnit)} ${unit} logged`
-      :`${displayEnergy(total,energyUnit)} ${unit} logged`;
-  const over=pending!=null&&!!target&&after>target;
+    :showRemaining
+      ?`${trueAbs} ${unit} ${trueOver?'over':'left'}, ${displayEnergy(total,energyUnit)} of ${displayEnergy(target,energyUnit)} ${unit} logged`
+      :target
+        ?`${displayEnergy(total,energyUnit)} of ${displayEnergy(target,energyUnit)} ${unit} logged`
+        :`${displayEnergy(total,energyUnit)} ${unit} logged`;
+  const shownRemaining=hasTarget?target-total*progress:0;
+  const shownAbs=displayEnergy(Math.abs(shownRemaining),energyUnit);
+  const remainingOver=shownRemaining<0&&shownAbs!=='0';
+  const over=pending!=null?!!target&&after>target:showRemaining&&remainingOver;
   const centre=pending!=null
     ?{value:target?displayEnergy(Math.abs(target-after),energyUnit):'—',caption:over?'over':'left'}
-    // The logged figure counts up as the ring fills, so both tell one story; past the target it simply keeps counting.
-    :{value:displayEnergy(total*progress,energyUnit),caption:`${unit} logged`};
+    :showRemaining
+      // In Remaining view, the figure counts down from the target as the ring fills toward logged intake.
+      ?{value:shownAbs,caption:`${unit} ${remainingOver?'over':'left'}`}
+      :{value:displayEnergy(total*progress,energyUnit),caption:`${unit} logged`};
   // A round line cap draws a zero-length arc as a dot, which would read as food already logged.
   const fillLength=ratio*progress*circumference;
   const pendingLength=pendingRatio*progress*circumference;

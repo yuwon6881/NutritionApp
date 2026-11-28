@@ -83,18 +83,18 @@ export const FoodTimeCard=memo(function FoodTimeCard({
           <strong className="food-time-card-energy">
             <Flame size={13} aria-hidden="true"/>{displayEnergy(entry.calories,energyUnit)} <small>{energyLabel(energyUnit)}</small>
           </strong>
+          {isPendingSync&&<small className="sync-label" role="status" data-sending={isSending||undefined}>
+            {/* Only an active send spins; work waiting offline or between retries shows a still clock. */}
+            {isSending
+              ?<LoaderCircle size={12} className="sync-label-spinner" aria-hidden="true"/>
+              :<Clock size={12} aria-hidden="true"/>}
+            <span>Pending sync</span>
+          </small>}
         </div>
       </div>
       <div className="food-time-card-details">
         <span className="food-time-card-portion">{displayPortion(entry)}</span>
         <FoodMacroSummary protein={entry.protein} carbs={entry.carbs} fat={entry.fat}/>
       </div>
-      {isPendingSync&&<small className="sync-label" role="status" data-sending={isSending||undefined}>
-        {/* Only an active send spins; work waiting offline or between retries shows a still clock. */}
-        {isSending
-          ?<LoaderCircle size={14} className="sync-label-spinner" aria-hidden="true"/>
-          :<Clock size={14} aria-hidden="true"/>}
-        <span className="sr-only">Pending sync</span>
-      </small>}
     </article>;
 });

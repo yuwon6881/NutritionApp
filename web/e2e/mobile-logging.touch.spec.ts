@@ -180,32 +180,34 @@ test('Back steps out of review, batch line edit, and batch without closing the f
   await expect(page.getByRole('button',{name:'Remove Boiled egg',exact:true})).toHaveCount(0);
 });
 
-// Earlier tests in this file log food today, so read the true total from the ring's accessible name.
-async function ringLogged(page:Page){
-  const ring=page.getByRole('img',{name:/^[\d,]+ of [\d,]+ kcal logged$/});
+// Earlier tests in this file log food today, so read the true totals from the ring's accessible name.
+async function ringRemaining(page:Page){
+  const slide=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert])');
+  const ring=slide.getByRole('img',{name:/^[\d,]+ kcal (?:left|over), [\d,]+ of [\d,]+ kcal logged$/});
   await expect(ring).toBeVisible();
-  const [logged,target]=(await ring.getAttribute('aria-label'))!.match(/[\d,]+/g)!.map(value=>Number(value.replace(/,/g,'')));
+  const [remaining,logged,target]=(await ring.getAttribute('aria-label'))!.match(/\d[\d,]*/g)!.map(value=>Number(value.replace(/,/g,'')));
   expect(logged).toBeGreaterThanOrEqual(1030);
-  // The ring holds the logged total; what is left and the target sit beside it, each shown once.
-  const overview=page.locator('.energy-overview');
+  expect(remaining).toBe(Math.abs(target-logged));
+  // In Remaining view, the ring holds what is left (or over); logged and target sit beside it, each shown once.
+  const overview=slide.locator('.energy-overview');
   await expect(overview.locator('.energy-target strong')).toHaveText(target.toLocaleString('en-MY'));
-  await expect(overview.locator('.energy-left')).toContainText(target>=logged?'kcal left':'kcal over');
-  await expect(overview.locator('.energy-left strong')).toHaveText(Math.abs(target-logged).toLocaleString('en-MY'));
-  await expect(page.locator('.energy-panel').getByText('target reached')).toHaveCount(0);
-  return {ring,expected:logged.toLocaleString('en-MY')};
+  await expect(overview.locator('.energy-logged')).toContainText('kcal logged');
+  await expect(overview.locator('.energy-logged strong')).toHaveText(logged.toLocaleString('en-MY'));
+  await expect(slide.locator('.energy-panel').getByText('target reached')).toHaveCount(0);
+  return {ring,expected:remaining.toLocaleString('en-MY')};
 }
 
-test('the Dashboard ring shows its true logged value at once with reduced motion',async({page})=>{
+test('the Dashboard ring shows its true remaining value at once with reduced motion',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/');
-  const {ring,expected}=await ringLogged(page);
+  const {ring,expected}=await ringRemaining(page);
   await expect(ring.locator('text').first()).toHaveText(expected,{timeout:100});
 });
 
-test('the Dashboard landing count settles on the true logged value',async({page})=>{
+test('the Dashboard landing count settles on the true remaining value',async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/');
-  const {ring,expected}=await ringLogged(page);
+  const {ring,expected}=await ringRemaining(page);
   await expect(ring.locator('text').first()).toHaveText(expected,{timeout:3000});
   // The cascade leaves no transform behind on the cards once it finishes.
   await expect.poll(()=>page.locator('.dashboard-intro .panel').first().evaluate(el=>getComputedStyle(el).transform)).toBe('none');

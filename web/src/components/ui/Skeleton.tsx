@@ -21,22 +21,30 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
     <div className="dashboard-cards" aria-hidden="true">
       <section className="dashboard-section dashboard-section-today">
         <p className="dashboard-section-title">Today</p>
-        <div className="daily-grid">
-          <div className="panel energy-panel energy-panel-overview">
-            <div className="dashboard-panel-head"><p className="eyebrow">Energy</p></div>
-            <div className="energy-overview">
-              <span className="energy-side"><SkeletonBlock width="70%" height={26}/><SkeletonBlock width="50%" height={11}/></span>
-              <svg className="energy-ring" viewBox="0 0 120 120"><circle className="ring-track" cx="60" cy="60" r="48"/></svg>
-              <span className="energy-side energy-target"><SkeletonBlock width="70%" height={26} className="skeleton-end"/><SkeletonBlock width="50%" height={11} className="skeleton-end"/></span>
+        <div className="panel today-nutrition-card">
+          <div className="swipe-carousel-bar"><SkeletonBlock width={84} height={16}/></div>
+          <div className="daily-grid">
+            <div className="panel energy-panel energy-panel-overview">
+              <div className="dashboard-panel-head"><p className="eyebrow">Energy</p></div>
+              <div className="energy-overview">
+                <span className="energy-side"><SkeletonBlock width="70%" height={26}/><SkeletonBlock width="50%" height={11}/></span>
+                <svg className="energy-ring" viewBox="0 0 120 120"><circle className="ring-track" cx="60" cy="60" r="48"/></svg>
+                <span className="energy-side energy-target"><SkeletonBlock width="70%" height={26} className="skeleton-end"/><SkeletonBlock width="50%" height={11} className="skeleton-end"/></span>
+              </div>
+            </div>
+            <div className="panel macros">
+              <div className="dashboard-panel-head macros-head"><p className="eyebrow">Macronutrients</p></div>
+              {MACRO_TILES.map(macro=><div key={macro} className={`macro ${macro}`}>
+                <div className="macro-ring"><svg viewBox="0 0 100 100"><circle className="macro-ring-track" cx="50" cy="50" r="42"/></svg></div>
+                <span className="macro-name dashboard-skeleton-macro-label">{macro}</span>
+                <SkeletonBlock width={64} height={13}/>
+              </div>)}
             </div>
           </div>
-          <div className="panel macros">
-            <div className="dashboard-panel-head macros-head"><p className="eyebrow">Macronutrients</p></div>
-            {MACRO_TILES.map(macro=><div key={macro} className={`macro ${macro}`}>
-              <div className="macro-ring"><svg viewBox="0 0 100 100"><circle className="macro-ring-track" cx="50" cy="50" r="42"/></svg></div>
-              <span className="macro-name dashboard-skeleton-macro-label">{macro}</span>
-              <SkeletonBlock width={64} height={13}/>
-            </div>)}
+          <div className="swipe-carousel-footer">
+            <SkeletonBlock width={36} height={36} radius={999}/>
+            <div className="swipe-carousel-dots"><span className="swipe-carousel-dot" data-active="true"/><span className="swipe-carousel-dot"/></div>
+            <SkeletonBlock width={36} height={36} radius={999}/>
           </div>
         </div>
       </section>

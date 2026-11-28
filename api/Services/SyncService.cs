@@ -6,7 +6,7 @@ using Nutrition.Api.Domain;
 namespace Nutrition.Api.Services;
 
 public record Mutation(Guid Id, string Kind, Guid RecordId, long ExpectedRevision, JsonElement Data, bool Delete = false);
-public record CoachingSettingsInput(int? CheckInWeekday = null, string? WeightUnit = null, string? EnergyUnit = null, string? HeightUnit = null, string? MissingDayAction = null, string? WeightGoalMetric = null, string? ProgressTab = null, string? WeightChartView = null, string? EnergyChartView = null, string? WeightPeriod = null, string? EnergyPeriod = null);
+public record CoachingSettingsInput(int? CheckInWeekday = null, string? WeightUnit = null, string? EnergyUnit = null, string? HeightUnit = null, string? MissingDayAction = null, string? WeightGoalMetric = null, string? ProgressTab = null, string? WeightChartView = null, string? EnergyChartView = null, string? TodayNutritionView = null, string? WeightPeriod = null, string? EnergyPeriod = null);
 public sealed partial class SyncService(AppDb db,StorageService? storage=null,ExpenditureTrajectoryService? trajectory=null,GoogleHealthWeightSyncService? weightSync=null,GoogleHealthNutritionSyncService? nutritionSync=null)
 {
     public async Task<long> Apply(Mutation op, CancellationToken ct)
@@ -73,6 +73,7 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                 var progressTab = settings.ProgressTab ?? user.ProgressTab;
                 var weightChartView = settings.WeightChartView ?? user.WeightChartView;
                 var energyChartView = settings.EnergyChartView ?? user.EnergyChartView;
+                var todayNutritionView = settings.TodayNutritionView ?? user.TodayNutritionView;
                 var weightPeriod = settings.WeightPeriod ?? user.WeightPeriod;
                 var energyPeriod = settings.EnergyPeriod ?? user.EnergyPeriod;
                 CheckInWeek.ValidateWeekday(weekday);
@@ -82,6 +83,7 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                 Validation.Require(progressTab is null or "weight" or "energy" or "body" or "activity", "Choose a valid progress tab.");
                 Validation.Require(weightChartView is null or "both" or "scale" or "trend", "Choose a valid weight chart view.");
                 Validation.Require(energyChartView is null or "intake" or "balance" or "maintenance" or "coaching", "Choose a valid energy chart view.");
+                Validation.Require(todayNutritionView is null or "remaining" or "current", "Choose a valid Today nutrition view.");
                 Validation.Require(weightPeriod is null or "week" or "month" or "six-months" or "year" or "all", "Choose a valid weight period.");
                 Validation.Require(energyPeriod is null or "week" or "month" or "six-months" or "year" or "all", "Choose a valid energy period.");
                 if(user.CheckInWeekday!=weekday){user.CadenceRevision=revision;user.CadenceChangedDate=ProfileClock.Today(user.ProfileJson);}
@@ -95,6 +97,7 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                 user.ProgressTab = progressTab;
                 user.WeightChartView = weightChartView;
                 user.EnergyChartView = energyChartView;
+                user.TodayNutritionView = todayNutritionView;
                 user.WeightPeriod = weightPeriod;
                 user.EnergyPeriod = energyPeriod;
                 user.CoachingSettingsRevision = revision;

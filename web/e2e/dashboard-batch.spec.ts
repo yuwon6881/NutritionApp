@@ -56,7 +56,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'])test(theme
   await page.goto('/');
   await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
   // Quick-jump shortcuts link Dashboard cards to Food Log, Quick Add/Log Food, and Weight entry without embedding full logs.
-  await expect(page.locator('.energy-panel .button:not(.check-in-orb-button)')).toHaveCount(1);
+  await expect(page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .energy-panel .button:not(.check-in-orb-button)')).toHaveCount(1);
   await expect(page.getByRole('button',{name:'Open Food Log from Energy',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Add weigh-in',exact:true}).first()).toBeVisible();
   await expect(page.getByRole('button',{name:'Log weight',exact:true})).toHaveCount(0);

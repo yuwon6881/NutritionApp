@@ -146,6 +146,23 @@
   font-weight: 500;
   color: var(--muted-foreground);
 }
+.food-time-card-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+.food-time-card .sync-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 550;
+  line-height: 1.2;
+}
 
 .food-time-card-details {
   grid-column: 1;
@@ -271,7 +288,6 @@
   .food-time-card .food-macro-summary .food-macro { white-space: nowrap; }
   .food-time-card .food-macro-summary .food-macro:not(:last-child)::after { content: none; }
   .food-time-card .food-time-card-aside { grid-area: energy; margin: 0; justify-self: end; }
-  .food-time-card > .sync-label { grid-column: 1 / -1; }
 }
 @media (min-width: 1024px) {
   .food-time-card .food-macro-summary { grid-template-columns: repeat(3, 5rem); gap: 0 12px; }

@@ -1,19 +1,31 @@
 /* Today nutrition layout: unified daily grid, energy overview, and macronutrients. */
 
 /* ==========================================================================
-   Dominant Today Nutrition Surface (.daily-grid)
+   Dominant Today Nutrition Surface (.today-nutrition-card + .daily-grid)
    ========================================================================== */
+.today-nutrition-card {
+  padding: 22px 28px 16px;
+}
+
+.today-nutrition-card .swipe-carousel-bar {
+  margin-bottom: 8px;
+}
+
+.today-nutrition-card .swipe-carousel-footer {
+  margin-top: 8px;
+}
+
 .daily-grid {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
   align-items: stretch;
   gap: 0;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  margin-bottom: 24px;
-  overflow: hidden;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  margin-bottom: 0;
+  overflow: visible;
 }
 
 .daily-grid > .panel {
@@ -21,7 +33,7 @@
   border: none;
   box-shadow: none;
   border-radius: 0;
-  padding: 24px;
+  padding: 6px 28px 6px 2px;
   margin: 0;
 }
 
@@ -43,7 +55,7 @@
 .daily-grid > .macros,
 .daily-grid > .panel + .panel {
   border-left: 1px solid var(--border);
-  padding-left: 28px;
+  padding: 6px 6px 6px 28px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -134,24 +146,33 @@
 
 @media (min-width: 640px) and (max-width: 899px) {
   /* Tablet stacked Today card with 3-column macros under eyebrow */
+  .dashboard-section-today .today-nutrition-card,
+  .dashboard-skeleton .today-nutrition-card {
+    padding: 20px 24px 14px;
+  }
+
   .dashboard-section-today .daily-grid,
   .dashboard-skeleton .daily-grid {
     grid-template-columns: 1fr;
+  }
+
+  .dashboard-section-today .daily-grid > .panel,
+  .dashboard-skeleton .daily-grid > .panel {
+    padding: 6px 6px 20px 2px;
   }
 
   .dashboard-section-today .daily-grid > .panel + .panel,
   .dashboard-skeleton .daily-grid > .panel + .panel {
     border-left: none;
     border-top: 1px solid var(--border);
-    padding-left: 24px;
-    padding-top: 20px;
+    padding: 20px 6px 6px 2px;
   }
 
-  .dashboard-section-today .daily-grid > .panel.macros {
+  .dashboard-section-today .daily-grid > .panel.macros,
+  .dashboard-skeleton .daily-grid > .panel.macros {
     border-left: none;
     border-top: 1px solid var(--border);
-    padding-left: 24px;
-    padding-top: 20px;
+    padding: 20px 6px 6px 2px;
   }
 
   .dashboard-skeleton .daily-grid > .skeleton-panel:last-child {
@@ -182,22 +203,27 @@
 
 @media (max-width: 639px) {
   /* Mobile stack for Today nutrition surface */
-  .daily-grid {
-    grid-template-columns: 1fr;
+  .today-nutrition-card {
+    padding: 18px 16px 12px;
     margin-bottom: 18px;
     border-radius: 18px;
   }
 
+  .daily-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin-bottom: 0;
+  }
+
   .daily-grid > .panel {
-    padding: 18px 16px;
+    padding: 4px 5px 18px 2px;
   }
 
   .daily-grid > .macros,
   .daily-grid > .panel + .panel {
     border-left: none;
     border-top: 1px solid var(--border);
-    padding-top: 18px;
-    padding-left: 16px;
+    padding: 18px 5px 6px 2px;
   }
 
   .energy-overview {
@@ -220,6 +246,10 @@
 }
 
 @media (max-width: 379px) {
+  .today-nutrition-card {
+    padding: 16px 14px 12px;
+  }
+
   .energy-overview {
     gap: 6px;
   }

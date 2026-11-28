@@ -14,10 +14,11 @@ function render(overrides:Partial<FoodTimeCardProps>){
 }
 
 describe('FoodTimeCard sync indicator',()=>{
-  it('shows a still indicator for queued work that is not being sent (offline or between retries)',()=>{
+  it('shows a still indicator inside the trailing aside for queued work that is not being sent',()=>{
     const html=render({isPendingSync:true,isSending:false});
     expect(html).toContain('Pending sync');
     expect(html).not.toContain('sync-label-spinner');
+    expect(html).toMatch(/<div class="food-time-card-aside">[\s\S]*class="sync-label"[\s\S]*<\/div>/);
   });
 
   it('spins only while the queue is actively sending',()=>{

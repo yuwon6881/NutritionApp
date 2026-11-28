@@ -4,23 +4,19 @@ import type {CoachResult} from '../types';
 import {today} from '../lib/format';
 import {liveGoalProgress,mergeGoalProgress} from '../lib/goalProgress';
 import {planForDate,targetsForDate} from '../lib/dailyTargets';
-import {Button} from './ui/Button';
 import {GoalReachedBanner} from './GoalReachedBanner';
 import {goalNeedsDecision} from '../lib/goalDecision';
-import {GoalReachedOrb} from './GoalReachedOrb';
 const GoalReachedDialog=lazy(()=>import('./GoalReachedDialog').then(module=>({default:module.GoalReachedDialog})));
 import {GoalSummary} from './GoalSummary';
-import {CheckInButton} from './CheckInButton';
 import {checkInSchedule} from '../lib/checkIn';
 import {CheckInDialog} from './CheckInDialog';
-import {displayEnergy,energyLabel,unitsFor} from '../lib/units';
+import {unitsFor} from '../lib/units';
 import {shouldShowDashboardSteps,useGoogleHealth} from '../lib/googleHealth';
 import {DashboardSteps} from './DashboardSteps';
-import {EnergyOverview} from './EnergyOverview';
 import {HabitCalendars} from './habits/HabitCalendars';
 import {DashboardSkeleton,ChartCardSkeleton} from './ui/Skeleton';
 import {useOnlineStatus} from './ui/useOnlineStatus';
-import {TodayMacros} from './dashboard/TodayMacros';
+import {TodayNutritionCard} from './dashboard/TodayNutritionCard';
 import {WeekNutritionCard} from './dashboard/WeekNutritionCard';
 import type {ProgressPeriod} from '../types';
 import {useWeightProgress} from './dashboard/useWeightProgress';
@@ -107,34 +103,22 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
         <h2 id="dashboard-today-title" className="dashboard-section-title">Today</h2>
         {showGoogleHealthSteps&&<DashboardSteps store={store} health={ghState} todayDate={date} onOpenSettings={onSettings}/>}
       </div>
-      <div className="daily-grid">
-        {goalDecision
-          ?<article className="panel energy-panel">
-            <div>
-              <p className="eyebrow">Energy</p>
-              <h2>{displayEnergy(total,energyUnit)} <span className="unit">{energyLabel(energyUnit)} logged</span></h2>
-              <p>Your goal is reached. Open it to choose what comes next.</p>
-            </div>
-            <div className="energy-check-in"><GoalReachedOrb onClick={trigger=>{setGoalRestore(trigger);setGoalOpen(true);}}/><p className="energy-check-in-label">Goal complete</p></div>
-          </article>
-          :checkInReady&&checkIn
-          ?<article className="panel energy-panel">
-            <div>
-              <p className="eyebrow">Energy</p>
-              <h2>{displayEnergy(total,energyUnit)} <span className="unit">{energyLabel(energyUnit)} logged</span></h2>
-              <p>Review your check-in to see today's target</p>
-            </div>
-            <div className="energy-check-in"><CheckInButton schedule={checkIn} label="Review this week" onClick={openCheckIn}/><p className="energy-check-in-label">Check-in ready</p></div>
-          </article>
-          :<article className="panel energy-panel energy-panel-overview">
-            <div className="dashboard-panel-head">
-              <p className="eyebrow">Energy</p>
-              {onFoodLog&&<Button variant="tertiary" size="sm" className="dashboard-inline-action" aria-label="Open Food Log from Energy" onClick={onFoodLog}>Open diary</Button>}
-            </div>
-            <EnergyOverview total={total} target={targets.calories} energyUnit={energyUnit} intro={intro}/>
-          </article>}
-        <TodayMacros entries={entries} savedDay={savedDay} targets={targets} onLogFood={onLogFood}/>
-      </div>
+      <TodayNutritionCard
+        store={store}
+        entries={entries}
+        savedDay={savedDay}
+        total={total}
+        targets={targets}
+        energyUnit={energyUnit}
+        intro={intro}
+        goalDecision={goalDecision}
+        checkIn={checkIn}
+        checkInReady={checkInReady}
+        onOpenCheckIn={openCheckIn}
+        onOpenGoal={trigger=>{setGoalRestore(trigger);setGoalOpen(true);}}
+        onFoodLog={onFoodLog}
+        onLogFood={onLogFood}
+      />
       </section>
       <section className="dashboard-section dashboard-section-habits" aria-labelledby="dashboard-habits-title">
         <h2 id="dashboard-habits-title" className="dashboard-section-title">Habits</h2>

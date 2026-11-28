@@ -1,11 +1,39 @@
 import {test,expect} from '@playwright/test';
 import {seedMobileUser,todayInTestZone} from './helpers/seed';
+import {centerOf,swipe} from './helpers/touch';
 
 // Chart values must be readable on a touch screen, where hover tooltips never appear.
 let session:Awaited<ReturnType<typeof seedMobileUser>>;
 
 test.beforeAll(async({request})=>{
-  session=await seedMobileUser(request,'mobile-chart-user',[{name:'Overnight oats',time:'08:00',calories:410}]);
+  session=await seedMobileUser(request,'mobile-chart-user',[{name:'Overnight oats',time:'08:00',calories:410,protein:14,carbs:60,fat:9}]);
+});
+
+test('swiping the Today nutrition card switches between Remaining and Current and remembers the choice',async({page,context})=>{
+  await context.addCookies(session.cookies);
+  await page.goto('/');
+  const card=page.locator('.today-nutrition-card');
+  const carousel=card.getByRole('group',{name:'Today nutrition view',exact:true});
+  const title=carousel.locator('.swipe-carousel-title');
+  await expect(title).toHaveText('Remaining');
+
+  const box=(await carousel.locator('.swipe-carousel-track').boundingBox())!;
+  const center=await centerOf(carousel.locator('.swipe-carousel-track'));
+  await swipe(page,{x:box.x+box.width*0.8,y:center.y},{x:box.x+box.width*0.2,y:center.y});
+  await expect(title).toHaveText('Current');
+  await expect(carousel.locator('.swipe-carousel-slide:not([inert]) .energy-ring .ring-value')).toHaveText('410');
+
+  await expect.poll(async()=>{
+    const state=await (await page.request.get('/api/state')).json();
+    return state.settings?.todayNutritionView;
+  }).toBe('current');
+
+  await page.reload();
+  await expect(page.locator('.today-nutrition-card .swipe-carousel-title')).toHaveText('Current');
+  const reloadBox=(await page.locator('.today-nutrition-card .swipe-carousel-track').boundingBox())!;
+  const reloadCenter=await centerOf(page.locator('.today-nutrition-card .swipe-carousel-track'));
+  await swipe(page,{x:reloadBox.x+reloadBox.width*0.2,y:reloadCenter.y},{x:reloadBox.x+reloadBox.width*0.8,y:reloadCenter.y});
+  await expect(page.locator('.today-nutrition-card .swipe-carousel-title')).toHaveText('Remaining');
 });
 
 test('touching the weight chart reads the nearest date, and arrow keys step through dates',async({page,context})=>{

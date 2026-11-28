@@ -39,7 +39,6 @@
 .food-time-card.panel{display:grid;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:var(--card)}
 .food-time-card-header{display:contents}
 .food-time-card .food-card-select-checkbox{grid-column:1;grid-row:1/span 2}
-.food-time-card>.sync-label{grid-column:2/-1}
 @media(max-width:639px){
   .food-time-row{grid-template-columns:3.875rem minmax(0,1fr);gap:12px}
   .food-time-cards{padding-left:14px;gap:8px}

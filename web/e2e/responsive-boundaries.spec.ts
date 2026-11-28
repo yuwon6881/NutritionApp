@@ -57,8 +57,9 @@ for(const width of BOUNDARY_WIDTHS)for(const theme of ['light','dark'] as const)
     await expect(page.locator('.account-name')).toHaveText('boundary-user');
     await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
     await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
-    await expect(page.locator('.energy-ring')).not.toHaveClass(/energy-ring-intro/);
-    await expect(page.locator('.energy-ring .ring-value')).toHaveText('1,060');
+    const activeRing=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .energy-ring');
+    await expect(activeRing).not.toHaveClass(/energy-ring-intro/);
+    await expect(activeRing.locator('.ring-value')).toHaveText('1,440');
     if(width===640||width===899){
       await assertMacroLayout(page);
     }
