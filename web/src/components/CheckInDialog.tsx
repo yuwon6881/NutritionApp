@@ -67,7 +67,7 @@ export function CheckInDialog({open,store,onClose,restoreFocus}:CheckInDialogPro
     </div>:<div className="check-in-dialog-content">
       <CheckInCalorieChange previous={previous} proposed={proposed} unit={units.energy}/>
       <p className="check-in-context">{headline}</p>
-      <CheckInDetails evidence={proposal.evidence??result?.evidence} explanation={explanation} kcalUnit={units.energy}/>
+      <CheckInDetails evidence={proposal.evidence??result?.evidence} explanation={explanation} energyUnit={units.energy}/>
       {(error||declineError)&&<p className="error" role="alert">{error||declineError}</p>}
       <div className="modal-actions">
         <Button variant="primary" disabled={busy||decliningPending||!online||pending||!proposal.canAccept||!!acceptance.current} onClick={()=>void acceptProposal()}>

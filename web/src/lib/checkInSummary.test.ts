@@ -11,10 +11,12 @@ describe('check-in summary',()=>{
   });
   it('shows evidence as short figures and omits unknown ones',()=>{
     expect(checkInFigures(evidence,'kcal')).toEqual([
-      {label:'Days logged',value:'17/28'},
-      {label:'Unlogged',value:'11',note:'≈ 2470 kcal/day'},
-      {label:'Weigh-ins',value:'19',note:'over 26 days'},
+      {kind:'logged',label:'Days logged',value:'17 of 28'},
+      {kind:'unlogged',label:'Unlogged days',value:'11',note:'Counted at about 2,470 kcal a day'},
+      {kind:'weighIns',label:'Weigh-ins',value:'19',note:'Across 26 days'},
     ]);
+    // The intake estimate is kcal on the wire; a kJ account reads it converted, not relabelled.
+    expect(checkInFigures(evidence,'kj')[1].note).toBe('Counted at about 10,334 kJ a day');
     expect(checkInFigures({...evidence,unloggedDays:0},'kcal').map(f=>f.label)).toEqual(['Days logged','Weigh-ins']);
     expect(checkInFigures(null,'kcal')).toEqual([]);
   });

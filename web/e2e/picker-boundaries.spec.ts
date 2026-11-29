@@ -46,7 +46,7 @@ async function assertElementUncovered(locator:Locator){
   expect(res.visible,res.reason).toBe(true);
 }
 
-async function assertPopoverUnclipped(locator:Locator,allowedOverflowClasses:string[]=['custom-time-col-scroll','custom-select-menu']){
+async function assertPopoverUnclipped(locator:Locator,allowedOverflowClasses:string[]=['custom-time-body','custom-select-menu']){
   await expect(locator).toBeVisible();
   const check=await locator.evaluate((el:HTMLElement,allowedList:string[])=>{
     const rect=el.getBoundingClientRect();

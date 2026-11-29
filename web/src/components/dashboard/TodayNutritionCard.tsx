@@ -2,7 +2,6 @@ import {useRef,useState} from 'react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {Day,EnergyUnit,Entry,TodayNutritionView} from '../../types';
 import type {CheckInSchedule} from '../../lib/checkIn';
-import {displayEnergy,energyLabel} from '../../lib/units';
 import {Button} from '../ui/Button';
 import {SwipeCarousel,type CarouselSlide} from '../ui/SwipeCarousel';
 import {CheckInButton} from '../CheckInButton';
@@ -78,22 +77,22 @@ export function TodayNutritionCard({
 
   const renderSlide=(view:TodayNutritionView)=><div className="daily-grid">
     {goalDecision
-      ?<article className="panel energy-panel">
-        <div>
+      ?<article className="panel energy-panel energy-prompt">
+        <div className="energy-prompt-copy">
           <p className="eyebrow">Energy</p>
-          <h2>{displayEnergy(total,energyUnit)} <span className="unit">{energyLabel(energyUnit)} logged</span></h2>
-          <p>Your goal is reached. Open it to choose what comes next.</p>
+          <h2 className="energy-prompt-title">Goal reached</h2>
+          <p className="energy-prompt-status"><span className="energy-prompt-dot" aria-hidden="true"/>Choose what comes next</p>
         </div>
         <div className="energy-check-in"><GoalReachedOrb onClick={onOpenGoal}/><p className="energy-check-in-label">Goal complete</p></div>
       </article>
       :checkInReady&&checkIn
-      ?<article className="panel energy-panel">
-        <div>
+      ?<article className="panel energy-panel energy-prompt">
+        <div className="energy-prompt-copy">
           <p className="eyebrow">Energy</p>
-          <h2>{displayEnergy(total,energyUnit)} <span className="unit">{energyLabel(energyUnit)} logged</span></h2>
-          <p>Review your check-in to see today's target</p>
+          <h2 className="energy-prompt-title">Weekly <span>check-in</span></h2>
+          <p className="energy-prompt-status"><span className="energy-prompt-dot" aria-hidden="true"/>Ready to review</p>
         </div>
-        <div className="energy-check-in"><CheckInButton schedule={checkIn} label="Review this week" onClick={onOpenCheckIn}/><p className="energy-check-in-label">Check-in ready</p></div>
+        <div className="energy-check-in"><CheckInButton schedule={checkIn} label="Review this week" onClick={onOpenCheckIn}/><p className="energy-check-in-label">Review</p></div>
       </article>
       :<article className="panel energy-panel energy-panel-overview">
         <div className="dashboard-panel-head">

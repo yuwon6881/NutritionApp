@@ -89,7 +89,7 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
   return <section className="panel dashboard-wide-card weight-progress-card" aria-labelledby="dashboard-weight-title" data-pending={pending||undefined}>
     <div className="dashboard-card-head">
       <h3 id="dashboard-weight-title" className="dashboard-card-title">Weight</h3>
-      {onLogWeight&&<Button variant="secondary" size="sm" className="dashboard-card-action" onClick={event=>onLogWeight(event.currentTarget)}>Add weigh-in</Button>}
+      {onLogWeight&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-card-action" onClick={event=>onLogWeight(event.currentTarget)}>Add weigh-in</Button>}
     </div>
     {summary&&error&&<HistoryNotice error={error} hasState={true} onRetry={()=>void retry()} retryLabel="Retry" contextKey={period} store={store}/>}
     {summary?.weight.historyUnavailable&&!error&&<HistoryNotice customMessage="Showing weigh-ins saved on this device. History unavailable offline." contextKey={period} store={store}/>}

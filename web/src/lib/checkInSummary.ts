@@ -1,6 +1,8 @@
-import type {EnergyEvidence} from '../types';
+import type {EnergyEvidence,EnergyUnit} from '../types';
+import {displayEnergy,energyLabel} from './units';
 
-export interface CheckInFigure {label:string;value:string;note?:string}
+export type CheckInFigureKind='logged'|'unlogged'|'weighIns';
+export interface CheckInFigure {kind:CheckInFigureKind;label:string;value:string;note?:string}
 
 /** One plain sentence for the check-in headline; the full server explanation stays available as detail. */
 export function checkInHeadline({holdReason,changed}:{holdReason?:string|null;changed:boolean}):string{
@@ -11,16 +13,20 @@ export function checkInHeadline({holdReason,changed}:{holdReason?:string|null;ch
     :'Your estimated needs barely moved, so your target stays the same.';
 }
 
-/** Headline evidence as short figures. Missing evidence yields no tile rather than a zero. */
-export function checkInFigures(evidence:EnergyEvidence|null|undefined,kcalUnit:string):CheckInFigure[]{
+/**
+ * Evidence behind the estimate as plain rows. Missing evidence yields no row rather than a zero.
+ * The unlogged-day intake is stored in kcal and shown in the account's energy unit.
+ */
+export function checkInFigures(evidence:EnergyEvidence|null|undefined,energyUnit:EnergyUnit):CheckInFigure[]{
   if(!evidence)return [];
-  const figures:CheckInFigure[]=[{label:'Days logged',value:`${evidence.loggedDays}/${evidence.windowDays}`}];
+  const figures:CheckInFigure[]=[{kind:'logged',label:'Days logged',value:`${evidence.loggedDays} of ${evidence.windowDays}`}];
   const unlogged=evidence.unloggedDays??0;
   if(unlogged>0){
     const mean=evidence.unloggedMeanIntake;
-    figures.push({label:'Unlogged',value:`${unlogged}`,note:mean==null?undefined:`≈ ${Math.round(mean/10)*10} ${kcalUnit}/day`});
+    const note=mean==null?undefined:`Counted at about ${displayEnergy(Math.round(mean/10)*10,energyUnit)} ${energyLabel(energyUnit)} a day`;
+    figures.push({kind:'unlogged',label:'Unlogged days',value:`${unlogged}`,note});
   }
-  figures.push({label:'Weigh-ins',value:`${evidence.weighIns}`,note:`over ${evidence.weighInSpanDays} days`});
+  figures.push({kind:'weighIns',label:'Weigh-ins',value:`${evidence.weighIns}`,note:`Across ${evidence.weighInSpanDays} days`});
   return figures;
 }
 

@@ -786,20 +786,32 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .custom-time-trigger.open{border-color:var(--primary)}
 .custom-time-trigger.disabled{opacity:.5;cursor:not-allowed}
 .custom-time-clock-icon{color:var(--muted-foreground);flex-shrink:0}
-.custom-time-popover{position:absolute;z-index:1000;isolation:isolate;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.28);padding:14px;min-width:min(260px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;animation:fadeIn .15s ease-out;box-sizing:border-box}
+.custom-time-popover{position:absolute;z-index:1000;isolation:isolate;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.28);padding:14px;width:min(312px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;animation:fadeIn .15s ease-out;box-sizing:border-box}
 .custom-time-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--border);flex-shrink:0}
 .custom-time-current{font-weight:600;font-size:.95rem;color:var(--ink-strong);font-variant-numeric:tabular-nums}
 .custom-time-now-btn{background:var(--primary-tint);color:var(--primary-ink);border:1px solid transparent;border-radius:8px;padding:4px 10px;font-size:.75rem;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
 @media (hover:hover) and (pointer:fine){
 .custom-time-now-btn:hover{border-color:var(--primary)}}
-.custom-time-columns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;min-height:0;flex:1 1 auto}
-.custom-time-column{display:flex;flex-direction:column;align-items:center;min-height:0}
-.custom-time-col-header{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-foreground);margin-bottom:6px;flex-shrink:0}
-.custom-time-col-scroll{display:flex;flex-direction:column;gap:4px;max-height:180px;min-height:0;flex:1 1 auto;overflow-y:auto;width:100%;padding:2px;scrollbar-width:thin}
-.custom-time-option{min-height:34px;padding:6px 8px;border-radius:8px;border:none;background:transparent;color:var(--foreground);font-size:.86rem;font-variant-numeric:tabular-nums;font-weight:500;cursor:pointer;text-align:center;transition:background .1s,color .1s;flex-shrink:0}
+.custom-time-period{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:12px;border-radius:999px;background:var(--track);flex-shrink:0}
+.custom-time-period .custom-time-option{border-radius:999px}
+.custom-time-period .custom-time-option.selected{background:var(--card);color:var(--ink-strong);box-shadow:var(--shadow)}
+/* Scrolls only when enlarged text or a very short window cannot fit the grids; the bar stays hidden. */
+.custom-time-body{display:grid;gap:12px;min-height:0;flex:1 1 auto;overflow-y:auto;scrollbar-width:none}
+.custom-time-body::-webkit-scrollbar{display:none}
+.custom-time-section{display:grid;gap:6px}
+.custom-time-section-label{font-size:.75rem;font-weight:600;color:var(--muted-foreground)}
+.custom-time-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.custom-time-option{min-width:0;min-height:36px;padding:6px 4px;border-radius:10px;border:none;background:transparent;color:var(--foreground);font-size:.875rem;font-variant-numeric:tabular-nums;font-weight:550;cursor:pointer;text-align:center;transition:background .1s,color .1s}
+.custom-time-grid .custom-time-option{background:var(--muted)}
 @media (hover:hover) and (pointer:fine){
-.custom-time-option:hover{background:var(--muted)}}
-.custom-time-option.selected{background:var(--primary-tint);color:var(--primary-ink);font-weight:600}
+.custom-time-option:hover{background:var(--muted)}
+.custom-time-grid .custom-time-option:hover{background:var(--primary-tint)}}
+.custom-time-grid .custom-time-option.selected{background:var(--primary);color:var(--on-primary);font-weight:650}
+/* Short, wide windows (phone landscape) set the two grids side by side, four across. */
+@media (max-height:480px) and (min-width:560px){
+.custom-time-popover{width:min(400px,calc(100vw - 24px))}
+.custom-time-body{grid-template-columns:1fr 1fr;column-gap:16px}
+.custom-time-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .custom-time-footer{margin-top:12px;padding-top:10px;border-top:1px solid var(--border);flex-shrink:0}
 .custom-time-done-btn{width:100%;min-height:38px;padding:6px 12px}
 

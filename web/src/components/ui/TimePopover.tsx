@@ -113,22 +113,21 @@ export function TimePopover({label, value, onChange, onClose, anchorRef, contain
     return () => document.removeEventListener('keydown', handleEscape);
   }, [onClose]);
 
-  const column = (title: string, aria: string, extra: string, options: {key: string | number; text: string; selected: boolean; pick: () => void}[]) => (
-    <div className={`custom-time-column${extra}`} role="listbox" aria-label={aria}>
-      <span className="custom-time-col-header">{title}</span>
-      <div className="custom-time-col-scroll">
-        {options.map(option => (
-          <button
-            key={option.key}
-            type="button"
-            className={`custom-time-option ${option.selected ? 'selected' : ''}`}
-            aria-selected={option.selected}
-            onClick={option.pick}
-          >
-            {option.text}
-          </button>
-        ))}
-      </div>
+  // Every choice is visible at once (a 6 × 2 grid of hours and of five-minute steps), so the
+  // picker never needs its own scrolling columns.
+  const options = (aria: string, className: string, items: {key: string | number; text: string; selected: boolean; pick: () => void}[]) => (
+    <div className={className} role="listbox" aria-label={aria}>
+      {items.map(item => (
+        <button
+          key={item.key}
+          type="button"
+          className={`custom-time-option ${item.selected ? 'selected' : ''}`}
+          aria-selected={item.selected}
+          onClick={item.pick}
+        >
+          {item.text}
+        </button>
+      ))}
     </div>
   );
 
@@ -144,16 +143,22 @@ export function TimePopover({label, value, onChange, onClose, anchorRef, contain
         <span className="custom-time-current">{format12Display(value)}</span>
         <button type="button" className="custom-time-now-btn" onClick={() => onChange(clock.time())}>Now</button>
       </div>
-      <div className="custom-time-columns">
-        {column('Hour', 'Hour', '', HOURS_12.map(h => ({
-          key: h, text: String(h).padStart(2, '0'), selected: h === hour12, pick: () => onChange(format24(h, minute, period)),
-        })))}
-        {column('Min', 'Minute', '', MINUTES_5.map(m => ({
-          key: m, text: String(m).padStart(2, '0'), selected: Math.abs(m - minute) < 3, pick: () => onChange(format24(hour12, m, period)),
-        })))}
-        {column('Period', 'Period', ' period-column', (['AM', 'PM'] as const).map(p => ({
-          key: p, text: p, selected: p === period, pick: () => onChange(format24(hour12, minute, p)),
-        })))}
+      {options('Period', 'custom-time-period', (['AM', 'PM'] as const).map(p => ({
+        key: p, text: p, selected: p === period, pick: () => onChange(format24(hour12, minute, p)),
+      })))}
+      <div className="custom-time-body">
+        <div className="custom-time-section">
+          <span className="custom-time-section-label" aria-hidden="true">Hour</span>
+          {options('Hour', 'custom-time-grid', HOURS_12.map(h => ({
+            key: h, text: String(h).padStart(2, '0'), selected: h === hour12, pick: () => onChange(format24(h, minute, period)),
+          })))}
+        </div>
+        <div className="custom-time-section">
+          <span className="custom-time-section-label" aria-hidden="true">Minute</span>
+          {options('Minute', 'custom-time-grid', MINUTES_5.map(m => ({
+            key: m, text: String(m).padStart(2, '0'), selected: Math.abs(m - minute) < 3, pick: () => onChange(format24(hour12, m, period)),
+          })))}
+        </div>
       </div>
       <div className="custom-time-footer">
         <button type="button" className="button primary custom-time-done-btn" onClick={onClose}>Done</button>

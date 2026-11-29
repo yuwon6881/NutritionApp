@@ -40,7 +40,8 @@ const KIB = 1024;
 // The scrolling Coach step rail, labelled plan quick edits, and the self-explaining Partial mark add a small precache allowance.
 // The Dashboard Today nutrition carousel (Remaining / Current views via SwipeCarousel) adds a small first-load and precache allowance.
 // Streamed export downloads (stall timeout instead of a deadline) and the shared selected-column chart highlight add a small precache allowance.
-const budgets = { firstLoad: 520 * KIB, precache: 1388 * KIB };
+// The check-in evidence rows, named check-in prompt, and no-scroll time grid add a small precache allowance.
+const budgets = { firstLoad: 520 * KIB, precache: 1392 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

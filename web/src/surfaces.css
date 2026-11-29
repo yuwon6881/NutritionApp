@@ -104,7 +104,7 @@ progress::-moz-progress-bar{border-radius:999px}
    and month initials stay in capitals. Some feature sheets force capitals with !important. */
 .eyebrow,.stat-card .eyebrow,.auth-card .eyebrow,.energy-stats dt,.target-energy-figures p,.target-energy-figures>div p,.target-macros-figures p,.target-weekly-summary p,
 .strategy-figures dt,.goal-history-stat-label,.settings-account-copy h2,.live-calorie-tag,.check-in-calorie-label,.summary-metric-label,.chart-readout-grid dt,
-.recent-foods-heading h4,.compare-picker-label,.metadata-item .label,.body-measurement-group h4,.body-weight-context h4,.custom-time-col-header,
+.recent-foods-heading h4,.compare-picker-label,.metadata-item .label,.body-measurement-group h4,.body-weight-context h4,.custom-time-section-label,
 .macro-preset-badge,.ai-chat-review-tag,.circular-slider-bound .bound-tag,.compare-table thead th,.compare-table-group-header th{text-transform:none!important;letter-spacing:-.005em!important}
 .energy-stats dt,.target-energy-figures p,.target-macros-figures p,.target-weekly-summary p,.strategy-figures dt,.goal-history-stat-label,.settings-account-copy h2,
 .live-calorie-tag,.check-in-calorie-label,.summary-metric-label,.chart-readout-grid dt,.recent-foods-heading h4,.compare-picker-label,.metadata-item .label{font-size:.8125rem!important;font-weight:600}
