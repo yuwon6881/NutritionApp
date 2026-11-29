@@ -2,6 +2,7 @@ package com.nutritionapp.mobile;
 
 import static org.junit.Assert.*;
 import android.util.Base64;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,13 +21,18 @@ public class ExportFileStoreTest {
 
     private static String chunk(String text) { return Base64.encodeToString(text.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP); }
 
-    @Test public void joinsChunksInOrderAndKeepsOnlyTheLatestExport() throws Exception {
+    @Test public void joinsChunksInOrderCopiesToOutputAndKeepsOnlyTheLatestExport() throws Exception {
         ExportFileStore store = new ExportFileStore(cache.getRoot());
         store.begin("nutrition-export.json");
         store.append("nutrition-export.json", chunk("{\"a\":"));
         store.append("nutrition-export.json", chunk("1}"));
         File done = store.finish("nutrition-export.json");
         assertEquals("{\"a\":1}", new String(Files.readAllBytes(done.toPath()), StandardCharsets.UTF_8));
+        assertEquals(done, store.resolvePending(null));
+
+        ByteArrayOutputStream destination = new ByteArrayOutputStream();
+        ExportFileStore.copy(done, destination);
+        assertEquals("{\"a\":1}", destination.toString(StandardCharsets.UTF_8.name()));
 
         store.begin("nutrition-export-csv.zip");
         assertFalse(done.exists());

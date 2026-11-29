@@ -28,7 +28,7 @@ export function DataExport() {
     try {
       const outcome = await run(() => downloadApi(request.path, request.filename));
       const name = request.format === 'json' ? 'JSON export' : 'CSV ZIP export';
-      // Dismissing the Android share sheet leaves nothing saved, so it earns no confirmation.
+      // Dismissing the Android save or share sheet leaves nothing saved, so it earns no confirmation.
       if (outcome === 'saved') setStatus(`Downloaded ${name}.`);
       else if (outcome === 'shared') setStatus(`Shared ${name}.`);
     } catch (ex) {

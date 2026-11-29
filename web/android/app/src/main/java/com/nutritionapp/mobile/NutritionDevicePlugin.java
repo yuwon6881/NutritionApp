@@ -1,8 +1,14 @@
 package com.nutritionapp.mobile;
 
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.webkit.CookieManager;
+import androidx.activity.result.ActivityResult;
 import androidx.work.WorkManager;
+import com.getcapacitor.Bridge;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -10,10 +16,20 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @CapacitorPlugin(name = "NutritionDevice")
 public class NutritionDevicePlugin extends Plugin {
+    private static final ExecutorService EXPORT_IO = Executors.newSingleThreadExecutor();
+    private String pendingExportName;
+    private boolean savingExport;
+
     void incomingPhotoReady() { notifyListeners("incomingPhotoReady", new JSObject(), true); }
 
     @PluginMethod public void getIncomingImage(PluginCall call) {
@@ -55,6 +71,84 @@ public class NutritionDevicePlugin extends Plugin {
             result.put("uri", android.net.Uri.fromFile(exports().finish(call.getString("name"))).toString());
             call.resolve(result);
         } catch (Exception failure) { call.reject("The export file could not be finished.", "export_write_failed"); }
+    }
+
+    @PluginMethod public void saveExportFile(PluginCall call) {
+        if (savingExport) {
+            call.reject("An export save dialog is already open.", "export_save_in_progress");
+            return;
+        }
+        String name = call.getString("name");
+        String mimeType = call.getString("mimeType");
+        try {
+            exports().finish(name);
+        } catch (Exception failure) {
+            call.reject("The export file could not be finished.", "export_write_failed");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(mimeType != null && !mimeType.isBlank() ? mimeType : "application/octet-stream");
+        intent.putExtra(Intent.EXTRA_TITLE, name);
+        pendingExportName = name;
+        savingExport = true;
+        try {
+            startActivityForResult(call, intent, "saveExportFileResult");
+        } catch (ActivityNotFoundException unavailable) {
+            savingExport = false;
+            pendingExportName = null;
+            call.reject("No file saver is available on this device.", "export_picker_unavailable");
+        }
+    }
+
+    @ActivityCallback
+    private void saveExportFileResult(PluginCall call, ActivityResult result) {
+        String name = pendingExportName;
+        pendingExportName = null;
+        savingExport = false;
+        Bridge activeBridge = getBridge();
+        if (call == null) {
+            exports().discard();
+            return;
+        }
+        Uri destination = result.getResultCode() == Activity.RESULT_OK && result.getData() != null
+                ? result.getData().getData()
+                : null;
+        if (destination == null) {
+            exports().discard();
+            if (activeBridge != null) {
+                activeBridge.execute(() -> {
+                    JSObject outcome = new JSObject();
+                    outcome.put("outcome", "cancelled");
+                    call.resolve(outcome);
+                });
+            }
+            return;
+        }
+        Context context = getContext().getApplicationContext();
+        EXPORT_IO.execute(() -> {
+            ExportFileStore store = new ExportFileStore(context.getCacheDir());
+            try {
+                File source = store.resolvePending(name);
+                try (OutputStream out = context.getContentResolver().openOutputStream(destination)) {
+                    if (out == null) throw new IOException("Export destination could not be opened.");
+                    ExportFileStore.copy(source, out);
+                }
+                store.discard();
+                if (activeBridge != null) {
+                    activeBridge.execute(() -> {
+                        JSObject outcome = new JSObject();
+                        outcome.put("outcome", "saved");
+                        call.resolve(outcome);
+                    });
+                }
+            } catch (Exception failure) {
+                store.discard();
+                if (activeBridge != null) {
+                    activeBridge.execute(() -> call.reject("The export file could not be saved.", "export_save_failed"));
+                }
+            }
+        });
     }
 
     @PluginMethod public void discardExportFile(PluginCall call) { exports().discard(); call.resolve(); }

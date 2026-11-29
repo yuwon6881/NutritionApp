@@ -67,3 +67,22 @@ test('shared image attaches as a captured draft and analysis remains explicit', 
   await page.getByRole('button', { name: 'Analyze meal', exact: true }).click();
   await expect.poll(() => requests).toBeGreaterThan(0);
 });
+
+test('native Settings export saves through the Android document picker and stays quiet when cancelled', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await expect(page.getByRole('button', { name: 'Download JSON', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
+  await expect(page.getByText('Downloaded JSON export.')).toBeVisible();
+  const calls = await page.evaluate(() => (window as unknown as { __nativeDevice: { calls: string[]; exportOutcome: 'saved' | 'cancelled' } }).__nativeDevice.calls);
+  expect(calls).toContain('NutritionDevice.saveExportFile');
+
+  await page.evaluate(() => {
+    (window as unknown as { __nativeDevice: { exportOutcome: 'saved' | 'cancelled' } }).__nativeDevice.exportOutcome = 'cancelled';
+  });
+  await page.getByRole('button', { name: 'Download CSV ZIP', exact: true }).click();
+  await expect(page.getByText('Downloaded CSV ZIP export.')).toHaveCount(0);
+  await expect(page.getByText('Shared CSV ZIP export.')).toHaveCount(0);
+  await expect(page.getByText('Export unavailable')).toHaveCount(0);
+});

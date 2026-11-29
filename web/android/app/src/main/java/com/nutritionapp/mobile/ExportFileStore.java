@@ -2,13 +2,15 @@ package com.nutritionapp.mobile;
 
 import android.util.Base64;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.regex.Pattern;
 
 /**
- * Builds a data export file in the app's cache so it can be handed to the share sheet.
+ * Builds a data export file in the app's cache so it can be saved via the system picker or shared.
  * The WebView cannot save a blob: link itself, and an export holds years of diary, so the page
  * passes it over in bounded base64 chunks rather than as one bridge message. Only one export is
  * kept: starting another removes the previous file.
@@ -40,11 +42,36 @@ final class ExportFileStore {
         try (OutputStream output = new FileOutputStream(file, true)) { output.write(bytes); }
     }
 
-    /** The finished export, for the share sheet. */
+    /** The finished export, for saving or sharing. */
     File finish(String name) throws IOException {
         File file = file(name);
         if (!file.isFile() || file.length() == 0) throw new IOException("Export is empty.");
         return file;
+    }
+
+    /**
+     * Resolves the staged export file to save. When {@code preferredName} is unavailable (for example
+     * after activity recreation), falls back to the single staged export file in the cache folder.
+     */
+    File resolvePending(String preferredName) throws IOException {
+        if (preferredName != null) return finish(preferredName);
+        File[] files = directory.listFiles();
+        if (files == null || files.length != 1 || !files[0].isFile() || files[0].length() == 0) {
+            throw new IOException("Export is empty.");
+        }
+        return files[0];
+    }
+
+    /** Copies {@code source} to {@code destination} using a fixed buffer so memory stays flat. */
+    static void copy(File source, OutputStream destination) throws IOException {
+        byte[] buffer = new byte[64 * 1024];
+        try (InputStream input = new FileInputStream(source)) {
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                destination.write(buffer, 0, read);
+            }
+        }
+        destination.flush();
     }
 
     /** Removes the export once it has been shared or abandoned. */

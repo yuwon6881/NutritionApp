@@ -1,7 +1,7 @@
 import { ApiError, accountHeaders } from './api';
 import { isNativeApp } from './nativeApp';
 
-/** What became of a download: saved by the browser, handed to the Android share sheet, or dismissed there. */
+/** What became of a download: saved by the browser or Android file picker, shared, or cancelled. */
 export type DownloadOutcome = 'saved' | 'shared' | 'cancelled';
 
 /** How long the server may take to start answering. Exports stream, so this is not the build time. */
@@ -18,7 +18,8 @@ const STALLED = 'The export stopped arriving. Check your connection and try agai
  * Downloads an authenticated API export file using the active account header and CSRF guard.
  * The body is read as it arrives with a stall timer rather than one overall deadline, so ten years
  * of diary on a slow connection still completes. In the Android app, where a WebView cannot save a
- * blob link, the file is written to the app cache and offered through the share sheet.
+ * blob link, the file is written to the app cache in chunks and saved via the system file picker
+ * (falling back to the share sheet if unavailable).
  */
 export async function downloadApi(path: string, filename: string): Promise<DownloadOutcome> {
   const normalized = path.startsWith('/') ? path : `/${path}`;
@@ -29,6 +30,7 @@ export async function downloadApi(path: string, filename: string): Promise<Downl
     clearTimeout(timer);
     timer = setTimeout(() => { stalled = true; controller.abort(); }, STALL_TIMEOUT_MS);
   };
+  const stopTimer = () => { clearTimeout(timer); };
   try {
     const response = await fetch(`/api${normalized}`, {
       credentials: 'same-origin',
@@ -38,13 +40,14 @@ export async function downloadApi(path: string, filename: string): Promise<Downl
     });
     progress();
     if (!response.ok) throw await exportError(response);
+    const mimeType = cleanMimeType(response.headers.get('Content-Type'), filename);
     if (isNativeApp()) {
-      const { shareExportFile } = await import('./nativeExportFile');
-      return await shareExportFile(readChunks(response, progress), filename);
+      const { saveOrShareExportFile } = await import('./nativeExportFile');
+      return await saveOrShareExportFile(readChunks(response, progress, stopTimer), filename, mimeType);
     }
     const parts: Uint8Array<ArrayBuffer>[] = [];
-    for await (const part of readChunks(response, progress)) parts.push(part);
-    saveBlob(new Blob(parts, { type: response.headers.get('Content-Type') ?? 'application/octet-stream' }), filename);
+    for await (const part of readChunks(response, progress, stopTimer)) parts.push(part);
+    saveBlob(new Blob(parts, { type: mimeType }), filename);
     return 'saved';
   } catch (error) {
     if (error instanceof ApiError) throw error;
@@ -56,6 +59,14 @@ export async function downloadApi(path: string, filename: string): Promise<Downl
   }
 }
 
+function cleanMimeType(header: string | null, filename: string): string {
+  const mediaType = header?.split(';')[0].trim();
+  if (mediaType && mediaType !== 'application/octet-stream') return mediaType;
+  if (filename.endsWith('.json')) return 'application/json';
+  if (filename.endsWith('.zip')) return 'application/zip';
+  return mediaType || 'application/octet-stream';
+}
+
 async function exportError(response: Response): Promise<ApiError> {
   let message = 'The export could not be generated.';
   try {
@@ -65,24 +76,32 @@ async function exportError(response: Response): Promise<ApiError> {
   return new ApiError(message, response.status);
 }
 
-/** The response body as it arrives, calling `onProgress` for every chunk. */
-export async function* readChunks(response: Response, onProgress: () => void): AsyncGenerator<Uint8Array<ArrayBuffer>> {
-  if (!response.body) {
-    const whole = new Uint8Array(await response.arrayBuffer());
-    onProgress();
-    yield whole;
-    return;
-  }
-  const reader = response.body.getReader();
+/** The response body as it arrives, calling `onProgress` for every chunk and `onEnd` once finished. */
+export async function* readChunks(
+  response: Response,
+  onProgress: () => void,
+  onEnd?: () => void,
+): AsyncGenerator<Uint8Array<ArrayBuffer>> {
   try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) return;
+    if (!response.body) {
+      const whole = new Uint8Array(await response.arrayBuffer());
       onProgress();
-      yield value as Uint8Array<ArrayBuffer>;
+      yield whole;
+      return;
+    }
+    const reader = response.body.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        onProgress();
+        yield value as Uint8Array<ArrayBuffer>;
+      }
+    } finally {
+      reader.releaseLock();
     }
   } finally {
-    reader.releaseLock();
+    onEnd?.();
   }
 }
 

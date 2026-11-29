@@ -5,6 +5,7 @@ interface ExportFilePlugin {
   beginExportFile(options: { name: string }): Promise<void>;
   appendExportFile(options: { name: string; base64: string }): Promise<void>;
   finishExportFile(options: { name: string }): Promise<{ uri: string }>;
+  saveExportFile(options: { name: string; mimeType: string }): Promise<{ outcome: 'saved' | 'cancelled' }>;
   discardExportFile(): Promise<void>;
 }
 
@@ -14,13 +15,19 @@ const nativeDevice = registerPlugin<ExportFilePlugin>('NutritionDevice');
 export const NATIVE_CHUNK_BYTES = 512 * 1024;
 
 /**
- * Writes an export into the app cache in bounded chunks, then opens the Android share sheet so the
- * person can save it to Files or Drive or send it on. Dismissing the sheet is not an error.
+ * Writes an export into the app cache in bounded chunks, then opens the Android file saver so the
+ * person can save it directly to Downloads/Files or Drive (falling back to the share sheet only if
+ * no document saver is available). Dismissing either UI discards the temp file and is not an error.
  */
-export async function shareExportFile(chunks: AsyncIterable<Uint8Array>, filename: string): Promise<DownloadOutcome> {
-  let uri: string;
+export async function saveOrShareExportFile(
+  chunks: AsyncIterable<Uint8Array>,
+  filename: string,
+  mimeType = 'application/octet-stream',
+): Promise<DownloadOutcome> {
+  let staged = false;
   try {
     await nativeDevice.beginExportFile({ name: filename });
+    staged = true;
     let pending: Uint8Array[] = [];
     let pendingBytes = 0;
     const flush = async () => {
@@ -39,19 +46,34 @@ export async function shareExportFile(chunks: AsyncIterable<Uint8Array>, filenam
       }
     }
     await flush();
-    ({ uri } = await nativeDevice.finishExportFile({ name: filename }));
+    try {
+      const { outcome } = await nativeDevice.saveExportFile({ name: filename, mimeType });
+      return outcome === 'saved' ? 'saved' : 'cancelled';
+    } catch (error) {
+      if (!shouldFallbackToShare(error)) throw error;
+    }
+    const { uri } = await nativeDevice.finishExportFile({ name: filename });
+    const { Share } = await import('@capacitor/share');
+    try {
+      await Share.share({ title: filename, dialogTitle: 'Save or send your export', files: [uri] });
+      return 'shared';
+    } catch (error) {
+      if (/cancel/i.test((error as Error)?.message ?? '')) {
+        await nativeDevice.discardExportFile().catch(() => undefined);
+        return 'cancelled';
+      }
+      throw error;
+    }
   } catch (error) {
-    await nativeDevice.discardExportFile().catch(() => undefined);
+    if (staged) await nativeDevice.discardExportFile().catch(() => undefined);
     throw error;
   }
-  const { Share } = await import('@capacitor/share');
-  try {
-    await Share.share({ title: filename, dialogTitle: 'Save or send your export', files: [uri] });
-    return 'shared';
-  } catch (error) {
-    if (/cancel/i.test((error as Error)?.message ?? '')) return 'cancelled';
-    throw error;
-  }
+}
+
+function shouldFallbackToShare(error: unknown): boolean {
+  const code = (error as { code?: string })?.code ?? '';
+  const message = (error as Error)?.message ?? '';
+  return code === 'export_picker_unavailable' || code === 'UNIMPLEMENTED' || /not implemented/i.test(message);
 }
 
 function join(parts: Uint8Array[], length: number): Uint8Array {

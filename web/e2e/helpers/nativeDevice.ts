@@ -6,15 +6,18 @@ export async function mockNativeDevice(page: Page) {
     let nextCallbackId = 1;
     const state = {
       calls: [] as string[], image: null as null | { id: string; mime: string; size: number; createdAt: number },
+      exportOutcome: 'saved' as 'saved' | 'cancelled',
+      exportChunks: [] as string[],
       reminder: { appPermission: true, channelExists: true, channelDisabled: true, soundConfigured: true,
         channelImportance: 4, appSettingsAvailable: true, channelSettingsAvailable: true },
       listeners: {} as Record<string, (data: unknown) => void>
     };
     const methods: Record<string, string[]> = {
-      NutritionDevice: ['getReminderCapabilities', 'openReminderSettings', 'getPendingShortcut', 'acknowledgeShortcut', 'getIncomingImage', 'readIncomingImage', 'discardIncomingImage', 'syncPendingMutations', 'readSyncedMutations', 'retireSyncedMutations', 'clearPendingMutations', 'updateWidgetSummary', 'clearWidgetSummary'],
+      NutritionDevice: ['getReminderCapabilities', 'openReminderSettings', 'getPendingShortcut', 'acknowledgeShortcut', 'getIncomingImage', 'readIncomingImage', 'discardIncomingImage', 'beginExportFile', 'appendExportFile', 'finishExportFile', 'saveExportFile', 'discardExportFile', 'syncPendingMutations', 'readSyncedMutations', 'retireSyncedMutations', 'clearPendingMutations', 'updateWidgetSummary', 'clearWidgetSummary'],
       App: ['getInfo', 'minimizeApp'], StatusBar: ['setStyle', 'setBackgroundColor', 'setOverlaysWebView'],
       Keyboard: [], PushNotifications: ['checkPermissions', 'createChannel', 'register', 'unregister'],
-      Haptics: ['impact', 'notification', 'selectionChanged']
+      Haptics: ['impact', 'notification', 'selectionChanged'],
+      Share: ['share']
     };
     Object.assign(window, {
       __nativeDevice: state, androidBridge: { postMessage: () => undefined },
@@ -33,7 +36,7 @@ export async function mockNativeDevice(page: Page) {
           }
           return id;
         },
-        nativePromise: async (plugin: string, method: string, options?: { id?: string; eventName?: string; callbackId?: string }) => {
+        nativePromise: async (plugin: string, method: string, options?: { id?: string; name?: string; base64?: string; eventName?: string; callbackId?: string }) => {
           state.calls.push(`${plugin}.${method}`);
           if (method === 'removeListener' && options?.eventName && options?.callbackId) {
             listenerSets.get(`${plugin}:${options.eventName}`)?.delete(options.callbackId);
@@ -46,6 +49,11 @@ export async function mockNativeDevice(page: Page) {
           if (method === 'getIncomingImage') return { image: state.image };
           if (method === 'readIncomingImage') return { base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=' };
           if (method === 'discardIncomingImage' && state.image?.id === options?.id) state.image = null;
+          if (method === 'beginExportFile') { state.exportChunks = []; return {}; }
+          if (method === 'appendExportFile' && options?.base64) { state.exportChunks.push(options.base64); return {}; }
+          if (method === 'finishExportFile') return { uri: `file:///cache/exports/${options?.name ?? 'nutrition-export.json'}` };
+          if (method === 'saveExportFile') return { outcome: state.exportOutcome };
+          if (method === 'discardExportFile') { state.exportChunks = []; return {}; }
           if (method === 'readSyncedMutations') return { outcomes: [] };
           return {};
         }
