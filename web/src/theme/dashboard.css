@@ -35,7 +35,7 @@
 .dashboard-cards .energy-side span{font-size:.8125rem;font-weight:550}
 
 /* Macros: three small rings in their colours (protein · carbs · fat), echoing the energy ring.
-   In Remaining view the centre shows what is left; in Current view it shows grams eaten. */
+   In Remaining view the centre shows what is left; in Current view it shows grams logged. */
 .dashboard-cards .daily-grid>.panel.macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;align-content:stretch;justify-content:stretch;column-gap:12px;row-gap:14px}
 .dashboard-cards .daily-grid>.macros>.eyebrow{grid-column:1/-1;margin-bottom:2px!important}
 .dashboard-cards .daily-grid .macro{--macro:var(--energy);display:flex;flex-direction:column;align-items:center;align-self:center;gap:2px;min-width:0;margin:0;padding:0;text-align:center}

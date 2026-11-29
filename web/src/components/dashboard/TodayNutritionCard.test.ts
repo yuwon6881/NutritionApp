@@ -83,12 +83,12 @@ describe('TodayNutritionCard Remaining and Current views',()=>{
     );
     expect(currentHtml).toContain('data-view="current"');
     expect(currentHtml).toContain('41');
-    expect(currentHtml).toContain('<small>g eaten</small>');
+    expect(currentHtml).toContain('<small>g logged</small>');
     expect(currentHtml).toContain('of 133 g');
     expect(currentHtml).not.toContain('<small>g left</small>');
-    expect(currentHtml).toContain('Protein: 41 g eaten of 133 g, 92 g left');
+    expect(currentHtml).toContain('Protein: 41 g logged of 133 g, 92 g left');
 
-    // On-target and over-target in Current view show numeric eaten grams instead of checkmarks or "g over"
+    // On-target and over-target in Current view show numeric logged grams instead of checkmarks or "g over"
     const edgeEntries:Entry[]=[
       {...sampleEntries[0],id:'e2',protein:133,carbs:310,fat:null}
     ];
@@ -97,7 +97,7 @@ describe('TodayNutritionCard Remaining and Current views',()=>{
     );
     expect(edgeCurrent).toContain('133');
     expect(edgeCurrent).toContain('310');
-    expect(edgeCurrent).toContain('g eaten');
+    expect(edgeCurrent).toContain('g logged');
     expect(edgeCurrent).toContain('Not reported');
     expect(edgeCurrent).toContain('No target');
     expect(edgeCurrent).not.toContain('macro-ring-check');

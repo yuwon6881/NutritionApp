@@ -21,8 +21,8 @@ const CIRCUMFERENCE=2*Math.PI*RADIUS;
  * The Dashboard's macros for one date against its targets: the three macros only, so the card
  * stays a glance (fiber and the longer partial explanation live in the Food Log). Each macro is a
  * small ring in its colour, echoing the energy ring beside it: in Remaining view the centre shows
- * what is left (or over) with eaten / target underneath; in Current view the centre shows grams
- * eaten with the target underneath. A total that leaves out foods with no value for the nutrient
+ * what is left (or over) with logged / target underneath; in Current view the centre shows grams
+ * logged with the target underneath. A total that leaves out foods with no value for the nutrient
  * keeps its compact Partial mark; a nutrient no food reports reads as unknown (—), never as zero.
  */
 export function TodayMacros({entries,savedDay,targets,onLogFood,view='remaining'}:{entries:Entry[];savedDay:Day|undefined;targets:MacroTargets;onLogFood?:(trigger?:HTMLElement|null)=>void;view?:TodayNutritionView}){
@@ -46,7 +46,7 @@ export function TodayMacros({entries,savedDay,targets,onLogFood,view='remaining'
         <div className="macro-ring" aria-hidden="true">
           <svg viewBox="0 0 100 100">
             <circle className="macro-ring-track" cx="50" cy="50" r={RADIUS}/>
-            {/* A round cap draws a zero-length arc as a dot, which would read as food already eaten. */}
+            {/* A round cap draws a zero-length arc as a dot, which would read as food already logged. */}
             {standing.fill>0&&<circle className="macro-ring-fill" cx="50" cy="50" r={RADIUS} strokeDasharray={`${standing.fill*CIRCUMFERENCE} ${CIRCUMFERENCE}`} transform="rotate(-90 50 50)"/>}
             {standing.overflow>0&&<circle className="macro-ring-overflow" cx="50" cy="50" r={RADIUS} strokeDasharray={`${standing.overflow*CIRCUMFERENCE} ${CIRCUMFERENCE}`} transform="rotate(-90 50 50)"/>}
           </svg>

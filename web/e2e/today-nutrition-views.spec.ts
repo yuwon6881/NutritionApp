@@ -79,7 +79,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect(currentSlide.locator('.energy-left strong')).toHaveText('1,180');
     await expect(currentSlide.locator('.energy-target strong')).toHaveText('2,500');
     await expect(currentSlide.locator('.macro.protein .macro-ring-centre strong')).toHaveText('41');
-    await expect(currentSlide.locator('.macro.protein .macro-ring-centre small')).toHaveText('g eaten');
+    await expect(currentSlide.locator('.macro.protein .macro-ring-centre small')).toHaveText('g logged');
     await expect(currentSlide.locator('.macro.protein .macro-eaten')).toHaveText('of 130 g');
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
     await page.screenshot({path:testInfo.outputPath(`today-current-${theme}-${width}.png`),animations:'disabled'});
