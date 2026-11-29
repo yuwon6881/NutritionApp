@@ -4,9 +4,8 @@ import {displayEnergy,energyLabel} from '../lib/units';
 
 function Stat({label,value,note,tone}:{label:string;value:ReactNode;note?:string;tone?:string}){
   return <div className={tone}>
-    <dt>{label}</dt>
+    <dt>{label}{note&&<small> · {note}</small>}</dt>
     <dd>{value}</dd>
-    {note&&<small>{note}</small>}
   </div>;
 }
 

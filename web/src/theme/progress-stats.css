@@ -11,7 +11,9 @@
   .energy-stats > div {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "label value" "note value";
+    grid-row: auto;
+    grid-template-rows: auto;
+    grid-template-areas: "label value";
     align-items: center !important;
     align-content: center;
     column-gap: 12px;

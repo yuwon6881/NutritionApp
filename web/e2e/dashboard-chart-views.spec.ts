@@ -49,12 +49,12 @@ test('the weight card swipes between trend, scale, and both views with their own
 
   await showView(card,1);
   await expect(card.locator('.swipe-carousel-title')).toHaveText('Scale weight');
-  await expect(stats(1)).toHaveText(['Average scale weight','Lowest','Highest']);
+  await expect(stats(1)).toHaveText([/^Average scale weight · \d+ weigh-ins?$/,'Lowest','Highest']);
   await expect(card.getByRole('img',{name:/^Scale weight chart across \d+ weigh-ins\.$/})).toBeVisible();
 
   await showView(card,2);
   await expect(card.locator('.swipe-carousel-title')).toHaveText('Trend and scale');
-  await expect(stats(2)).toHaveText(['Trend weight','Average scale weight','Change in trend']);
+  await expect(stats(2)).toHaveText(['Trend weight',/^Average scale weight · \d+ weigh-ins?$/,'Change in trend']);
   await expect(card.getByRole('img',{name:/^Scale and trend weight chart across \d+ weigh-ins\.$/})).toBeVisible();
 });
 

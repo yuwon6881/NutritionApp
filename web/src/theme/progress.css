@@ -164,11 +164,10 @@
   border: 1px solid var(--border);
   border-radius: 18px;
   padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  /* Tiles in a row share the tallest tile's height; centring keeps a tile without a note from
-     leaving a blank strip under its value. */
-  justify-content: center;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-content: start;
   align-items: flex-start;
   text-align: left;
   gap: 4px;
@@ -211,6 +210,9 @@
 }
 
 .energy-stats small {
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
   font-size: 0.78rem;
   color: var(--muted-foreground);
   text-align: left;
