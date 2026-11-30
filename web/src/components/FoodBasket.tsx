@@ -62,10 +62,6 @@ export function FoodBasket({
 
   const totals=basketTotals(basket.lines);
 
-  const partials=(['protein','carbs','fat'] as const)
-    .filter(k=>totals[k].partial)
-    .map(k=>({nutrient:k,known:totals[k].known,total:totals[k].total}));
-
   const submitBatch=async(event:FormEvent)=>{
     event.preventDefault();
     if(!basket.lines.length||basket.lines.length>20)return;
@@ -96,14 +92,11 @@ export function FoodBasket({
       </div>
       <div className="live-calorie-meta">
         <span className="live-macros">
-          Protein {number(totals.protein.value,1)} g{totals.protein.partial?' · partial':''} ·
-          Carbs {number(totals.carbs.value,1)} g{totals.carbs.partial?' · partial':''} ·
-          Fat {number(totals.fat.value,1)} g{totals.fat.partial?' · partial':''}
+          Protein {number(totals.protein,1)} g ·
+          Carbs {number(totals.carbs,1)} g ·
+          Fat {number(totals.fat,1)} g
         </span>
       </div>
-      {partials.map(p=><small key={p.nutrient}>
-        {p.known} of {p.total} foods report {p.nutrient}.
-      </small>)}
     </div>
     <DayEnergyPreview store={store} date={date} batchCalories={totals.calories}/>
 

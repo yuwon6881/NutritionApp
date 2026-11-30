@@ -11,7 +11,7 @@ import {ConnectedApps} from './ConnectedApps';
 import {NotificationsSettings} from './NotificationsSettings';
 import {LocalDataSettings} from './LocalDataSettings';
 import {DataExport} from './DataExport';
-import {DiarySettings,GeneralSettings,useSettingsSave} from './SettingsPreferences';
+import {DiarySettings,GeneralSettings} from './SettingsPreferences';
 import {SettingsNav,SettingsSection,type SettingsSectionLink} from './SettingsLayout';
 
 const sections:SettingsSectionLink[]=[
@@ -25,7 +25,6 @@ const sections:SettingsSectionLink[]=[
 export function Settings({store,onLogout}:{store:NutritionStore;onLogout:()=>Promise<void>}){
   const [error,setError]=useState('');
   const [theme,setTheme]=useState<Theme>(activeTheme);
-  const {saving,savingLabel}=useSettingsSave(store);
   const state=store.state!;
 
   const signOut=()=>void (async()=>{
@@ -38,7 +37,6 @@ export function Settings({store,onLogout}:{store:NutritionStore;onLogout:()=>Pro
   return <div className="settings-page">
     <header className="page-heading settings-heading">
       <h1 data-page-heading tabIndex={-1}>Settings</h1>
-      {saving&&<p className="settings-save-status" role="status"><span className="settings-save-indicator" aria-hidden="true"/><strong>{savingLabel}</strong></p>}
     </header>
 
     <section className="panel settings-account" aria-labelledby="account-title">

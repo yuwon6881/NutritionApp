@@ -35,12 +35,14 @@ export function format12Display(val: string): string {
   return `${String(h24 % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h24 >= 12 ? 'PM' : 'AM'}`;
 }
 
+export type TimePopoverCloseReason = 'done' | 'escape' | 'outside';
+
 export interface TimePopoverProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** Called after Done, Escape or an outside press; the owner restores focus. */
-  onClose: () => void;
+  /** Called after Done, Escape or an outside press; the owner restores focus when appropriate. */
+  onClose: (reason?: TimePopoverCloseReason) => void;
   /** The control the popover hangs from; placement flips above it when there is no room below. */
   anchorRef: RefObject<HTMLElement | null>;
   /** The whole field; presses inside it do not count as outside presses. */
@@ -51,8 +53,9 @@ export interface TimePopoverProps {
 export function TimePopover({label, value, onChange, onClose, anchorRef, containerRef}: TimePopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{left: number; top: number} | null>(null);
+  const [draft, setDraft] = useState(value);
   const clock = useProfileClock();
-  const {hour12, minute, period} = parseTimeParts(value, clock.time());
+  const {hour12, minute, period} = parseTimeParts(draft, clock.time());
 
   const align = () => {
     const popover = popoverRef.current;
@@ -100,18 +103,23 @@ export function TimePopover({label, value, onChange, onClose, anchorRef, contain
   // A fresh opening starts unplaced (hidden) until the first measurement.
   useLayoutEffect(() => { setPosition(null); }, []);
   useViewportAlign(true, align, popoverRef);
-  useDismissablePopover(true, [containerRef, popoverRef], onClose);
+  useDismissablePopover(true, [containerRef, popoverRef], () => onClose('outside'));
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onClose('escape');
       }
     };
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
   }, [onClose]);
+
+  const commit = () => {
+    if (draft && draft !== value) onChange(draft);
+    onClose('done');
+  };
 
   // Every choice is visible at once (a 6 × 2 grid of hours and of five-minute steps), so the
   // picker never needs its own scrolling columns.
@@ -140,28 +148,28 @@ export function TimePopover({label, value, onChange, onClose, anchorRef, contain
       style={{left: position?.left ?? 0, top: position?.top ?? 0, visibility: position ? 'visible' : 'hidden'}}
     >
       <div className="custom-time-header">
-        <span className="custom-time-current">{format12Display(value)}</span>
-        <button type="button" className="custom-time-now-btn" onClick={() => onChange(clock.time())}>Now</button>
+        <span className="custom-time-current">{format12Display(draft)}</span>
+        <button type="button" className="custom-time-now-btn" onClick={() => setDraft(clock.time())}>Now</button>
       </div>
       {options('Period', 'custom-time-period', (['AM', 'PM'] as const).map(p => ({
-        key: p, text: p, selected: p === period, pick: () => onChange(format24(hour12, minute, p)),
+        key: p, text: p, selected: p === period, pick: () => setDraft(format24(hour12, minute, p)),
       })))}
       <div className="custom-time-body">
         <div className="custom-time-section">
           <span className="custom-time-section-label" aria-hidden="true">Hour</span>
           {options('Hour', 'custom-time-grid', HOURS_12.map(h => ({
-            key: h, text: String(h).padStart(2, '0'), selected: h === hour12, pick: () => onChange(format24(h, minute, period)),
+            key: h, text: String(h).padStart(2, '0'), selected: h === hour12, pick: () => setDraft(format24(h, minute, period)),
           })))}
         </div>
         <div className="custom-time-section">
           <span className="custom-time-section-label" aria-hidden="true">Minute</span>
           {options('Minute', 'custom-time-grid', MINUTES_5.map(m => ({
-            key: m, text: String(m).padStart(2, '0'), selected: Math.abs(m - minute) < 3, pick: () => onChange(format24(hour12, m, period)),
+            key: m, text: String(m).padStart(2, '0'), selected: Math.abs(m - minute) < 3, pick: () => setDraft(format24(hour12, m, period)),
           })))}
         </div>
       </div>
       <div className="custom-time-footer">
-        <button type="button" className="button primary custom-time-done-btn" onClick={onClose}>Done</button>
+        <button type="button" className="button primary custom-time-done-btn" onClick={commit}>Done</button>
       </div>
     </div>,
     containerRef.current?.closest('dialog') ?? document.body,

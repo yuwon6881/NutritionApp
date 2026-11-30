@@ -68,7 +68,8 @@ test('food timeline supports single-item move to custom time, move to existing t
   await expect(row08.getByText('Black coffee')).toBeVisible();
   const summary=row08.getByLabel('Time group totals');
   await expect(summary).toContainText('385 kcal');
-  await expect(summary).toContainText('13 g partial');
+  await expect(summary).toContainText('13 g');
+  await expect(summary).not.toContainText(/partial/i);
   await expect(summary).toContainText('— g');
   if(process.env.NUTRITION_TIMELINE_SCREENSHOTS){
     for(const [name,width] of [['mobile',390],['tablet',768],['desktop',1440]] as const){

@@ -35,9 +35,9 @@ export function TimePicker({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const closePopover = () => {
+  const closePopover = (restoreFocus = true) => {
     setIsOpen(false);
-    triggerRef.current?.focus({preventScroll: true});
+    if (restoreFocus) triggerRef.current?.focus({preventScroll: true});
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -95,7 +95,7 @@ export function TimePicker({
             label={label}
             value={value}
             onChange={onChange}
-            onClose={() => setIsOpen(false)}
+            onClose={reason => closePopover(reason !== 'outside')}
             anchorRef={triggerRef}
             containerRef={containerRef}
           />

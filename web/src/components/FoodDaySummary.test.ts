@@ -102,7 +102,7 @@ describe('FoodDaySummary', () => {
     expect(html).not.toContain('Target appears after your check-in');
   });
 
-  it('shows daily fiber total only when entries carry fiber and marks partial totals', () => {
+  it('shows daily fiber total only when entries carry fiber without partial markers', () => {
     const withFiber = renderToStaticMarkup(createElement(FoodDaySummary, {
       title: 'Tuesday, Oct 27',
       statusText: 'Complete',
@@ -124,7 +124,7 @@ describe('FoodDaySummary', () => {
 
     expect(withFiber).toContain('Fiber');
     expect(withFiber).toContain('12 g');
-    expect(withFiber).toContain('Partial: some foods have no value listed, so the total may be higher.');
+    expect(withFiber).not.toMatch(/partial/i);
     expect(withFiber).toContain('food-day-footer');
 
     const withoutFiber = renderToStaticMarkup(createElement(FoodDaySummary, {

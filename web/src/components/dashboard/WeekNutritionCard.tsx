@@ -4,7 +4,6 @@ import {longDate,number,weekdayShort} from '../../lib/format';
 import {displayEnergy,energyLabel} from '../../lib/units';
 import {resolveWeekSelection,targetShare,WEEK_AVERAGE,weekAverage,weekNutrition,WEEK_NUTRIENTS,type WeekDay,type WeekNutrient} from '../../lib/weekNutrition';
 import {Button} from '../ui/Button';
-import {PartialMark,PartialNote} from '../ui/PartialMark';
 import {SelectionIndicator} from '../ui/Motion';
 import './dashboard.css';
 
@@ -34,7 +33,7 @@ function dayName(day:WeekDay,current:string,energyUnit:EnergyUnit){
     const label=key==='calories'?'':`${LABELS[key].toLowerCase()} `;
     const target=day.target[key]==null?'no target':`${amount(key,day.target[key],energyUnit)} ${unit(key,energyUnit)}`;
     if(day.status==='future')return `${label}target ${target}`;
-    return `${label}${amount(key,day.intake[key],energyUnit)} of ${target}${day.partial[key]?' (partial)':''}`;
+    return `${label}${amount(key,day.intake[key],energyUnit)} of ${target}`;
   });
   return `${when}: ${figures.join(', ')}`;
 }
@@ -52,7 +51,7 @@ export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{s
   const selected=resolveWeekSelection(choice,week,current);
   const day=week.find(item=>item.date===selected);
   const average=useMemo(()=>weekAverage(week,current),[week,current]);
-  const readout=day??{intake:average.intake,target:average.target,partial:{calories:false,protein:false,carbs:false,fat:false},status:average.days?'known':'missing'};
+  const readout=day??{intake:average.intake,target:average.target,status:average.days?'known':'missing'};
   const caption=day
     ?`${day.date===current?'Today · ':''}${longDate(day.date)}`
     :average.days?`Daily average · ${average.days} logged ${average.days===1?'day':'days'} before today`:'Daily average · no logged days yet';
@@ -97,11 +96,9 @@ export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{s
         <dd>
           <strong>{readout.status==='future'?'—':amount(key,readout.intake[key],energyUnit)}</strong>
           <small> / {amount(key,readout.target[key],energyUnit)} {unit(key,energyUnit)}</small>
-          {readout.partial[key]&&<PartialMark/>}
         </dd>
       </div>)}
     </dl>
-    {WEEK_NUTRIENTS.some(key=>readout.partial[key])&&<PartialNote className="week-nutrition-note"/>}
     {note&&<p className="week-nutrition-note">{note[0].toUpperCase()+note.slice(1)}.</p>}
   </article>;
 }

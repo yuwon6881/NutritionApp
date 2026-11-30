@@ -119,13 +119,12 @@ export function TimeInput({
     e.stopPropagation();
     if (disabled) return;
     // The browser's own time list ignores the theme, so the shared themed popover opens instead.
-    if (!rawValue) emitChange(clock.time());
     setPickerOpen(open => !open);
   };
 
-  const closePicker = () => {
+  const closePicker = (restoreFocus = true) => {
     setPickerOpen(false);
-    wrapperRef.current?.focus({preventScroll: true});
+    if (restoreFocus) wrapperRef.current?.focus({preventScroll: true});
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -360,7 +359,7 @@ export function TimeInput({
           label={label}
           value={rawValue}
           onChange={emitChange}
-          onClose={closePicker}
+          onClose={reason => closePicker(reason !== 'outside')}
           anchorRef={wrapperRef}
           containerRef={wrapperRef}
         />

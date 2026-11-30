@@ -75,7 +75,8 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
   const [scheduleLoaded,setScheduleLoaded]=useState(()=>Boolean(remembered));
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
-  const [message,setMessage]=useState('');
+  const latestReminder=useRef(reminder);
+  latestReminder.current=reminder;
   const enableReminderRequested=useRef(false);
   const failedAction=useRef<'enable'|'disable'|'schedule'>('enable');
   const reminderWrites=useRef<Promise<unknown>>(Promise.resolve());
@@ -91,6 +92,7 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
       if(deviceResult.status==='fulfilled')setStatus(deviceResult.value);
       else setLoadError((deviceResult.reason as Error).message||'Notification status is unavailable.');
       if(reminderResult.status==='fulfilled'){
+        latestReminder.current=reminderResult.value;
         setReminder(reminderResult.value);
         setSavedReminder(reminderResult.value);
         setScheduleLoaded(true);
@@ -148,7 +150,7 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
     failedAction.current='enable';
     enableReminderRequested.current=activateReminder;
     if(activateReminder&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(reminder.localTime)||!validTimeZone(reminder.timeZoneId))){setError('Choose a valid reminder time.');return;}
-    setError('');setMessage('');setBusy(true);
+    setError('');setBusy(true);
     try{
       const subscribe=async()=>{
         setDevicePushOptOut(store.state!.id,deviceId,false);
@@ -181,11 +183,10 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
       };
       if(activateReminder){
         const saved=await activateCheckInReminder(reminder,subscribe);
+        latestReminder.current=saved;
         setReminder(saved);setSavedReminder(saved);
-        setMessage('Weekly coaching reminders are on for this device.');
       }else{
         await subscribe();
-        setMessage('Notifications are enabled on this device. Lock-screen text is kept general.');
       }
     }catch(ex){setError((ex as Error).message||'Could not enable notifications on this device.');}
     finally{setBusy(false);}
@@ -193,7 +194,7 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
 
   const disableThisDevice=async()=>{
     failedAction.current='disable';
-    setError('');setMessage('');setBusy(true);
+    setError('');setBusy(true);
     try{
       setDevicePushOptOut(store.state!.id,deviceId,true);
       const credential=await readPushDeviceCredential(store.state!.id,deviceId);
@@ -211,23 +212,21 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
       setStatus(current=>current?{...current,thisDeviceSubscribed:false}:current);saveRememberedNotificationPreferences({weeklyReminderEnabled:reminder.enabled,thisDeviceSubscribed:false},accountId);
       window.dispatchEvent(new Event('nutrition-push-disabled'));
       if(localUnregisterError)throw new Error(`The server subscription was removed, but this device could not unregister locally: ${localUnregisterError.message}`);
-      setMessage('Notifications are turned off on this device. The account reminder schedule is unchanged.');
     }catch(ex){setError((ex as Error).message||'Could not turn off notifications on this device.');}
     finally{setBusy(false);}
   };
 
-  const saveReminder=(next=reminder)=>{
+  const saveReminder=(next=latestReminder.current)=>{
     failedAction.current='schedule';
     if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.localTime)||!validTimeZone(next.timeZoneId)){
       setError('Choose a valid reminder time.');return Promise.resolve();
     }
     const operation=reminderWrites.current.catch(()=>undefined).then(async()=>{
-      setBusy(true);setError('');setMessage('');
+      setBusy(true);setError('');
       try{
         const saved=await saveCheckInReminder(next);
         setSavedReminder(saved);
         setStatus(current=>current?{...current,...saved}:current);saveRememberedNotificationPreferences({weeklyReminderEnabled:saved.enabled,thisDeviceSubscribed:status?.thisDeviceSubscribed??false},accountId);
-        setMessage(saved.enabled?'Weekly coaching reminder saved.':'Weekly coaching reminder turned off.');
       }catch(ex){setError((ex as Error).message||'Could not save the reminder. Your changes have not been saved.');}
       finally{setBusy(false);}
     });
@@ -235,26 +234,17 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
     return operation;
   };
 
-  const toggleReminder=(enabled:boolean)=>{
-    if(enabled&&!status?.thisDeviceSubscribed){void enableThisDevice(true);return;}
-    const next={...reminder,enabled};
+  const updateSchedule=(patch:Partial<Pick<CheckInReminder,'enabled'|'weekday'|'localTime'>>)=>{
+    const next={...latestReminder.current,...patch};
+    latestReminder.current=next;
     setReminder(next);
     void saveReminder(next);
   };
 
-  useEffect(()=>{
-    if(busy||error||!scheduleLoaded||!savedReminder||reminder.enabled!==savedReminder.enabled)return;
-    if(reminder.localTime===savedReminder.localTime&&reminder.timeZoneId===savedReminder.timeZoneId&&reminder.weekday===savedReminder.weekday)return;
-    if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(reminder.localTime)||!validTimeZone(reminder.timeZoneId))return;
-    const timer=window.setTimeout(()=>void saveReminder(reminder),600);
-    return()=>window.clearTimeout(timer);
-  },[reminder,scheduleLoaded,savedReminder,busy,error]);
-
-  useEffect(()=>{
-    if(!message)return;
-    const timer=window.setTimeout(()=>setMessage(''),5000);
-    return()=>window.clearTimeout(timer);
-  },[message]);
+  const toggleReminder=(enabled:boolean)=>{
+    if(enabled&&!status?.thisDeviceSubscribed){void enableThisDevice(true);return;}
+    updateSchedule({enabled});
+  };
 
   const reminderDirty=scheduleLoaded&&savedReminder!==null&&(
     reminder.enabled!==savedReminder.enabled||reminder.weekday!==savedReminder.weekday||
@@ -286,15 +276,10 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
           <Checkbox id="nutrition-checkin-reminder-enabled" role="switch" aria-label="Send a reminder on my check-in day" checked={reminder.enabled} disabled={fieldsDisabled||(!reminder.enabled&&!!supportError)} onChange={toggleReminder}/>
         </SettingRow>
         <div className="form-grid notification-schedule-fields">
-          <SelectField id="nutrition-checkin-reminder-weekday" name="weekday" label="Day" value={String(reminder.weekday)} disabled={fieldsDisabled} onChange={value=>setReminder(current=>({...current,weekday:Number(value)}))}>
+          <SelectField id="nutrition-checkin-reminder-weekday" name="weekday" label="Day" value={String(reminder.weekday)} disabled={fieldsDisabled} onChange={value=>updateSchedule({weekday:Number(value)})}>
             {weekdays.map((day,index)=><option key={day} value={index}>{day}</option>)}
           </SelectField>
-          <TimePicker id="nutrition-checkin-reminder-time" name="localTime" label="Time" value={reminder.localTime} disabled={fieldsDisabled} onChange={localTime=>setReminder(current=>({...current,localTime}))}/>
-
-        </div>
-        {/* Edits save themselves, so the line speaks only while a save is pending or has just landed. */}
-        <div className="actions notification-save-actions">
-          <span className="setting-row-status" role="status">{busy?'Saving…':reminderDirty?'Changes not yet saved':message}</span>
+          <TimePicker id="nutrition-checkin-reminder-time" name="localTime" label="Time" value={reminder.localTime} disabled={fieldsDisabled} onChange={localTime=>updateSchedule({localTime})}/>
         </div>
       </div>}
     </>}
@@ -303,7 +288,5 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
       onClick:()=>void (failedAction.current==='schedule'?saveReminder():failedAction.current==='disable'?disableThisDevice():enableThisDevice(enableReminderRequested.current)),
       disabled:busy
     }}/>}
-    {/* Once the schedule is visible, the confirmation lives in its status line rather than a card that never goes away. */}
-    {message&&!(status?.configured&&scheduleLoaded)&&<CardFeedback tone="success" message={message}/>}
   </div>;
 }

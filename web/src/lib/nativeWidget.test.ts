@@ -99,12 +99,12 @@ describe('buildWidgetSummaryPayload', () => {
     expect(summary.macrosText).toBe('P 0g · C 0g · F 0g');
   });
 
-  it('keeps unknown macros unknown and marks partial totals instead of counting them as zero', () => {
+  it('keeps unknown macros unknown and sums reported values without counting missing ones as zero', () => {
     const unknown = buildWidgetSummaryPayload(makeState({ entries: [entry(400, null, 50, 10)] }), '2026-11-27');
     expect(unknown.macrosText).toBe('P —/150g · C 50/200g · F 10/65g');
 
-    const partial = buildWidgetSummaryPayload(makeState({ entries: [entry(400, 30, 50, 10), { ...entry(200, null, 20, 5), id: 'b' }] }), '2026-11-27');
-    expect(partial.macrosText).toBe('P ≥30/150g · C 70/200g · F 15/65g');
+    const mixed = buildWidgetSummaryPayload(makeState({ entries: [entry(400, 30, 50, 10), { ...entry(200, null, 20, 5), id: 'b' }] }), '2026-11-27');
+    expect(mixed.macrosText).toBe('P 30/150g · C 70/200g · F 15/65g');
 
     const quickAdd = buildWidgetSummaryPayload(makeState({ entries: [entry(400, 30, 50, 10), { ...entry(200, null, null, null), id: 'q', source: 'Quick add' }] }), '2026-11-27');
     expect(quickAdd.macrosText).toBe('P 30/150g · C 50/200g · F 10/65g');

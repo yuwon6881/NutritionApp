@@ -45,7 +45,7 @@ it('lineFromAi preserves existing quantity and unit without rescaling', () => {
   expect(line.calories).toBe(140);
 });
 
-it('basketTotals computes totals with partial flags and null preservation', () => {
+it('basketTotals computes totals with null preservation', () => {
   const line1 = lineFromPer100({name: 'Food A', calories: 200, protein: 10, fat: 5, carbs: 20, fiber: 3, source: 'S'});
   const line2 = lineFromPer100({name: 'Food B', calories: 150, protein: null, fat: 4, carbs: 15, fiber: null, source: 'S'});
   const line3 = lineFromPer100({name: 'Food C', calories: 100, protein: null, fat: 2, carbs: 10, fiber: null, source: 'S'});
@@ -54,26 +54,13 @@ it('basketTotals computes totals with partial flags and null preservation', () =
   expect(totals.count).toBe(3);
   expect(totals.calories).toBe(450);
 
-  // Protein: 1 of 3 known -> value=10, partial=true, known=1, total=3
-  expect(totals.protein.value).toBe(10);
-  expect(totals.protein.partial).toBe(true);
-  expect(totals.protein.known).toBe(1);
-  expect(totals.protein.total).toBe(3);
+  expect(totals.protein).toBe(10);
+  expect(totals.fat).toBe(11);
+  expect(totals.fiber).toBe(3);
 
-  // Fat: all 3 known -> value=11, partial=false, known=3, total=3
-  expect(totals.fat.value).toBe(11);
-  expect(totals.fat.partial).toBe(false);
-  expect(totals.fat.known).toBe(3);
-
-  // Fiber: 1 of 3 known -> value=3, partial=true
-  expect(totals.fiber.value).toBe(3);
-  expect(totals.fiber.partial).toBe(true);
-
-  // When no food reports a nutrient: value is null, partial is false
+  // When no food reports a nutrient: value is null
   const noProtein = basketTotals([line2, line3]);
-  expect(noProtein.protein.value).toBeNull();
-  expect(noProtein.protein.partial).toBe(false);
-  expect(noProtein.protein.known).toBe(0);
+  expect(noProtein.protein).toBeNull();
 });
 
 it('basketEntries stamps date and time onto each line while omitting key', () => {
@@ -86,10 +73,10 @@ it('basketEntries stamps date and time onto each line while omitting key', () =>
   expect((entries[0] as any).key).toBeUndefined();
 });
 
-it('a repeated Quick Add contributes calories without flagging partial batch macros',()=>{
+it('a repeated Quick Add contributes calories without losing reported macros',()=>{
   const oats=lineFromPer100({name:'Oats',calories:389,protein:17,carbs:66,fat:7,fiber:11,source:'manual'});
   const quick={...oats,source:'Quick add',calories:200,protein:null,carbs:null,fat:null,fiber:null};
-  expect(basketTotals([oats,quick])).toMatchObject({calories:589,count:2,protein:{value:17,partial:false,known:1,total:1}});
+  expect(basketTotals([oats,quick])).toMatchObject({calories:589,count:2,protein:17});
 });
 
 

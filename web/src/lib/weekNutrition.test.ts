@@ -33,15 +33,12 @@ describe('week nutrition',()=>{
     expect(week[0].target).toEqual({calories:2000,protein:150,carbs:200,fat:60});
   });
 
-  it('keeps unknown nutrients unknown and marks partial sums',()=>{
+  it('keeps unknown nutrients unknown and sums reported values',()=>{
     const [monday]=weekNutrition(state({entries:[entry('2026-09-07',500,{protein:null}),entry('2026-09-07',300,{protein:20,fat:null,carbs:null}),entry('2026-09-07',100,{fat:null,carbs:null})]}),current);
     expect(monday.intake.protein).toBe(30);
-    expect(monday.partial.protein).toBe(true);
     expect(monday.intake.fat).toBe(5);
-    expect(monday.partial.fat).toBe(true);
     const [only]=weekNutrition(state({entries:[entry('2026-09-07',500,{protein:null})]}),current);
     expect(only.intake.protein).toBeNull();
-    expect(only.partial.protein).toBe(false);
   });
 
   it('leaves dates off the device unknown',()=>{
@@ -50,12 +47,11 @@ describe('week nutrition',()=>{
     expect(week[1]).toMatchObject({status:'known',intake:{calories:1500,protein:90,carbs:null,fat:40}});
   });
 
-  it('includes Quick Add calories without flagging its missing macros as partial',()=>{
+  it('includes Quick Add calories without turning missing macros into zero',()=>{
     const date='2026-09-07';
     const quick={...entry(date,200,{protein:null,carbs:null,fat:null}),source:'Quick add'};
     const [mixed]=weekNutrition(state({entries:[quick,entry(date,300)]}),current);
     expect(mixed.intake).toEqual({calories:500,protein:10,carbs:50,fat:5});
-    expect(Object.values(mixed.partial)).toEqual([false,false,false,false]);
     const [only]=weekNutrition(state({entries:[quick]}),current);
     expect(only.intake).toEqual({calories:200,protein:null,carbs:null,fat:null});
   });
@@ -114,15 +110,15 @@ describe('week selection',()=>{
 });
 
 describe('fiber and remaining macro helpers',()=>{
-  it('sums daily fiber honestly and marks mixed entries as partial without penalizing quick add',()=>{
+  it('sums daily fiber honestly without penalizing missing entries',()=>{
     const quick={...entry('2026-10-01',200,{protein:null,carbs:null,fat:null}),fiber:null,source:'Quick add'};
     const noFiber={...entry('2026-10-01',300),fiber:null};
     const withFiber={...entry('2026-10-01',400),fiber:9.6};
 
-    expect(dayFiber([noFiber],undefined)).toEqual({value:null,partial:false});
-    expect(dayFiber([quick,withFiber],undefined)).toEqual({value:9.6,partial:false});
-    expect(dayFiber([noFiber,withFiber],undefined)).toEqual({value:9.6,partial:true});
-    expect(dayFiber([],day('2026-10-01',{status:'fasting'}))).toEqual({value:0,partial:false});
+    expect(dayFiber([noFiber],undefined)).toBeNull();
+    expect(dayFiber([quick,withFiber],undefined)).toBe(9.6);
+    expect(dayFiber([noFiber,withFiber],undefined)).toBe(9.6);
+    expect(dayFiber([],day('2026-10-01',{status:'fasting'}))).toBe(0);
   });
 
   it('formats remaining, on-target, over-target, and unknown targets honestly',()=>{

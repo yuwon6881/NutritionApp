@@ -1,5 +1,5 @@
 import type {AiFood,Entry,Measure,Nutrients,Portion} from '../types';
-import {QUICK_ADD_SOURCE,rescaleNutrients} from './nutrients';
+import {rescaleNutrients} from './nutrients';
 import {parsePortions} from './portions';
 
 export interface BasketLine extends Nutrients {
@@ -61,32 +61,22 @@ export function lineFromAi(food:AiFood,source='AI estimate'):BasketLine{
   };
 }
 
-export interface NutrientTotal {
-  value:number|null;
-  partial:boolean;
-  known:number;
-  total:number;
-}
-
 export interface BasketTotals {
   calories:number;
   count:number;
-  protein:NutrientTotal;
-  carbs:NutrientTotal;
-  fat:NutrientTotal;
-  fiber:NutrientTotal;
+  protein:number|null;
+  carbs:number|null;
+  fat:number|null;
+  fiber:number|null;
 }
 
 export function basketTotals(lines:BasketLine[]):BasketTotals{
   const count=lines.length;
   const calories=lines.reduce((sum,line)=>sum+(line.calories||0),0);
 
-  const calcNutrient=(key:'protein'|'carbs'|'fat'|'fiber'):NutrientTotal=>{
+  const calcNutrient=(key:'protein'|'carbs'|'fat'|'fiber'):number|null=>{
     const knownLines=lines.filter(l=>l[key]!=null);
-    const known=knownLines.length;
-    const value=known>0?knownLines.reduce((sum,l)=>sum+l[key]!,0):null;
-    const unknown=lines.filter(line=>line[key]==null&&line.source!==QUICK_ADD_SOURCE).length;
-    return {value,partial:known>0&&unknown>0,known,total:known+unknown};
+    return knownLines.length>0?knownLines.reduce((sum,l)=>sum+l[key]!,0):null;
   };
 
   return {

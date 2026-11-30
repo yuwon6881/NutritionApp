@@ -9,8 +9,9 @@ test.beforeAll(async({request})=>{
   session=await seedMobileUser(request,'test-selection',[
     {name:'Labelled packaged food',time:'09:54',calories:380},
     {name:'Banana, raw',time:'12:18',calories:122},
+    {name:'Quick add meal',time:'18:45',calories:1200},
   ]);
-  // A long portion label must not push the macros out of line with the shorter ones.
+  // A long portion label or 4-digit calorie total must not push the macros out of line with shorter rows.
   const saved=await request.post('/api/sync',{headers:{Origin:origin,'X-Nutrition-Request':'1'},data:{
     id:randomUUID(),kind:'entry',recordId:randomUUID(),expectedRevision:0,delete:false,data:{
       date:todayInTestZone(),name:'White Rice',calories:469,protein:9.7,carbs:101.4,fat:1,fiber:1,quantity:2.3,unit:'serving',portionLabel:'cup cooked',portionGrams:158,time:'15:31',
@@ -34,9 +35,13 @@ for(const width of [768,1280])test(`bulk selection at ${width}px keeps the check
     const box=await page.locator('.food-time-card').filter({hasText:name}).locator(`.food-macro.${letter}`).boundingBox();
     return Math.round(box!.x);
   };
-  const before={labelled:await macroColumn('Labelled packaged food','protein'),rice:await macroColumn('White Rice','protein'),banana:await macroColumn('Banana, raw','protein')};
-  expect(before.rice).toBe(before.labelled);
-  expect(before.banana).toBe(before.labelled);
+  for(const letter of ['protein','carbs','fat']){
+    const expected=await macroColumn('Labelled packaged food',letter);
+    expect(await macroColumn('White Rice',letter)).toBe(expected);
+    expect(await macroColumn('Banana, raw',letter)).toBe(expected);
+    expect(await macroColumn('Quick add meal',letter)).toBe(expected);
+  }
+  const before={labelled:await macroColumn('Labelled packaged food','protein')};
 
   await page.getByRole('button',{name:'Day options'}).first().click();
   await page.getByRole('menuitem',{name:'Bulk select'}).click();

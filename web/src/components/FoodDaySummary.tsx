@@ -3,7 +3,6 @@ import {number} from '../lib/format';
 import {displayEnergy,energyLabel,type EnergyUnit} from '../lib/units';
 import {dayFiber,dayIntake,macroRemainingText} from '../lib/weekNutrition';
 import {SelectField} from './ui/Field';
-import {PartialMark,PartialNote} from './ui/PartialMark';
 
 type Macro='protein'|'carbs'|'fat';
 
@@ -29,8 +28,7 @@ function remainingText(total:number,target:number,unit:EnergyUnit){
 /**
  * The day's totals at the top of the Food Log, with the day's targets and progress bars at
  * every width. A target that is not known (no accepted plan for the date) shows no bar
- * rather than an empty one. A macro total that leaves out foods with no value for it is
- * marked Partial, with one explanation under the tiles.
+ * rather than an empty one.
  */
 export function FoodDaySummary({
   title,
@@ -71,11 +69,10 @@ export function FoodDaySummary({
   const calorieTarget=targets.calories;
   const isCurrentOrFuture=date&&currentDate?date>=currentDate:!isPastDay;
   const targetPending=checkInDue&&isCurrentOrFuture;
-  const {intake,partial}=dayIntake(entries,day);
+  const {intake}=dayIntake(entries,day);
   const fiber=dayFiber(entries,day);
   const empty=!entries.length;
-  const macros=MACROS.map(({key,label})=>({key,label,value:intake[key]??(empty&&fasting?0:null),target:targets[key],partial:partial[key]}));
-  const hasPartial=macros.some(macro=>macro.partial)||fiber.partial;
+  const macros=MACROS.map(({key,label})=>({key,label,value:intake[key]??(empty&&fasting?0:null),target:targets[key]}));
   return <section className="panel food-day-summary">
     <div className="section-heading">
       <div className="food-day-title-group">
@@ -106,7 +103,7 @@ export function FoodDaySummary({
       </div>
     </div>
     {calorieTarget!=null&&!targetPending&&<progress className="food-day-progress-bar" aria-label="Calories logged against target" value={energyKnown?total:0} max={Math.max(calorieTarget,1)}/>}
-    <dl className="food-day-nutrients">{macros.map(({key,label,value,target,partial})=>{
+    <dl className="food-day-nutrients">{macros.map(({key,label,value,target})=>{
       const remaining=macroRemainingText(value,target);
       const over=value!=null&&target!=null&&value-target>=0.5;
       return <div key={key} className={`food-day-nutrient ${key}`}>
@@ -114,19 +111,16 @@ export function FoodDaySummary({
         <dd>
           <span className="food-day-value">{number(value)} g</span>
           {target!=null&&<small className="food-day-target">/ {number(target)} g</small>}
-          {partial&&<PartialMark/>}
         </dd>
         {remaining&&<small className={`food-day-remaining${over?' is-over':''}`}>{remaining}</small>}
         {target!=null&&<progress className="food-day-progress-bar" aria-label={`${label} logged against target`} value={value??0} max={Math.max(target,1)}/>}
       </div>;
     })}</dl>
-    {(fiber.value!=null||hasPartial)&&<div className="food-day-footer">
-      {fiber.value!=null&&<p className="food-day-fiber">
+    {fiber!=null&&<div className="food-day-footer">
+      <p className="food-day-fiber">
         <span>Fiber</span>
-        <strong>{number(fiber.value)} g</strong>
-        {fiber.partial&&<PartialMark/>}
-      </p>}
-      {hasPartial&&<PartialNote className="food-day-partial-note"/>}
+        <strong>{number(fiber)} g</strong>
+      </p>
     </div>}
   </section>;
 }

@@ -3,7 +3,6 @@ import {calendarTarget} from './calendarProgress';
 import {planForDate,targetsForDate} from './dailyTargets';
 import {number} from './format';
 import {shiftIsoDate,weekdayIndex} from './loggingCalendar';
-import {QUICK_ADD_SOURCE} from './nutrients';
 
 export type WeekNutrient='calories'|'protein'|'carbs'|'fat';
 export const WEEK_NUTRIENTS:readonly WeekNutrient[]=['calories','protein','carbs','fat'];
@@ -21,8 +20,6 @@ export interface WeekDay {
   date:string;
   status:WeekDayStatus;
   intake:Amounts;
-  /** Some entries lack this nutrient, so the sum is a lower bound. */
-  partial:Record<WeekNutrient,boolean>;
   target:Amounts;
 }
 
@@ -34,37 +31,33 @@ export interface WeekAverage {
 }
 
 const none=():Amounts=>({calories:null,protein:null,carbs:null,fat:null});
-const flags=()=>({calories:false,protein:false,carbs:false,fat:false});
 
 /**
  * One date's logged intake: a known zero on a fasting day, otherwise the sum of entries. A nutrient
- * no entry reports stays null, and one some entries lack is flagged partial.
+ * no entry reports stays null.
  */
 export function dayIntake(entries:Entry[],day:Day|undefined){
-  const intake=none(),partial=flags();
+  const intake=none();
   if(!entries.length){
-    if(day?.status!=='fasting')return {intake,partial,evidence:false};
+    if(day?.status!=='fasting')return {intake,evidence:false};
     for(const key of WEEK_NUTRIENTS)intake[key]=0;
-    return {intake,partial,evidence:true};
+    return {intake,evidence:true};
   }
   intake.calories=entries.reduce((sum,entry)=>sum+entry.calories,0);
   for(const key of ['protein','carbs','fat'] as const){
     const known=entries.filter(entry=>entry[key]!=null);
     intake[key]=known.length?known.reduce((sum,entry)=>sum+entry[key]!,0):null;
-    partial[key]=known.length>0&&entries.some(entry=>entry[key]==null&&entry.source!==QUICK_ADD_SOURCE);
   }
-  return {intake,partial,evidence:true};
+  return {intake,evidence:true};
 }
 
-/** Daily dietary fiber summary, keeping fasting zero and non-Quick-Add omissions honestly partial. */
-export function dayFiber(entries:readonly Entry[],day:Day|undefined):{value:number|null;partial:boolean}{
+/** Daily dietary fiber summary, keeping fasting zero and unreported totals null. */
+export function dayFiber(entries:readonly Entry[],day:Day|undefined):number|null{
   if(!entries.length){
-    return day?.status==='fasting'?{value:0,partial:false}:{value:null,partial:false};
+    return day?.status==='fasting'?0:null;
   }
   const known=entries.filter(entry=>entry.fiber!=null);
-  const value=known.length?known.reduce((sum,entry)=>sum+entry.fiber!,0):null;
-  const partial=known.length>0&&entries.some(entry=>entry.fiber==null&&entry.source!==QUICK_ADD_SOURCE);
-  return {value,partial};
+  return known.length?known.reduce((sum,entry)=>sum+entry.fiber!,0):null;
 }
 
 /** Remaining or over grams for a macro target; null when logged amount or target is unknown. */
@@ -94,12 +87,12 @@ export function weekNutrition(state:AppState,current:string,targetsPendingFrom?:
     const date=shiftIsoDate(monday,index);
     const target=dayTargets(state,date);
     if(targetsPendingFrom&&date>=targetsPendingFrom)target.calories=null;
-    if(date>current)return {date,status:'future',intake:none(),partial:flags(),target};
-    if(date<state.start||date>state.end)return {date,status:'unknown',intake:none(),partial:flags(),target};
-    const {intake,partial,evidence}=dayIntake(entries.filter(entry=>entry.date===date),days.find(day=>day.date===date));
+    if(date>current)return {date,status:'future',intake:none(),target};
+    if(date<state.start||date>state.end)return {date,status:'unknown',intake:none(),target};
+    const {intake,evidence}=dayIntake(entries.filter(entry=>entry.date===date),days.find(day=>day.date===date));
     // Today is still open: nothing logged yet is a known zero, not a missed day.
-    if(!evidence&&date===current)return {date,status:'known',intake:{calories:0,protein:0,carbs:0,fat:0},partial,target};
-    return {date,status:evidence?'known':'missing',intake,partial,target};
+    if(!evidence&&date===current)return {date,status:'known',intake:{calories:0,protein:0,carbs:0,fat:0},target};
+    return {date,status:evidence?'known':'missing',intake,target};
   });
 }
 

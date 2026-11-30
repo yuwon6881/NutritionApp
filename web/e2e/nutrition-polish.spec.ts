@@ -82,7 +82,7 @@ test('starring reuses a barcode mapping and appears in Saved before sync finishe
   await expect(page.getByRole('button',{name:'Unfavourite My saved oats',exact:true})).toBeVisible();
 });
 
-test('reminder toggle saves once and schedule edits save automatically',async({page})=>{
+test('reminder toggle saves once and time edits save only after pressing Done without pending or saved banners',async({page})=>{
   const reminder={enabled:false,weekday:1,localTime:'09:00',timeZoneId:'Asia/Kuala_Lumpur'};
   const writes:typeof reminder[]=[];
   await page.route('**/api/notifications/status*',route=>route.fulfill({json:{...reminder,configured:true,thisDeviceSubscribed:true}}));
@@ -99,14 +99,44 @@ test('reminder toggle saves once and schedule edits save automatically',async({p
   const toggle=page.getByRole('switch',{name:'Send a reminder on my check-in day'});
   await toggle.check();
   await expect.poll(()=>writes.length).toBe(1);
-  await expect(page.getByText('Weekly coaching reminder saved.')).toBeVisible();
+  await expect(page.locator('.notification-settings')).not.toContainText(/saved|not yet saved|Saving/i);
   await page.getByLabel('Day',{exact:true}).selectOption('2');
   await expect.poll(()=>writes.length).toBe(2);
   expect(writes[1].weekday).toBe(2);
+  await expect(page.locator('.notification-settings')).not.toContainText(/saved|not yet saved|Saving/i);
+
+  // Picking inside the time dropdown without pressing Done does not apply or save.
+  await page.locator('.notification-schedule-fields .custom-time-trigger').click();
+  const picker=page.getByRole('dialog',{name:'Choose Time',exact:true});
+  await expect(picker).toBeVisible();
+  await picker.getByRole('listbox',{name:'Hour'}).getByRole('button',{name:'10',exact:true}).click();
+  await picker.getByRole('listbox',{name:'Period'}).getByRole('button',{name:'PM',exact:true}).click();
+  await page.waitForTimeout(700);
+  expect(writes).toHaveLength(2);
+  await expect(page.locator('#nutrition-checkin-reminder-time')).toHaveValue('09:00');
+
+  // Dismissing outside discards the unconfirmed pick without saving.
+  await page.getByRole('heading',{name:'Notifications'}).click();
+  await expect(picker).toHaveCount(0);
+  expect(writes).toHaveLength(2);
+  await expect(page.locator('#nutrition-checkin-reminder-time')).toHaveValue('09:00');
+
+  // Pressing Done saves the selected time without showing pending/saved text.
+  await page.locator('.notification-schedule-fields .custom-time-trigger').click();
+  await expect(picker).toBeVisible();
+  await picker.getByRole('listbox',{name:'Hour'}).getByRole('button',{name:'10',exact:true}).click();
+  await picker.getByRole('listbox',{name:'Period'}).getByRole('button',{name:'PM',exact:true}).click();
+  await picker.getByRole('button',{name:'Done',exact:true}).click();
+  await expect(picker).toHaveCount(0);
+  await expect.poll(()=>writes.length).toBe(3);
+  expect(writes[2].localTime).toBe('22:00');
+  await expect(page.locator('#nutrition-checkin-reminder-time')).toHaveValue('22:00');
+  await expect(page.locator('.notification-settings')).not.toContainText(/saved|not yet saved|Saving/i);
+
   await expect(page.getByRole('button',{name:'Save reminder settings'})).toHaveCount(0);
   await toggle.uncheck();
-  await expect.poll(()=>writes.length).toBe(3);
-  expect(writes[2].enabled).toBe(false);
+  await expect.poll(()=>writes.length).toBe(4);
+  expect(writes[3].enabled).toBe(false);
 });
 
 test('a late unloaded-library response does not erase an acknowledged favourite',async({page,request,context})=>{

@@ -43,19 +43,7 @@ export function useSettingsSave(store:NutritionStore){
     weightGoalMetric:settings.weightGoalMetric??'scale'
   };
   const save=(patch:Partial<SettingsData>)=>store.mutate({kind:'settings',recordId:state.id,expectedRevision:settings.revision,data:patch,delete:false});
-
-  const queued=store.local?.queue.find(operation=>operation.kind==='settings');
-  const saved=store.local?.state.settings;
-  const queuedData=queued?.data as Partial<CoachingSettings>|undefined;
-  const differs=<K extends keyof SettingsData>(key:K,fallback:SettingsData[K])=>queuedData?.[key]!==undefined&&queuedData[key]!==(saved?.[key]??fallback);
-  const changes=queued?[
-    differs('checkInWeekday',1)?'check-in day':null,
-    differs('weightUnit','kg')||differs('energyUnit','kcal')||differs('heightUnit','cm')?'unit preferences':null,
-    differs('missingDayAction','ask')?'unlogged day preference':null,
-    differs('weightGoalMetric','scale')?'weight goal basis':null
-  ].filter((value):value is string=>value!==null):[];
-  const savingLabel=changes.length?`Saving your ${changes.join(' and ')}...`:'Saving your coaching settings...';
-  return {current,save,saving:Boolean(queued),savingLabel};
+  return {current,save};
 }
 
 export function GeneralSettings({store,theme,onTheme}:{store:NutritionStore;theme:Theme;onTheme:(theme:Theme)=>void}){

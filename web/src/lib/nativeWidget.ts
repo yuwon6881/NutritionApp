@@ -32,9 +32,8 @@ export function buildWidgetSummaryPayload(state: AppState, date = today(state.pr
   const unitName = energyLabel(energyUnit);
   const entries = state.entries.filter(entry => !entry.deleted && entry.date === date);
   const calories = entries.reduce((sum, entry) => sum + entry.calories, 0);
-  // Same rules as the diary: nothing logged is a known zero, a macro no food reports stays
-  // unknown (—), and a total that leaves out foods with no value reads "at least" (≥).
-  const { intake, partial } = dayIntake(entries, state.days.find(day => day.date === date));
+  // Same rules as the diary: nothing logged is a known zero, and a macro no food reports stays unknown (—).
+  const { intake } = dayIntake(entries, state.days.find(day => day.date === date));
   const macroValue = (key: 'protein' | 'carbs' | 'fat') =>
     entries.length === 0 ? 0 : intake[key] == null ? null : Math.round(intake[key]!);
 
@@ -50,7 +49,7 @@ export function buildWidgetSummaryPayload(state: AppState, date = today(state.pr
 
   const formatMacro = (prefix: string, key: 'protein' | 'carbs' | 'fat', target?: number | null) => {
     const grams = macroValue(key);
-    const shown = grams == null ? '—' : `${partial[key] ? '≥' : ''}${grams}`;
+    const shown = grams == null ? '—' : `${grams}`;
     return target != null && target > 0 ? `${prefix} ${shown}/${Math.round(target)}g` : `${prefix} ${shown}${grams == null ? '' : 'g'}`;
   };
   const macrosText = [

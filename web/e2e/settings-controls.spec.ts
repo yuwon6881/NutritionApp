@@ -86,7 +86,19 @@ for(const theme of ['light','dark'])test(`${theme} 1440: reminder day and time s
   const picker=page.getByRole('dialog',{name:'Choose Time',exact:true});
   await expect(picker).toBeVisible();
   await page.screenshot({animations:'disabled',path:`artifacts/settings-controls/${theme}-1440-reminder.png`});
+  // Clicking an hour previews inside the popover without applying until Done is pressed.
   await picker.getByRole('listbox',{name:'Hour'}).getByRole('button',{name:'09',exact:true}).click();
+  await expect(picker.locator('.custom-time-current')).toHaveText('09:00 AM');
+  await expect(page.locator('#nutrition-checkin-reminder-time')).toHaveValue('08:00');
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveCount(0);
+  await expect(page.locator('#nutrition-checkin-reminder-time')).toHaveValue('08:00');
+
+  await time.locator('.custom-time-display').click();
+  await expect(picker).toBeVisible();
+  await picker.getByRole('listbox',{name:'Hour'}).getByRole('button',{name:'09',exact:true}).click();
+  await picker.getByRole('button',{name:'Done',exact:true}).click();
+  await expect(picker).toHaveCount(0);
   await expect(page.locator('#nutrition-checkin-reminder-time')).toHaveValue('09:00');
 });
 
