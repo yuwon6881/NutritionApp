@@ -75,6 +75,26 @@ public sealed class ScanService(AppDb db,TemporaryImageStore images,NutritionAi 
         scan.RequestHash==requestHash&&hasImage&&scan.ImageBytes>0&&
         (scan.Status=="uploading"||(scan.Status=="failed"&&scan.Error=="Upload interrupted. Try again."));
 
+    // The scan row itself is the durable record if task submission fails or the instance stops.
+    internal async Task<int> RequeueUnfinished(IFoodScanQueue queue,CancellationToken ct)
+    {
+        var now=DateTimeOffset.UtcNow;
+        var utc=now.UtcDateTime;
+        var scheduled=0;
+        try
+        {
+            var jobs=await db.Scans.IgnoreQueryFilters().AsNoTracking()
+                .Where(scan=>scan.Created>=utc.AddHours(-24)&&scan.Created<utc.AddMinutes(-5)
+                    &&(scan.Status=="queued"||(scan.Status=="processing"&&(scan.LeaseUntil==null||scan.LeaseUntil<=utc))))
+                .OrderBy(scan=>scan.Created).ThenBy(scan=>scan.Id).Take(30)
+                .Select(scan=>new {scan.UserId,scan.Id}).ToListAsync(ct);
+            foreach(var job in jobs)
+                if(await queue.EnsureScanAsync(job.UserId,job.Id,now,ct))scheduled++;
+        }
+        catch(OperationCanceledException) when(ct.IsCancellationRequested) { /* The remaining rows are still available to recover. */ }
+        return scheduled;
+    }
+
     public async Task<ScanJob> Process(Guid id,CancellationToken ct)
     {
         ScanJob scan; DateOnly usageDay;

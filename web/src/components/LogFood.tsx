@@ -5,9 +5,9 @@ import type {Entry,Food} from '../types';
 import {blankNutrients} from '../types';
 import {prepareImage} from '../lib/image';
 import {api} from '../lib/api';
-import {requestFoodScanEstimate,type FoodScanDraft} from '../lib/foodScans';
+import {requestFoodScanEstimate,resumeAccountFoodScan,type FoodScanDraft} from '../lib/foodScans';
 import {barcodeFoodPer100,barcodeValue,foodToSearchResult,labelFoodDraft,labelManualEntryDraft} from '../lib/logFood';
-import {lineFromPer100,lineKey,type BasketLine} from '../lib/foodBasket';
+import {aiFoodLineKey,lineFromPer100,lineKey,type BasketLine} from '../lib/foodBasket';
 import {serializePortions,parsePortions} from '../lib/portions';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
@@ -87,6 +87,10 @@ export function LogFood({
   const [labelNote,setLabelNote]=useState('');
   const [error,setError]=useState('');
   const [aiAction,setAiAction]=useState<'prepare'|'analyze'|null>(null);
+  const scanView=useRef(false);
+  scanView.current=open&&step==='selection'&&tab==='ai';
+  useEffect(()=>()=>{scanView.current=false;},[]);
+  const standaloneLabelScan=useRef<string|null>(null);
   const [batchTime,setBatchTime]=useState<string|undefined>(undefined);
   const {busy,run:runAction,pending:busyPending}=useAsyncAction();
   const [camera,setCamera]=useState(false);
@@ -101,6 +105,7 @@ export function LogFood({
 
   useEffect(()=>{
     if(open&&!wasOpen.current){
+      standaloneLabelScan.current=null;
       setStep(editing?'editor':initialStep??'selection');
       setSelectionPurpose('log');
       recipe.reset();
@@ -188,7 +193,7 @@ export function LogFood({
   // An AI scan's review can land long after the photo/description was captured; the
   // logged time must follow that original capture moment, not whenever review finishes.
   const scanTime=(scanned:FoodScanDraft)=>initialTime??scanMealTime(scanned,store.state!.profile?.timeZone);
-  const leaveEditor=()=>{if(saveFood){setSaveFood(false);setPendingBarcode(undefined);setLabelNote('');}setDraft(undefined);go('selection',selectionScroll.current!=null);};
+  const leaveEditor=()=>{standaloneLabelScan.current=null;if(saveFood){setSaveFood(false);setPendingBarcode(undefined);setLabelNote('');}setDraft(undefined);go('selection',selectionScroll.current!=null);};
   // Back steps out of an inner step before it closes the sheet. A step with
   // unsaved input falls through to the Modal's own discard confirmation.
   const choosingIngredient=step==='selection'&&selectionPurpose==='recipe';
@@ -212,7 +217,7 @@ export function LogFood({
     if(source==='cancel'&&step==='editor'&&!editing){leaveEditor();return;}
     if(source==='cancel'&&choosingIngredient){cancelRecipeIngredient();return;}
     try{await Promise.all([basket.clear(),saveFoodBasketDraft(accountId,date,[])]);}catch{}
-    if(scanDraftRef.current)await removeScanDraft(date).catch(()=>undefined);
+    if(scanDraftRef.current&&scanDraftRef.current.status!=='submitted')await removeScanDraft(date).catch(()=>undefined);
     setDescription('');setPhoto(null);setLabelNote('');setStepDirty(false);recipe.reset();setSaveFood(false);setDraft(undefined);setPendingBarcode(undefined);
     onClose();
   };
@@ -226,25 +231,29 @@ export function LogFood({
       photo,
       pendingBarcode,
       persist:persistScanDraft,
+      settle:scan.settle,
+      resumeJob:request=>resumeAccountFoodScan(accountId,request),
     });
-    const barcodeContext=pendingBarcode;
-    if(barcodeContext&&mode==='label'){
+    if(!scanView.current||document.visibilityState!=='visible'||scanDraftRef.current?.id!==requestDraft.id)return;
+    const barcodeContext=requestDraft.pendingBarcode;
+    if(barcodeContext&&requestDraft.mode==='label'){
       if(estimate.foods.length!==1)throw new Error('The nutrition label must identify exactly one product. Retake the label photo and try again.');
       const food=estimate.foods[0];
       setLabelNote(food.notes||'');
       setSaveFood(true);
+      setPendingBarcode(barcodeContext);
       setDraft(labelFoodDraft(food,barcodeContext.code));
       setDescription('');setPhoto(null);go('editor');
       return;
     }
-    if(mode==='label'){
+    if(requestDraft.mode==='label'){
       if(estimate.foods.length!==1)throw new Error('The nutrition label must identify exactly one product. Retake the label photo and try again.');
       const food=estimate.foods[0];
       setLabelNote(food.notes||'');
       setSaveFood(false);
       setDraft(labelManualEntryDraft(food,scanTime(requestDraft)));
-      await removeScanDraft(date).catch(()=>undefined);
-      setDescription('');setPhoto(null);go('editor');
+      standaloneLabelScan.current=requestDraft.id;
+      go('editor');
       return;
     }
     // Only seed the batch's meal time from this capture when the batch is still empty; an
@@ -296,9 +305,10 @@ export function LogFood({
       showUndo(`Edited ${editing.name}`,()=>store.undo([id]),undefined,()=>void store.releaseHeld([id]));
       onSaved();
     }else{
+      const labelScanId=standaloneLabelScan.current;
       if(data.time)setBatchTime(data.time);
       await basket.addLineDurably({
-        key:`${lineKey(data.name,data.source)}_${crypto.randomUUID().slice(0,8)}`,
+        key:labelScanId?aiFoodLineKey(labelScanId,0):`${lineKey(data.name,data.source)}_${crypto.randomUUID().slice(0,8)}`,
         name:data.name,
         calories:data.calories,
         protein:data.protein,
@@ -313,6 +323,11 @@ export function LogFood({
         ...(data.measure==='ml'?{measure:'ml' as const}:{}),
         portions:parsePortions(data.portionsJson),
       });
+      if(labelScanId&&scanDraftRef.current?.id===labelScanId){
+        await removeScanDraft(date);
+        standaloneLabelScan.current=null;
+        setDescription('');setPhoto(null);setLabelNote('');
+      }
       go('batch');
     }
   };

@@ -17,6 +17,7 @@ export function writeIncomingPhotoDraft(db: IDBDatabase, accountId: string, inco
     read.onsuccess = () => {
       const current = read.result as FoodScanDraft | undefined;
       if (current?.id === incoming.id) { attached = true; return; }
+      if (current?.status === 'submitted') return;
       if (JSON.stringify(current) !== JSON.stringify(expected)) return;
       try {
         store.put({ ...incoming, updatedAt: Date.now() }, key);

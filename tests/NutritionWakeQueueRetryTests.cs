@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nutrition.Api.Services;
@@ -98,6 +99,28 @@ public sealed class NutritionWakeQueueRetryTests
     [Fact]
     public void Without_a_service_account_or_legacy_token_the_queue_is_not_configured()
         => Assert.False(Queue(new Handler(HttpStatusCode.OK), config: new() { ["Cleanup:Token"] = null }).Configured);
+
+    [Fact]
+    public async Task The_scan_task_is_idempotent_and_carries_only_the_account_and_scan_identity()
+    {
+        var userId = Guid.NewGuid();
+        var scanId = Guid.NewGuid();
+        var handler = new Handler(HttpStatusCode.ServiceUnavailable, HttpStatusCode.Conflict);
+        Assert.True(await Queue(handler).EnsureScanAsync(userId, scanId, null, default));
+        Assert.Equal(2, handler.Bodies.Count);
+        Assert.All(handler.Bodies, body =>
+        {
+            using var json = JsonDocument.Parse(body);
+            var task = json.RootElement.GetProperty("task");
+            Assert.EndsWith($"/food-scan-{userId:N}-{scanId:N}", task.GetProperty("name").GetString());
+            var request = task.GetProperty("httpRequest");
+            Assert.Equal("https://nutrition.example.com/internal/food-scan", request.GetProperty("url").GetString());
+            using var payload = JsonDocument.Parse(Convert.FromBase64String(request.GetProperty("body").GetString()!));
+            Assert.Equal(userId, payload.RootElement.GetProperty("userId").GetGuid());
+            Assert.Equal(scanId, payload.RootElement.GetProperty("scanId").GetGuid());
+            Assert.Equal(2, payload.RootElement.EnumerateObject().Count());
+        });
+    }
 
     private static CloudTasksNutritionWakeQueue Queue(Handler handler, Func<CancellationToken, Task<string>>? token = null,
         Dictionary<string, string?>? config = null)

@@ -193,7 +193,25 @@ export async function readFoodScanDraft(user: string, date: string): Promise<Foo
 export async function saveFoodScanDraft(user: string, draft: FoodScanDraft): Promise<void> {
   if (!isFoodScanDraft(draft)) throw new Error('The saved food scan draft is invalid.');
   const db = await database();
-  await idbPut(db, 'food_scans', { ...draft, version: 1, updatedAt: Date.now() }, foodBasketDraftKey(user, draft.date));
+  await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction('food_scans','readwrite');
+    const store=tx.objectStore('food_scans');
+    const key=foodBasketDraftKey(user,draft.date);
+    const read=store.get(key);
+    let blocked=false;
+    tx.onabort=()=>reject(tx.error??new Error('The food scan draft could not be saved.'));
+    tx.oncomplete=()=>blocked?reject(new Error('A scan for this date is already running. Reopen it to continue.')):resolve();
+    read.onsuccess=()=>{
+      const current:unknown=read.result;
+      if(isFoodScanDraft(current)&&current.id===draft.id&&current.status==='review')return;
+      if(isFoodScanDraft(current)&&current.status==='submitted'){
+        const sameRequest=current.id===draft.id&&current.mode===draft.mode&&current.description===draft.description
+          &&current.imageBase64===draft.imageBase64&&JSON.stringify(current.pendingBarcode??null)===JSON.stringify(draft.pendingBarcode??null);
+        if(!sameRequest||draft.status!=='submitted'){blocked=true;return;}
+      }
+      store.put({...draft,version:1,updatedAt:Date.now()},key);
+    };
+  });
   notifyFoodScanDraftsChanged();
 }
 

@@ -117,13 +117,15 @@ public sealed class NutritionAiTests
         var root=request.RootElement;
         Assert.Equal(NutritionAiPrompt.Instructions,root.GetProperty("instructions").GetString());
         Assert.Equal(NutritionAiPrompt.CacheKey,root.GetProperty("prompt_cache_key").GetString());
-        Assert.Equal("medium",root.GetProperty("reasoning").GetProperty("effort").GetString());
+        Assert.Equal("gpt-5.4",root.GetProperty("model").GetString());
+        Assert.Equal("low",root.GetProperty("reasoning").GetProperty("effort").GetString());
         Assert.True(root.GetProperty("max_output_tokens").GetInt32()>=16000);
         var content=root.GetProperty("input")[0].GetProperty("content");
         var text=content[0].GetProperty("text").GetString()!;
         Assert.Contains("meal photo method",text);
         Assert.Contains("<notes>\nAte half the rice\n</notes>",text);
         Assert.Equal("input_image",content[1].GetProperty("type").GetString());
+        Assert.Equal("high",content[1].GetProperty("detail").GetString());
         Assert.StartsWith("data:image/jpeg;base64,",content[1].GetProperty("image_url").GetString());
     }
 

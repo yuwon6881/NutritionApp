@@ -159,3 +159,45 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
   releaseScan = null;
   await expect(page.getByRole('heading', { name: 'Batch (2 foods)' })).toBeVisible();
 });
+
+test('a meal photo finishes after the page closes and opens as one saved review', async ({ page, context }) => {
+  await context.addCookies(session.cookies);
+  let scanId = '';
+  let submitted = 0;
+  let completed = false;
+  let polls = 0;
+  let directProcessing = 0;
+  const resultJson = JSON.stringify({ foods: [{ name: 'Recovered rice bowl', quantity: 100, unit: 'g', calories: 320,
+    protein: 14, carbs: 42, fat: 10, fiber: 3, notes: 'Estimated' }], questions: [], explanation: 'Review the portion.' });
+  await context.route('**/api/scans', route => {
+    submitted++;
+    scanId = route.request().postDataJSON().id;
+    return route.fulfill({ json: { id: scanId, status: 'queued', background: true } });
+  });
+  await context.route('**/api/scans/*', route => {
+    if (!scanId) return route.fulfill({ status: 404 });
+    polls++;
+    return route.fulfill({ json: { id: scanId, status: completed ? 'complete' : 'processing', ...(completed ? { resultJson } : {}) } });
+  });
+  await context.route('**/api/scans/*/process', route => {
+    directProcessing++;
+    return route.fulfill({ status: 502 });
+  });
+  await page.goto('/');
+  await openAnalyze(page);
+  await page.getByRole('button', { name: 'Meal photo', exact: true }).click();
+  await page.locator('input[type="file"]').setInputFiles('public/icon-512.png');
+  await page.getByRole('button', { name: 'Analyze meal', exact: true }).click();
+  await expect.poll(() => polls).toBeGreaterThan(0);
+  await page.close();
+  completed = true;
+
+  const reopened = await context.newPage();
+  await reopened.goto('/');
+  await openAnalyze(reopened);
+  await reopened.getByRole('button', { name: 'Review saved analysis', exact: true }).click();
+  await expect(reopened.getByRole('heading', { name: 'Batch (1 food)' })).toBeVisible();
+  await expect(reopened.getByText('Recovered rice bowl', { exact: true })).toBeVisible();
+  expect(submitted).toBe(1);
+  expect(directProcessing).toBe(0);
+});

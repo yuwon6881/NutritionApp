@@ -39,6 +39,12 @@ describe('incoming image attachment', () => {
     expect(await writeIncomingPhotoDraft(storage.db, 'account', draft, undefined)).toBe(true);
     expect(storage.put).not.toHaveBeenCalled();
   });
+  it('protects a submitted scan even when a shared photo was about to replace it', async () => {
+    const submitted = { ...draft, id: 'running-scan', status: 'submitted' as const };
+    const storage = database(submitted);
+    expect(await writeIncomingPhotoDraft(storage.db, 'account', draft, submitted)).toBe(false);
+    expect(storage.put).not.toHaveBeenCalled();
+  });
   it('rejects failed persistence so the native source stays pending', async () => {
     const storage = database(undefined, true);
     await expect(writeIncomingPhotoDraft(storage.db, 'account', draft, undefined)).rejects.toThrow('disk full');

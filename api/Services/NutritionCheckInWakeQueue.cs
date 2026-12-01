@@ -12,6 +12,11 @@ public interface INutritionWakeQueue
     Task<bool> EnsureWakeAsync(DateTimeOffset at, CancellationToken ct);
 }
 
+public interface IFoodScanQueue
+{
+    Task<bool> EnsureScanAsync(Guid userId, Guid scanId, DateTimeOffset? recoveryAt, CancellationToken ct);
+}
+
 /// <summary>
 /// Creates one named Cloud Tasks HTTP task per due minute, so simultaneous reminders share a wake-up and
 /// re-arming is idempotent (which is also what makes retrying a lost response safe). The task calls the
@@ -24,8 +29,9 @@ public sealed class CloudTasksNutritionWakeQueue(
     IConfiguration configuration,
     ILogger<CloudTasksNutritionWakeQueue> logger,
     Func<CancellationToken, Task<string>>? accessToken = null,
-    Func<TimeSpan, CancellationToken, Task>? retryDelay = null) : INutritionWakeQueue
+    Func<TimeSpan, CancellationToken, Task>? retryDelay = null) : INutritionWakeQueue, IFoodScanQueue
 {
+    internal const string ScanWorkerPath = "/internal/food-scan";
     private const string Scope = "https://www.googleapis.com/auth/cloud-tasks";
     private GoogleCredential? credential;
 
@@ -43,23 +49,37 @@ public sealed class CloudTasksNutritionWakeQueue(
         && !string.IsNullOrWhiteSpace(Queue) && (UsesOidc || !string.IsNullOrWhiteSpace(CleanupToken))
         && Uri.TryCreate(TargetUrl, UriKind.Absolute, out var target) && target.Scheme == Uri.UriSchemeHttps;
 
-    public async Task<bool> EnsureWakeAsync(DateTimeOffset at, CancellationToken ct)
+    public Task<bool> EnsureWakeAsync(DateTimeOffset at, CancellationToken ct)
+    {
+        var when = at.ToUniversalTime();
+        return ScheduleAsync($"checkin-wake-{when:yyyyMMddHHmm}", TargetUrl, "{}", when, ct);
+    }
+
+    public Task<bool> EnsureScanAsync(Guid userId, Guid scanId, DateTimeOffset? recoveryAt, CancellationToken ct)
+    {
+        if (!Configured) return Task.FromResult(false);
+        var target = new Uri(new Uri(TargetUrl), ScanWorkerPath);
+        var taskName = $"food-scan-{userId:N}-{scanId:N}";
+        if (recoveryAt is { } repair) taskName += $"-repair-{repair.UtcDateTime:yyyyMMddHH}";
+        return ScheduleAsync(taskName, target.AbsoluteUri, Json.Write(new { userId, scanId }), null, ct);
+    }
+
+    private async Task<bool> ScheduleAsync(string name, string url, string body, DateTimeOffset? when, CancellationToken ct)
     {
         if (!Configured) return false;
-        var when = at.ToUniversalTime();
         var queuePath = $"projects/{Uri.EscapeDataString(ProjectId)}/locations/{Uri.EscapeDataString(Location)}/queues/{Uri.EscapeDataString(Queue)}";
         var headers = new Dictionary<string, string> { ["Content-Type"] = "application/json" };
         if (!UsesOidc) headers["X-Cleanup-Token"] = CleanupToken;
         var task = new
         {
-            name = $"{queuePath}/tasks/checkin-wake-{when:yyyyMMddHHmm}",
-            scheduleTime = when.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+            name = $"{queuePath}/tasks/{name}",
+            scheduleTime = (when ?? DateTimeOffset.UtcNow).ToString("O", System.Globalization.CultureInfo.InvariantCulture),
             httpRequest = new
             {
                 httpMethod = "POST",
-                url = TargetUrl,
+                url,
                 headers,
-                body = Convert.ToBase64String(Encoding.UTF8.GetBytes("{}")),
+                body = Convert.ToBase64String(Encoding.UTF8.GetBytes(body)),
                 oidcToken = UsesOidc ? new { serviceAccountEmail = OidcServiceAccount, audience = OidcAudience } : null
             }
         };
@@ -75,13 +95,13 @@ public sealed class CloudTasksNutritionWakeQueue(
                 retryDelay);
             // Conflict means that minute already has (or recently had) its task.
             if ((int)status is >= 200 and < 300 || status == HttpStatusCode.Conflict) return true;
-            logger.LogWarning("Nutrition reminder wake-up was not scheduled: Cloud Tasks answered {StatusCode}.", (int)status);
+            logger.LogWarning("Nutrition task was not scheduled: Cloud Tasks answered {StatusCode}.", (int)status);
             return false;
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             // The daily maintenance run re-arms every enabled reminder, so a failure here is recoverable.
-            logger.LogWarning("Nutrition reminder wake-up could not be scheduled ({FailureType}).", ex.GetType().Name);
+            logger.LogWarning("Nutrition task could not be scheduled ({FailureType}).", ex.GetType().Name);
             return false;
         }
     }

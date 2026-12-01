@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {createFoodScanDraft,type FoodScanDraft} from '../lib/foodScans';
 import {deleteFoodScanDraft,foodBasketDraftKey,readFoodScanDraft,saveFoodScanDraft} from '../lib/local';
+import {settleSubmittedFoodScan} from '../lib/foodScanRecovery';
 
 export type AiMode='photo'|'label'|'description';
 export type PendingBarcode={code:string;purpose:'log'|'recipe'};
@@ -44,6 +45,15 @@ export function useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore}:
     if(targetDate===date){scanDraftRef.current=null;setScanDraft(null);setStorageError('');}
   };
 
+  const settle=async(next:FoodScanDraft)=>{
+    await settleSubmittedFoodScan(accountId,next);
+    const saved=await readFoodScanDraft(accountId,next.date);
+    if(scanDraftRef.current?.id!==next.id)return;
+    scanDraftRef.current=saved??null;
+    setScanDraft(saved??null);
+    if(saved?.status==='review')setPhoto(null);
+  };
+
   useEffect(()=>{
     if(!open)return;
     let current=true;
@@ -72,12 +82,29 @@ export function useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore}:
   },[open,accountId,date]);
 
   useEffect(()=>{
+    if(!open)return;
+    let current=true;
+    const changed=()=>{
+      const pending=scanDraftRef.current;
+      if(pending?.status!=='submitted')return;
+      void readFoodScanDraft(accountId,date).then(saved=>{
+        if(!current||!saved||saved.id!==pending.id||scanDraftRef.current?.id!==pending.id||saved.status==='submitted')return;
+        scanDraftRef.current=saved;
+        setScanDraft(saved);
+        if(saved.status==='review')setPhoto(null);
+      }).catch(()=>{ /* The draft can still be restored on the next open. */ });
+    };
+    window.addEventListener('nutrition-scan-drafts-changed',changed);
+    return()=>{current=false;window.removeEventListener('nutrition-scan-drafts-changed',changed);};
+  },[open,accountId,date]);
+
+  useEffect(()=>{
     if(!open||loadedKey!==foodBasketDraftKey(accountId,date))return;
     const current=scanDraftRef.current;
     const hasContent=!!photo||!!description.trim()||!!pendingBarcode;
     // Opening a saved label review changes the visible editor before its input state settles.
     // Replacing the review requires an explicit capture or analyze action.
-    if(current?.status==='review')return;
+    if(current?.status==='review'||current?.status==='submitted')return;
     if(!hasContent){
       if(current?.status==='captured'){
         const timer=window.setTimeout(()=>{void remove(date).catch(()=>setStorageError('The saved scan could not be cleared from this device.'));},250);
@@ -100,6 +127,7 @@ export function useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore}:
   /** Saves a prepared photo to the device before it becomes the active input. */
   const attachPhoto=async(imageBase64:string)=>{
     const current=scanDraftRef.current;
+    if(current?.status==='submitted')throw new Error('Finish the current scan before adding another photo for this date.');
     const next=current?.status==='captured'&&current.date===date&&current.mode===mode
       ?{...current,description,imageBase64,pendingBarcode:pendingBarcode?{...pendingBarcode}:undefined}
       :createFoodScanDraft({date,mode,description,imageBase64,pendingBarcode:pendingBarcode?{...pendingBarcode}:undefined});
@@ -114,6 +142,6 @@ export function useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore}:
   return {
     description,setDescription,mode,setMode,photo,setPhoto,
     scanDraft,scanDraftRef,ready,hasSavedReview,storageError,setStorageError,
-    persist,remove,attachPhoto,
+    persist,settle,remove,attachPhoto,
   };
 }

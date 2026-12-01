@@ -39,7 +39,7 @@ export function LogFoodAiForm({
   date,
   busy,
   preparingPhoto=false,
-  pending=busy||preparingPhoto,
+  pending:actionPending=busy||preparingPhoto,
   pendingBarcode,
   mode,
   onModeChange,
@@ -76,6 +76,7 @@ export function LogFoodAiForm({
   onSubmit:()=>void;
   onBackToBarcode:()=>void;
 }){
+  const pending=actionPending||scanDraft?.status==='submitted';
   const isMobile = useIsMobile();
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Optional details stay out of the way until asked for, but never hide text already typed.
@@ -341,6 +342,7 @@ export function LogFoodAiForm({
     )}
 
     {hasSavedReview && <p className="notice" role="status">Saved scan ready for review.</p>}
+    {scanDraft?.status === 'submitted' && <p className="notice">You can leave and return to this scan later.</p>}
     {failed && <p className="notice" role="status">{interrupted ? 'Photo saved on this device. Retry to resume.' : 'Scan failed. Try again.'}</p>}
     {preparingPhoto && <p className="ai-busy-status" role="status">Preparing photo…</p>}
     {busy && (mode === 'description' || !photo) && <p className="ai-busy-status" role="status">
@@ -348,7 +350,7 @@ export function LogFoodAiForm({
     </p>}
     {storageError && <p className="error" role="alert">{storageError}</p>}
     <div className="modal-actions">
-      <Button variant="primary" disabled={pending || !!storageError} type="submit">
+      <Button variant="primary" disabled={actionPending || !!storageError} type="submit">
         {busy && <LoaderCircle size={18} className="spin-icon" aria-hidden="true" />}
         {submitLabel}
       </Button>

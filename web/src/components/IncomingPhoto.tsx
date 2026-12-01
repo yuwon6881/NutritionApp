@@ -116,10 +116,12 @@ export function IncomingPhoto({ accountId, displayName, initialDate, blocked, on
     let active = true;
     setChecked(false);
     setError('');
-    void readFoodScanDraft(accountId, date).then(value => {
+    const read=()=>void readFoodScanDraft(accountId, date).then(value => {
       if (active) { setExisting(value); setChecked(true); }
     }).catch(() => { if (active) setError('The existing draft could not be checked. Your shared image is still waiting.'); });
-    return () => { active = false; };
+    read();
+    window.addEventListener('nutrition-scan-drafts-changed',read);
+    return () => { active = false; window.removeEventListener('nutrition-scan-drafts-changed',read); };
   }, [accountId, date, image?.id]);
 
   useEffect(() => {
@@ -138,8 +140,10 @@ export function IncomingPhoto({ accountId, displayName, initialDate, blocked, on
     finally { if (current.current) setBusy(false); }
   };
 
+  const scanRunning = existing?.status === 'submitted' && existing.id !== image?.id;
   const attach = async () => {
     if (!image || !checked || blocked) return;
+    if (scanRunning) return;
     setBusy(true);
     setError('');
     try {
@@ -149,7 +153,9 @@ export function IncomingPhoto({ accountId, displayName, initialDate, blocked, on
       const attached = await writeIncomingPhotoDraft(await database(), accountId, draft, existing);
       if (!attached) {
         const latest = await readFoodScanDraft(accountId, date);
-        if (current.current) { setExisting(latest); setError('This date’s draft changed. Review Keep existing or Replace again.'); }
+        if (current.current) { setExisting(latest); setError(latest?.status === 'submitted'
+          ? 'A scan is still running for this date. Your shared image is still waiting.'
+          : 'This date’s draft changed. Review Keep existing or Replace again.'); }
         return;
       }
       notifyFoodScanDraftsChanged();
@@ -169,11 +175,12 @@ export function IncomingPhoto({ accountId, displayName, initialDate, blocked, on
     <SegmentedControl label="Use image as" value={mode} onChange={setMode}
       options={[{ value: 'photo', label: 'Meal photo', disabled: busy }, { value: 'label', label: 'Nutrition label', disabled: busy }]}/>
     <p>The image stays on this device until you request an estimate or label reading in the food editor.</p>
-    {existing && existing.id !== image.id && <p>This date already has a saved scan draft. Replace it only if you no longer need it.</p>}
+    {scanRunning ? <p>A scan is running for this date. You can wait or choose another date.</p>
+      : existing && existing.id !== image.id && <p>This date already has a saved scan draft. Replace it only if you no longer need it.</p>}
     {error && <CardFeedback title="Photo not attached" message={error}/>}
     <div className="actions">
       <Button variant="secondary" disabled={busy} onClick={() => void discard()}>{existing ? 'Keep existing' : 'Discard'}</Button>
-      <Button variant="primary" disabled={busy || !checked} onClick={() => void attach()}>{busy ? 'Attaching…' : existing && existing.id !== image.id ? 'Replace draft' : 'Attach photo'}</Button>
+      <Button variant="primary" disabled={busy || !checked || scanRunning} onClick={() => void attach()}>{busy ? 'Attaching…' : existing && existing.id !== image.id && !scanRunning ? 'Replace draft' : 'Attach photo'}</Button>
     </div>
   </Modal>;
 }

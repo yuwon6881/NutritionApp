@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -7,7 +8,7 @@ namespace Nutrition.Api.Services;
 public record AiFood(string Name,double Quantity,string Unit,double Calories,double? Protein,double? Fat,double? Carbs,double? Fiber,string Notes,string? PortionLabel=null,double? PortionGrams=null);
 public record AiEstimate(List<AiFood> Foods,List<string> Questions,string Explanation);
 public record AiResult(AiEstimate Estimate,long InputTokens,long OutputTokens,long CachedInputTokens=0);
-public sealed class NutritionAi(HttpClient http,IConfiguration config)
+public sealed class NutritionAi(HttpClient http,IConfiguration config,ILogger<NutritionAi>? logger=null)
 {
     public async Task<AiResult> Analyze(string mode,string description,byte[]? image,CancellationToken ct)
     {
@@ -19,7 +20,8 @@ public sealed class NutritionAi(HttpClient http,IConfiguration config)
         if(string.IsNullOrWhiteSpace(key))key=(config["OpenAiApiKey"]??string.Empty).Trim();
         Validation.Require(!string.IsNullOrWhiteSpace(key),"AI is not configured. Manual logging remains available.",503);
         Validation.Require(!key!.Any(char.IsWhiteSpace),"AI is not configured correctly. Manual logging remains available.",503);
-        var model=(config["OpenAi:Model"]??string.Empty).Trim();
+        var model=(mode=="photo"?config["OpenAi:MealPhotoModel"]:null)?.Trim();
+        if(string.IsNullOrWhiteSpace(model))model=(config["OpenAi:Model"]??string.Empty).Trim();
         if(string.IsNullOrWhiteSpace(model))model=(config["OpenAiModel"]??"gpt-5.4").Trim();
         if(string.IsNullOrWhiteSpace(model))model="gpt-5.4";
         var content=new List<object> { new { type="input_text",text=NutritionAiPrompt.RequestText(mode,description) } };
@@ -33,13 +35,14 @@ public sealed class NutritionAi(HttpClient http,IConfiguration config)
             ["input"]=new[] { new { role="user",content } },
             ["text"]=new { format=new { type="json_schema",name="nutrition_estimate",strict=true,schema=Schema } }
         };
-        // Portion estimation improves with deliberate reasoning. Only reasoning models accept the
-        // parameter, so an empty setting omits it for other models.
-        var effort=(config["OpenAi:ReasoningEffort"]??"medium").Trim();
+        // Meal photos keep full image detail and use a shorter reasoning pass by default.
+        // An empty override omits the parameter for models without reasoning controls.
+        var effort=(mode=="photo"?config["OpenAi:MealPhotoReasoningEffort"]??"low":config["OpenAi:ReasoningEffort"]??"medium").Trim();
         if(effort.Length>0)body["reasoning"]=new { effort };
         using var request=new HttpRequestMessage(HttpMethod.Post,"https://api.openai.com/v1/responses");
         request.Headers.Authorization=new AuthenticationHeaderValue("Bearer",key);
         request.Content=new StringContent(Json.Write(body),Encoding.UTF8,"application/json");
+        var started=Stopwatch.GetTimestamp();
         using var response=await http.SendAsync(request,ct);
         Validation.Require(response.IsSuccessStatusCode,"AI could not process this request. Try again later.",503);
         using var document=JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
@@ -58,6 +61,8 @@ public sealed class NutritionAi(HttpClient http,IConfiguration config)
         var cachedTokens=0L;
         if(usage.ValueKind==JsonValueKind.Object&&usage.TryGetProperty("input_tokens_details",out var details)&&details.ValueKind==JsonValueKind.Object
             &&details.TryGetProperty("cached_tokens",out var cachedElement)&&cachedElement.TryGetInt64(out var cached)) cachedTokens=cached;
+        logger?.LogInformation("Food scan model completed for {Mode} with {Model}, effort {Effort}, in {ElapsedMs:F0} ms ({InputTokens} input, {CachedTokens} cached, {OutputTokens} output).",
+            mode,model,effort,Stopwatch.GetElapsedTime(started).TotalMilliseconds,inputTokens,cachedTokens,outputTokens);
         return new(estimate,inputTokens,outputTokens,cachedTokens);
     }
     public static void Validate(AiEstimate estimate)

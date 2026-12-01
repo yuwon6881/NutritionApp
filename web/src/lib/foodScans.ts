@@ -27,6 +27,7 @@ export interface FoodScanJob {
   status:string;
   resultJson?:string|null;
   error?:string|null;
+  background?:boolean;
 }
 
 export type ScanApi=<T>(path:string,body?:unknown,method?:'GET'|'POST'|'DELETE')=>Promise<T>;
@@ -52,14 +53,26 @@ export async function resumeFoodScanJob(
   let job=await getOrCreateFoodScanJob(draft,request);
   if(job.status==='uploading'||(job.status==='failed'&&job.error==='Upload interrupted. Try again.'))
     job=await request<FoodScanJob>('/scans',scanInput(draft),'POST');
-  if(job.status==='queued'||job.status==='processing')
+  if(!job.background&&(job.status==='queued'||job.status==='processing'))
     job=await request<FoodScanJob>(`/scans/${encodeURIComponent(draft.id)}/process`,{},'POST');
 
-  for(let attempt=0;attempt<60&&(job.status==='uploading'||job.status==='processing');attempt++){
-    await wait(1000);
+  for(let attempt=0;attempt<50&&['uploading','queued','processing'].includes(job.status);attempt++){
+    await wait(attempt<5?1000:2500);
     job=await request<FoodScanJob>(`/scans/${encodeURIComponent(draft.id)}`);
   }
   return job;
+}
+
+const activeScans = new Map<string, Promise<FoodScanJob>>();
+
+export function resumeAccountFoodScan(accountId:string,draft:FoodScanDraft):Promise<FoodScanJob>{
+  const key=`${accountId}:${draft.id}`;
+  const existing=activeScans.get(key);
+  if(existing)return existing;
+  const request=resumeFoodScanJob(draft,(path,body,method)=>api(path,body,method,{headers:{'X-Nutrition-Account':accountId}}))
+    .finally(()=>activeScans.delete(key));
+  activeScans.set(key,request);
+  return request;
 }
 
 export function createFoodScanDraft(input:Omit<FoodScanDraft,'version'|'id'|'status'|'capturedAt'>,id:string=crypto.randomUUID()):FoodScanDraft{
@@ -95,6 +108,7 @@ export async function requestFoodScanEstimate({
   photo,
   pendingBarcode,
   persist,
+  settle=persist,
   resumeJob=resumeFoodScanJob,
 }:{
   ready:boolean;
@@ -105,41 +119,53 @@ export async function requestFoodScanEstimate({
   photo:string|null;
   pendingBarcode?:{code:string;purpose:'log'|'recipe'};
   persist:(draft:FoodScanDraft)=>Promise<void>;
+  settle?:(draft:FoodScanDraft)=>Promise<void>;
   resumeJob?:(draft:FoodScanDraft)=>Promise<FoodScanJob>;
 }):Promise<FoodScanEstimateResult>{
   if(!ready)throw new Error('Checking saved scan work on this device. Try again in a moment.');
-  if(mode!=='description'&&!photo)throw new Error('Choose a photo before continuing.');
   const input={date,mode,description,imageBase64:mode==='description'?null:photo,pendingBarcode:pendingBarcode?{...pendingBarcode}:undefined};
-  const base=foodScanDraftForAttempt(currentDraft,input);
+  const base=currentDraft?.status==='submitted'&&currentDraft.date===date
+    ?currentDraft:foodScanDraftForAttempt(currentDraft,input);
   const useSavedReview=base.status==='review'&&!!base.resultJson;
-  const requestDraft:FoodScanDraft=useSavedReview?base:{...base,...input,status:'submitted',error:null};
+  if(useSavedReview)return {estimate:parseAiEstimate(base.resultJson!),requestDraft:base};
+  if(base.mode!=='description'&&!base.imageBase64)throw new Error('Choose a photo before continuing.');
+  const requestDraft:FoodScanDraft={...base,status:'submitted',error:null};
   await persist(requestDraft);
   let job:FoodScanJob;
   try{
-    if(useSavedReview)job={id:requestDraft.id,status:'complete',resultJson:requestDraft.resultJson};
-    else job=await resumeJob(requestDraft);
+    job=await resumeJob(requestDraft);
   }catch(ex){
-    const message=ex instanceof Error?ex.message:'AI could not estimate this meal. Try again.';
-    await persist({...requestDraft,status:'submitted',error:message}).catch(()=>undefined);
+    await settle(foodScanDraftAfterError(requestDraft,ex)).catch(()=>undefined);
     throw ex;
   }
+  const completed=foodScanDraftFromJob(requestDraft,job);
+  if(completed.status!=='submitted')await settle(completed);
+  if(completed.status!=='review')throw new Error(completed.error??'Analysis is still running. You can return to this scan later.');
+  return {estimate:parseAiEstimate(completed.resultJson!),requestDraft};
+}
+
+export function foodScanDraftAfterError(draft:FoodScanDraft,error:unknown):FoodScanDraft{
+  const rejected=error instanceof ApiError&&[400,409,413,422].includes(error.status);
+  const message=error instanceof Error?error.message:'AI could not estimate this meal. Try again.';
+  return {...draft,status:rejected?'failed':'submitted',error:message};
+}
+
+export function foodScanDraftFromJob(requestDraft:FoodScanDraft,job:FoodScanJob):FoodScanDraft{
   if(job.status!=='complete'||!job.resultJson){
     const message=job.error??'AI could not estimate this meal. Try again.';
-    await persist({...requestDraft,status:job.status==='failed'?'failed':'submitted',error:message});
-    throw new Error(message);
+    return job.status==='failed'||job.status==='complete'?{...requestDraft,status:'failed',error:message}:requestDraft;
   }
-  const estimate=parseAiEstimate(job.resultJson);
-  const barcodeContext=pendingBarcode;
+  let estimate:AiEstimate;
+  try{estimate=parseAiEstimate(job.resultJson);}
+  catch(error){return {...requestDraft,status:'failed',resultJson:null,error:error instanceof Error?error.message:'AI returned an invalid estimate. Try again.'};}
   // An unusable result is a confirmed failure: the draft must not stay "submitted" (resuming would
   // replay the same answer) or reach review, so the next attempt starts a fresh scan.
   const foods=Array.isArray(estimate.foods)?estimate.foods:[];
-  const unusable=barcodeContext&&mode==='label'
+  const unusable=requestDraft.mode==='label'
     ?(foods.length!==1?'The nutrition label must identify exactly one product. Retake the label photo and try again.':null)
     :(foods.length===0?estimate.explanation||'AI could not identify a food. Add more detail and try again.':null);
   if(unusable){
-    await persist({...requestDraft,status:'failed',resultJson:null,error:unusable});
-    throw new Error(unusable);
+    return {...requestDraft,status:'failed',resultJson:null,error:unusable};
   }
-  await persist({...requestDraft,status:'review',imageBase64:null,resultJson:job.resultJson,error:null});
-  return {estimate,requestDraft};
+  return {...requestDraft,status:'review',imageBase64:null,resultJson:job.resultJson,error:null};
 }

@@ -66,6 +66,15 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   const firstUsable=useRef<(()=>void)|undefined>(undefined);
   if(!firstUsable.current)firstUsable.current=measurePerformance('dashboard.usable');
   const store=useNutritionStore(user,onSessionExpired,authReady);
+  useEffect(()=>{
+    if(!authReady)return;
+    let disposed=false;
+    let stopRecovery:(()=>void)|undefined;
+    void import('./lib/foodScanRecovery').then(({recoverFoodScansWhenActive})=>{
+      if(!disposed)stopRecovery=recoverFoodScansWhenActive(user);
+    }).catch(()=>{ /* Scan drafts can still be opened and recovered from the diary. */ });
+    return()=>{disposed=true;stopRecovery?.();};
+  },[user,authReady]);
   const dashboardMarked=useRef(false);
   useEffect(()=>{
     if(!store.state||dashboardMarked.current)return;

@@ -112,6 +112,25 @@ describe('recoverable food scan identity',()=>{
     expect(calls).toEqual([['/scans/scan-1',undefined],['/scans/scan-1/process','POST']]);
   });
 
+  it('polls an accepted background job through queueing without starting device-owned processing',async()=>{
+    let reads=0;
+    let writes=0;
+    const request:ScanApi=async<T>(path:string,body?:unknown,method?:'GET'|'POST'|'DELETE'):Promise<T>=>{
+      if(method==='POST'){
+        writes++;
+        expect(path).toBe('/scans');
+        expect(body).toMatchObject({id:'scan-1'});
+        return {id:'scan-1',status:'queued',background:true} as T;
+      }
+      expect(path).toBe('/scans/scan-1');
+      reads++;
+      if(reads===1)throw new ApiError('Not found',404);
+      return {id:'scan-1',status:reads===2?'queued':'complete'} as T;
+    };
+    expect((await resumeFoodScanJob(draft(),request,async()=>{})).status).toBe('complete');
+    expect(writes).toBe(1);
+  });
+
   it('does not treat non-not-found API failures as permission to create a second job',async()=>{
     const request=vi.fn(async<T>():Promise<T>=>{throw new ApiError('Unavailable',503);});
     await expect(getOrCreateFoodScanJob(draft(),request as unknown as ScanApi)).rejects.toThrow('Unavailable');
@@ -132,21 +151,20 @@ describe('requestFoodScanEstimate',()=>{
     })).rejects.toThrow('Choose a photo before continuing.');
   });
 
-  it('reuses a saved review without re-executing the job',async()=>{
+  it('reuses a saved photo review after the local image has been released',async()=>{
     const currentDraft:FoodScanDraft={
-      version:1,id:'scan-review',date:'2026-10-17',mode:'description',description:'eggs',
+      version:1,id:'scan-review',date:'2026-10-17',mode:'photo',description:'eggs',
       imageBase64:null,status:'review',resultJson:JSON.stringify({foods:[{name:'Egg',calories:70,protein:6,fat:5,carbs:0,fiber:0}]})
     };
     const persisted:FoodScanDraft[]=[];
     const resumeJob=vi.fn();
     const result=await requestFoodScanEstimate({
-      ready:true,currentDraft,date:'2026-10-17',mode:'description',description:'eggs',photo:null,
+      ready:true,currentDraft,date:'2026-10-17',mode:'photo',description:'eggs',photo:null,
       persist:async d=>{persisted.push(d);},resumeJob
     });
     expect(resumeJob).not.toHaveBeenCalled();
     expect(result.estimate.foods[0].name).toBe('Egg');
-    expect(persisted).toHaveLength(2);
-    expect(persisted[1].status).toBe('review');
+    expect(persisted).toHaveLength(0);
   });
 
   it('resumes a job, parses the estimate, and saves the review status',async()=>{

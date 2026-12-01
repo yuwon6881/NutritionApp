@@ -62,7 +62,9 @@ builder.Services.AddSingleton<IInternalTokenVerifier,GoogleInternalTokenVerifier
 builder.Services.AddSingleton<InternalCallGate>();
 builder.Services.AddScoped<NutritionNotificationService>();
 builder.Services.AddHttpClient<INutritionPushSender, NutritionFcmPushSender>(client => client.Timeout = TimeSpan.FromSeconds(10));
-builder.Services.AddHttpClient<INutritionWakeQueue, CloudTasksNutritionWakeQueue>(client => client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddHttpClient<CloudTasksNutritionWakeQueue>(client => client.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddScoped<INutritionWakeQueue>(sp => sp.GetRequiredService<CloudTasksNutritionWakeQueue>());
+builder.Services.AddScoped<IFoodScanQueue>(sp => sp.GetRequiredService<CloudTasksNutritionWakeQueue>());
 builder.Services.AddScoped<ScanService>();builder.Services.AddScoped<StorageService>();
 builder.Services.AddScoped<ExportService>();
 builder.Services.AddScoped<PhotoService>();builder.Services.AddScoped<ProgressSummaryService>();
