@@ -139,7 +139,7 @@ export function LogFoodSavedFoods({
       onChange={onFilterChange}
     />
     {logging&&filter==='recent'
-      ?(recentEntries.length>0?recentGrid(recentEntries):<EmptyState icon={Clock} title="No recent items yet" description="Foods you log show up here so you can add them again in one tap."/>)
+      ?(recentEntries.length>0?recentGrid(recentEntries):<EmptyState icon={Clock} title="No recent foods"/>)
       :<>
         {logging&&filter==='all'&&!query.trim()&&recentEntries.length>0&&<section className="recent-foods-section" aria-labelledby="recent-section-heading">
           <div className="recent-foods-heading"><h4 id="recent-section-heading">Recent items</h4>{recentEntries.length>4&&<Button variant="tertiary" size="sm" onClick={()=>onFilterChange('recent')}>See all {recentEntries.length}</Button>}</div>
@@ -147,14 +147,14 @@ export function LogFoodSavedFoods({
         </section>}
         {foods.length===0
           ?(query.trim()
-            ?<EmptyState icon={Search} title="No matching saved foods" description={`Nothing saved matches “${query}”. Try a different word.`}/>
+            ?<EmptyState icon={Search} title="No matching saved foods" description="Try a different search."/>
             :filter==='favourites'
             ?<EmptyState icon={Star} title="No favourite foods yet" description="Star foods to find them quickly here."/>
             :filter==='custom'
-            ?<EmptyState icon={UtensilsCrossed} title="No custom foods yet" description="Create one with the Custom food button."/>
+            ?<EmptyState icon={UtensilsCrossed} title="No custom foods yet"/>
             :filter==='recipes'
-            ?<EmptyState icon={BookOpen} title="No recipes yet" description="Create one with the New recipe button."/>
-            :<EmptyState icon={Utensils} title="No saved foods yet" description="Foods you save, create or star will be listed here."/>)
+            ?<EmptyState icon={BookOpen} title="No recipes yet"/>
+            :<EmptyState icon={Utensils} title="No saved foods yet"/>)
           :sectioned
           ?<>
             {group('favourite-foods-heading','Favourites',null,favourites)}

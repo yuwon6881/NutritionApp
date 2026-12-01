@@ -33,14 +33,14 @@ describe('LogFoodAiForm loading states', () => {
     expect(html).not.toContain('skeleton-block');
     expect(html).not.toContain('ai-describe-progress');
     expect(html.match(/role="status"/g)).toHaveLength(1);
-    expect(html).toContain('Estimating nutrients from your description.');
+    expect(html).toContain('Estimating nutrients…');
     expect(html).toContain('Analyzing meal…');
   });
 
   it('keeps ScanOverlay and one status announcement in Photo and Label modes while scanning', () => {
-    for (const [mode, overlayLabel, buttonLabel, statusPrefix] of [
-      ['photo', 'Scanning meal…', 'Analyzing meal…', 'Estimating nutrients from your photo.'],
-      ['label', 'Reading label…', 'Analyzing label…', 'Reading nutrition facts from your label.'],
+    for (const [mode, overlayLabel, buttonLabel] of [
+      ['photo', 'Scanning meal…', 'Analyzing meal…'],
+      ['label', 'Reading label…', 'Analyzing label…'],
     ] as const) {
       const html = renderToStaticMarkup(createElement(LogFoodAiForm, {
         ...baseProps,
@@ -52,7 +52,7 @@ describe('LogFoodAiForm loading states', () => {
       expect(html).toContain('data-scan-overlay');
       expect(html).toContain(overlayLabel);
       expect(html).toContain(buttonLabel);
-      expect(html).toContain(statusPrefix);
+      expect(html).not.toContain('ai-busy-status');
       // ScanOverlay already carries role="status", so the form does not announce a second live region.
       expect(html.match(/role="status"/g)).toHaveLength(1);
     }

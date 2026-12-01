@@ -93,7 +93,7 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
   await expect(page.locator('.ai-description-field.is-analyzing')).toBeVisible();
   await expect(page.locator('.ai-description-progress')).toBeVisible();
   await expect(page.locator('.ai-describe-progress')).toHaveCount(0);
-  await expect(page.getByText('Estimating nutrients from your description.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Estimating nutrients…', { exact: true })).toBeVisible();
 
   // Verify the progress light rides the textarea's own bottom border (centred on it, not a second line above it) and stays inside its rounded corners.
   const alignment = await page.evaluate(() => {
@@ -135,7 +135,7 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
   await page.getByRole('button', { name: 'Add more food', exact: true }).click();
   await page.getByRole('button', { name: 'Analyze', exact: true }).click();
 
-  // 2. Photo loading state: ScanOverlay + scanning border + unified status copy.
+  // 2. The photo overlay carries the status without a separate line below the photo.
   await page.getByRole('group', { name: 'How would you like to log?', exact: true }).getByRole('button', { name: 'Meal photo', exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles('public/icon-512.png');
   await expect.poll(() => page.locator('.ai-photo-preview img').evaluate((img: HTMLImageElement) => img.complete ? img.naturalWidth : 0)).toBeGreaterThan(0);
@@ -143,12 +143,12 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
   await expect(page.locator('.ai-photo-preview.is-scanning')).toBeVisible();
   await expect(page.locator('[data-scan-overlay]')).toBeVisible();
   await expect(page.getByText('Scanning meal…', { exact: true })).toBeVisible();
-  await expect(page.getByText('Estimating nutrients from your photo.', { exact: false })).toBeVisible();
+  await expect(page.locator('.ai-busy-status')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await page.waitForTimeout(260);
   const photoOverlap = await page.evaluate(() => {
-    const status = document.querySelector('.ai-busy-status')!.getBoundingClientRect();
+    const status = document.querySelector('[data-scan-overlay]')!.getBoundingClientRect();
     const actions = document.querySelector('.ai-logging-form .modal-actions')!.getBoundingClientRect();
     return status.bottom - actions.top;
   });

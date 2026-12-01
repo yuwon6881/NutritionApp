@@ -203,13 +203,13 @@ export function FoodEditor({
                 if(selected)setBasis({quantity:1,unit:'serving',portionLabel:selected.label,portionGrams:selected.grams});
               }
             }} options={unitOptions}/>
-            {!isBatchEdit&&<TimePicker id="food-time" name="time" className="form-grid-span-all" label="Meal time" value={draft.time??''} onChange={val=>set('time',val||null)} hint={!draft.time?'Time not recorded':undefined}/>}
+            {!isBatchEdit&&<TimePicker id="food-time" name="time" className="form-grid-span-all" label="Meal time" value={draft.time??''} onChange={val=>set('time',val||null)}/>}
           </div>
         </>
       ) : (
         <>
           <Field id="food-name" name="name" autoComplete="off" data-modal-autofocus={isBatchEdit ? '' : undefined} label="Food name" required maxLength={160} value={draft.name} onChange={event=>set('name',event.target.value)}/>
-          {!isSaveFood&&!isBatchEdit&&<TimePicker id="food-time" name="time" label="Meal time" value={draft.time??''} onChange={val=>set('time',val||null)} hint={!draft.time?'Time not recorded':undefined}/>}
+          {!isSaveFood&&!isBatchEdit&&<TimePicker id="food-time" name="time" label="Meal time" value={draft.time??''} onChange={val=>set('time',val||null)}/>}
           <div className={showBasisFields?'form-grid':'form-grid nutrient-grid'}>
             {showBasisFields&&<>
               <Field id="food-quantity" name="quantity" readOnly={isSaveFood} label="Quantity" type="number" min="0.001" max="100000" step="any" required value={draft.quantity} onChange={event=>set('quantity',Number(event.target.value))}/>
@@ -260,7 +260,6 @@ export function FoodEditor({
       {basisWarning&&<p className="notice" role="status">{basisWarning}</p>}
       {!isProviderFood && showPortionDefinitions&&<fieldset className="portion-definitions">
         <legend>Saved portion definitions</legend>
-        <p className="source">Optional household portions, such as a cup or a slice.</p>
         {portionDrafts.map((portion,index)=><div className="portion-definition-row" key={index}>
           <Field id={`food-portion-definition-${index}-label`} name={`portion_${index}_label`} label="Label" maxLength={24} value={portion.label} onChange={event=>syncPortionDrafts(portionDrafts.map((item,itemIndex)=>itemIndex===index?{...item,label:event.target.value}:item))}/>
           <Field id={`food-portion-definition-${index}-grams`} name={`portion_${index}_grams`} label={`${amountNoun[0].toUpperCase()+amountNoun.slice(1)} (${measure})`} type="number" min="0.1" max="10000" step="any" value={portion.grams} onChange={event=>syncPortionDrafts(portionDrafts.map((item,itemIndex)=>itemIndex===index?{...item,grams:event.target.value}:item))}/>

@@ -50,6 +50,8 @@ test('unusual weigh-ins collect an optional context and let the user revise it',
   await page.getByRole('button',{name:/Log weight/}).click();
 
   const dialog=page.getByRole('dialog',{name:'Log weight',exact:true});
+  await expect(dialog.getByRole('button',{name:'Save weigh-in'})).toBeVisible();
+  await expect(dialog).not.toContainText(/last weigh-in|from expected|existing weigh-in/i);
   await dialog.getByLabel('Weight (kg)',{exact:true}).fill('82');
   // The note leads with the difference and offers the reasons straight away, with no step to open them.
   await expect(dialog.getByRole('heading',{name:'Up 2 kg from expected'})).toBeVisible();
@@ -91,6 +93,13 @@ test('unusual weigh-ins collect an optional context and let the user revise it',
   await expect(row.getByRole('button',{name:/^More actions for weigh-in from /})).toBeVisible();
   await row.getByRole('button',{name:/^More actions for weigh-in from /}).click();await page.getByRole('button',{name:'Edit weigh-in',exact:true}).click();
   const edit=page.getByRole('dialog',{name:'Edit weigh-in',exact:true});
+  const replacement=edit.getByText('Replaces the weigh-in on this date.',{exact:true});
+  const dateInput=edit.locator('#weight-entry-date');
+  await expect(replacement).toHaveCount(0);
+  await dateInput.fill(shift(todayDate,-1),{force:true});
+  await expect(replacement).toBeVisible();
+  await dateInput.fill(todayDate,{force:true});
+  await expect(replacement).toHaveCount(0);
   await edit.getByLabel('Weight (kg)',{exact:true}).fill('82.2');
   const genuine=edit.getByRole('group',{name:'Possible reason'}).getByRole('button',{name:'A genuine change',exact:true});
   await expect(genuine).toHaveAttribute('aria-pressed','false');

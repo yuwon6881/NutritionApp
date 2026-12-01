@@ -11,11 +11,11 @@ import {DatePicker} from './ui/DatePicker';
 import {Modal} from './ui/Modal';
 import {parseWeight,unitsFor,weightLabel} from '../lib/units';
 import {weightEntryDirty,weightEntryValues} from '../lib/weightEntry';
-import {cleanTrend,unusualWeighIn} from '../lib/weightSignal';
+import {unusualWeighIn} from '../lib/weightSignal';
 import {previousDayUnlogged,recentIntake} from '../lib/weighInEvidence';
 import {targetsForDate} from '../lib/dailyTargets';
 import {latestWeighIns} from '../lib/weighInList';
-import {stepWeight,weighInContext,weightBounds} from '../lib/weighInContext';
+import {stepWeight,weightBounds} from '../lib/weightStepper';
 import {useAsyncAction} from './ui/useAsyncAction';
 import './weightEntry.css';
 
@@ -51,6 +51,7 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
   },[open,initial?.id,date,initialWeightKg]);
 
   const existing=state.weights.find(weight=>weight.date===values.date);
+  const replacesAnotherWeighIn=initial&&existing&&!existing.deleted&&existing.id!==initial.id;
   const unusual=unusualWeighIn(values.kg,units.weight,values.date,state.weights,initial?.id);
   const intake=unusual?recentIntake(state.entries,state.days,values.date):null;
   const unloggedBefore=!!unusual&&previousDayUnlogged(state.entries,state.days,values.date);
@@ -58,11 +59,6 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
   const target=accepted?targetsForDate(JSON.parse(accepted.resultJson) as CoachResult,values.date).calories:null;
   const dirty=weightEntryDirty(values,baseline);
   const lastWeighIn=useMemo(()=>latestWeighIns(state.weights,current,1)[0],[state.weights,current]);
-  const currentTrendKg=useMemo(()=>{
-    const points=cleanTrend([...(state.weightTrendSeed??[]),...state.weights.filter(w=>!w.deleted)],current);
-    return points.at(-1)?.kg??null;
-  },[state.weightTrendSeed,state.weights,current]);
-  const contextText=useMemo(()=>weighInContext(lastWeighIn,current,units.weight,currentTrendKg),[lastWeighIn,current,units.weight,currentTrendKg]);
   const bounds=weightBounds(units.weight);
   const handleStep=(direction:'up'|'down')=>{
     const next=stepWeight(values.kg,direction,units.weight,lastWeighIn?.kg);
@@ -97,15 +93,14 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
     onClose={onClose}
     restoreFocus={restoreFocus}
     title={initial?'Edit weigh-in':'Log weight'}
-    description="Record the scale weight for a calendar date."
     dirty={dirty}
     width="sm"
   >
     <Form onSubmit={save} className="dialog-form">
       <div className="weight-entry-grid">
-        <DatePicker id="weight-entry-date" name="date" min="2000-01-01" label="Weigh-in date" value={values.date} max={current} required onChange={next=>setValues(previous=>({...previous,date:next,context:''}))}/>
+        <DatePicker id="weight-entry-date" name="date" min="2000-01-01" label="Weigh-in date" value={values.date} max={current} required
+          hint={replacesAnotherWeighIn?'Replaces the weigh-in on this date.':undefined} onChange={next=>setValues(previous=>({...previous,date:next,context:''}))}/>
         <div className="weight-entry-group">
-          {contextText&&<p className="source weight-entry-context">{contextText}</p>}
           {/* The steppers ride in the field's own input row, so they stay level with the input when a validation message appears beneath it. */}
           <Field id="weight-entry-kg" name="kg" enterKeyHint="done" label={`Weight (${weightLabel(units.weight)})`} type="number" min={bounds.min} max={bounds.max} step="0.01" required value={values.kg} onChange={event=>setValues(previous=>({...previous,kg:event.target.value,context:''}))}
             action={<>
@@ -116,8 +111,7 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
       </div>
       {unusual&&<UnusualWeighInNote unusual={unusual} weightUnit={units.weight} energyUnit={units.energy} intake={intake} target={target} unloggedBefore={unloggedBefore}
         value={values.context} onChange={context=>setValues(previous=>({...previous,context}))}/>}
-      {initial?.source==='google_health'&&<p className="source">Imported from Google Health. Saving a change makes it your own entry; Google keeps its copy.</p>}
-      <p className="source">{initial?'Changing the date moves this weigh-in. A date that already has one is updated instead.':'A date with an existing weigh-in is updated.'}</p>
+      {initial?.source==='google_health'&&<p className="source">Edits stay in Nutrition. Google Health keeps its original.</p>}
       {error&&<p role="alert" className="error">{error}</p>}
       <div className="modal-actions"><Button type="submit" variant="primary" disabled={busyPending}>{busy?'Saving…':existing||initial?'Update weigh-in':'Save weigh-in'}</Button></div>
     </Form>

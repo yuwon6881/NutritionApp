@@ -1,44 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {stepWeight,weighInContext,weightBounds} from './weighInContext';
-
-describe('weighInContext', () => {
-  it('returns empty string when there is no previous weigh-in', () => {
-    expect(weighInContext(null,'2026-10-29','kg')).toBe('');
-    expect(weighInContext(undefined,'2026-10-29','kg')).toBe('');
-    expect(weighInContext(null,'2026-10-29','kg',82.7)).toBe('');
-  });
-
-  it('formats context when weigh-in was today', () => {
-    const last={date:'2026-10-29',kg:82.9};
-    expect(weighInContext(last,'2026-10-29','kg')).toBe('Last weigh-in 82.9 kg · today');
-  });
-
-  it('formats context when weigh-in was yesterday', () => {
-    const last={date:'2026-10-28',kg:82.9};
-    expect(weighInContext(last,'2026-10-29','kg')).toBe('Last weigh-in 82.9 kg · yesterday');
-  });
-
-  it('formats context for 5 days ago', () => {
-    const last={date:'2026-10-24',kg:82.9};
-    expect(weighInContext(last,'2026-10-29','kg')).toBe('Last weigh-in 82.9 kg · 5 days ago');
-  });
-
-  it('formats context for older than 14 days using shortDate', () => {
-    const last={date:'2026-10-09',kg:82.9};
-    expect(weighInContext(last,'2026-10-29','kg')).toBe('Last weigh-in 82.9 kg · Oct 9');
-  });
-
-  it('formats context with and without trend', () => {
-    const last={date:'2026-10-26',kg:82.9};
-    expect(weighInContext(last,'2026-10-29','kg')).toBe('Last weigh-in 82.9 kg · 3 days ago');
-    expect(weighInContext(last,'2026-10-29','kg',82.7)).toBe('Last weigh-in 82.9 kg · 3 days ago · Trend 82.7 kg');
-  });
-
-  it('formats context with lb unit and trend', () => {
-    const last={date:'2026-10-26',kg:82.9};
-    expect(weighInContext(last,'2026-10-29','lb',82.7)).toBe('Last weigh-in 182.8 lb · 3 days ago · Trend 182.3 lb');
-  });
-});
+import {stepWeight,weightBounds} from './weightStepper';
 
 describe('stepWeight', () => {
   it('steps weight up and down by 0.1 in kg', () => {

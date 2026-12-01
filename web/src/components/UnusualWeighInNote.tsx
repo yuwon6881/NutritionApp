@@ -19,7 +19,6 @@ export interface UnusualWeighInNoteProps {
 /**
  * The outlier filter already keeps a one-off swing out of the trend, so a reason is optional. The note leads with
  * the difference and one line of evidence, then offers the reasons as one-tap chips without a step to open them.
- * The last weigh-in and trend already sit above the field, so they are not repeated here.
  */
 export function UnusualWeighInNote({unusual,weightUnit,energyUnit,intake,target,unloggedBefore,value,onChange}:UnusualWeighInNoteProps){
   const kg=(amount:number)=>`${displayWeight(amount,weightUnit,1)} ${weightLabel(weightUnit)}`;

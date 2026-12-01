@@ -29,7 +29,7 @@ export interface HabitCalendarCardProps {
 
 function summaryText(summary:CalendarSummary){
   if(summary.known===0)return 'Nothing logged yet';
-  return `${summary.logged} of ${summary.known} days`;
+  return `${summary.logged} of ${summary.known} days logged`;
 }
 
 /**
@@ -62,7 +62,7 @@ export function HabitCalendarCard({title,tone,recent,history,summary,current,leg
         {recent.map(cell=><span key={cell.date} className="habit-cell" data-status={cell.status} data-today={cell.date===current||undefined}/>)}
       </span>
     </Button>
-    <Modal open={open} onClose={()=>setOpen(false)} restoreFocus={trigger} title={title} description={`${summaryText(summary)} logged. Days not stored on this device are shown as unknown.`} width="sm">
+    <Modal open={open} onClose={()=>setOpen(false)} restoreFocus={trigger} title={title} description={summaryText(summary)} width="sm">
       <ul className="habit-legend" aria-label="Legend">
         {legend.map(item=><li key={item.status}><span className="habit-cell" data-status={item.status} aria-hidden="true"/>{item.label}</li>)}
       </ul>

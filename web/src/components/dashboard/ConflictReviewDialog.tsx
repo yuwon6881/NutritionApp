@@ -25,17 +25,17 @@ export function ConflictReviewDialog({conflicts,onResolve,onClose}:{conflicts:re
   };
 
   return <Modal open onClose={onClose} title="Review sync conflicts"
-    description="These changes were not applied to saved data. They stay on this device until you choose how to resolve them." width="lg" preventDismiss={saving}>
+    description={conflicts.length?'Unsent edits stay on this device until reviewed.':undefined} width="lg" preventDismiss={saving}>
     {conflicts.length===0
-      ?<div className="conflict-review-empty"><p>All changes have been reviewed. Your saved diary remains unchanged.</p><div className="conflict-review-actions"><Button variant="primary" onClick={onClose}>Done</Button></div></div>
+      ?<div className="conflict-review-empty"><p>All edits reviewed.</p><div className="conflict-review-actions"><Button variant="primary" onClick={onClose}>Done</Button></div></div>
       :<div className="conflict-review-content">
         {error&&<p className="notice" role="alert">{error}</p>}
         {groups.map(([date,items])=><section className="conflict-review-group" key={date} aria-label={date==='undated'?'Other changes':longDate(date)}>
           <h3>{date==='undated'?'Other changes':longDate(date)}</h3>
           <ul className="conflict-review-list">
             {items.map(conflict=><li className="conflict-review-item" key={conflict.id}>
-              <div><h4>{changeLabels[conflict.mutation.kind]}</h4><p>This change was not saved. Keeping the saved version removes the unsent edit from this device.</p>
-                {confirmingId===conflict.id&&<p className="conflict-review-confirm-copy">The saved record will stay unchanged.</p>}
+              <div><h4>{changeLabels[conflict.mutation.kind]}</h4>
+                {confirmingId===conflict.id&&<p className="conflict-review-confirm-copy">Discard this unsent edit?</p>}
               </div>
               <div className="conflict-review-actions">
                 {confirmingId===conflict.id
@@ -48,7 +48,7 @@ export function ConflictReviewDialog({conflicts,onResolve,onClose}:{conflicts:re
         </section>)}
         {conflicts.length>1&&<div className="conflict-review-bulk">
           {confirmingAll
-            ?<><p role="alert">This removes all {conflicts.length} unsent edits from this device and keeps the saved data.</p>
+            ?<><p role="alert">Discard all {conflicts.length} unsent edits?</p>
               <div className="conflict-review-actions"><Button variant="tertiary" disabled={saving} onClick={()=>setConfirmingAll(false)}>Cancel</Button>
                 <Button variant="destructive" disabled={saving} onClick={()=>void resolve(conflicts.map(conflict=>conflict.id))}>Keep saved version for all</Button></div></>
             :<Button variant="destructive" disabled={saving} onClick={()=>{setConfirmingId(undefined);setConfirmingAll(true);}}>Resolve all {conflicts.length} changes</Button>}

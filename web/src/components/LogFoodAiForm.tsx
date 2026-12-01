@@ -174,12 +174,6 @@ export function LogFoodAiForm({
     : scanDraft?.status === 'submitted' ? 'Resume analysis'
     : mode === 'label' ? 'Analyze label' : 'Analyze meal';
 
-  const busyMessage = mode === 'description'
-    ? 'Estimating nutrients from your description. Saved on this device so it can resume if the connection drops.'
-    : mode === 'label'
-      ? 'Reading nutrition facts from your label. Saved on this device so it can resume if the connection drops.'
-      : 'Estimating nutrients from your photo. Saved on this device so it can resume if the connection drops.';
-
   return <Form onSubmit={onSubmit} className="ai-logging-form">
     {pendingBarcode && <>
       <div className="editor-back-nav">
@@ -187,7 +181,7 @@ export function LogFoodAiForm({
       </div>
       <div className="ai-barcode-context">
         <h3>Scan nutrition label</h3>
-        <p>Barcode {pendingBarcode.code} · review the extracted values before saving.</p>
+        <p>Barcode {pendingBarcode.code}</p>
       </div>
     </>}
     {!pendingBarcode && <h3>Analyze meal</h3>}
@@ -346,10 +340,12 @@ export function LogFoodAiForm({
       </>
     )}
 
-    {hasSavedReview && <p className="notice" role="status">This scan is saved on this device and ready for review.</p>}
-    {failed && <p className="notice" role="status">{interrupted ? 'The photo is retained on this device. Retry will use the same scan identity.' : 'The previous scan failed. Try again to start a new scan; the failed request will not be duplicated.'}</p>}
+    {hasSavedReview && <p className="notice" role="status">Saved scan ready for review.</p>}
+    {failed && <p className="notice" role="status">{interrupted ? 'Photo saved on this device. Retry to resume.' : 'Scan failed. Try again.'}</p>}
     {preparingPhoto && <p className="ai-busy-status" role="status">Preparing photo…</p>}
-    {busy && <p className="ai-busy-status" role={mode === 'description' ? 'status' : undefined}>{busyMessage}</p>}
+    {busy && (mode === 'description' || !photo) && <p className="ai-busy-status" role="status">
+      {mode === 'label' ? 'Reading nutrition label…' : 'Estimating nutrients…'}
+    </p>}
     {storageError && <p className="error" role="alert">{storageError}</p>}
     <div className="modal-actions">
       <Button variant="primary" disabled={pending || !!storageError} type="submit">

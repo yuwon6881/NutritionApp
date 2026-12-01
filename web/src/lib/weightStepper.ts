@@ -1,38 +1,7 @@
 import type {WeightUnit} from '../types';
-import {displayWeight,weightLabel,weightValue} from './units';
-import {shortDate} from './format';
+import {weightValue} from './units';
 
-export interface WeighInRecord {
-  date:string;
-  kg:number;
-}
-
-/**
- * Builds the single-line context string for the weight entry dialog:
- * "Last weigh-in 82.9 kg · 3 days ago" (with optional " · Trend 82.7 kg").
- * If there is no weigh-in recorded, returns an empty string.
- */
-export function weighInContext(
-  lastWeighIn:WeighInRecord|null|undefined,
-  current:string,
-  unit:WeightUnit,
-  trendKg?:number|null,
-):string{
-  if(!lastWeighIn||lastWeighIn.kg==null||!Number.isFinite(lastWeighIn.kg))return '';
-  const weightStr=`${displayWeight(lastWeighIn.kg,unit,1)} ${weightLabel(unit)}`;
-  const msPerDay=86400000;
-  const diffDays=Math.round((Date.parse(`${current}T00:00:00Z`)-Date.parse(`${lastWeighIn.date}T00:00:00Z`))/msPerDay);
-  const dateStr=diffDays<=0?'today'
-    :diffDays===1?'yesterday'
-    :diffDays<=14?`${diffDays} days ago`
-    :shortDate(lastWeighIn.date);
-  const trendStr=trendKg!=null&&Number.isFinite(trendKg)
-    ?` · Trend ${displayWeight(trendKg,unit,1)} ${weightLabel(unit)}`
-    : '';
-  return `Last weigh-in ${weightStr} · ${dateStr}${trendStr}`;
-}
-
-/** Min and max values matching the weight field's bounds for kg and lb. */
+/** Field bounds in the selected weight unit. */
 export function weightBounds(unit:WeightUnit):{min:number;max:number}{
   return unit==='lb'?{min:44.1,max:881.8}:{min:20,max:400};
 }

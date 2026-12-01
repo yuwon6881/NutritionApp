@@ -23,8 +23,8 @@ export function WeightContextPicker({direction,value,onChange}:WeightContextPick
   const showMore=expanded||chosenIsMore;
   const shown=showMore?[...quick,...more]:quick;
   return <div className="weight-context-picker">
-    <p id="weight-context-hint" className="weight-context-hint">Optional — one-off swings are smoothed out either way.</p>
-    <div className="weight-context-chips" role="group" aria-label="Possible reason" aria-describedby="weight-context-hint">
+    <p id="weight-context-hint" className="weight-context-hint">Possible reason (optional)</p>
+    <div className="weight-context-chips" role="group" aria-labelledby="weight-context-hint">
       {shown.map(option=>{
         const chosen=option.value===value;
         return <Button key={option.value} type="button" variant="secondary" size="sm" className="weight-context-chip" aria-pressed={chosen}

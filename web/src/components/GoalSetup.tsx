@@ -109,7 +109,6 @@ export function GoalPhaseSetup({
           minLabel="Min"
           maxLabel="Max"
           onChange={value=>set('durationWeeks',value)}
-          hint="The phase starts today. Use the slider, buttons, or arrow keys for one-week changes."
         />}
 
         {mode==='weight'&&paced&&<CircularSlider
@@ -126,9 +125,8 @@ export function GoalPhaseSetup({
           maxLabel={loss?'Start':'Max'}
           validate={targetError}
           onChange={value=>set('targetWeightKg',value)}
-          hint={`From ${displayWeight(startWeight,units.weight,1)} ${weightLabel(units.weight)}. Choose a target within 20% of your starting weight${loss?' and above the BMI 18.5 floor':''}. Use the slider, buttons, or arrow keys for 0.1 kg changes.`}
+          hint={`Within 20% of your starting weight (${displayWeight(startWeight,units.weight,1)} ${weightLabel(units.weight)})${loss?' and above BMI 18.5':''}.`}
         />}
-        {mode==='open'&&<p className="source">Maintenance continues without a scheduled end date. You can choose a new goal whenever you are ready.</p>}
       </>
     )}
   </div>;
@@ -207,7 +205,6 @@ export function GoalPaceSetup({
       )}
       hint={paceStatus?.hint}
     />}
-    {!paced&&<p className="source">Maintenance uses a fixed 0% bodyweight change rate.</p>}
   </div>;
 }
 

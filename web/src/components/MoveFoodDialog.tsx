@@ -32,6 +32,7 @@ export function MoveFoodDialog({
   const sourceTime=entries[0]?.time??'';
   const hasMultipleTimes=new Set(entries.map(e=>e.time??'')).size>1;
   const latestDate=shiftDate(currentDate,1);
+  const timeSummary=hasMultipleTimes?'Keep original times':sourceTime?`Keep ${timeLabel(sourceTime)}`:'No meal time';
   const [mode,setMode]=useState<'options'|'custom'>('options');
   const [destinationDate,setDestinationDate]=useState(sourceDate);
   const [destinationTime,setDestinationTime]=useState(sourceTime);
@@ -85,7 +86,7 @@ export function MoveFoodDialog({
   const moveToTomorrow=async()=>{
     const time=hasMultipleTimes?undefined:normalizeTime(sourceTime);
     if(time===undefined&&!hasMultipleTimes&&sourceTime){setError('The original meal time is invalid. Choose another time.');return;}
-    await submitDestination(shiftDate(currentDate,1),time);
+    await submitDestination(latestDate,time);
   };
 
   const dirty=mode==='custom'&&(destinationDate!==initial.current.date||destinationTime!==initial.current.time);
@@ -95,7 +96,6 @@ export function MoveFoodDialog({
     onClose={onClose}
     restoreFocus={restoreFocus}
     title={mode==='custom'?'Choose date and time':title}
-    description={mode==='custom'?'Select a target date and meal time.':'Choose where to move this entry.'}
     width="sm"
     dirty={dirty}
   >
@@ -103,25 +103,24 @@ export function MoveFoodDialog({
       {mode==='options'?(
         <>
           <div className="action-sheet-options" style={{marginBottom:18}}>
-            <Button type="button" variant="secondary" size="lg" className="action-sheet-item" onClick={()=>void moveToToday()} disabled={busyPending}>
+            {entries.some(entry=>entry.date!==currentDate)&&<Button type="button" variant="secondary" size="lg" className="action-sheet-item" onClick={()=>void moveToToday()} disabled={busyPending}>
               <span className="action-sheet-item-icon"><Calendar size={22} aria-hidden="true"/></span>
               <span className="action-sheet-item-text">
                 <strong>Move to today</strong>
-                <small>{hasMultipleTimes?'Keep original times for each entry':sourceTime?`Keep ${timeLabel(sourceTime)}`:'Keep time not recorded'}</small>
+                <small>{timeSummary}</small>
               </span>
-            </Button>
-            <Button type="button" variant="secondary" size="lg" className="action-sheet-item" onClick={()=>void moveToTomorrow()} disabled={busyPending}>
+            </Button>}
+            {entries.some(entry=>entry.date!==latestDate)&&<Button type="button" variant="secondary" size="lg" className="action-sheet-item" onClick={()=>void moveToTomorrow()} disabled={busyPending}>
               <span className="action-sheet-item-icon"><CalendarPlus size={22} aria-hidden="true"/></span>
               <span className="action-sheet-item-text">
                 <strong>Move to tomorrow</strong>
-                <small>{hasMultipleTimes?'Keep original times for each entry':sourceTime?`Keep ${timeLabel(sourceTime)}`:'Keep time not recorded'}</small>
+                <small>{timeSummary}</small>
               </span>
-            </Button>
+            </Button>}
             <Button type="button" variant="secondary" size="lg" className="action-sheet-item" onClick={()=>setMode('custom')} disabled={busyPending}>
               <span className="action-sheet-item-icon"><Clock size={22} aria-hidden="true"/></span>
               <span className="action-sheet-item-text">
                 <strong>Date and time</strong>
-                <small>Choose another date or specific meal time</small>
               </span>
               <ChevronRight size={18} className="action-sheet-item-chevron"/>
             </Button>
@@ -159,7 +158,6 @@ export function MoveFoodDialog({
             name="destinationTime"
             type="time"
             label="Move to time (optional)"
-            hint="Leave blank to keep the entry without a recorded time."
             value={destinationTime}
             onChange={event=>{setDestinationTime(event.target.value);setError('');}}
             validate={()=>destinationTime&&!normalizeTime(destinationTime)?'Choose a valid meal time (HH:mm).':undefined}

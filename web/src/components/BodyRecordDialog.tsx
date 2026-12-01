@@ -218,7 +218,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
   };
 
   const title=photoSet?(record?'Edit physique photo set':'Upload physique photo set'):(record?'Edit body record':'Add body record');
-  return <Modal open={open} onClose={onClose} restoreFocus={restoreFocus} title={title} description={photoSet&&keepsMeasurements?'This photo set shares its date with a measurement record.':undefined} dirty={dirty} preventDismiss={busyPending} width={photoSet?'lg':'xl'} className={photoSet?'photo-upload-dialog':undefined}>
+  return <Modal open={open} onClose={onClose} restoreFocus={restoreFocus} title={title} dirty={dirty} preventDismiss={busyPending} width={photoSet?'lg':'xl'} className={photoSet?'photo-upload-dialog':undefined}>
     <Form onSubmit={save} className="dialog-form body-record-form">
       <div className="body-record-form-top">
         <DatePicker id="body-date" name="date" min="2000-01-01" max={current} required label={photoSet?'Photo date':'Record date'} value={date} onChange={setDate}/>
@@ -250,10 +250,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
       </section>)}
 
       <section className="body-form-section body-photo-section">
-        <div className="body-form-section-header"><h3>Photos</h3>
-          {!photoSet&&<p className="source">Optional. Add, replace, or remove each view individually.</p>}
-          {photoSet&&!record&&<p className="source">Choose at least one view.</p>}
-        </div>
+        <div className="body-form-section-header"><h3>{photoSet?'Photos':'Photos (optional)'}</h3></div>
         <div className="physique-upload-grid">
           {slots.map(slot=>{
             const preview=slot.imageBase64?'data:image/jpeg;base64,'+slot.imageBase64:slot.existing?.status==='complete'&&!slot.deleted?photoContentUrl(slot.existing):undefined;
@@ -271,7 +268,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
       </section>
 
       {!photoSet&&<section className="body-form-section body-context-section">
-        <div className="body-form-section-header"><h3>Weight context</h3><p className="source">Captured when this record is saved. Missing values stay unavailable.</p></div>
+        <div className="body-form-section-header"><h3>Weight snapshots</h3></div>
         <div className="body-context-switches">
           <Checkbox id="body-omit-scale" role="switch" checked={omitScale} onChange={setOmitScale}>Omit scale snapshot</Checkbox>
           <Checkbox id="body-omit-trend" role="switch" checked={omitTrend} onChange={setOmitTrend}>Omit trend snapshot</Checkbox>

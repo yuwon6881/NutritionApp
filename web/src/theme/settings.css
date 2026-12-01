@@ -319,6 +319,5 @@
    ========================================================================== */
 @media (max-width: 639px) {
   .settings-section-header p,
-  .settings-account-copy p,
-  .setting-row-description > .setting-row-wide-only { display: none; }
+  .settings-account-copy p { display: none; }
 }

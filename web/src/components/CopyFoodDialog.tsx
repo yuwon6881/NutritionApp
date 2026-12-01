@@ -67,7 +67,7 @@ export function CopyFoodDialog({open,entry,currentDate,onClose,onCopy,restoreFoc
     onClose={onClose}
     restoreFocus={restoreFocus}
     title="Copy food"
-    description={`Copy “${entry.name}” to another date or time.`}
+    description={entry.name}
     width="sm"
     dirty={dirty}
   >
@@ -76,7 +76,7 @@ export function CopyFoodDialog({open,entry,currentDate,onClose,onCopy,restoreFoc
         <Button type="button" variant="secondary" size="lg" className="action-sheet-item" onClick={()=>void copyToToday()} disabled={busyPending}>
           <span className="action-sheet-item-text">
             <strong>Copy to today</strong>
-            <small>{entry.time?`Keep ${timeLabel(entry.time)}`:'Keep time not recorded'}</small>
+            <small>{entry.time?`Keep ${timeLabel(entry.time)}`:'No meal time'}</small>
           </span>
         </Button>
       </div>}
@@ -97,7 +97,6 @@ export function CopyFoodDialog({open,entry,currentDate,onClose,onCopy,restoreFoc
           name="destinationTime"
           type="time"
           label="Copy to time (optional)"
-          hint="Leave blank to keep the entry without a recorded time."
           value={destinationTime}
           onChange={event=>{setDestinationTime(event.target.value);setError('');}}
           validate={()=>destinationTime&&!normalizeTime(destinationTime)?'Choose a valid meal time (HH:mm).':undefined}

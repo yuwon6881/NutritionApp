@@ -17,7 +17,7 @@ export function GoalHistoryPanel({plans,settings,latestKg}:{plans:readonly Plan[
     <div className="section-heading">
       <div><h2>Goal history</h2></div>
     </div>
-    {entries.length===0?<EmptyState icon={Target} title="No goals yet" description="Each goal you accept in Coach is listed here with its start and result."/>:<div className="goal-history-list">
+    {entries.length===0?<EmptyState icon={Target} title="No goals yet"/>:<div className="goal-history-list">
       {entries.map(entry=>{
         const isCurrent=entry.status==='active';
         const endKg=currentEndKg(entry,latestKg);

@@ -232,7 +232,7 @@ export function FoodPicker({
     /></Suspense>}
     {scanning&&scanner==='in-page'&&<Modal open={camera} onClose={()=>setCamera(false)} width="sm" title="Scan barcode" closeLabel="Stop barcode camera">
       <div className="barcode-scanner-modal">
-        <p className="source">Point your camera at a food barcode or product QR code to scan it automatically.</p>
+        <p className="source">Align the barcode or product QR code in the frame.</p>
         <BarcodeCamera onDetected={detected} onError={cameraFailed}/>
       </div>
     </Modal>}

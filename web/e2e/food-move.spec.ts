@@ -94,15 +94,15 @@ test('food timeline supports single-item move to custom time, move to existing t
   await expect(bar.getByRole('button',{name:/Move/})).toBeVisible();
   await expect(bar.getByRole('button',{name:/Delete/})).toBeVisible();
 
-  // Move dialog opens with 3 options: Move to today, Move to tomorrow, Date and time
+  // Moving an entry dated today should only offer different destinations.
   await bar.getByRole('button',{name:/Move/}).click();
   const moveDialog=page.getByRole('dialog',{name:'Move Rolled oats'});
   await expect(moveDialog).toBeVisible();
-  await expect(moveDialog.getByRole('button',{name:/Move to today/i})).toBeVisible();
+  await expect(moveDialog.getByRole('button',{name:/Move to today/i})).toHaveCount(0);
   await expect(moveDialog.getByRole('button',{name:/Move to tomorrow/i})).toBeVisible();
   await expect(moveDialog.getByRole('button',{name:/Date and time/i})).toBeVisible();
 
-  // Third button switches to custom date and time picker
+  // Date and time opens the custom picker for moving within today.
   await moveDialog.getByRole('button',{name:/Date and time/i}).click();
   await page.getByLabel('Move to time (optional)',{exact:true}).fill('12:15');
   await page.getByRole('button',{name:'Move',exact:true}).click();
@@ -275,6 +275,12 @@ test('food timeline supports single-item move to custom time, move to existing t
   const tmrMoveDialog=page.getByRole('dialog',{name:'Move Rolled oats'});
   await tmrMoveDialog.getByRole('button',{name:/Move to tomorrow/i}).click();
   await expect(page.getByText('Rolled oats').first()).toBeVisible();
+  await page.getByRole('button',{name:'Day options',exact:true}).click();
+  await page.getByRole('menuitem',{name:'Bulk select',exact:true}).click();
+  await page.locator('.food-time-card').filter({hasText:'Rolled oats'}).first().click();
+  await bar.getByRole('button',{name:/Move/}).click();
+  await expect(tmrMoveDialog.getByRole('button',{name:/Move to today/i})).toBeVisible();
+  await expect(tmrMoveDialog.getByRole('button',{name:/Move to tomorrow/i})).toHaveCount(0);
 });
 
 test('an app left open past local midnight opens the Food Log on the new day',async({page,context})=>{
