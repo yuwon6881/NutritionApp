@@ -15,7 +15,7 @@ const reducedMotion=()=>typeof window!=='undefined'&&!!window.matchMedia?.('(pre
  * bar; `useRevealBar` keeps the selected bar in view. With `minSlot` the series is a
  * continuous axis instead: it fits the viewport whenever each slot keeps that width.
  */
-export function useBarViewport(count:number,minSlot?:number){
+export function useBarViewport(count:number,minSlot?:number,seriesKey=''){
   const visible=visibleBarCount(useWindowTier());
   const [width,setWidth]=useState(0);
   const scrollers=useRef(new Set<HTMLDivElement>());
@@ -63,12 +63,12 @@ export function useBarViewport(count:number,minSlot?:number){
   // A new series or tier opens on the latest bar; a resize keeps the selected bar in view.
   useLayoutEffect(()=>{
     if(!slot)return;
-    const key=`${count}:${minSlot??visible}`;
+    const key=`${seriesKey}:${count}:${minSlot??visible}`;
     if(anchored.current===key){reveal(revealed.current);return;}
     anchored.current=key;
     for(const element of scrollers.current)element.scrollLeft=element.scrollWidth;
     settle();
-  },[count,visible,slot,reveal,settle]);
+  },[count,visible,slot,reveal,settle,seriesKey]);
 
   const onScroll=(event:React.UIEvent<HTMLDivElement>)=>{
     const source=event.currentTarget;

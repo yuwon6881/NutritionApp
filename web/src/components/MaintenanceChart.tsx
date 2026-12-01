@@ -1,7 +1,7 @@
 import {useId,useMemo} from 'react';
 import {Flame,Pause,TrendingUp} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
-import type {EnergyUnit,TrajectoryPoint} from '../types';
+import type {EnergyUnit,ProgressEstimatePoint} from '../types';
 import {displayEnergy,energyLabel} from '../lib/units';
 import {dateAxisOffsets,dateAxisStep,niceTicks} from '../lib/barChart';
 import {dateSpan} from '../lib/chartLabels';
@@ -25,7 +25,7 @@ function Status({day}:{day:MaintenanceDay}){
 }
 
 /** Daily estimated maintenance, with the days the estimate was held shaded and drawn dashed. */
-export function MaintenanceChart({points,energyUnit,rangeStart,rangeEnd}:{points:readonly TrajectoryPoint[];energyUnit:EnergyUnit;rangeStart:string;rangeEnd:string}){
+export function MaintenanceChart({points,energyUnit,rangeStart,rangeEnd}:{points:readonly ProgressEstimatePoint[];energyUnit:EnergyUnit;rangeStart:string;rangeEnd:string}){
   const tier=useWindowTier();
   const height=tier==='expanded'?240:200;
   const base=height-30;

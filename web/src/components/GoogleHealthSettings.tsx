@@ -185,15 +185,17 @@ export function GoogleHealthSettings() {
   return (
     <article className="panel integration-card google-health-panel" aria-labelledby="google-health-title">
       <header className="integration-card-header">
-        <span className="integration-logo" aria-hidden="true"><Activity size={20} /></span>
+        <span className="integration-logo" data-connected={state.status==='connected'||undefined} aria-hidden="true"><Activity size={20} /></span>
         <div className="integration-card-title">
-          <h3 id="google-health-title">Google Health</h3>
+          <div className="integration-title-line">
+            <h3 id="google-health-title">Google Health</h3>
+            <span className={`status-badge ${statusTone}`} role="status">
+              {state.status === 'connected' ? <CheckCircle2 size={14} aria-hidden="true" /> : state.status === 'reconnect_required' ? <AlertTriangle size={14} aria-hidden="true" /> : null}
+              <span>{statusLabel}</span>
+            </span>
+          </div>
           <p>Steps in; weight, food, and body fat out.</p>
         </div>
-        <span className={`status-badge ${statusTone}`} role="status">
-          {state.status === 'connected' ? <CheckCircle2 size={14} aria-hidden="true" /> : state.status === 'reconnect_required' ? <AlertTriangle size={14} aria-hidden="true" /> : null}
-          <span>{statusLabel}</span>
-        </span>
       </header>
 
       {/* The card's own Connect or Reconnect button is the retry, so the notice carries no action. */}
@@ -323,7 +325,7 @@ export function GoogleHealthSettings() {
               <RefreshCw size={15} className={loading ? 'spin' : ''} aria-hidden="true" />
               <span>{loading ? 'Updating…' : 'Sync now'}</span>
             </Button>
-            <Button variant="destructive" onClick={() => setDisconnectOpen(true)}>
+            <Button variant="tertiary" onClick={() => setDisconnectOpen(true)}>
               <Unlink size={15} aria-hidden="true" />
               <span>Disconnect</span>
             </Button>

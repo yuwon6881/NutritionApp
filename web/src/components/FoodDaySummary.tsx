@@ -2,9 +2,10 @@ import type {Day,Entry} from '../types';
 import {number} from '../lib/format';
 import {displayEnergy,energyLabel,type EnergyUnit} from '../lib/units';
 import {dayFiber,dayIntake,macroRemainingText} from '../lib/weekNutrition';
-import {SelectField} from './ui/Field';
+import {Button} from './ui/Button';
 
 type Macro='protein'|'carbs'|'fat';
+type UnloggedDayDecision='fasting'|'not_logged';
 
 export interface DayTargets {
   calories:number|null;
@@ -41,8 +42,8 @@ export function FoodDaySummary({
   targets,
   energyUnit,
   isPastDay = false,
-  statusValue = 'incomplete',
-  canFast = false,
+  decision,
+  savingDecision = false,
   onStatusChange,
   checkInDue = false,
   date,
@@ -58,9 +59,9 @@ export function FoodDaySummary({
   targets:DayTargets;
   energyUnit:EnergyUnit;
   isPastDay?:boolean;
-  statusValue?:string;
-  canFast?:boolean;
-  onStatusChange?:(value:string)=>void;
+  decision?:UnloggedDayDecision;
+  savingDecision?:boolean;
+  onStatusChange?:(value:UnloggedDayDecision)=>void;
   checkInDue?:boolean;
   date?:string;
   currentDate?:string;
@@ -77,23 +78,7 @@ export function FoodDaySummary({
     <div className="section-heading">
       <div className="food-day-title-group">
         <h2>{title}</h2>
-        {/* A past day can record a decision: fasting or not logging without food, or "not fully logged" when a meal is missing. */}
-        {isPastDay ? (
-          <div className="food-day-status-control">
-            <SelectField
-              label="Logging status"
-              className="food-day-status-select"
-              value={statusValue}
-              onChange={onStatusChange ?? (() => {})}
-            >
-              <option value="incomplete">{count ? 'Complete automatically' : 'No food logged'}</option>
-              <option value="not_logged">{count ? 'Not fully logged' : 'Not logging'}</option>
-              <option value="fasting" disabled={!canFast}>Fasting</option>
-            </SelectField>
-          </div>
-        ) : (
-          <p className="food-day-status-text">{statusText}</p>
-        )}
+        <p className="food-day-status-text">{statusText}</p>
       </div>
       <div className="food-day-energy">
         <strong className="figure-inline">{energyKnown?displayEnergy(total,energyUnit):'—'} <span className="unit">{energyLabel(energyUnit)}</span></strong>
@@ -102,6 +87,13 @@ export function FoodDaySummary({
         ):calorieTarget!=null&&<small className="food-day-target">of {displayEnergy(calorieTarget,energyUnit)}{energyKnown?` · ${remainingText(total,calorieTarget,energyUnit)}`:''}</small>}
       </div>
     </div>
+    {isPastDay&&count===0&&onStatusChange&&<div className="food-day-decision">
+      <span id="food-day-decision-label">Mark this day as</span>
+      <div className="actions" role="group" aria-labelledby="food-day-decision-label">
+        <Button size="sm" aria-pressed={decision==='fasting'} disabled={savingDecision} onClick={()=>onStatusChange('fasting')}>Fasting</Button>
+        <Button size="sm" aria-pressed={decision==='not_logged'} disabled={savingDecision} onClick={()=>onStatusChange('not_logged')}>Not logged</Button>
+      </div>
+    </div>}
     {calorieTarget!=null&&!targetPending&&<progress className="food-day-progress-bar" aria-label="Calories logged against target" value={energyKnown?total:0} max={Math.max(calorieTarget,1)}/>}
     <dl className="food-day-nutrients">{macros.map(({key,label,value,target})=>{
       const remaining=macroRemainingText(value,target);

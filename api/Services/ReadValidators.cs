@@ -10,5 +10,5 @@ internal static class ReadValidators
         => $"\"bootstrap:{ExpenditureTrajectory.AlgorithmVersion}:{user.Id:N}:{user.Revision}:{user.ProfileRevision}:{user.CoachingSettingsRevision}:{user.DiaryRevision}:{user.TrajectoryRevision}:{user.BodyRevision}:{user.FoodRevision}:{day:yyyy-MM-dd}:{grantRevision}:{trainingRevision}:{connected}:{warning}\"";
 
     public static string Progress(AppUser user, string period, DateOnly day)
-        => $"\"progress:{ExpenditureTrajectory.AlgorithmVersion}:{user.Id:N}:{period}:{day:yyyy-MM-dd}:{user.Revision}:{user.ProfileRevision}:{user.DiaryRevision}:{user.TrajectoryRevision}\"";
+        => $"\"progress:v2:{ExpenditureTrajectory.AlgorithmVersion}:{user.Id:N}:{period}:{day:yyyy-MM-dd}:{user.Revision}:{user.ProfileRevision}:{user.DiaryRevision}:{user.TrajectoryRevision}\"";
 }

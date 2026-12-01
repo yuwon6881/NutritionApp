@@ -18,21 +18,31 @@ async function seed(page:Page){
   await ensureAcceptedPlan(page.request);
 }
 
-for(const width of [390,1440])test(`a past day with food can be marked not fully logged at ${width}px`,async({page})=>{
+for(const width of [390,768,1440])test(`day decisions are limited to empty past days at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:900});
+  await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),width===768?'light':'dark');
   await seed(page);
   await page.goto('/');
   await page.getByRole('button',{name:'Food Log',exact:true}).click();
   await page.getByRole('group',{name:'Choose a food day'}).locator(`[data-date="${yesterday}"]`).click();
-  const status=page.getByLabel('Logging status',{exact:true});
-  await expect(status).toHaveValue('incomplete');
-  await expect(status.locator('option[value="fasting"]')).toBeDisabled();
-  await status.selectOption({label:'Not fully logged'});
-  await expect(status).toHaveValue('not_logged');
+  const status=page.getByRole('group',{name:'Mark this day as'});
+  await expect(status).toHaveCount(0);
+  await expect(page.locator('.food-day-summary').getByText('Complete',{exact:true})).toBeVisible();
+  await expect(page.locator('.food-time-card').filter({hasText:'Breakfast only'})).toBeVisible();
+
+  const emptyDay=new Date(Date.parse(`${yesterday}T00:00:00Z`)-86400000).toISOString().slice(0,10);
+  await page.getByRole('group',{name:'Choose a food day'}).locator(`[data-date="${emptyDay}"]`).click();
+  await expect(status.getByRole('button')).toHaveCount(2);
+  const notLogged=status.getByRole('button',{name:'Not logged',exact:true});
+  const fasting=status.getByRole('button',{name:'Fasting',exact:true});
+  if(width<1024)expect((await fasting.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await notLogged.click();
+  await expect(notLogged).toHaveAttribute('aria-pressed','true');
   await expect.poll(async()=>{
     const state=await (await page.request.get('/api/state')).json();
-    return state.days.find((day:{date:string;deleted:boolean})=>day.date===yesterday&&!day.deleted)?.status;
+    return state.days.find((day:{date:string;deleted:boolean})=>day.date===emptyDay&&!day.deleted)?.status;
   }).toBe('not_logged');
-  await expect(page.locator('.food-time-card').filter({hasText:'Breakfast only'})).toBeVisible();
+  await fasting.click();
+  await expect(fasting).toHaveAttribute('aria-pressed','true');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
 });

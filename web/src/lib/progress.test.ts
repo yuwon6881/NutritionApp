@@ -4,7 +4,7 @@ import type {Mutation,ProgressWeightSummary,Weight} from '../types';
 
 describe('progress periods',()=>{
   it('keeps all five selectors aligned and defaults to the calendar month',()=>{
-    expect(progressPeriodOptions.map(option=>option.label)).toEqual(['Last week','Last month','Last 6 months','One year','All']);
+    expect(progressPeriodOptions.map(option=>option.label)).toEqual(['Last week','Last month','Last 6 months','One year','All time']);
     expect(progressRange('month','2026-03-31')).toEqual({start:'2026-03-01',end:'2026-03-31'});
     expect(progressRange('week','2026-03-31')).toEqual({start:'2026-03-25',end:'2026-03-31'});
   });

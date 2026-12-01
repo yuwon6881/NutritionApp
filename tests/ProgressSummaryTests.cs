@@ -77,15 +77,36 @@ public sealed class ProgressSummaryTests
             Revision=revision,Deleted=deleted,ResultJson=Json.Write(new CoachResult(true,false,expenditure,expenditure,150,80,300,"accepted")),ProfileJson=user.ProfileJson};
         // The same-date later revision wins, and a deleted plan never applies.
         db.Plans.AddRange(Plan(500,1,1900),Plan(400,2,2000),Plan(400,3,2050),Plan(390,4,9999,deleted:true),Plan(200,5,2400));
+        var historicalDate=current.AddDays(-150);
+        db.ExpenditureEstimates.AddRange(new DailyExpenditureEstimate{
+            UserId=user.Id,Date=historicalDate,SourceRevision=6,AlgorithmVersion=ExpenditureTrajectory.AlgorithmVersion,
+            Expenditure=2350,SuggestedCalories=2280,HoldReason="Holding: need at least 21 logged days"
+        },new DailyExpenditureEstimate{
+            UserId=user.Id,Date=current.AddDays(-125),SourceRevision=7,AlgorithmVersion=ExpenditureTrajectory.AlgorithmVersion,
+            Expenditure=2350,SuggestedCalories=2280
+        });
         await db.SaveChangesAsync();
         using var cache=new MemoryCache(new MemoryCacheOptions{SizeLimit=32});
+        var service=new ProgressSummaryService(db,new ExpenditureTrajectoryService(db),cache);
 
-        var year=await new ProgressSummaryService(db,new ExpenditureTrajectoryService(db),cache).Get("year",default);
+        var year=await service.Get("year",default);
+        var sixMonths=await service.Get("six-months",default);
+        var all=await service.Get("all",default);
+        foreach(var period in new[]{year,sixMonths,all})
+        {
+            var historic=Assert.Single(period.Energy.Estimates,point=>point.Date==historicalDate);
+            Assert.Equal(2350,historic.Expenditure);
+            Assert.Equal(2280,historic.SuggestedCalories);
+            Assert.NotNull(historic.HoldReason);
+            Assert.All(period.Energy.Estimates,point=>Assert.InRange(point.Date,period.Start,period.End));
+        }
+        Assert.DoesNotContain((await service.Get("month",default)).Energy.Estimates,point=>point.Date==historicalDate);
 
         // Monthly buckets carry the sum over their days.
         double? Daily(ProgressEnergyBucket bucket)=>bucket.Maintenance/bucket.Days;
         Assert.Equal(2050,Daily(year.Energy.Series[0]));
         Assert.Contains(year.Energy.Series,bucket=>Daily(bucket)==2400);
+        Assert.Contains(year.Energy.Series,bucket=>Daily(bucket)==2350);
         Assert.DoesNotContain(year.Energy.Series,bucket=>Daily(bucket)>=9999);
     }
 }

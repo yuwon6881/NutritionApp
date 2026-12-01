@@ -27,7 +27,13 @@ async function signIn(request:APIRequestContext,username='test-alice'){
   return await request.get(callbackUrl,{maxRedirects:0});
 }
 async function resolveMissingDays(page:import('@playwright/test').Page){
-  await page.getByRole('dialog',{name:/^No food logged for /}).getByRole('button',{name:'Not logging',exact:true}).click({timeout:5000}).catch(()=>{});
+  const dialog=page.getByRole('dialog',{name:/^No food logged for /});
+  await dialog.waitFor({state:'visible',timeout:5000}).catch(()=>{});
+  while(await dialog.isVisible()){
+    const title=await dialog.getByRole('heading').innerText();
+    await dialog.getByRole('button',{name:/^Not logged/}).click();
+    await expect(dialog.getByRole('heading',{name:title,exact:true})).toHaveCount(0);
+  }
 }
 test.describe.configure({mode:'serial'});
 test.beforeAll(async({request})=>{
@@ -98,7 +104,7 @@ test('private app: create profile, accept targets, log food and weight, retain o
   await page.getByRole('button',{name:'Next view: Scale weight',exact:true}).dispatchEvent('click');await expect(page.getByRole('img',{name:/^Scale weight chart/})).toBeVisible();
   await page.getByRole('button',{name:'Previous view: Trend weight',exact:true}).dispatchEvent('click');await expect(page.getByRole('img',{name:/Trend weight chart/})).toBeVisible();
   const energyPeriod=page.getByLabel('Energy history period',{exact:true});
-  await expect(energyPeriod.locator('option')).toHaveText(['Last week','Last month','Last 6 months','One year','All']);
+  await expect(energyPeriod.locator('option')).toHaveText(['Last week','Last month','Last 6 months','One year','All time']);
   await energyPeriod.selectOption('week');await expect(page.getByRole('img',{name:/grouped daily/})).toBeVisible();
   await energyPeriod.selectOption('six-months');await expect(page.getByRole('img',{name:/grouped weekly/})).toBeVisible();
   await energyPeriod.selectOption('year');await expect(page.getByRole('img',{name:/grouped monthly/})).toBeVisible();
@@ -465,8 +471,8 @@ test('a stale retained day decision keeps the saved record without asking for re
   const existing=state.days.find((day:{date:string;deleted:boolean})=>day.date===previousDate&&!day.deleted);
   const seeded=await context.request.post('/api/sync',{headers,data:{id:randomUUID(),recordId:existing?.id??randomUUID(),kind:'day',expectedRevision:existing?.revision??0,data:{date:previousDate,status:'not_logged'}}});expect(seeded.ok(),await seeded.text()).toBeTruthy();
   state=await (await context.request.get('/api/state')).json();const day=state.days.find((item:{date:string;deleted:boolean})=>item.date===previousDate&&!item.deleted);expect(day).toBeTruthy();
-  await page.goto('/');await resolveMissingDays(page);await page.getByRole('button',{name:'Food Log',exact:true}).click();await page.locator('.food-week-strip [aria-current="date"]').evaluate(element=>(element.previousElementSibling as HTMLElement).click());await page.getByRole('dialog').getByRole('button',{name:'Close dialog',exact:true}).click({timeout:5000}).catch(()=>{});await expect(page.getByLabel('Logging status',{exact:true})).toHaveValue('not_logged');
-  await context.setOffline(true);await page.getByLabel('Logging status',{exact:true}).selectOption('incomplete');await expect(page.getByRole('button',{name:'Discard local edit',exact:true})).toHaveCount(0);
+  await page.goto('/');await resolveMissingDays(page);await page.getByRole('button',{name:'Food Log',exact:true}).click();await page.locator('.food-week-strip [aria-current="date"]').evaluate(element=>(element.previousElementSibling as HTMLElement).click());await page.getByRole('dialog').getByRole('button',{name:'Close dialog',exact:true}).click({timeout:5000}).catch(()=>{});const dayDecision=page.getByRole('group',{name:'Mark this day as'});await expect(dayDecision.getByRole('button',{name:'Not logged'})).toHaveAttribute('aria-pressed','true');
+  await context.setOffline(true);await dayDecision.getByRole('button',{name:'Fasting'}).click();await expect(page.getByRole('button',{name:'Discard local edit',exact:true})).toHaveCount(0);
   const changed=await context.request.post('/api/sync',{headers,data:{id:randomUUID(),recordId:day.id,kind:'day',expectedRevision:day.revision,data:{date:previousDate,status:'complete'}}});expect(changed.ok(),await changed.text()).toBeTruthy();
   await context.setOffline(false);await expect.poll(async()=>{const latest=await (await context.request.get('/api/state')).json();return latest.days.find((item:{date:string;deleted:boolean})=>item.date===previousDate&&!item.deleted).revision;}).toBeGreaterThan((await changed.json()).revision);
   await expect(page.locator('.sync-status')).toHaveCount(0);await expect(page.getByText(/needs review/)).toHaveCount(0);await expect(page.getByRole('button',{name:'Discard local edit',exact:true})).toHaveCount(0);
@@ -516,7 +522,7 @@ test('missed weight-only day asks once and keeps the weight after not logging',a
   expect(seededWeight.ok(),await seededWeight.text()).toBeTruthy();
   await page.goto('/');
   await expect(page.getByRole('dialog',{name:`No food logged for ${longDate(date)}`})).toBeVisible();
-  await page.getByRole('button',{name:'Not logging',exact:true}).click();
+  await page.getByRole('button',{name:/^Not logged/,exact:true}).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect.poll(async()=>{const state=await (await context.request.get('/api/state')).json();return state.days.some((d:{date:string;status:string})=>d.date===date&&d.status==='not_logged')&&state.weights.some((w:{date:string})=>w.date===date);}).toBeTruthy();
   await page.reload();await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
@@ -605,6 +611,7 @@ test('an open offline diary completes its logged day after local midnight',async
   await expect(page.getByText('Still logging',{exact:true})).toBeVisible();
   await context.setOffline(true);
   await page.clock.fastForward(24*60*60*1000);
-  // A past day with food completes automatically and can still be marked not fully logged.
-  await expect(page.getByLabel('Logging status',{exact:true}).locator('option:checked')).toHaveText('Complete automatically');
+  // A past day with food completes automatically.
+  await expect(page.locator('.food-day-summary').getByText('Complete',{exact:true})).toBeVisible();
+  await expect(page.getByRole('group',{name:'Mark this day as'})).toHaveCount(0);
 });

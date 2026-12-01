@@ -314,6 +314,35 @@
 .settings-section .button.destructive { white-space: normal; text-overflow: clip; }
 
 /* Integration metadata: hairline-separated timestamp and sync facts, never plain loose text. */
+.integration-title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.integration-title-line .status-badge {
+  max-width: 100%;
+  padding: 3px 8px;
+  line-height: 1.35;
+  white-space: normal;
+}
+.integration-logo[data-connected] {
+  background: color-mix(in srgb, var(--success) 12%, var(--card));
+  border-color: color-mix(in srgb, var(--success) 28%, var(--border));
+  color: var(--success);
+}
+.integration-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.integration-footer .integration-meta { margin: 0; border: 0; }
+.integration-footer .integration-meta > div { padding: 0; }
+.integration-footer .actions { margin-inline-start: auto; }
+.google-health-panel .connected .actions .button { flex-shrink: 1; }
 .integration-meta {
   display: grid;
   margin: 0 0 14px;

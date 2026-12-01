@@ -58,8 +58,10 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
   const end=last?Date.parse(summary?.end&&summary.end>last?summary.end:last):0;
   const totalDays=series.length?Math.max(0,Math.round((end-start)/DAY)):0;
   const tier=useWindowTier();
-  const viewport=useBarViewport(totalDays+1,MIN_DAY_WIDTH[tier]);
-  const [scrubIndex,setScrubIndex]=useState<number>();
+  const rangeKey=summary?`${summary.period}:${summary.start}:${summary.end}`:'';
+  const viewport=useBarViewport(totalDays+1,MIN_DAY_WIDTH[tier],rangeKey);
+  const [selection,setSelection]=useState<{rangeKey:string;index:number}>();
+  const scrubIndex=selection?.rangeKey===rangeKey?selection.index:last?Math.round((Date.parse(last)-start)/DAY):0;
 
   const handleViewChange=(newView:string)=>{
     onControlledView?.(newView as WeightChartView);
@@ -76,7 +78,9 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
 
   const chart=(view:WeightChartView)=>summary
     ?<><WeightStats view={view} summary={summary} units={units}/>
-      <WeightChart view={view} series={summary.weight.series} weightUnit={units.weight} periodStart={summary.start} periodEnd={summary.end} viewport={viewport} selectedIndex={scrubIndex} onSelectIndex={setScrubIndex}/></>
+      <WeightChart view={view} series={summary.weight.series} weightUnit={units.weight} periodStart={summary.start} periodEnd={summary.end} viewport={viewport}
+        selectedIndex={scrubIndex} onSelectIndex={index=>setSelection({rangeKey,index})}
+        completeHistory={!summary.weight.historyUnavailable&&summary.weight.statistics.count===series.length}/></>
     :error?null:<SkeletonRegion label="Loading weight…">
       <SkeletonStats count={view==='trend'?2:3}/>
       <SkeletonBlock height={tier==='expanded'?300:214} radius={16}/>

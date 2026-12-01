@@ -1,4 +1,4 @@
-import type {TrajectoryPoint} from '../types';
+import type {ProgressEstimatePoint} from '../types';
 import {shiftDate} from './energyBalance';
 
 /** Why the server held its maintenance estimate on a day, grouped into the few causes a person can act on. */
@@ -38,8 +38,8 @@ export type LineRun={from:number;to:number;held:boolean};
  * One slot per calendar day from the first estimate inside [start, end] through end.
  * Days without a snapshot stay empty rather than borrowing a neighbour's value.
  */
-export function maintenanceDays(points:readonly TrajectoryPoint[],start:string,end:string):MaintenanceDay[]{
-  const latest=new Map<string,TrajectoryPoint>();
+export function maintenanceDays(points:readonly ProgressEstimatePoint[],start:string,end:string):MaintenanceDay[]{
+  const latest=new Map<string,ProgressEstimatePoint>();
   for(const point of points){
     if(point.date<start||point.date>end||point.expenditure==null)continue;
     const current=latest.get(point.date);

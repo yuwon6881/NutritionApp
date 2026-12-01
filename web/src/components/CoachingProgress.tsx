@@ -1,6 +1,7 @@
 import {useId,useMemo} from 'react';
 import {Compass} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
+import type {ProgressEstimatePoint} from '../types';
 import {displayEnergy,energyLabel,unitsFor} from '../lib/units';
 import {dateAxisOffsets,dateAxisStep,niceTicks,steppedPath} from '../lib/barChart';
 import {dateSpan} from '../lib/chartLabels';
@@ -22,7 +23,7 @@ const MIN_DAY_WIDTH:Record<ReturnType<typeof useWindowTier>,number>={compact:7,m
  * that moves only when a new plan is accepted, and the coach's provisional goal. The readout names
  * the gap between target and maintenance, so a target below the line reads as the planned deficit.
  */
-export function CoachingProgress({store,rangeStart,rangeEnd}:{store:NutritionStore;rangeStart:string;rangeEnd:string}){
+export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:NutritionStore;points:readonly ProgressEstimatePoint[];rangeStart:string;rangeEnd:string}){
   const state=store.state!;
   const energyUnit=unitsFor(state.settings).energy;
   const unit=energyLabel(energyUnit);
@@ -30,7 +31,7 @@ export function CoachingProgress({store,rangeStart,rangeEnd}:{store:NutritionSto
   const height=tier==='expanded'?240:200;
   const base=height-30;
   const readoutId=useId();
-  const days=useMemo(()=>coachingDays(state.energyEstimates??[],state.acceptedTargetIntervals??[],rangeStart,rangeEnd),[state.energyEstimates,state.acceptedTargetIntervals,rangeStart,rangeEnd]);
+  const days=useMemo(()=>coachingDays(points,state.acceptedTargetIntervals??[],rangeStart,rangeEnd),[points,state.acceptedTargetIntervals,rangeStart,rangeEnd]);
   const viewport=useBarViewport(days.length,MIN_DAY_WIDTH[tier]);
   const {slot,contentWidth,edges}=viewport;
   const x=(index:number)=>slot*(index+.5);

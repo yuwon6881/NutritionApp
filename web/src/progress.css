@@ -32,6 +32,7 @@
 .chart-readout-grid dt{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-foreground)}
 .chart-readout-grid dd{margin:3px 0 0;font-size:1.1rem;font-weight:700;color:var(--ink-strong)}
 .chart-readout-grid dd small{font-weight:400;color:var(--muted-foreground)}
+.weight-chart-empty-date{margin:0;font-size:.875rem;color:var(--muted-foreground)}
 .chart-readout-grid dd.is-surplus{color:var(--energy)}
 .chart-readout-grid dd.is-deficit{color:var(--energy)}
 

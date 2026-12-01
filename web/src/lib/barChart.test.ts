@@ -10,6 +10,7 @@ describe('scrollable bar chart geometry',()=>{
   it('fills the viewport when the series is short and scrolls when it is long',()=>{
     expect(barSlotWidth(350,5,7)).toBe(70);
     expect(barSlotWidth(350,30,7)).toBe(50);
+    expect(barSlotWidth(210,30,7)).toBe(32);
     expect(barSlotWidth(0,30,7)).toBe(0);
     expect(barSlotWidth(350,0,7)).toBe(350);
   });

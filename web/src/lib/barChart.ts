@@ -14,7 +14,7 @@ export function visibleBarCount(tier:WindowTier){
 /** Width of one bar slot: the viewport holds `visible` slots, or every slot when the series is shorter. */
 export function barSlotWidth(viewportWidth:number,count:number,visible:number){
   if(viewportWidth<=0)return 0;
-  return viewportWidth/Math.max(1,Math.min(count,visible));
+  return Math.max(32,viewportWidth/Math.max(1,Math.min(count,visible)));
 }
 
 /**

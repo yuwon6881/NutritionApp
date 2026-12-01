@@ -1,4 +1,4 @@
-import type {AcceptedTargetInterval,TrajectoryPoint} from '../types';
+import type {AcceptedTargetInterval,ProgressEstimatePoint} from '../types';
 import {shiftDate} from './energyBalance';
 
 /** One calendar day of coaching guidance; any figure the server did not provide stays null. */
@@ -16,8 +16,8 @@ export function acceptedDailyCalories(interval:AcceptedTargetInterval):number|nu
  * Each date reads the newest trajectory revision and the accepted plan in force that day, so
  * consecutive plans meet at their boundary and a plan change shows as one step.
  */
-export function coachingDays(points:readonly TrajectoryPoint[],intervals:readonly AcceptedTargetInterval[],start:string,end:string):CoachingDay[]{
-  const latest=new Map<string,TrajectoryPoint>();
+export function coachingDays(points:readonly ProgressEstimatePoint[],intervals:readonly AcceptedTargetInterval[],start:string,end:string):CoachingDay[]{
+  const latest=new Map<string,ProgressEstimatePoint>();
   for(const point of points){
     if(point.date<start||point.date>end||(point.expenditure==null&&point.suggestedCalories==null))continue;
     const current=latest.get(point.date);

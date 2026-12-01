@@ -115,17 +115,17 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
   return (
     <article className="panel integration-card connected-apps-panel" aria-labelledby="connected-workout-title">
       <header className="integration-card-header">
-        <span className="integration-logo" aria-hidden="true"><Dumbbell size={20} /></span>
+        <span className="integration-logo" data-connected={statusTone==='success'||undefined} aria-hidden="true"><Dumbbell size={20} /></span>
         <div className="integration-card-title">
-          <h3 id="connected-workout-title">Workout</h3>
+          <div className="integration-title-line">
+            <h3 id="connected-workout-title">Workout</h3>
+            {!error&&<span className={`status-badge ${statusTone}`} role="status">
+              {isConnected&&<CheckCircle2 size={14} aria-hidden="true"/>}
+              <span>{statusLabel}</span>
+            </span>}
+          </div>
           <p>Training sessions beside your diary, read-only.</p>
         </div>
-        {!error && (
-          <span className={`status-badge ${statusTone}`}>
-            {isConnected && <CheckCircle2 size={14} aria-hidden="true" />}
-            <span>{statusLabel}</span>
-          </span>
-        )}
       </header>
 
       {bannerNotice && (
@@ -185,18 +185,20 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
             />
           )}
 
-          <dl className="integration-meta">
-            <div>
-              <dt><Clock size={14} aria-hidden="true" /><span>Connected</span></dt>
-              <dd>{formatTimestamp(grant.grantedAt)}</dd>
-            </div>
-          </dl>
+          <div className="integration-footer">
+            {grant.grantedAt&&<dl className="integration-meta">
+              <div>
+                <dt><Clock size={14} aria-hidden="true" /><span>Connected since</span></dt>
+                <dd><time dateTime={grant.grantedAt}>{formatTimestamp(grant.grantedAt)}</time></dd>
+              </div>
+            </dl>}
 
-          <div className="actions">
-            <Button variant="destructive" onClick={() => setDisconnectOpen(true)} disabled={busy}>
-              <Unlink size={15} aria-hidden="true" />
-              <span>Disconnect</span>
-            </Button>
+            <div className="actions">
+              <Button variant="tertiary" onClick={() => setDisconnectOpen(true)} disabled={busy}>
+                <Unlink size={15} aria-hidden="true" />
+                <span>Disconnect</span>
+              </Button>
+            </div>
           </div>
         </div>
       )}

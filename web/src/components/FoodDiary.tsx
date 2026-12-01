@@ -32,10 +32,12 @@ import { UNDO_WINDOW_MS } from '../lib/heldMutations';
 import { CopyFoodDialog, MoveFoodDialog } from './LazyFoodDialogs';
 import { Modal } from './ui/Modal';
 import { useDismissablePopover } from './ui/useDismissablePopover';
+import {useAsyncAction} from './ui/useAsyncAction';
 
 export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}:{store:NutritionStore;date:string;setDate:(date:string)=>void;onLog:(time?:string)=>void;onEdit:(entry:Entry)=>void;onCopyDay:(date:string,entries:Entry[],trigger:HTMLElement)=>void;checkInDue?:boolean}){
   const history=useHistoryWindow(store,date);
   const [error,setError]=useState('');
+  const {run:runDecision,pending:savingDecision}=useAsyncAction();
   const [timelineView,setTimelineView]=useState<TimelineView>('data');
   const [bulkMoving,setBulkMoving]=useState<Entry[]|null>(null);
   const [bulkCopying,setBulkCopying]=useState<Entry[]|null>(null);
@@ -226,7 +228,7 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
     {state&&<>
       <FoodDaySummary
         title={dayTitle}
-        statusText={status==='complete'?'Complete':status==='fasting'?'Fasting':status==='not_logged'?(count?'Not fully logged':'Not logging'):date===current?'Still logging':date===latest?'Planning ahead':'No food logged'}
+        statusText={status==='complete'?'Complete':status==='fasting'?'Fasting':status==='not_logged'?(count?'Not fully logged':'Not logged'):date===current?'Still logging':date===latest?'Planning ahead':'No food logged'}
         entries={entries}
         day={day}
         count={count}
@@ -235,15 +237,14 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
         targets={targetsForDate(planForDate(store.state!,date),date)}
         energyUnit={energyUnit}
         isPastDay={date<current}
-        statusValue={status==='fasting'||status==='not_logged'?status:'incomplete'}
-        canFast={count===0&&total===0}
+        decision={status==='fasting'||status==='not_logged'?status:undefined}
+        savingDecision={savingDecision}
         checkInDue={isCheckInDue}
         date={date}
         currentDate={current}
-        onStatusChange={value=>{
-          // A day with food can be marked not fully logged, so a missing meal does not lower the expenditure estimate.
-          if(value==='fasting'&&count>0)return;
-          void act(()=>store.mutate({kind:'day',recordId:day?.id??crypto.randomUUID(),expectedRevision:day?.revision??0,data:{date,status:value},delete:false}));
+        onStatusChange={history.error?undefined:value=>{
+          if(date>=current||count||value===status)return;
+          void runDecision(()=>act(()=>store.mutate({kind:'day',recordId:day?.id??crypto.randomUUID(),expectedRevision:day?.revision??0,data:{date,status:value},delete:false})));
         }}
       />
       <div className="food-timeline-toolbar">

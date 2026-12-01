@@ -126,6 +126,66 @@ test('the weight chart scrolls sideways on a phone when a year does not fit',asy
   await expect.poll(()=>scroller.evaluate(element=>element.scrollWidth-element.clientWidth)).toBeGreaterThan(1);
 });
 
+test('a date between weigh-ins is readable on hover and on the keyboard',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  const gapDate=new Date(`${todayInTestZone()}T00:00:00Z`);
+  gapDate.setUTCDate(gapDate.getUTCDate()-1);
+  const date=gapDate.toISOString().slice(0,10);
+  const state=await (await page.request.get('/api/state')).json();
+  const weight=state.weights.find((row:{date:string;deleted:boolean})=>row.date===date&&!row.deleted);
+  expect(weight).toBeTruthy();
+  const result=await page.request.post('/api/sync',{headers,data:{kind:'weight',id:randomUUID(),recordId:weight.id,expectedRevision:weight.revision,data:{date},delete:true}});
+  expect(result.ok(),await result.text()).toBeTruthy();
+  await page.reload();
+
+  const slide=activeSlide(page.locator('.weight-progress-card'));
+  const chart=slide.getByRole('group',{name:/Weight chart\. Touch the chart/});
+  const plot=chart.locator('.bar-chart-plot');
+  const readoutDate=slide.locator('.chart-readout time');
+  const noWeighIn=slide.getByText('No weigh-in',{exact:true});
+  await chart.press('End');
+  await chart.press('ArrowLeft');
+  await expect(readoutDate).toHaveAttribute('datetime',date);
+  await expect(noWeighIn).toBeVisible();
+  const gapX=Number(await plot.locator('.chart-crosshair').getAttribute('x1'));
+  await chart.press('ArrowRight');
+  await expect(readoutDate).toHaveAttribute('datetime',todayInTestZone());
+  await expect(noWeighIn).toHaveCount(0);
+  await plot.hover({position:{x:gapX,y:60}});
+  await expect(readoutDate).toHaveAttribute('datetime',date);
+  await expect(noWeighIn).toBeVisible();
+});
+
+for(const theme of ['light','dark'])test(`long chart periods remain legible at every layout tier in ${theme}`,async({page})=>{
+  await page.evaluate(value=>localStorage.setItem('nutrition-theme',value),theme);
+  await page.reload();
+  const weight=page.locator('.weight-progress-card');
+  const energy=page.locator('.energy-progress-card');
+  for(const width of [390,768,1440]){
+    await page.setViewportSize({width,height:900});
+    for(const [period,label,grouping] of [['six-months','Last 6 months','weekly'],['year','One year','monthly'],['all','All time','daily']]){
+      for(const [card,series] of [[weight,'weight'],[energy,'energy']] as const){
+        const picker=card.getByRole('button',{name:`Choose ${series} history period`});
+        await picker.click();
+        const option=page.getByRole('option',{name:label,exact:true});
+        await expect(option).toBeVisible();
+        await option.click();
+        await expect(picker).toHaveAccessibleDescription(label);
+        await expect(card.getByLabel(`${series==='weight'?'Weight':'Energy'} history period`,{exact:true})).toHaveValue(period);
+        const plot=activeSlide(card).locator('.bar-chart-plot');
+        await expect(plot).toBeVisible();
+        if(series==='energy'){
+          await expect(plot).toHaveAccessibleName(new RegExp(`grouped ${grouping}\\.`,'i'));
+        }else if(period==='year'){
+          await expect.poll(()=>plot.evaluate(svg=>svg.clientWidth-svg.parentElement!.clientWidth)).toBeGreaterThan(1);
+        }
+        if(width<1024)expect((await picker.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+    }
+  }
+});
+
 test('the maintenance chart shades the days the estimate held',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   const card=page.locator('.energy-progress-card');
@@ -139,4 +199,33 @@ test('the maintenance chart shades the days the estimate held',async({page})=>{
   // A held estimate can be perfectly flat, which Playwright treats as zero-size, so count rather than test visibility.
   await expect(panel.locator('.maintenance-trend-line.is-held')).not.toHaveCount(0);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('maintenance and coaching read older estimates from the selected history period',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const historicDate=new Date(`${todayInTestZone()}T00:00:00Z`);
+  historicDate.setUTCDate(historicDate.getUTCDate()-150);
+  const date=historicDate.toISOString().slice(0,10);
+  await page.route('**/api/progress/summary?*',async route=>{
+    if(new URL(route.request().url()).searchParams.get('period')!=='year')return route.continue();
+    const response=await route.fetch();
+    const summary=await response.json();
+    summary.energy.estimates.unshift({
+      date,revision:1,expenditure:2350,suggestedCalories:2280,holdReason:'Holding: need at least 21 logged days'
+    });
+    await route.fulfill({response,json:summary});
+  });
+  const card=page.locator('.energy-progress-card');
+  await page.getByLabel('Energy history period',{exact:true}).selectOption('year');
+  await expect(activeSlide(card).getByRole('img',{name:/grouped monthly/})).toBeVisible();
+  for(const [view,name] of [[2,/^Maintenance chart\./],[3,/^Coaching guidance chart\./]] as const){
+    await showView(card,view);
+    const chart=activeSlide(card).getByRole('group',{name});
+    await chart.press('Home');
+    const readout=activeSlide(card).locator('.chart-readout');
+    await expect(readout.locator('time')).toHaveAttribute('datetime',date);
+    await expect(readout).toContainText('2,350');
+    const scroller=chart.locator('.bar-chart-scroller');
+    expect(await scroller.evaluate(element=>element.scrollWidth-element.clientWidth)).toBeGreaterThan(500);
+  }
 });

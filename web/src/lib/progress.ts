@@ -6,7 +6,7 @@ export const progressPeriodOptions:readonly {value:ProgressPeriod;label:string}[
   {value:'month',label:'Last month'},
   {value:'six-months',label:'Last 6 months'},
   {value:'year',label:'One year'},
-  {value:'all',label:'All'},
+  {value:'all',label:'All time'},
 ];
 
 function calendarShift(date:string,months:number){

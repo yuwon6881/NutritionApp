@@ -1318,7 +1318,8 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .missed-days-remember-title{font-size:.88rem;font-weight:600;line-height:1.35;color:var(--ink-strong)}
 .missed-days-remember-copy>small{font-size:.78rem;line-height:1.4;color:var(--muted-foreground)}
 .missed-days-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.missed-days-buttons>.button{min-height:48px;font-size:.88rem;justify-content:center}
+.missed-days-buttons>.button{min-height:64px;flex-direction:column;gap:3px;padding:8px 10px;font-size:.88rem}
+.missed-days-buttons>.button small{font-size:.76rem}
 @media(max-width:1023px){
   .physique-upload-grid,.photo-set-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .physique-upload-slot:last-child,.photo-set-grid>*:last-child{grid-column:1/-1;max-width:calc((100% - 14px)/2)}
@@ -1650,7 +1651,7 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .integration-card.panel{padding:22px 24px}
 @media (hover:hover) and (pointer:fine){
 .integration-card.panel:hover{border-color:color-mix(in srgb,var(--primary) 26%,var(--border))}}
-.integration-card-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:14px}
+.integration-card-header{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:12px}
 .integration-logo{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--muted);border:1px solid var(--border);color:var(--primary-ink)}
 .integration-card-title{min-width:0}
 .integration-card-title h3{margin:0;font-size:.98rem;line-height:1.4}
@@ -1715,8 +1716,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
   .setting-row-control .field{width:100%;min-width:0}
   .notification-schedule-fields{grid-template-columns:minmax(0,1fr)}
   .integration-card.panel{padding:18px}
-  .integration-card-header{grid-template-columns:auto minmax(0,1fr)}
-  .integration-card-header>.status-badge{grid-column:2;justify-self:start}
 }
 .title-with-icon{display:flex;align-items:center;gap:10px}
 .title-with-icon .panel-icon{color:var(--primary)}

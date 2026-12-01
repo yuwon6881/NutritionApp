@@ -25,6 +25,7 @@ export function EnergyProgressCard({store,view:controlledView,onView:onControlle
   const pending=useDelayedPending(energy.loading&&Boolean(energy.summary));
   const units=unitsFor(state.settings);
   const range=energy.summary??progressRange(energy.displayedPeriod,today(state.profile?.timeZone),state.start);
+  const estimates=energy.summary?.energy.estimates??state.energyEstimates??[];
 
   useEffect(()=>{
     const saved=state.settings?.energyPeriod as ProgressPeriod|undefined;
@@ -62,15 +63,17 @@ export function EnergyProgressCard({store,view:controlledView,onView:onControlle
   };
 
   const rows=energy.summary?.energy.series??[];
-  const viewport=useBarViewport(rows.length);
-  const [scrubIndex,setScrubIndex]=useState<number>();
+  const rangeKey=`${energy.displayedPeriod}:${range.start}:${range.end}`;
+  const viewport=useBarViewport(rows.length,undefined,rangeKey);
+  const [selection,setSelection]=useState<{rangeKey:string;index:number}>();
+  const scrubIndex=selection?.rangeKey===rangeKey?selection.index:Math.max(0,rows.length-1);
 
-  const balance=(view:'intake'|'balance')=><EnergyBalance store={store} view={view} period={energy.displayedPeriod} summary={energy.summary} error={energy.error} retry={energy.retry} viewport={viewport} selectedIndex={scrubIndex} onSelectIndex={setScrubIndex}/>;
+  const balance=(view:'intake'|'balance')=><EnergyBalance store={store} view={view} period={energy.displayedPeriod} summary={energy.summary} error={energy.error} retry={energy.retry} viewport={viewport} selectedIndex={scrubIndex} onSelectIndex={index=>setSelection({rangeKey,index})}/>;
   const slides:CarouselSlide[]=[
     {id:'intake',ariaLabel:'Intake',content:balance('intake')},
     {id:'balance',ariaLabel:'Surplus or deficit',content:balance('balance')},
-    {id:'maintenance',ariaLabel:'Maintenance',content:<MaintenanceChart points={state.energyEstimates??[]} energyUnit={units.energy} rangeStart={range.start} rangeEnd={range.end}/>},
-    {id:'coaching',ariaLabel:'Coaching guidance',content:<CoachingProgress store={store} rangeStart={range.start} rangeEnd={range.end}/>},
+    {id:'maintenance',ariaLabel:'Maintenance',content:<MaintenanceChart key={rangeKey} points={estimates} energyUnit={units.energy} rangeStart={range.start} rangeEnd={range.end}/>},
+    {id:'coaching',ariaLabel:'Coaching guidance',content:<CoachingProgress key={rangeKey} store={store} points={estimates} rangeStart={range.start} rangeEnd={range.end}/>},
   ];
   return <section className="panel dashboard-wide-card energy-progress-card" aria-labelledby="dashboard-energy-title" data-pending={pending||undefined}>
     <div className="dashboard-card-head"><h3 id="dashboard-energy-title" className="dashboard-card-title">Energy</h3></div>

@@ -63,7 +63,7 @@ export function MissedDays({store}:{store:NutritionStore}){
       });
     }catch(ex){setError((ex as Error).message);}
   };
-  return <Modal open={!!date} onClose={()=>{}} title={`No food logged for ${date?longDate(date):''}`} description={dates.length>1?`${dates.length} days to review.`:'Fasting or not logging?'} width="sm" hideCloseButton preventDismiss>
+  return <Modal open={!!date} onClose={()=>{}} title={`No food logged for ${date?longDate(date):''}`} description={dates.length>1?`${dates.length} days to review`:undefined} width="sm" hideCloseButton preventDismiss>
     {error&&<p className="error" role="alert">{error}</p>}
     <div className="missed-days-actions">
       <Checkbox id="missed-days-remember" role="switch" className="missed-days-remember" checked={remember} onChange={setRemember} disabled={busyPending}>
@@ -73,8 +73,8 @@ export function MissedDays({store}:{store:NutritionStore}){
         </span>
       </Checkbox>
       <div className="missed-days-buttons">
-        <Button disabled={busyPending} onClick={()=>void save('fasting')}>Fasting</Button>
-        <Button variant="primary" disabled={busyPending} onClick={()=>void save('not_logged')}>Not logging</Button>
+        <Button disabled={busyPending} onClick={()=>void save('fasting')}><strong>Fasting</strong><small>Zero intake</small></Button>
+        <Button disabled={busyPending} onClick={()=>void save('not_logged')}><strong>Not logged</strong><small>Intake unknown</small></Button>
       </div>
     </div>
   </Modal>;

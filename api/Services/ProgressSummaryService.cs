@@ -11,7 +11,8 @@ public sealed record ProgressWeightStatistics(int Count, double? AverageKg, doub
 public sealed record ProgressWeightSummary(ProgressWeightStatistics Statistics, IReadOnlyList<ProgressWeightPoint> Series, IReadOnlyList<Weight> EditableWeighIns);
 public sealed record ProgressEnergyBucket(DateOnly Date, DateOnly End, double? Intake, double? Maintenance, double? Balance, bool Complete, int Days, int LoggedDays);
 public sealed record ProgressEnergyStatistics(int Days, int LoggedDays, int CompleteDays, double? TotalIntake, double? AverageIntake, double? AverageMaintenance, double? TotalBalance, int SurplusDays, int DeficitDays);
-public sealed record ProgressEnergySummary(ProgressEnergyStatistics Statistics, IReadOnlyList<ProgressEnergyBucket> Series);
+public sealed record ProgressEstimatePoint(DateOnly Date, long Revision, double? Expenditure, int? SuggestedCalories, string? HoldReason);
+public sealed record ProgressEnergySummary(ProgressEnergyStatistics Statistics, IReadOnlyList<ProgressEnergyBucket> Series, IReadOnlyList<ProgressEstimatePoint> Estimates);
 public sealed record ProgressSummaryResponse(string Period, DateOnly Start, DateOnly End, long Revision, ProgressGrouping Grouping, ProgressWeightSummary Weight, ProgressEnergySummary Energy, bool AwaitingSynchronization = false);
 
 /// <summary>
@@ -36,7 +37,7 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         using var gate = await ReadGate.Enter(key,ct);
         if (cache.TryGetValue(key, out cached) && cached is not null) return cached;
 
-        var snapshots = profile is null ? [] : await trajectory.EnsureThroughToday(ct);
+        var snapshots = profile is null ? [] : await ReadEstimates(start, ct);
         var weight = await BuildWeightSummary(start, end, ct);
         var energy = await BuildEnergySummary(period, start, end, current, snapshots, ct);
         var result = new ProgressSummaryResponse(
@@ -96,6 +97,29 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         return days <= 31 ? "daily" : days <= 186 ? "weekly" : "monthly";
     }
 
+    private async Task<IReadOnlyList<ProgressEstimatePoint>> ReadEstimates(DateOnly start, CancellationToken ct)
+    {
+        var recent = await trajectory.EnsureThroughToday(ct);
+        if (recent.Count == 0) return [];
+
+        var oldestRecent = recent[0].Date;
+        var points = new List<ProgressEstimatePoint>();
+        if (start < oldestRecent)
+        {
+            // Older estimates can remain stored even though only the recent window is recalculated.
+            var older = db.ExpenditureEstimates.AsNoTracking().Where(item => item.Date < oldestRecent);
+            var opening = await older.Where(item => item.Date < start).OrderByDescending(item => item.Date)
+                .Select(item => new ProgressEstimatePoint(item.Date, item.SourceRevision, item.Expenditure, item.SuggestedCalories, item.HoldReason))
+                .FirstOrDefaultAsync(ct);
+            if (opening is not null) points.Add(opening);
+            points.AddRange(await older.Where(item => item.Date >= start).OrderBy(item => item.Date)
+                .Select(item => new ProgressEstimatePoint(item.Date, item.SourceRevision, item.Expenditure, item.SuggestedCalories, item.HoldReason))
+                .ToListAsync(ct));
+        }
+        points.AddRange(recent.Select(item => new ProgressEstimatePoint(item.Date, item.SourceRevision, item.Expenditure, item.SuggestedCalories, item.HoldReason)));
+        return points;
+    }
+
     private async Task<DateOnly> EarliestRelevantDate(DateOnly fallback, CancellationToken ct)
     {
         // One indexed minimum per table rather than sorting the union of every dated row.
@@ -137,7 +161,7 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         DateOnly start,
         DateOnly end,
         DateOnly current,
-        IReadOnlyList<DailyExpenditureEstimate> snapshots,
+        IReadOnlyList<ProgressEstimatePoint> snapshots,
         CancellationToken ct)
     {
         var statuses = await db.Days.AsNoTracking()
@@ -164,7 +188,7 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         {
             var result = Json.Read<CoachResult>(item.ResultJson);
             return new MaintenancePoint(item.Date, item.Revision, result.Expenditure);
-        }).Concat(snapshots.Where(item => item.Date <= end).Select(item => new MaintenancePoint(item.Date, item.SourceRevision, item.Expenditure)))
+        }).Concat(snapshots.Where(item => item.Date <= end).Select(item => new MaintenancePoint(item.Date, item.Revision, item.Expenditure)))
           .OrderBy(item => item.Date).ThenBy(item => item.Revision)
           .ToList();
 
@@ -199,7 +223,8 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
             balances.Count(value => value > 0),
             balances.Count(value => value < 0));
         var grouped = GroupEnergy(daily, EnergyGrouping(period, start, end));
-        return new ProgressEnergySummary(stats, grouped);
+        var estimates = snapshots.Where(item => item.Date >= start && item.Date <= end && (item.Expenditure.HasValue || item.SuggestedCalories.HasValue)).ToArray();
+        return new ProgressEnergySummary(stats, grouped, estimates);
     }
 
     private static IReadOnlyList<ProgressWeightPoint> ReduceWeightSeries(IReadOnlyList<ProgressWeightPoint> points)

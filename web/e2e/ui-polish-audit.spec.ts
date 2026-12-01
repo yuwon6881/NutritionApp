@@ -148,7 +148,10 @@ for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light'
     await connectionsSection.scrollIntoViewIfNeeded();
     await expect(connectionsSection.getByText('To share goals and weight with Workout, connect from the Workout app.')).toHaveCount(0);
     await expect(connectionsSection.locator('.google-health-panel .integration-meta dt')).toHaveText('Steps updated');
-    await expect(connectionsSection.locator('.connected-apps-panel .integration-meta dt')).toHaveText('Connected');
+    await expect(connectionsSection.locator('.connected-apps-panel .integration-meta dt')).toHaveText('Connected since');
+    for(const panel of ['google-health-panel','connected-apps-panel']){
+      await expect(connectionsSection.locator(`.${panel} .integration-title-line`).getByRole('status')).toHaveText('Connected');
+    }
     await connectionsSection.getByText('Sync options').click();
     await expect(connectionsSection.locator('.integration-submeta dt').first()).toBeVisible();
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
