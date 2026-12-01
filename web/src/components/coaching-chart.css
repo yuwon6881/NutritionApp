@@ -9,4 +9,22 @@
 .swatch-coaching-target{border-top:2px solid var(--ink-strong)}
 .swatch-coaching-goal{border-top:2px dashed var(--muted-foreground)}
 .coaching-unknown{color:var(--muted-foreground);font-weight:500}
-.coaching-gap{margin:0;font-size:.8125rem;line-height:1.45;color:var(--muted-foreground)}
+
+/* Readout mirrors EnergyReadout: date + gap pill at top, three figures below (horizontal rows on phones). */
+.chart-readout.coaching-readout{display:grid;gap:10px;align-items:stretch;padding:14px 0 8px;margin-bottom:10px;border-block:1px solid var(--border)}
+.coaching-readout-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;min-height:28px}
+.coaching-gap-badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:var(--muted);font-size:.78rem;font-weight:600;line-height:1.4;color:var(--ink-strong);font-variant-numeric:tabular-nums}
+:root[data-theme=dark] .coaching-gap-badge{background:var(--raised);border:1px solid var(--border)}
+.coaching-readout-cells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;margin:0}
+.coaching-readout-cells>div{min-width:0}
+.coaching-readout-cells dt{display:flex;align-items:center;gap:6px;font-size:.8125rem;font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+.coaching-readout-cells dd{margin:3px 0 0;font-size:1.15rem;font-weight:700;color:var(--ink-strong);font-variant-numeric:tabular-nums}
+.coaching-readout-cells dd small{font-size:.8125rem;font-weight:500;color:var(--muted-foreground)}
+@media(max-width:639px){
+  .chart-readout.coaching-readout{padding:12px 0 4px;gap:8px}
+  .coaching-readout-cells{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);gap:0}
+  .coaching-readout-cells>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0}
+  .coaching-readout-cells>div+div{border-top:1px solid var(--border)}
+  .coaching-readout-cells dt{font-size:.8125rem}
+  .coaching-readout-cells dd{margin:0;font-size:1.05rem;white-space:nowrap;text-align:right}
+}

@@ -460,8 +460,9 @@ summary{cursor:pointer}
 .food-log-page .food-day-summary .section-heading{margin-bottom:16px}
 .food-log-page .food-timeline{margin-top:10px}
 .food-log-page .food-time-row{min-height:76px}
-/* The time sits above its add button so the label never runs out of room beside it. */
-.food-log-page .food-time-label{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:6px;padding-top:17px}
+/* The time sits at the sitting summary line beside its rail dot; empty slots align with their action button. */
+.food-log-page .food-time-label{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:6px;padding-top:3px}
+.food-log-page .food-time-row[data-empty] .food-time-label{padding-top:19px}
 .food-time-label-main{white-space:nowrap}
 [data-time-row=""] .food-time-label-main{white-space:normal;text-align:right}
 .food-time-label-end{white-space:nowrap;font-size:.92em;opacity:.8}
@@ -487,11 +488,13 @@ summary{cursor:pointer}
   .food-log-page .page-heading>div>p,.food-timeline-toolbar>div>p{display:none}
   .food-log-page .page-heading>div>h1{margin-bottom:0}
   .food-date-navigation .date-picker-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-  .food-log-page .food-time-row{grid-template-columns:3rem minmax(0,1fr);gap:12px}
+  .food-log-page .food-time-row{grid-template-columns:4rem minmax(0,1fr);gap:12px}
   .food-log-page .food-time-cards{padding-left:12px}
   .food-log-page .food-time-card.panel{padding:14px}
-  .food-log-page .food-time-label{flex-direction:column;align-items:flex-end;padding-top:13px}
-  .food-time-label-main{white-space:normal;text-align:right}
+  .food-log-page .food-time-label{flex-direction:column;align-items:flex-end;padding-top:3px}
+  .food-log-page .food-time-row[data-empty] .food-time-label{padding-top:20px}
+  .food-time-label-main{white-space:nowrap;text-align:right}
+  [data-time-row=""] .food-time-label-main{white-space:normal}
   .food-slot-add{width:36px;min-width:36px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -1064,7 +1067,7 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
   .food-day-nutrients{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0}
   .food-day-summary>.field{margin-top:18px}
   .food-timeline-toolbar .segmented-control{min-width:0}
-  .food-time-row{grid-template-columns:3rem minmax(0,1fr);gap:12px}
+  .food-time-row{grid-template-columns:4rem minmax(0,1fr);gap:12px}
   .food-time-label{font-size:.68rem}
   .food-time-label::after{right:-17px}
   .food-log-page .food-time-label{justify-content:flex-start}
@@ -1662,7 +1665,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .connected-app-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .connected-app-row>.source,.connected-app-row>.description{margin:0}
 .connected-app-row>.actions{margin-left:auto}
-.integration-note{margin:18px 0 0;padding-top:14px;border-top:1px dashed var(--border);font-size:.74rem;line-height:1.55;color:var(--muted-foreground)}
 .freshness-note{margin:0 0 12px;color:var(--carbs)}
 .google-health-weight-sync,.google-health-weight-import{margin:0 0 16px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--muted)}
 .google-health-weight-sync>.source,.google-health-weight-import>.source{margin:8px 0 0}
@@ -1730,7 +1732,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .google-health-weight-sync .check-row>span small,.google-health-weight-import .check-row>span small,.google-health-weight-option .check-row>span small{display:block;font-size:.78rem;line-height:1.45}
 .google-health-weight-option .check-row{align-items:flex-start}
 .google-health-weight-option .check-row>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
-.integration-facts{margin:0 0 14px}
 .google-health-options-body .card-feedback{margin:12px 0 0;padding:12px}
 .integration-progress{margin:14px 0 0}
 .disconnect-dialog p{margin:0 0 16px;line-height:1.5;font-size:.85rem;color:var(--foreground)}

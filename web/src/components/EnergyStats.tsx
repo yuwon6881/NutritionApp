@@ -4,7 +4,7 @@ import {displayEnergy,energyLabel} from '../lib/units';
 
 function Stat({label,value,note,tone}:{label:string;value:ReactNode;note?:string;tone?:string}){
   return <div className={tone}>
-    <dt>{label}{note&&<small> · {note}</small>}</dt>
+    <dt>{label}{note&&<><span className="energy-stat-sep" aria-hidden="true"> · </span><small>{note}</small></>}</dt>
     <dd>{value}</dd>
   </div>;
 }
@@ -20,6 +20,6 @@ export function EnergyStats({stats,energyUnit}:{stats?:ProgressEnergyStatistics;
   return <dl className="energy-stats">
     <Stat label="Complete days" value={<>{stats?.completeDays??0} <span className="unit">of {days}</span></>} />
     <Stat label="Average intake" note="Complete days" value={<>{displayEnergy(stats?.averageIntake,energyUnit)} {unit}</>}/>
-    <Stat label="Total balance" tone={tone} value={<>{balance==null?'—':`${balance>0?'+':balance<0?'−':''}${displayEnergy(Math.abs(balance),energyUnit)}`} {unit}</>} note={`${surplus} surplus ${surplus===1?'day':'days'} · ${deficit} deficit ${deficit===1?'day':'days'}`}/>
+    <Stat label="Total balance" tone={tone} value={<>{balance==null?'—':`${balance>0?'+':balance<0?'−':''}${displayEnergy(Math.abs(balance),energyUnit)}`} {unit}</>} note={`${surplus} surplus · ${deficit} deficit ${deficit===1?'day':'days'}`}/>
   </dl>;
 }

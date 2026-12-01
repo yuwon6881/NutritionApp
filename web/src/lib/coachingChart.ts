@@ -53,10 +53,10 @@ export function knownRuns(values:readonly (number|null)[]):{from:number;to:numbe
   return runs;
 }
 
-/** Plain-language gap between a day's accepted target and its maintenance, or null when either is unknown. */
+/** Concise gap between a day's accepted target and its maintenance, or null when either is unknown. */
 export function targetGapLabel(day:Pick<CoachingDay,'maintenance'|'target'>,format:(value:number)=>string,unit:string):string|null{
   if(day.maintenance==null||day.target==null)return null;
   const gap=Math.round(day.target-day.maintenance);
-  if(Math.abs(gap)<1)return 'Target matches maintenance';
-  return `Target is ${format(Math.abs(gap))} ${unit}/day ${gap<0?'below':'above'} maintenance (a ${gap<0?'deficit':'surplus'})`;
+  if(Math.abs(gap)<1)return 'At maintenance';
+  return `${format(Math.abs(gap))} ${unit}/day ${gap<0?'deficit':'surplus'}`;
 }

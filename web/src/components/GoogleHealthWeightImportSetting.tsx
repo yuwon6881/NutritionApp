@@ -47,10 +47,15 @@ export function GoogleHealthWeightImportSetting({status, onRequestPermission, on
         </span>
       </Checkbox>
       {status.enabled && status.lastSuccessAt && (
-        <p className="source">
-          Checked {formatGoogleHealthTimestamp(status.lastSuccessAt)}
-          {status.lastImportedCount > 0 ? ` · ${status.lastImportedCount} added` : ' · Nothing new'}
-        </p>
+        <dl className="integration-submeta">
+          <div>
+            <dt>Last checked</dt>
+            <dd>
+              {formatGoogleHealthTimestamp(status.lastSuccessAt)} ·{' '}
+              {status.lastImportedCount > 0 ? `${status.lastImportedCount} added` : 'Nothing new'}
+            </dd>
+          </div>
+        </dl>
       )}
       {status.state === 'failed' && (
         <CardFeedback

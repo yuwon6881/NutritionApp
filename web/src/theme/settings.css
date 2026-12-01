@@ -313,6 +313,75 @@
 .settings-choice.segmented-control > .button { border-radius: 999px; }
 .settings-section .button.destructive { white-space: normal; text-overflow: clip; }
 
+/* Integration metadata: hairline-separated timestamp and sync facts, never plain loose text. */
+.integration-meta {
+  display: grid;
+  margin: 0 0 14px;
+  border-top: 1px solid var(--border);
+}
+.integration-meta > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 12px 0 2px;
+}
+.integration-meta > div + div {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.integration-meta dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  color: var(--muted-foreground);
+}
+.integration-meta dd {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  font-size: 0.875rem;
+  font-weight: 620;
+  color: var(--ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+.integration-meta-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.integration-meta-tag.is-warning {
+  background: color-mix(in srgb, var(--carbs) 12%, var(--card));
+  color: var(--carbs);
+}
+.integration-submeta {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.integration-submeta > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 0.78rem;
+}
+.integration-submeta dt { color: var(--muted-foreground); }
+.integration-submeta dd { margin: 0; font-weight: 600; color: var(--ink-strong); font-variant-numeric: tabular-nums; }
+
 /* ==========================================================================
    SETTINGS COPY
    Compact windows carry labels and controls; explanations stay for wider layouts.

@@ -54,10 +54,10 @@ describe('knownRuns',()=>{
 
 describe('targetGapLabel',()=>{
   const format=(value:number)=>value.toLocaleString('en-US');
-  it('names a deficit or surplus in plain language',()=>{
-    expect(targetGapLabel({maintenance:2250,target:1900},format,'kcal')).toBe('Target is 350 kcal/day below maintenance (a deficit)');
-    expect(targetGapLabel({maintenance:2240,target:2430},format,'kcal')).toBe('Target is 190 kcal/day above maintenance (a surplus)');
-    expect(targetGapLabel({maintenance:2240,target:2240.4},format,'kcal')).toBe('Target matches maintenance');
+  it('names a deficit or surplus concisely',()=>{
+    expect(targetGapLabel({maintenance:2250,target:1900},format,'kcal')).toBe('350 kcal/day deficit');
+    expect(targetGapLabel({maintenance:2240,target:2430},format,'kcal')).toBe('190 kcal/day surplus');
+    expect(targetGapLabel({maintenance:2240,target:2240.4},format,'kcal')).toBe('At maintenance');
   });
 
   it('says nothing when either figure is unknown',()=>{

@@ -18,7 +18,7 @@ import type {WeightProgress} from './useWeightProgress';
 type Units=ReturnType<typeof unitsFor>;
 
 function Stat({label,value,note}:{label:string;value:ReactNode;note?:string}){
-  return <div><dt>{label}{note&&<small> · {note}</small>}</dt><dd>{value}</dd></div>;
+  return <div><dt>{label}{note&&<><span className="energy-stat-sep" aria-hidden="true"> · </span><small>{note}</small></>}</dt><dd>{value}</dd></div>;
 }
 
 function signedWeight(kg:number|null|undefined,units:Units){

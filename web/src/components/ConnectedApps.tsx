@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {Dumbbell, CheckCircle2, Unlink} from 'lucide-react';
+import {Dumbbell, CheckCircle2, Clock, Unlink} from 'lucide-react';
 import {api, ApiError} from '../lib/api';
 import type {NutritionStore} from '../useNutritionStore';
 import {Button} from './ui/Button';
@@ -177,24 +177,29 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
 
       {loaded && !error && isConnected && grant && (
         <div className="integration-state connected">
-          {grant.syncWarning && <p className="description" role="status">{grant.syncWarning}</p>}
+          {grant.syncWarning && (
+            <CardFeedback
+              tone="warning"
+              title="Workout sync delayed"
+              message={grant.syncWarning}
+            />
+          )}
 
-          <div className="connected-app-row">
-            <p className="source integration-facts">Connected {formatTimestamp(grant.grantedAt)} · read-only</p>
-
-            <div className="actions">
-              <Button variant="destructive" onClick={() => setDisconnectOpen(true)} disabled={busy}>
-                <Unlink size={15} aria-hidden="true" />
-                <span>Disconnect</span>
-              </Button>
+          <dl className="integration-meta">
+            <div>
+              <dt><Clock size={14} aria-hidden="true" /><span>Connected</span></dt>
+              <dd>{formatTimestamp(grant.grantedAt)}</dd>
             </div>
+          </dl>
+
+          <div className="actions">
+            <Button variant="destructive" onClick={() => setDisconnectOpen(true)} disabled={busy}>
+              <Unlink size={15} aria-hidden="true" />
+              <span>Disconnect</span>
+            </Button>
           </div>
         </div>
       )}
-
-      <p className="source integration-note">
-        To share goals and weight with Workout, connect from the Workout app.
-      </p>
 
       {/* Disconnect confirmation modal */}
       <Modal

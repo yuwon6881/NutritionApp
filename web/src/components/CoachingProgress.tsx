@@ -61,14 +61,16 @@ export function CoachingProgress({store,rangeStart,rangeEnd}:{store:NutritionSto
   const figure=(value:number|null)=>value==null?<span className="coaching-unknown">Unknown</span>:<>{displayEnergy(value,energyUnit)} <small>{unit}/day</small></>;
   const dots:[number|null,string][]=[[selected.target,'coaching-dot is-target'],[selected.maintenance,'coaching-dot is-maintenance']];
   return <section className="panel coaching-progress">
-    <div id={readoutId} className="chart-readout chart-readout-grid" aria-live="polite">
-      <strong className="chart-readout-date"><time dateTime={selected.date}>{readoutDate(selected.date)}</time></strong>
-      <dl>
+    <div id={readoutId} className="chart-readout coaching-readout" aria-live="polite">
+      <div className="coaching-readout-head">
+        <strong className="chart-readout-date"><time dateTime={selected.date}>{readoutDate(selected.date)}</time></strong>
+        {gap&&<span className="coaching-gap-badge">{gap}</span>}
+      </div>
+      <dl className="coaching-readout-cells">
         <div><dt><span className="legend-line swatch-coaching-maintenance" aria-hidden="true"/>Maintenance</dt><dd>{figure(selected.maintenance)}</dd></div>
         <div><dt><span className="legend-line swatch-coaching-target" aria-hidden="true"/>Target</dt><dd>{selected.target==null?<span className="coaching-unknown">No plan</span>:figure(selected.target)}</dd></div>
         {hasGoal&&<div><dt><span className="legend-line swatch-coaching-goal" aria-hidden="true"/>Suggested</dt><dd>{figure(selected.goal)}</dd></div>}
       </dl>
-      {gap&&<p className="coaching-gap">{gap}</p>}
     </div>
     <div className="chart-scrub" role="group" aria-label="Coaching guidance chart. Touch the chart or use the left and right arrow keys to read a date." aria-describedby={readoutId} {...scrub.groupProps}>
       <BarChartNav range={visibleSpan}/>
@@ -86,10 +88,5 @@ export function CoachingProgress({store,rangeStart,rangeEnd}:{store:NutritionSto
         })}
       </BarChartFrame>
     </div>
-    <ul className="chart-legend" aria-label="Coaching guidance key">
-      <li><span className="legend-line swatch-coaching-maintenance" aria-hidden="true"/>Maintenance</li>
-      <li><span className="legend-line swatch-coaching-target" aria-hidden="true"/>Accepted target</li>
-      {hasGoal&&<li><span className="legend-line swatch-coaching-goal" aria-hidden="true"/>Suggested by coach</li>}
-    </ul>
   </section>;
 }

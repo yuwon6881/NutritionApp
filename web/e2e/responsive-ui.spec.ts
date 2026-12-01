@@ -119,8 +119,19 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
       if(name==='Food Log'&&width<640){
         const firstMeal=page.locator('[data-time-row="08:00"]');
         const time=await firstMeal.locator('.food-time-label-main').boundingBox();
-        const card=await firstMeal.locator('.food-time-card').boundingBox();
-        expect(Math.abs(time!.y-card!.y)).toBeLessThanOrEqual(20);
+        const summary=await firstMeal.locator('.food-time-summary').boundingBox();
+        const labelMeta=await firstMeal.locator('.food-time-label').evaluate(el=>{
+          const dot=getComputedStyle(el,'::after');
+          const label=el.getBoundingClientRect();
+          const main=el.querySelector('.food-time-label-main')!.getBoundingClientRect();
+          return {dotCenterY:label.top+parseFloat(dot.top)+parseFloat(dot.height)/2,mainHeight:main.height,lineHeight:parseFloat(getComputedStyle(el).lineHeight)};
+        });
+        expect(Math.abs((time!.y+time!.height/2)-(summary!.y+summary!.height/2))).toBeLessThanOrEqual(4);
+        expect(Math.abs((time!.y+time!.height/2)-labelMeta.dotCenterY)).toBeLessThanOrEqual(4);
+        // Any time including two-digit hours like 12:30 PM stays on one line on phones.
+        const secondMeal=page.locator('[data-time-row="12:30"] .food-time-label-main');
+        const secondBox=await secondMeal.boundingBox();
+        expect(secondBox!.height).toBeLessThanOrEqual(labelMeta.lineHeight*1.35);
       }
       if(width<1024){
         // Below 640 px the carousel arrows are deliberately screen-reader-only (swipe is the gesture).

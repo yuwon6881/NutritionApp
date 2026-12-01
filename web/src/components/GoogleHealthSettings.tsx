@@ -13,7 +13,7 @@ import {takeConnectIntent} from '../lib/googleHealthConnectIntent';
 import {GoogleHealthWeightImportSetting} from './GoogleHealthWeightImportSetting';
 import {GoogleHealthDisclosure} from './GoogleHealthDisclosure';
 import {GoogleHealthSyncOptions} from './GoogleHealthSyncOptions';
-import {Activity, CheckCircle2, AlertTriangle, RefreshCw, Unlink} from 'lucide-react';
+import {Activity, CheckCircle2, AlertTriangle, Clock, RefreshCw, Unlink} from 'lucide-react';
 import {CardFeedback} from './ui/CardFeedback';
 import {Checkbox} from './ui/Checkbox';
 import {googleHealthRequiresBrowser,openGoogleHealthSettingsInBrowser} from '../lib/googleHealthBrowser';
@@ -59,10 +59,6 @@ export function GoogleHealthSettings() {
     state.bodyFatSync.lastSuccessfulSyncAt,
   ].filter((t): t is string => Boolean(t));
   const latestSyncAt = syncTimestamps.length > 0 ? [...syncTimestamps].sort().at(-1) : null;
-  const syncFacts = [
-    totalPending > 0 ? `${totalPending} pending` : '',
-    latestSyncAt ? `Last sync: ${formatTimestamp(latestSyncAt)}` : '',
-  ].filter(Boolean);
 
   const hasUnknown = state.weightSync.state === 'unknown' ||
     state.nutritionSync.state === 'unknown' ||
@@ -257,10 +253,15 @@ export function GoogleHealthSettings() {
 
       {state.status === 'connected' && (
         <div className="integration-state connected">
-          <p className="source integration-facts">
-            Steps updated {formatTimestamp(state.lastSyncedAt)}
-            {state.freshness === 'stale' && ' · may be behind'}
-          </p>
+          <dl className="integration-meta">
+            <div>
+              <dt><Clock size={14} aria-hidden="true" /><span>Steps updated</span></dt>
+              <dd>
+                <span>{formatTimestamp(state.lastSyncedAt)}</span>
+                {state.freshness === 'stale' && <span className="integration-meta-tag is-warning">May be behind</span>}
+              </dd>
+            </div>
+          </dl>
 
           {state.warningMessage && !syncError && (
             <CardFeedback
@@ -288,7 +289,12 @@ export function GoogleHealthSettings() {
                   </small>
                 </span>
               </Checkbox>
-              {syncFacts.length > 0 && <p className="source">{syncFacts.join(' · ')}</p>}
+              {(totalPending > 0 || latestSyncAt) && (
+                <dl className="integration-submeta">
+                  {latestSyncAt && <div><dt>Last upload</dt><dd>{formatTimestamp(latestSyncAt)}</dd></div>}
+                  {totalPending > 0 && <div><dt>Pending</dt><dd>{totalPending}</dd></div>}
+                </dl>
+              )}
               {uploadFailure && (
                 <CardFeedback
                   tone={uploadFailure.tone}

@@ -352,7 +352,7 @@ test('Retry sync immediately dispatches requeued health uploads',async({page})=>
   await expect(feedback).toBeVisible();
   await feedback.getByRole('button',{name:'Retry upload',exact:true}).click();
   await expect.poll(()=>forced).toBe(1);
-  await expect(page.locator('.google-health-weight-sync')).toContainText('Last sync:');
+  await expect(page.locator('.google-health-weight-sync')).toContainText('Last upload');
   await expect(feedback).toHaveCount(0);
 });
 

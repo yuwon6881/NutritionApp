@@ -292,6 +292,12 @@
 .scale-dot { fill: var(--card) !important; stroke: var(--muted-foreground) !important; stroke-width: 2px !important; }
 .trend-dot { fill: var(--weight) !important; stroke: var(--card) !important; stroke-width: 2px !important; }
 .scale-dot.is-selected, .trend-dot.is-selected { stroke: var(--ink-strong) !important; stroke-width: 2.5px !important; }
+@media (max-width: 639px) {
+  .weight-chart-panel .chart-readout-grid dl { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .weight-chart-panel .chart-readout-grid dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+  .weight-chart-panel .chart-readout-grid dl > div + div { border-top: 1px solid var(--border); }
+  .weight-chart-panel .chart-readout-grid dd { margin: 0; min-height: 0; font-size: 1rem; text-align: right; white-space: nowrap; }
+}
 
 .maintenance-line, .average-line { stroke: var(--ink-strong) !important; stroke-width: 2px !important; }
 .maintenance-line { stroke-dasharray: 6 4 !important; stroke-linejoin: round !important; opacity: 0.9 !important; fill: none !important; }

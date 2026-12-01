@@ -128,4 +128,11 @@
 @media(min-width:640px){
   .dashboard-cards .goal-summary-note{padding-inline-start:56px}
 }
+/* Soft borderless tiles that keep date figures readable instead of squeezing 6 columns at 520 px. */
+.goal-figures>div{background:var(--muted);border-color:transparent}
+:root[data-theme=dark] .goal-figures>div{background:var(--raised);border-color:transparent}
+.goal-figures dt{font-size:.78rem;text-transform:none;letter-spacing:-.005em}
+@container(min-width:520px){
+  .goal-figures{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+}
 .dashboard-cards .macro-ring-check{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}

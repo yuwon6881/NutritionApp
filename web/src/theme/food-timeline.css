@@ -35,7 +35,7 @@
 }
 @media (max-width: 639px) {
   .food-time-row {
-    grid-template-columns: 3rem minmax(0, 1fr);
+    grid-template-columns: 4rem minmax(0, 1fr);
     gap: 12px;
   }
 }
@@ -57,24 +57,36 @@
   }
 }
 
-/* Time rail dot in --primary */
+/* Time rail dot in --primary, vertically centred with the first line of the time label. */
 .food-time-label::after {
   content: '';
   position: absolute;
-  top: 6px;
-  right: -21px;
+  top: 8px;
+  right: -22px;
   width: 10px;
   height: 10px;
   border-radius: 999px;
   background: var(--primary);
   box-shadow: 0 0 0 3px var(--background);
 }
+.food-time-row[data-empty] .food-time-label::after {
+  top: 24px;
+}
+.food-day-skeleton .food-time-label {
+  padding-top: 13px;
+}
+.food-day-skeleton .food-time-label::after {
+  top: 14px;
+}
 @media (max-width: 639px) {
   .food-time-label::after {
     right: -17px;
     width: 8px;
     height: 8px;
-    top: 7px;
+    top: 8px;
+  }
+  .food-time-row[data-empty] .food-time-label::after {
+    top: 25px;
   }
 }
 

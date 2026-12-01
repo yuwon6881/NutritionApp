@@ -9,3 +9,10 @@
 .maintenance-status{display:inline-flex;align-items:center;gap:6px;font-size:.875rem;font-weight:600}
 .maintenance-status.is-adapting{color:var(--primary-ink)}
 .maintenance-status.is-holding{color:var(--muted-foreground)}
+@media(max-width:639px){
+  .maintenance-chart-panel .chart-readout-grid dl{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);gap:0}
+  .maintenance-chart-panel .chart-readout-grid dl>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+  .maintenance-chart-panel .chart-readout-grid dl>div+div{border-top:1px solid var(--border)}
+  .maintenance-chart-panel .chart-readout-grid dd{margin:0;min-height:0;font-size:1rem;text-align:right;white-space:nowrap}
+  .maintenance-chart-panel .chart-readout-grid dd small{display:inline}
+}

@@ -1,0 +1,186 @@
+import {expect,test,type APIRequestContext,type Locator} from '@playwright/test';
+import {randomUUID} from 'node:crypto';
+import {signInApi} from './signIn';
+
+const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
+const headers={Origin:origin,'X-Nutrition-Request':'1'};
+const current=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const daysAgo=(offset:number)=>{const day=new Date(`${current}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-offset);return day.toISOString().slice(0,10);};
+
+let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
+
+const showView=async(card:Locator,index:number)=>{
+  await card.locator('.swipe-carousel-track').evaluate((track,n)=>track.scrollTo({left:track.clientWidth*n,behavior:'instant'}),index);
+  await expect(card.locator('.swipe-carousel-slide').nth(index)).not.toHaveAttribute('inert');
+};
+const activeSlide=(card:Locator)=>card.locator('.swipe-carousel-slide:not([inert])');
+
+test.beforeAll(async({request})=>{
+  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
+  const res=await signInApi(request,'ui-polish-audit');
+  expect(res.ok(),await res.text()).toBeTruthy();
+  const state=await (await request.get('/api/state')).json();
+  const save=async(kind:string,data:unknown,recordId=randomUUID())=>{
+    const saved=await request.post('/api/sync',{headers,data:{id:randomUUID(),kind,recordId,expectedRevision:0,delete:false,data}});
+    expect(saved.ok(),await saved.text()).toBeTruthy();
+  };
+  await save('profile',{
+    dateOfBirth:'2002-05-10',
+    age:24,
+    heightCm:173,
+    weightKg:66.3,
+    sex:'male',
+    activity:1.4,
+    goal:'gain',
+    goalRatePercent:0.25,
+    targetWeightKg:70,
+    phaseStartWeightKg:66.0,
+    maintenance:2220,
+    timeZone:'Asia/Kuala_Lumpur',
+    phaseMode:'weight',
+    energyAdjustmentPercent:10,
+  },state.id);
+  const preview=await (await request.get('/api/coach/preview')).json();
+  expect((await request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:preview.revision}})).ok()).toBeTruthy();
+  for(let offset=14;offset>=0;offset--){
+    const date=daysAgo(offset);
+    await save('weight',{date,kg:66.0+(14-offset)*.02});
+    await save('entry',{date,name:'Gold Standard 100% Whey - Double Rich Chocolate',calories:120,protein:24,carbs:3,fat:1.5,quantity:1,unit:'serving',servingLabel:'one scoop',grams:31,time:'11:06'});
+    await save('entry',{date,name:'White rice, cooked',calories:286,protein:5.2,carbs:62.9,fat:0.6,quantity:220,unit:'g',time:'14:04'});
+  }
+  session=await request.storageState();
+});
+
+for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light']] as const){
+  test(`${theme} ${width}: Coach Plan details, Connected apps, Food timeline, and all Dashboard cards`,async({page,context})=>{
+    test.setTimeout(120000);
+    await context.addCookies(session.cookies);
+    await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
+    await page.setViewportSize({width,height:900});
+
+    await page.route('**/api/bootstrap',async route=>{
+      const response=await route.fetch();
+      await route.fulfill({response,json:{...await response.json(),workoutConnected:true}});
+    });
+    const stepDays=Array.from({length:30},(_,i)=>({date:daysAgo(29-i),count:5200+i*180}));
+    await page.route('**/api/integrations/google-health/sync',route=>route.fulfill({json:{
+      status:'connected',
+      connectedAt:'2026-10-14T01:31:00Z',
+      lastSyncedAt:'2026-12-01T10:49:00Z',
+      freshness:'fresh',
+      days:stepDays,
+      weightSync:{enabled:true,permissionGranted:true,state:'idle',pendingCount:0,lastSuccessfulSyncAt:'2026-12-01T10:49:00Z',revision:1},
+      weightImport:{enabled:true,permissionGranted:true,state:'idle',lastSuccessAt:'2026-12-01T10:49:00Z',lastImportedCount:0,revision:1},
+    }}));
+    await page.route('**/api/integrations/connected',route=>route.fulfill({json:[{
+      peer:'workout',
+      status:'active',
+      connectionState:'connected',
+      syncWarning:null,
+      scopes:['workout.training_summary.read'],
+      grantedAt:'2026-10-13T17:31:00Z',
+      revokedAt:null,
+    }]}));
+    await page.route('**/api/training/summary*',route=>route.fulfill({json:{
+      workoutConnected:true,
+      lastSuccessAt:'2026-12-01T10:45:00Z',
+      summaries:[
+        {id:'w1',status:'completed',localDate:daysAgo(1),actualDate:daysAgo(1),startedAt:`${daysAgo(1)}T07:00:00Z`,finishedAt:`${daysAgo(1)}T08:05:00Z`,workoutName:'Upper Push',muscleGroups:['Chest','Shoulders'],workingSetCount:16,externalVolumeKg:4820,systemVolumeKg:null,averageRpe:8.0,programPosition:1},
+        {id:'w2',status:'upcoming',localDate:current,workoutName:'Lower Pull',muscleGroups:['Back','Hamstrings'],workingSetCount:0,externalVolumeKg:null,systemVolumeKg:null,averageRpe:null,programPosition:2},
+      ],
+    }}));
+
+    await page.goto('/');
+    await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
+    await expect(page.locator('.energy-progress-card')).toBeVisible();
+    await expect(page.locator('.activity-card')).toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+
+    // 1. Check all Energy carousel views including Coaching guidance
+    const energy=page.locator('.energy-progress-card');
+    await energy.scrollIntoViewIfNeeded();
+    for(const [index,name] of [[0,'Intake'],[1,'Surplus or deficit'],[2,'Maintenance'],[3,'Coaching guidance']] as const){
+      await showView(energy,index);
+      await expect(energy.locator('.swipe-carousel-title')).toHaveText(name);
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+    }
+    const guidance=activeSlide(energy);
+    await expect(guidance.locator('.coaching-gap-badge')).toContainText(/surplus|deficit|At maintenance/);
+    await expect(guidance.locator('.chart-legend')).toHaveCount(0);
+    await showView(energy,0);
+    const sepVisible=await activeSlide(energy).locator('.energy-stat-sep').first().evaluate(el=>getComputedStyle(el).display!=='none');
+    expect(sepVisible).toBe(width>=640);
+
+    // 2. Check Goal summary, Weight, and Activity cards without horizontal overflow
+    const goal=page.locator('.dashboard-goal-panel');
+    await expect(goal.locator('.goal-figures > div')).toHaveCount(5);
+    const weight=page.locator('.weight-progress-card');
+    await showView(weight,2);
+    await expect(weight.locator('.swipe-carousel-title')).toHaveText('Trend and scale');
+    const activity=page.locator('.activity-card');
+    await showView(activity,0);
+    await expect(activeSlide(activity).getByRole('button',{name:'Steps for an energy target'})).toBeVisible();
+    await showView(activity,1);
+    await expect(activeSlide(activity)).toContainText('Upper Push');
+
+    // 3. Coach -> Plan details border gap check
+    await page.getByRole('button',{name:'Coach',exact:true}).first().click();
+    const planDetails=page.locator('.panel').filter({has:page.getByRole('heading',{name:'Plan details',exact:true})});
+    await expect(planDetails).toBeVisible();
+    await planDetails.scrollIntoViewIfNeeded();
+    const rowMetrics=await planDetails.evaluate(panel=>{
+      const rows=Array.from(panel.querySelectorAll<HTMLElement>('.strategy-figures > div'));
+      const quickEdit=panel.querySelector<HTMLElement>('.plan-quick-edit')!;
+      return {
+        rowHeights:rows.map(r=>r.getBoundingClientRect().height),
+        gapAboveQuickEdit:quickEdit.getBoundingClientRect().top-rows.at(-1)!.getBoundingClientRect().bottom,
+      };
+    });
+    expect(Math.abs(rowMetrics.gapAboveQuickEdit)).toBeLessThanOrEqual(1);
+    if(width>=1024){
+      expect(Math.max(...rowMetrics.rowHeights)-Math.min(...rowMetrics.rowHeights)).toBeLessThanOrEqual(2);
+    }
+
+    // 4. Settings -> Connected apps uplift and note removal (including Sync options expanded)
+    await page.getByRole('button',{name:'Settings',exact:true}).first().click();
+    const connectionsSection=page.locator('#settings-connections');
+    await expect(connectionsSection).toBeVisible();
+    await connectionsSection.scrollIntoViewIfNeeded();
+    await expect(connectionsSection.getByText('To share goals and weight with Workout, connect from the Workout app.')).toHaveCount(0);
+    await expect(connectionsSection.locator('.google-health-panel .integration-meta dt')).toHaveText('Steps updated');
+    await expect(connectionsSection.locator('.connected-apps-panel .integration-meta dt')).toHaveText('Connected');
+    await connectionsSection.getByText('Sync options').click();
+    await expect(connectionsSection.locator('.integration-submeta dt').first()).toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+
+    // 5. Food Log -> Food timeline dot + single-line time alignment
+    await page.getByRole('button',{name:'Food Log',exact:true}).first().click();
+    const row1106=page.locator('[data-time-row="11:06"]');
+    const row1404=page.locator('[data-time-row="14:04"]');
+    await expect(row1106).toBeVisible();
+    await expect(row1404).toBeVisible();
+    for(const row of [row1106,row1404]){
+      const metrics=await row.evaluate(el=>{
+        const label=el.querySelector<HTMLElement>('.food-time-label')!;
+        const main=el.querySelector<HTMLElement>('.food-time-label-main')!;
+        const summary=el.querySelector<HTMLElement>('.food-time-summary')!;
+        const dot=getComputedStyle(label,'::after');
+        const labelRect=label.getBoundingClientRect();
+        const mainRect=main.getBoundingClientRect();
+        const sumRect=summary.getBoundingClientRect();
+        const lineHeight=parseFloat(getComputedStyle(label).lineHeight);
+        const dotCenterY=labelRect.top+parseFloat(dot.top)+parseFloat(dot.height)/2;
+        return {
+          mainHeight:mainRect.height,
+          lineHeight,
+          mainCenterY:mainRect.top+mainRect.height/2,
+          sumCenterY:sumRect.top+sumRect.height/2,
+          dotCenterY,
+        };
+      });
+      expect(metrics.mainHeight).toBeLessThanOrEqual(metrics.lineHeight*1.35);
+      expect(Math.abs(metrics.mainCenterY-metrics.dotCenterY)).toBeLessThanOrEqual(4);
+      expect(Math.abs(metrics.mainCenterY-metrics.sumCenterY)).toBeLessThanOrEqual(4);
+    }
+  });
+}
