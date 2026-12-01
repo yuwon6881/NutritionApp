@@ -58,7 +58,7 @@ public sealed partial class AiConversationMemoryService
         var messages = turns
             .SelectMany(turn => new[]
             {
-                new AiChatMessage("user", turn.UserMessage),
+                new AiChatMessage("user", turn.UserMessage, turn.ClientTurnId),
                 new AiChatMessage("assistant", turn.AssistantReply)
             })
             .ToList();
@@ -262,7 +262,7 @@ public sealed partial class AiConversationMemoryService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateConcurrencyException)
         {
             return null;
         }

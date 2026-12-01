@@ -107,12 +107,17 @@ public sealed class AiAssistantService
             };
         }
 
-        var completed = await _conversationMemory.CompleteAsync(
-            prepared,
-            request.Message ?? string.Empty,
-            outcome.Response,
-            cancellationToken,
-            outcome.ToolTrace);
+        AiChatResponse? completed;
+        try
+        {
+            completed = await _conversationMemory.CompleteAsync(
+                prepared, message, outcome.Response, cancellationToken, outcome.ToolTrace);
+        }
+        catch
+        {
+            await _conversationMemory.FailAsync(prepared, CancellationToken.None);
+            throw;
+        }
 
         if (completed == null)
         {

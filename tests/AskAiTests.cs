@@ -204,6 +204,7 @@ public sealed class AskAiTests
             Assert.Equal(2, active.Messages.Count);
             Assert.Equal("user", active.Messages[0].Role);
             Assert.Equal(request.Message, active.Messages[0].Content);
+            Assert.Equal(clientTurnId, active.Messages[0].ClientTurnId);
             Assert.Equal("assistant", active.Messages[1].Role);
             Assert.Equal(response.Reply, active.Messages[1].Content);
         }

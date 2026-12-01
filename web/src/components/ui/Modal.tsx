@@ -21,6 +21,7 @@ export interface ModalProps {
   restoreFocus?:HTMLElement|null;
   preventDismiss?:boolean;
   hideCloseButton?:boolean;
+  keepMounted?:boolean;
   /** Fires once after the close transition has completed. */
   onCloseComplete?:()=>void;
   className?:string;
@@ -53,6 +54,7 @@ export function Modal({
   restoreFocus,
   preventDismiss=false,
   hideCloseButton=false,
+  keepMounted=false,
   onCloseComplete,
   className='',
   children,
@@ -249,9 +251,10 @@ export function Modal({
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
   };
 
-  if(!present)return null;
+  if(!present&&!keepMounted)return null;
   return <dialog
     ref={dialog}
+    hidden={!present}
     tabIndex={-1}
     style={{outline:'none'}}
     className={`modal-shell modal-width-${width} modal-${phase} ${className}`.trim()}

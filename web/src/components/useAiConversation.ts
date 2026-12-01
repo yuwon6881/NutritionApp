@@ -44,6 +44,7 @@ export function useAiConversation({ isOpen, onClose, onActions, defaultContext, 
   const mounted = useRef(true);
   const activeRequest = useRef<AbortController | null>(null);
   const activeTurn = useRef<FailedTurn | null>(null);
+  const completedTurns = useRef(new Set<string>());
   const hydration = useRef<AbortController | null>(null);
   const consumedInvocation = useRef<number | null>(null);
 
@@ -62,7 +63,9 @@ export function useAiConversation({ isOpen, onClose, onActions, defaultContext, 
       const snapshot = await fetchAiConversation(controller.signal);
       if (controller.signal.aborted || !mounted.current) return false;
       identity.current = { id: snapshot.conversationId, version: snapshot.conversationVersion, state: snapshot.state };
+      completedTurns.current = new Set(snapshot.messages.flatMap(message => message.clientTurnId ? [message.clientTurnId] : []));
       setMessages(snapshot.messages);
+      setLastFailedTurn(turn => turn && completedTurns.current.has(turn.clientTurnId) ? null : turn);
       setPendingActionBatches(snapshot.pendingActionBatches ?? []);
       setHasConversation(snapshot.conversationId !== null);
       hydrated.current = true;
@@ -80,7 +83,6 @@ export function useAiConversation({ isOpen, onClose, onActions, defaultContext, 
 
   useEffect(() => {
     if (isOpen && !busy.current) { hydrated.current = false; void hydrate(); }
-    return () => { hydration.current?.abort(); };
   }, [isOpen, hydrate]);
 
   const stopTurn = useCallback(() => {
@@ -103,6 +105,7 @@ export function useAiConversation({ isOpen, onClose, onActions, defaultContext, 
       await deleteAiConversation(identity.current.id, identity.current.version);
       if (!mounted.current) return;
       identity.current = { id: null, version: 0, state: null };
+      completedTurns.current.clear();
       setMessages([]);
       setPendingReply(null);
       setLastFailedTurn(null);
@@ -118,7 +121,7 @@ export function useAiConversation({ isOpen, onClose, onActions, defaultContext, 
 
   const sendMessage = useCallback(async (textToSend?: string, overrideClientTurnId?: string, contextOverride?: AiInvocationContext) => {
     const text = (textToSend ?? input).trim();
-    if (!text || text.length > 2000 || busy.current || !hydrated.current || hydration.current) return;
+    if (!text || text.length > 2000 || busy.current || hydration.current || (!hydrated.current && !overrideClientTurnId)) return;
     busy.current = true;
     const controller = new AbortController();
     const turn = { text, clientTurnId: overrideClientTurnId ?? crypto.randomUUID(), context: contextOverride ?? defaultContext };
@@ -128,9 +131,18 @@ export function useAiConversation({ isOpen, onClose, onActions, defaultContext, 
     setError('');
     setLastFailedTurn(null);
     setPendingReply({ status: 'Thinking', text: '' });
-    if (!overrideClientTurnId) { setMessages(prev => [...prev, { role: 'user', content: text }]); setInput(''); }
+    const question: AiChatMessage = { role: 'user', content: text, clientTurnId: turn.clientTurnId };
+    const showQuestion = () => setMessages(prev => prev.some(message => message.clientTurnId === turn.clientTurnId)
+      ? prev : [...prev, question]);
+    if (!overrideClientTurnId) setInput('');
     const live = () => mounted.current && !controller.signal.aborted && activeRequest.current === controller;
     try {
+      if (!hydrated.current && !(await hydrate())) {
+        if (live()) setLastFailedTurn(turn);
+        return;
+      }
+      if (!live() || completedTurns.current.has(turn.clientTurnId)) return;
+      showQuestion();
       const response = await streamChatWithAi({
         message: text, history: [], state: null, context: turn.context,
         conversation: { conversationId: identity.current.id,
@@ -143,8 +155,8 @@ export function useAiConversation({ isOpen, onClose, onActions, defaultContext, 
       if (!live()) return;
       identity.current = { id: response.conversationId ?? identity.current.id,
         version: response.conversationVersion ?? identity.current.version, state: response.state ?? null };
+      completedTurns.current.add(turn.clientTurnId);
       setMessages(prev => [...prev, { role: 'assistant', content: response.reply }]);
-      setPendingReply(null);
       setHasConversation(identity.current.id !== null);
       if (response.actionBatch) {
         const batch = response.actionBatch;
@@ -152,24 +164,29 @@ export function useAiConversation({ isOpen, onClose, onActions, defaultContext, 
       }
     } catch (failure) {
       if (!live()) return;
-      if (failure instanceof ApiError && failure.status === 409) {
+      const status = failure instanceof ApiError ? failure.status : undefined;
+      const conflict = status === 409;
+      const interrupted = status === 0 || status === 502 || status === 504 || failure instanceof TypeError;
+      if (conflict || interrupted) {
+        setPendingReply(null);
         hydrated.current = false;
         const loaded = await hydrate();
-        if (live()) {
-          setInput(text);
-          if (loaded) setError('The conversation changed. Review the latest messages, then send again.');
-        }
+        if (!live() || completedTurns.current.has(turn.clientTurnId)) return;
+        if (loaded) showQuestion();
       } else {
-        setError(describeError(failure));
-        setLastFailedTurn(turn);
+        setPendingReply(null);
       }
-      if (live()) setPendingReply(null);
+      setError(conflict ? 'The conversation changed while you were sending this message. You can retry it here.' : describeError(failure));
+      setLastFailedTurn(turn);
     } finally {
       if (activeRequest.current === controller) {
         activeRequest.current = null;
         activeTurn.current = null;
         busy.current = false;
-        if (mounted.current) setIsSending(false);
+        if (mounted.current) {
+          setIsSending(false);
+          setPendingReply(null);
+        }
       }
     }
   }, [input, defaultContext, hydrate]);

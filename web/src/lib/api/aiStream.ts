@@ -135,13 +135,20 @@ export async function streamChatWithAi(
     const reader = response.body?.getReader();
     if (reader) {
       const decoder = new TextDecoder();
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        armIdleTimeout();
-        parser.push(decoder.decode(value, { stream: true })).forEach(handle);
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          armIdleTimeout();
+          for (const event of parser.push(decoder.decode(value, { stream: true }))) {
+            handle(event);
+            if (outcome.result) return outcome.result;
+          }
+        }
+        parser.push(decoder.decode()).forEach(handle);
+      } finally {
+        void reader.cancel().catch(() => {});
       }
-      parser.push(decoder.decode()).forEach(handle);
     } else {
       parser.push(await response.text()).forEach(handle);
     }

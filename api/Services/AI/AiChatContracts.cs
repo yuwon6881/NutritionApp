@@ -12,7 +12,7 @@ public sealed record AiInvocationContext(
     string? Date = null,
     string? FoodId = null);
 
-public sealed record AiChatMessage(string Role, string Content);
+public sealed record AiChatMessage(string Role, string Content, string? ClientTurnId = null);
 
 public sealed record AiChatRequest(
     string Message,

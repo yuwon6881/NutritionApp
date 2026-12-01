@@ -37,6 +37,24 @@ describe('SseParser', () => {
 });
 
 describe('streamChatWithAi', () => {
+  it('accepts a completed turn immediately, even if the connection stays open', async () => {
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('event: done\ndata: {"reply":"Saved.","actions":[]}\n\n'));
+      },
+      cancel,
+    });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body)));
+    try {
+      const response = await streamChatWithAi({ message: 'Hello', history: [] }, {});
+      expect(response.reply).toBe('Saved.');
+      expect(cancel).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('dispatches status, delta, and done events properly', async () => {
     const ssePayload =
       'event: status\ndata: {"label":"Checking targets"}\n\n' +

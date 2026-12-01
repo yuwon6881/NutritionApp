@@ -5,6 +5,7 @@ export const AI_CHAT_TIMEOUT_MS = 160_000;
 export interface AiChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  clientTurnId?: string | null;
 }
 
 export const AI_ACTION_TYPES = [
@@ -172,6 +173,7 @@ export async function fetchAiConversation(signal?: AbortSignal): Promise<AiConve
     method: 'GET',
     headers: { 'X-Nutrition-Request': '1', ...accountHeaders('/ai') },
     credentials: 'same-origin',
+    cache: 'no-store',
     signal,
   });
 

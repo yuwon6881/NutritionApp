@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { seedMobileUser } from './helpers/seed';
+import type { AiConversationSnapshot } from '../src/lib/api/ai';
 
 // Exercise the network-bound first load; a precached service worker bypasses route interception.
 test.use({serviceWorkers:'block'});
 
 const conversationId = '11111111-1111-1111-1111-111111111111';
 const batchId = '22222222-2222-2222-2222-222222222222';
-const snapshot = { conversationId, conversationVersion: 1, state: null,
+const snapshot: AiConversationSnapshot = { conversationId, conversationVersion: 1, state: null,
   messages: [{ role: 'user', content: 'My previous question' }, { role: 'assistant', content: 'Your saved answer.' }],
   pendingActionBatches: [] };
 let session: Awaited<ReturnType<typeof seedMobileUser>>;
@@ -128,6 +129,64 @@ test('Ask AI keeps action review until requested and preserves chat when reset f
   await expect(dialog).not.toBeVisible();
   await expect(page.getByRole('heading', { name: 'Food Log', exact: true })).toBeVisible();
   expect(resolutions).toBe(2);
+});
+
+test('Ask AI restores a saved reply after an interrupted stream and retries a stale turn once', async ({ page, context }) => {
+  await context.addCookies(session.cookies);
+  let current = snapshot;
+  let releaseReply!: () => void;
+  const replyHeld = new Promise<void>(resolve => { releaseReply = resolve; });
+  const attempts: Array<{ message: string; clientTurnId: string; conversationVersion: number }> = [];
+  await page.route('**/api/ai/conversation', route => route.fulfill({ json: current }));
+  await page.route('**/api/ai/chat/stream', async route => {
+    const request = route.request().postDataJSON();
+    attempts.push(request);
+    if (attempts.length === 1) {
+      await replyHeld;
+      current = { ...current, conversationVersion: 2, messages: [...current.messages,
+        { role: 'user', content: request.message, clientTurnId: request.clientTurnId },
+        { role: 'assistant', content: 'This answer was saved.' }] };
+      await route.fulfill({ contentType: 'text/event-stream', body: 'event: delta\ndata: {"text":"This answer was saved."}\n\n' });
+      return;
+    }
+    if (attempts.length === 2) {
+      current = { ...current, conversationVersion: 3 };
+      await route.fulfill({ contentType: 'text/event-stream', body: 'event: error\ndata: {"status":409}\n\n' });
+      return;
+    }
+    const response = { conversationId, conversationVersion: 4, reply: 'Here is the follow-up.', actions: [] };
+    await route.fulfill({ contentType: 'text/event-stream', body: `event: done\ndata: ${JSON.stringify(response)}\n\n` });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Ask AI', exact: true }).last().click();
+  const dialog = page.getByRole('dialog', { name: 'Ask AI', exact: true });
+  const composer = dialog.getByLabel('Message', { exact: true });
+  const send = dialog.getByRole('button', { name: 'Send message', exact: true });
+  await expect(dialog.getByText('Your saved answer.')).toBeVisible();
+  await composer.fill('Was this saved?');
+  await send.click();
+  try {
+    await expect.poll(() => attempts.length).toBe(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Ask AI', exact: true }).last().click();
+    await expect(dialog.getByRole('button', { name: 'Stop generating' })).toBeVisible();
+    await expect(composer).toBeDisabled();
+  } finally {
+    releaseReply();
+  }
+  await expect(composer).toBeEnabled();
+  await expect(composer).toHaveValue('');
+  await expect(dialog.getByText('This answer was saved.', { exact: true })).toHaveCount(1);
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await composer.fill('Show another answer');
+  await send.click();
+  await dialog.getByRole('button', { name: 'Retry message' }).click();
+  await expect(dialog.getByText('Here is the follow-up.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Show another answer', { exact: true })).toHaveCount(1);
+  await expect(composer).toHaveValue('');
+  expect(attempts.map(attempt => attempt.conversationVersion)).toEqual([1, 2, 3]);
+  expect(attempts[2].clientTurnId).toBe(attempts[1].clientTurnId);
 });
 
 test('reviewed food action opens search with the verified name rather than its barcode',async({page,context})=>{
