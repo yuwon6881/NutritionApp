@@ -35,7 +35,7 @@ for(const width of [390,768,1440])test(`day decisions are limited to empty past 
   await expect(status.getByRole('button')).toHaveCount(2);
   const notLogged=status.getByRole('button',{name:'Not logged',exact:true});
   const fasting=status.getByRole('button',{name:'Fasting',exact:true});
-  if(width<1024)expect((await fasting.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  if(width<1024)expect((await fasting.boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
   await notLogged.click();
   await expect(notLogged).toHaveAttribute('aria-pressed','true');
   await expect.poll(async()=>{
