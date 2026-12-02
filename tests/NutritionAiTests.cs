@@ -35,6 +35,14 @@ public sealed class NutritionAiTests
         Assert.Equal("Bearer shared-key", authorization);
         using var request = JsonDocument.Parse(requestBody!);
         Assert.Equal("test-model", request.RootElement.GetProperty("model").GetString());
+        var instructions = request.RootElement.GetProperty("instructions").GetString();
+        Assert.Contains("MEAL DESCRIPTION METHOD", instructions);
+        Assert.Contains("weight as raw or cooked", instructions);
+        Assert.Contains("make that basis explicit in the food name", instructions);
+        Assert.Contains("account for it once", instructions);
+        Assert.DoesNotContain("MEAL PHOTO METHOD", instructions);
+        Assert.DoesNotContain("NUTRITION LABEL METHOD", instructions);
+        Assert.Single(request.RootElement.GetProperty("input")[0].GetProperty("content").EnumerateArray());
         Assert.Single(result.Estimate.Foods);
         Assert.Equal("medium banana", result.Estimate.Foods[0].PortionLabel);
         Assert.Equal(118, result.Estimate.Foods[0].PortionGrams);
@@ -115,7 +123,14 @@ public sealed class NutritionAiTests
 
         using var request=JsonDocument.Parse(requestBody!);
         var root=request.RootElement;
-        Assert.Equal(NutritionAiPrompt.Instructions,root.GetProperty("instructions").GetString());
+        var instructions=root.GetProperty("instructions").GetString();
+        Assert.Contains("MEAL PHOTO METHOD",instructions);
+        Assert.Contains("remaining food",instructions);
+        Assert.Contains("only what this person ate",instructions);
+        Assert.Contains("use unit g and the total edible grams",instructions);
+        Assert.Contains("Count a fraction only once",instructions);
+        Assert.DoesNotContain("MEAL DESCRIPTION METHOD",instructions);
+        Assert.DoesNotContain("NUTRITION LABEL METHOD",instructions);
         Assert.Equal(NutritionAiPrompt.CacheKey,root.GetProperty("prompt_cache_key").GetString());
         Assert.Equal("gpt-5.4",root.GetProperty("model").GetString());
         Assert.Equal("low",root.GetProperty("reasoning").GetProperty("effort").GetString());
@@ -127,6 +142,27 @@ public sealed class NutritionAiTests
         Assert.Equal("input_image",content[1].GetProperty("type").GetString());
         Assert.Equal("high",content[1].GetProperty("detail").GetString());
         Assert.StartsWith("data:image/jpeg;base64,",content[1].GetProperty("image_url").GetString());
+    }
+
+    [Fact]
+    public async Task Label_request_keeps_the_transcription_method_separate_from_meal_inference()
+    {
+        string? requestBody=null;
+        using var client=new HttpClient(new Handler(request=>
+        {
+            requestBody=request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content=new StringContent(EmptyEstimate) };
+        }));
+        var config=new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["OpenAi:ApiKey"]="key" }).Build();
+
+        await new NutritionAi(client,config).Analyze("label","Use the per-serving column",[0xff,0xd8,0xff,0x00],default);
+
+        using var request=JsonDocument.Parse(requestBody!);
+        var instructions=request.RootElement.GetProperty("instructions").GetString();
+        Assert.Contains("NUTRITION LABEL METHOD",instructions);
+        Assert.Contains("Transcribe the numbers printed on the label",instructions);
+        Assert.DoesNotContain("MEAL PHOTO METHOD",instructions);
+        Assert.DoesNotContain("MEAL DESCRIPTION METHOD",instructions);
     }
 
     [Fact]

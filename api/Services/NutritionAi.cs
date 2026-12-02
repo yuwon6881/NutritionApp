@@ -31,7 +31,7 @@ public sealed class NutritionAi(HttpClient http,IConfiguration config,ILogger<Nu
             ["model"]=model,["store"]=false,["prompt_cache_key"]=NutritionAiPrompt.CacheKey,
             // Reasoning tokens count toward the output limit; leave room for them and the JSON.
             ["max_output_tokens"]=config.GetValue("OpenAi:MaxOutputTokens",16000),
-            ["instructions"]=NutritionAiPrompt.Instructions,
+            ["instructions"]=NutritionAiPrompt.Instructions(mode),
             ["input"]=new[] { new { role="user",content } },
             ["text"]=new { format=new { type="json_schema",name="nutrition_estimate",strict=true,schema=Schema } }
         };
