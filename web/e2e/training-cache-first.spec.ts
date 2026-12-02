@@ -7,7 +7,7 @@ test('dated cached workouts remain usable while the live peer refresh waits', as
   const date = fixture.state.end;
   const summary = { id: 'cached-workout', status: 'completed', localDate: date, startedAt: `${date}T08:00:00Z`,
     finishedAt: `${date}T09:00:00Z`, workoutName: 'Cached training', muscleGroups: ['Chest'],
-    workingSetCount: 3, externalVolumeKg: null, systemVolumeKg: null, averageRpe: null };
+    workingSetCount: 18, externalVolumeKg: 7021, systemVolumeKg: 1158, averageRpe: 8.2 };
   let release!: () => void;
   const live = new Promise<void>(resolve => { release = resolve; });
   const requests: boolean[] = [];
@@ -23,10 +23,13 @@ test('dated cached workouts remain usable while the live peer refresh waits', as
     requests.push(cached);
     if (!cached) await live;
     await route.fulfill({ json: { workoutConnected: true, lastSuccessAt: `${date}T09:00:00Z`,
-      summaries: [{ ...summary, workoutName: cached ? 'Cached training' : 'Fresh training' }] } });
+      summaries: [{ ...summary, workoutName: cached ? 'Cached training' : 'Fresh training' },
+        { ...summary, id:'up-next', status:'upcoming', workoutName:'Full Body 3: Squat, Dip', startedAt:null, finishedAt:null,
+          workingSetCount:0, externalVolumeKg:null, systemVolumeKg:null, averageRpe:null }] } });
   });
   try {
     await page.goto('/');
+    await page.getByRole('button',{name:'Next view: Workouts',exact:true}).click();
     const card = page.locator('.training-summary');
     await expect(card).toContainText('Cached training');
     await expect(card).toContainText('Last synced');
@@ -37,12 +40,18 @@ test('dated cached workouts remain usable while the live peer refresh waits', as
       await page.setViewportSize({ width, height: 900 });
       await expect(card).toContainText('Cached training');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      const metrics=card.locator('.training-summary-metrics');
+      expect(await metrics.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+      await expect(card.getByText('Up next',{exact:true})).toBeVisible();
       await card.screenshot({ path: info.outputPath(`cached-training-${width}.png`) });
     }
     release();
     await expect(card).toContainText('Fresh training');
     await expect(card).not.toContainText('Refreshing');
     expect(requests).toEqual([true, false]);
+    await page.emulateMedia({colorScheme:'dark'});
+    await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+    await page.locator('.activity-card').screenshot({path:info.outputPath('activity-workouts-dark.png')});
   } finally { release(); }
 });
 

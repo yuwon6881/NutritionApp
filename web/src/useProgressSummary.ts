@@ -14,16 +14,13 @@ export function useProgressSummary(store:NutritionStore,period:ProgressPeriod,en
   const activeSummary=cached??retained;
   const isFetching=!cached&&enabled;
   const [loading,setLoading]=useState(isFetching);
-  const cachedRef=useRef(cached);
-  cachedRef.current=cached;
   const refreshProgress=store.refreshProgress;
   const request=useRef(0);
   const load=useCallback(async()=>{
     if(!enabled)return;
     const sequence=++request.current;
-    if(!cachedRef.current)setLoading(true);
-    setError('');
-    try{await refreshProgress(period);}
+    setLoading(true);
+    try{await refreshProgress(period);if(sequence===request.current)setError('');}
     catch(ex){if(sequence===request.current)setError((ex as Error).message);}
     finally{if(sequence===request.current)setLoading(false);}
   },[enabled,period,refreshProgress]);

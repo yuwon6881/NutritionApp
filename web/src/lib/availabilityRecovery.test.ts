@@ -1,7 +1,8 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {fetchWithAvailabilityRecovery} from './availabilityRecovery';
+import {Capacitor} from '@capacitor/core';
+import {fetchWithAvailabilityRecovery,setNativeReadVisibility} from './availabilityRecovery';
 
-afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();});
+afterEach(()=>{setNativeReadVisibility(true);vi.useRealTimers();vi.unstubAllGlobals();vi.restoreAllMocks();});
 
 describe('temporary service availability',()=>{
   it('accepts empty success responses even when the browser exposes a body stream',async()=>{
@@ -58,6 +59,55 @@ describe('temporary service availability',()=>{
     vi.stubGlobal('fetch',fetch);
     expect((await fetchWithAvailabilityRecovery('/api/sync',{method:'POST'},false)).status).toBe(429);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it('gives a resumed history read a fresh deadline and reports a real foreground timeout',async()=>{
+    vi.useFakeTimers();
+    vi.spyOn(Capacitor,'isNativePlatform').mockReturnValue(true);
+    const page=Object.assign(new EventTarget(),{visibilityState:'visible'});
+    const visibility=(value:string)=>{page.visibilityState=value;page.dispatchEvent(new Event('visibilitychange'));};
+    vi.stubGlobal('document',page);
+    const fetch=vi.fn((_url:string,options:RequestInit)=>new Promise<Response>((_resolve,reject)=>{
+      options.signal?.addEventListener('abort',()=>reject(options.signal?.reason),{once:true});
+    }));
+    vi.stubGlobal('fetch',fetch);
+    const pending=fetchWithAvailabilityRecovery('/api/progress/summary?period=month',{},false,20000);
+    const failed=expect(pending).rejects.toMatchObject({name:'TimeoutError'});
+    await vi.advanceTimersByTimeAsync(19000);
+    visibility('hidden');
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    visibility('visible');
+    await vi.advanceTimersByTimeAsync(19999);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    await failed;
+  });
+  it('cancels a hidden diary read when the caller moves away',async()=>{
+    vi.spyOn(Capacitor,'isNativePlatform').mockReturnValue(true);
+    const page=Object.assign(new EventTarget(),{visibilityState:'hidden'});
+    vi.stubGlobal('document',page);
+    const fetch=vi.fn();
+    vi.stubGlobal('fetch',fetch);
+    const controller=new AbortController();
+    const pending=fetchWithAvailabilityRecovery('/api/diary?from=today',{signal:controller.signal},false,20000);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({name:'AbortError'});
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it('restarts a read on Android foreground even when WebView visibility never changed',async()=>{
+    vi.spyOn(Capacitor,'isNativePlatform').mockReturnValue(true);
+    vi.stubGlobal('document',Object.assign(new EventTarget(),{visibilityState:'visible'}));
+    const fetch=vi.fn().mockImplementationOnce((_url:string,options:RequestInit)=>new Promise<Response>((_resolve,reject)=>{
+      options.signal?.addEventListener('abort',()=>reject(options.signal?.reason),{once:true});
+    })).mockResolvedValueOnce(new Response('{}'));
+    vi.stubGlobal('fetch',fetch);
+    const pending=fetchWithAvailabilityRecovery('/api/diary',{},false,20000);
+    setNativeReadVisibility(false);
+    await new Promise(resolve=>setTimeout(resolve,0));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    setNativeReadVisibility(true);
+    expect((await pending).ok).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
   it('cancels a pending retry when the caller is aborted',async()=>{
     vi.useFakeTimers();

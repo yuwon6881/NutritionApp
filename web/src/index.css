@@ -1775,16 +1775,13 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .tabular-num{font-variant-numeric:tabular-nums}
 
 /* Training Summary Card */
-.training-summary-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
-.training-summary-header h2{font-size:1.15rem;line-height:1.4;margin-bottom:0}
-.training-summary .section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
-.training-summary .section-heading h2{font-size:1.15rem;line-height:1.4;margin-bottom:4px}
-.training-summary .section-heading .chart-description{margin-bottom:0}
-.training-icon-badge{width:42px;height:42px;border-radius:12px;background:var(--primary-tint);color:var(--primary-ink);display:grid;place-items:center;flex-shrink:0;transition:transform var(--motion-control) var(--motion-ease),background-color var(--motion-control) var(--motion-ease)}
-.training-icon-badge.training-refreshing{animation:pulse 1.8s ease-in-out infinite}
-.training-sync-status{margin-bottom:12px}
-.training-sync-status .source{margin:0;display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:.76rem;color:var(--muted-foreground)}
-.training-refreshing-tag{display:inline-flex;align-items:center;gap:4px;color:var(--primary-ink);font-weight:500;margin-left:4px}
+.training-summary-header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:14px}
+.training-summary-header h2{font-size:1.05rem;line-height:1.4;margin:0}
+.training-icon-badge{width:34px;height:34px;border-radius:10px;background:var(--primary-tint);color:var(--primary-ink);display:grid;place-items:center;flex-shrink:0}
+.training-sync-status{margin-inline-start:auto;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:.76rem;color:var(--muted-foreground)}
+.training-sync-status:empty{display:none}
+.training-refreshing-tag{display:inline-flex;align-items:center;gap:4px;color:var(--primary-ink)}
+@media(max-width:639px){.training-sync-status{flex-basis:100%;margin-inline-start:0}}
 .training-skeleton-list{display:grid;gap:10px}
 .training-row-skeleton{pointer-events:none}
 .training-skeleton-sub{margin-top:6px}
@@ -1795,11 +1792,9 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .training-empty-title{font-size:.88rem;font-weight:600;color:var(--ink-strong);margin:0 0 4px}
 .training-empty-description{font-size:.8rem;line-height:1.5;color:var(--muted-foreground);margin:0 0 8px}
 .training-empty-state .source{font-size:.78rem;margin:0}
-.training-summary-list{display:grid;gap:10px}
-.training-summary-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--muted);transition:border-color var(--motion-control) var(--motion-ease),background var(--motion-control) var(--motion-ease)}
-@media (hover:hover) and (pointer:fine){
-  .training-summary-row:hover{border-color:color-mix(in srgb,var(--primary) 35%,var(--border))}
-}
+.training-summary-list{border-block:1px solid var(--border)}
+.training-summary-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:14px 6px}
+.training-summary-row+.training-summary-row{border-top:1px solid var(--border)}
 .training-row-main{min-width:0}
 .training-summary-row strong{display:block;font-size:.86rem;color:var(--ink-strong)}
 .training-summary-row small{color:var(--muted-foreground);font-size:.76rem}
@@ -1807,18 +1802,12 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .training-row-status-group{display:inline-flex;align-items:center;gap:8px}
 .training-row-date{color:var(--muted-foreground);font-size:.76rem;font-variant-numeric:tabular-nums}
 .training-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:500;line-height:1.3}
-.training-tag-upcoming{background:var(--primary-tint);color:var(--primary-ink);border:1px solid color-mix(in srgb,var(--primary) 30%,transparent)}
+.training-tag-upcoming{background:var(--muted);color:var(--muted-foreground);border:1px solid var(--border)}
 .training-tag-in-progress{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--success) 14%,var(--card));color:var(--success);border:1px solid color-mix(in srgb,var(--success) 35%,transparent);font-weight:600}
 .training-tag-completed{display:inline-flex;align-items:center;gap:4px;background:color-mix(in srgb,var(--success) 14%,var(--card));color:var(--success);border:1px solid color-mix(in srgb,var(--success) 32%,transparent);font-weight:600}
 .training-pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--success);display:inline-block;animation:trainingPulseDot 1.8s ease-in-out infinite}
 @keyframes trainingPulseDot{0%,100%{opacity:1;transform:scale(.95)}50%{opacity:.4;transform:scale(1.15)}}
 @media (prefers-reduced-motion: reduce){.training-pulse-dot{animation:none}}
-.training-row-in-progress{border-color:color-mix(in srgb,var(--success) 35%,var(--border));background:color-mix(in srgb,var(--success) 4%,var(--muted))}
-.training-row-completed{border-color:color-mix(in srgb,var(--success) 24%,var(--border));background:color-mix(in srgb,var(--success) 3%,var(--muted))}
-@media (hover:hover) and (pointer:fine){
-  .training-row-in-progress:hover{border-color:var(--success)}
-  .training-row-completed:hover{border-color:color-mix(in srgb,var(--success) 45%,var(--border))}
-}
 /* Session figures read as a small stat strip: the value leads, its label sits beneath, and hairlines divide them. */
 .training-summary-metrics{display:flex;margin:0}
 .training-metric{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:1px;min-width:0;padding:0 14px}
@@ -2030,26 +2019,6 @@ html,body{min-height:100dvh;-webkit-text-size-adjust:100%;overscroll-behavior-x:
 .food-day-summary .food-day-nutrients{gap:0}
 .food-day-summary .food-day-nutrient{padding:4px 16px 4px 0;border-radius:0;background:none}
 .food-day-summary .food-day-nutrient+.food-day-nutrient{padding-left:20px;box-shadow:inset 1px 0 0 var(--border)}
-
-/* History connection notices rendered as non-disruptive floating toasts */
-.history-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:135;display:flex;align-items:center;gap:11px;max-width:min(580px,calc(100vw - 32px));width:max-content;padding:9px 12px 9px 14px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.05);font-size:.82rem;color:var(--foreground);pointer-events:auto;animation:historyToastIn 200ms cubic-bezier(.16,1,.3,1) both}
-.history-toast-icon{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:8px;background:var(--primary-tint);color:var(--primary-ink)}
-.history-toast-message{flex:1 1 auto;min-width:0;line-height:1.42}
-.history-toast-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
-.history-toast-actions .button{padding:6px 10px;min-height:32px;font-size:.78rem}
-.history-toast-dismiss{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;background:transparent;color:var(--muted-foreground);border-radius:8px;cursor:pointer;transition:background-color 150ms ease,color 150ms ease}
-@media (hover:hover) and (pointer:fine){
-  .history-toast-dismiss:hover{background:var(--muted);color:var(--foreground)}
-}
-.history-toast-dismiss:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-@keyframes historyToastIn{from{opacity:0;transform:translate(-50%,10px) scale(0.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
-@media(max-width:639px){
-  .history-toast{left:16px;right:16px;transform:none;width:auto;max-width:none;bottom:calc(78px + env(safe-area-inset-bottom));padding:10px 12px;gap:8px;flex-wrap:wrap}
-  .history-toast.history-toast-stacked{bottom:calc(154px + env(safe-area-inset-bottom))}
-  .history-toast-actions{margin-left:auto}
-  @keyframes historyToastIn{from{opacity:0;transform:translateY(10px) scale(0.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-}
-@media(prefers-reduced-motion:reduce){.history-toast{animation:none}}
 
 /* Shared empty state (components/ui/EmptyState.tsx): icon tile, title, hint, optional action. */
 .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;border-radius:16px}

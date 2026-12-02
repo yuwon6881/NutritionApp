@@ -18,13 +18,14 @@ export interface BodyCompareProps{
   initialPastIndex?:number;
   initialPresentIndex?:number;
   weightUnit:'kg'|'lb';
+  backLabel:string;
   onBack:()=>void;
   onEditRecord:(record:BodyRecord)=>void;
 }
 
 const signed=(value:number,digits:number)=>(value>0?'+':'')+number(value,digits);
 
-export function BodyCompare({records,initialPastIndex,initialPresentIndex,weightUnit,onBack,onEditRecord}:BodyCompareProps){
+export function BodyCompare({records,initialPastIndex,initialPresentIndex,weightUnit,backLabel,onBack,onEditRecord}:BodyCompareProps){
   // Sorted descending (newest first).
   const sorted=records;
   const defaultPresentId=sorted[initialPresentIndex??0]?.id??sorted[0]?.id??'';
@@ -40,7 +41,7 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
 
   const presentRecord=sorted.find(r=>r.id===presentId)??sorted[0];
   const pastRecord=sorted.find(r=>r.id===pastId)??(sorted.length>1?sorted[sorted.length-1]:sorted[0]);
-  const backButton=<Button variant="tertiary" size="sm" className="subpage-back-button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true"/>Back to Body history</Button>;
+  const backButton=<Button variant="tertiary" size="sm" className="subpage-back-button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true"/>{backLabel}</Button>;
 
   if(sorted.length<2){
     return <section className="panel body-compare-panel">

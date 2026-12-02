@@ -34,34 +34,26 @@ export function useHistoryWindow(store: NutritionStore, key: string, enabled = t
     let active = true;
     const isFresh = sharedDiaryCoordinator.isFresh(key, todayDate);
 
-    if (!sharedDiaryCoordinator.getCached(key)) {
+    const load = async () => {
       setLoading(true);
-    }
-
-    if (!isFresh) {
-      (async () => {
-        try {
-          await store.refreshHistory(key);
-          if (active) {
-            setFailure(undefined);
-            setLoading(false);
-          }
-        } catch (ex) {
-          if (active) {
-            setFailure({ key, message: (ex as Error).name==='AbortError'?'The diary load was interrupted.':(ex as Error).message });
-            setLoading(false);
-          }
-        }
-      })();
-    } else {
+      try {
+        await store.refreshHistory(key);
+        if (active) setFailure(undefined);
+      } catch (ex) {
+        if (active) setFailure({ key, message: (ex as Error).name==='AbortError'?'The diary load was interrupted.':(ex as Error).message });
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    if (!isFresh) void load();
+    else {
+      setFailure(undefined);
       setLoading(false);
     }
 
     const wake = () => {
       if (document.visibilityState === 'visible' && !sharedDiaryCoordinator.isFresh(key, todayDate)) {
-        void store.refreshHistory(key).catch(ex => {
-          if (active) setFailure({ key, message: (ex as Error).name==='AbortError'?'The diary load was interrupted.':(ex as Error).message });
-        });
+        void load();
       }
     };
 

@@ -1,6 +1,57 @@
+import {Capacitor} from '@capacitor/core';
 import {coordinateLaunchRequest} from './launchRequests';
+
+const nativeVisibility=new EventTarget();
+let nativeActive=true;
+export function setNativeReadVisibility(active:boolean){
+  if(nativeActive===active)return;
+  nativeActive=active;
+  nativeVisibility.dispatchEvent(new Event('change'));
+}
+
+const hidden=()=>!nativeActive||document.visibilityState==='hidden';
+function watchVisibility(check:()=>void){
+  document.addEventListener('visibilitychange',check);
+  nativeVisibility.addEventListener('change',check);
+  return ()=>{
+    document.removeEventListener('visibilitychange',check);
+    nativeVisibility.removeEventListener('change',check);
+  };
+}
+
 /** Repeat explicitly safe reads / idempotent sync passes, never ordinary writes. */
 export async function fetchWithAvailabilityRecovery(url: string, options: RequestInit, safe: boolean, timeoutMs?: number): Promise<Response> {
+  const path=url.split('?')[0];
+  if(typeof document!=='undefined'&&Capacitor.isNativePlatform()&&(options.method??'GET')==='GET'&&
+    ['/api/bootstrap','/api/diary','/api/progress/summary','/api/revisions'].includes(path)){
+    return readWhileVisible(options.signal,signal=>fetchWithinDeadline(url,{...options,signal},safe,timeoutMs));
+  }
+  return fetchWithinDeadline(url,options,safe,timeoutMs);
+}
+
+async function readWhileVisible(signal:AbortSignal|null|undefined,read:(signal:AbortSignal)=>Promise<Response>):Promise<Response>{
+  for(;;){
+    signal?.throwIfAborted();
+    if(hidden())await new Promise<void>((resolve,reject)=>{
+      const abort=()=>{cleanup();reject(signal?.reason);};
+      const stop=watchVisibility(()=>{if(!hidden()){cleanup();resolve();}});
+      const cleanup=()=>{
+        stop();
+        signal?.removeEventListener('abort',abort);
+      };
+      signal?.addEventListener('abort',abort,{once:true});
+    });
+    const pause=new AbortController();
+    const hide=()=>{if(hidden())pause.abort();};
+    const stop=watchVisibility(hide);
+    hide();
+    try{return await read(signal?AbortSignal.any([signal,pause.signal]):pause.signal);}
+    catch(error){if(!pause.signal.aborted||signal?.aborted)throw error;}
+    finally{stop();}
+  }
+}
+
+async function fetchWithinDeadline(url: string, options: RequestInit, safe: boolean, timeoutMs?: number): Promise<Response> {
   const controller = new AbortController();
   const deadline = timeoutMs === undefined ? Infinity : Date.now() + timeoutMs;
   const timer = timeoutMs === undefined ? undefined : setTimeout(() => controller.abort(

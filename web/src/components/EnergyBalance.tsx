@@ -2,11 +2,9 @@ import {useId,useState} from 'react';
 import {Flame} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
 import type {NutritionStore} from '../useNutritionStore';
-import type {ProgressPeriod,ProgressSummary} from '../types';
+import type {ProgressSummary} from '../types';
 import {unitsFor} from '../lib/units';
 import {dateSpan} from '../lib/chartLabels';
-import {CardFeedback} from './ui/CardFeedback';
-import {HistoryNotice} from './ui/HistoryNotice';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {useChartScrub} from './ui/useChartScrub';
 import {useBarViewport,useRevealBar,type BarViewport} from './ui/useBarViewport';
@@ -20,7 +18,7 @@ const groupingNoun={daily:'days',weekly:'weeks',monthly:'months'} as const;
 const groupingSingular={daily:'day',weekly:'week',monthly:'month'} as const;
 
 /** With `view` the caller chooses the chart and the card's own title and chart switch are left out. */
-export function EnergyBalance({store,period,summary,error,retry,view:fixedView,viewport:externalViewport,selectedIndex,onSelectIndex}:{store:NutritionStore;period:ProgressPeriod;summary?:ProgressSummary;error?:string;retry:()=>Promise<void>;view?:EnergyView;viewport?:BarViewport;selectedIndex?:number;onSelectIndex?:(index:number)=>void}){
+export function EnergyBalance({store,summary,error,view:fixedView,viewport:externalViewport,selectedIndex,onSelectIndex}:{store:NutritionStore;summary?:ProgressSummary;error?:string;view?:EnergyView;viewport?:BarViewport;selectedIndex?:number;onSelectIndex?:(index:number)=>void}){
   const state=store.state!;
   const units=unitsFor(state.settings);
   const rows=summary?.energy.series??[];
@@ -38,19 +36,6 @@ export function EnergyBalance({store,period,summary,error,retry,view:fixedView,v
   const chartProps={rows,grouping,energyUnit:units.energy,viewport,selected:scrub.index,plotProps:scrub.svgProps};
   return <section className="panel energy-history">
     {!fixedView&&<div className="section-heading"><div><h2>Energy balance</h2>{summary?<p>{dateSpan(summary.start,summary.end)}</p>:<SkeletonBlock width={150} height={12} className="skeleton-subtitle"/>}</div></div>}
-    {summary&&error&&<HistoryNotice
-      error={error}
-      hasState={true}
-      onRetry={()=>void retry()}
-      retryLabel="Retry"
-      contextKey={period}
-      store={store}
-    />}
-    {!summary&&error&&<CardFeedback
-      title="Energy summary unavailable"
-      message={error}
-      action={{label:'Retry',onClick:()=>void retry()}}
-    />}
     {!summary&&!error&&<SkeletonRegion label="Loading energy balance…">
       <SkeletonStats count={3}/>
       <SkeletonChart height={240}/>

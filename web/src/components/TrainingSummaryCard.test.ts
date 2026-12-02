@@ -13,6 +13,16 @@ describe('TrainingSummaryCard', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
+  it('dates a successful sync in the profile time zone, including an empty schedule', () => {
+    const card = (syncedAt:string) => renderToStaticMarkup(createElement(TrainingSummaryCard, {
+      workoutConnected:true, timeZone:'Asia/Kuala_Lumpur', syncedAt,
+    }));
+    expect(card('2026-10-06T17:03:00Z')).toContain('today at');
+    expect(card('2026-10-06T15:59:00Z')).toContain('yesterday at');
+    expect(card('2025-10-06T15:59:00Z')).toContain('Oct 6, 2025');
+    expect(card('invalid')).not.toContain('Last synced');
+  });
+
   it('renders weekly scheduled workouts in program position order excluding rests', () => {
     const summaries: TrainingSummary[] = [
       {

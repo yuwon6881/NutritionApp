@@ -24,6 +24,7 @@ function selectionIndex(records:BodyRecord[],selection:{id:string;index:number})
   return match<0?clampIndex(selection.index,records.length):match;
 }
 
+const firstPhotoAngle=(record:BodyRecord)=>angles.find(angle=>record.photos.some(photo=>photo.angle===angle&&photo.status==='complete'))??'front';
 const measurementTotal=(record:BodyRecord)=>allMeasurementKeys.filter(key=>record.measurements[key]!=null).length;
 
 type BodyView='home'|'history'|'body-viewer'|'gallery'|'viewer'|'compare';
@@ -91,7 +92,7 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
     if(!sets.length)return;
     galleryScroll.current=window.scrollY;
     setPhotoIndex(index);
-    setViewerAngle(angles.find(angle=>sets[index].photos.some(photo=>photo.angle===angle&&photo.status==='complete'))??'front');
+    setViewerAngle(firstPhotoAngle(sets[index]));
     setPage('viewer');
   };
   const goOlder=async(photoSet:boolean)=>{
@@ -107,7 +108,7 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
     if(older)select({id:older.id,index:index+1});
   };
   const openBodyViewer=(index:number)=>{
-    historyScroll.current=window.scrollY;setBodyIndex(index);setBodyViewerAngle('front');setPage('body-viewer');
+    historyScroll.current=window.scrollY;setBodyIndex(index);setBodyViewerAngle(firstPhotoAngle(bodyRecords[index]));setPage('body-viewer');
   };
   const openCompare=(index=0)=>{
     if(page==='history')historyScroll.current=window.scrollY;
@@ -118,7 +119,7 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
   const bodyDrafts=store.local?.bodyDrafts??[];
   const previousRecord=editor?.photoSet?undefined:editor?.record
     ?bodyRecords.find(item=>item.id!==editor.record!.id&&item.date<editor.record!.date)??bodyRecords[bodyRecords.findIndex(item=>item.id===editor.record!.id)+1]
-    :bodyRecords[0];
+    :bodyRecords.find(item=>measurementTotal(item)>0);
   const weightUnit=unitsFor(store.state!.settings).weight;
   const retained=drafts.length+bodyDrafts.length;
   const back=(label:string,onClick:()=>void)=><Button variant="tertiary" size="sm" className="subpage-back-button" onClick={onClick}><ArrowLeft size={16} aria-hidden="true"/>{label}</Button>;
@@ -132,7 +133,7 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
   let view: React.ReactNode;
   if(page==='compare'){
     view=<>
-      <BodyCompare records={bodyRecords} initialPresentIndex={bodyIndex} initialPastIndex={bodyRecords.length>1?bodyRecords.length-1:0} weightUnit={weightUnit} onBack={()=>setPage(backTarget??'history')} onEditRecord={rec=>openBodyEditor(rec)}/>
+      <BodyCompare backLabel={backTarget==='home'?'Back to Dashboard':'Back to Body history'} records={bodyRecords} initialPresentIndex={bodyIndex===bodyRecords.length-1?0:bodyIndex} initialPastIndex={bodyRecords.length-1} weightUnit={weightUnit} onBack={()=>setPage(backTarget??'history')} onEditRecord={rec=>openBodyEditor(rec)}/>
       {bodyError&&<CardFeedback title="Some records could not be loaded" message={bodyError} action={{label:'Retry history',onClick:()=>void loadBodyPage(true),disabled:bodyLoading}}/>}
     </>;
   }else if(page==='history'){

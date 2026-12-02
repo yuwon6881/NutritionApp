@@ -18,6 +18,8 @@ export interface FileInputProps {
   className?: string;
   /** The size photos are compressed to on this device before upload. */
   maxSizeLabel?: string;
+  /** When supplied, display the file the caller successfully prepared. */
+  fileName?: string;
   /**
    * With `capture`, Android opens the camera directly and offers no library.
    * This adds a gallery choice so an earlier photo can still be used.
@@ -39,6 +41,7 @@ export function FileInput({
   name: nameProp,
   className = '',
   maxSizeLabel = '750 KB',
+  fileName,
   libraryOption = false,
   hideFormat = false,
 }: FileInputProps) {
@@ -46,7 +49,8 @@ export function FileInput({
   const id = idProp ?? generatedId;
   const name = nameProp ?? idProp ?? id;
   const inputRef = useRef<HTMLInputElement>(null);
-  const [selectedFileName, setSelectedFileName] = useState<string>('');
+  const [pickedFileName, setSelectedFileName] = useState<string>('');
+  const selectedFileName = fileName ?? pickedFileName;
   const [isDragging, setIsDragging] = useState(false);
   // Phones have no drag and drop; offer the camera or library instead.
   const touchFirst = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;

@@ -31,7 +31,7 @@ async function captureBodyContext(store:NutritionStore,date:string):Promise<Body
   return {scaleKg:scale?.kg??null,scaleDate:scale?.date??null,trendKg:trend?.trendKg??null,trendDate:trend?.date??null,capturedAt:new Date().toISOString(),calculationVersion:'coach-trend-half-life-7d-v1',provenance:'cached'};
 }
 
-type BodySlot={angle:PhysiqueAngle;id:string;existing?:PhysiquePhoto;imageBase64?:string;changed:boolean;deleted:boolean};
+type BodySlot={angle:PhysiqueAngle;id:string;existing?:PhysiquePhoto;imageBase64?:string;fileName?:string;changed:boolean;deleted:boolean};
 
 function makeBodySlots(record?:BodyRecord):BodySlot[]{
   return angles.map(angle=>{
@@ -140,14 +140,14 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
     const file=event.currentTarget.files?.[0];
     event.currentTarget.value='';
     if(!file){
-      setSlots(curr=>curr.map(slot=>slot.angle===photoAngle?{...slot,imageBase64:undefined,changed:false}:slot));
+      setSlots(curr=>curr.map(slot=>slot.angle===photoAngle?{...slot,imageBase64:undefined,fileName:undefined,changed:false}:slot));
       setError('');
       return;
     }
     setError('');
     try{
       const imageBase64=await run(()=>prepareImage(file,750000));
-      setSlots(curr=>curr.map(s=>s.angle===photoAngle?{...s,imageBase64,changed:true,deleted:false}:s));
+      setSlots(curr=>curr.map(s=>s.angle===photoAngle?{...s,imageBase64,fileName:file.name,changed:true,deleted:false}:s));
     }catch(ex){
       setError((ex as Error).message);
     }
@@ -261,7 +261,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
               </div>
               {preview&&<img className="photo-preview" src={preview} alt={`${slot.changed?'Selected':'Current'} ${slot.angle} physique photo`}/>}
               {slot.deleted?<p className="source">Will be removed on save.</p>:!preview&&slot.existing?<p className="source">Upload pending</p>:null}
-              <FileInput id={'body-photo-'+slot.angle} name={'body-photo-'+slot.angle} disabled={busyPending} label={angleLabel(slot.angle)+' photo'} accept="image/*" onChange={e=>void selectPhoto(slot.angle,e)}/>
+              <FileInput fileName={slot.fileName??''} id={'body-photo-'+slot.angle} name={'body-photo-'+slot.angle} disabled={busyPending} label={angleLabel(slot.angle)+' photo'} accept="image/*" onChange={e=>void selectPhoto(slot.angle,e)}/>
             </section>;
           })}
         </div>

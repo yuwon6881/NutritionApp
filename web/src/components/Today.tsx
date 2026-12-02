@@ -22,6 +22,8 @@ import type {ProgressPeriod} from '../types';
 import {useWeightProgress} from './dashboard/useWeightProgress';
 import {BodyHubSkeleton} from './body/BodyHubSkeleton';
 import {ConflictReview} from './dashboard/ConflictReview';
+import {CardFeedback} from './ui/CardFeedback';
+import {useProgressSummary} from '../useProgressSummary';
 
 // The chart cards are the heaviest part of the Dashboard and sit below the fold, so their code loads after the first paint.
 const WeightProgressCard=lazy(()=>import('./dashboard/WeightProgressCard').then(module=>({default:module.WeightProgressCard})));
@@ -34,29 +36,35 @@ const PhysiquePhotos=lazy(()=>import('./PhysiquePhotos').then(module=>({default:
 // The landing cascade plays once per launch; returning to the Dashboard uses the page transition only.
 let dashboardIntroPlayed=false;
 
+function useDashboardPeriod(store:NutritionStore,key:'weightPeriod'|'energyPeriod'){
+  const state=store.state!;
+  const saved=state.settings?.[key] as ProgressPeriod|undefined;
+  const [period,setPeriod]=useState<ProgressPeriod>(saved??'month');
+  useEffect(()=>{if(saved)setPeriod(saved);},[saved]);
+  const select=(next:ProgressPeriod)=>{
+    setPeriod(next);
+    if(next!==saved)void store.mutate({kind:'settings',recordId:state.id,
+      expectedRevision:state.settings?.revision??0,data:{[key]:next},delete:false});
+  };
+  return [period,select] as const;
+}
+
 export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,onLogWeight}:{store:NutritionStore;onCoach:()=>void;onSettings?:()=>void;onOpenBody:(root:BodyRoot)=>void;onFoodLog?:()=>void;onLogFood?:(trigger?:HTMLElement|null)=>void;onLogWeight?:(trigger?:HTMLElement|null)=>void}){
   const state=store.state!;
   const date=today(state.profile?.timeZone);
+  const loaded=date>=state.start&&date<=state.end;
   const energyUnit=unitsFor(state.settings).energy;
   // The weight card and its weigh-in list, at the foot of the page, read the same period.
-  const [weightPeriod,setWeightPeriod]=useState<ProgressPeriod>(()=>(state.settings?.weightPeriod as ProgressPeriod)??'month');
-  useEffect(()=>{
-    const saved=state.settings?.weightPeriod as ProgressPeriod|undefined;
-    if(saved&&saved!==weightPeriod)setWeightPeriod(saved);
-  },[state.settings?.weightPeriod]);
-  const handleWeightPeriod=(next:ProgressPeriod)=>{
-    setWeightPeriod(next);
-    if(next!==state.settings?.weightPeriod){
-      void store.mutate({
-        kind:'settings',
-        recordId:state.id,
-        expectedRevision:state.settings?.revision??0,
-        data:{weightPeriod:next},
-        delete:false
-      });
-    }
-  };
+  const [weightPeriod,handleWeightPeriod]=useDashboardPeriod(store,'weightPeriod');
   const weightProgress=useWeightProgress(store,weightPeriod);
+  const [energyPeriod,handleEnergyPeriod]=useDashboardPeriod(store,'energyPeriod');
+  const energyProgress=useProgressSummary(store,energyPeriod,loaded);
+  const historyError=weightProgress.error||energyProgress.error;
+  const retryingHistory=Boolean((weightProgress.error&&weightProgress.loading)||(energyProgress.error&&energyProgress.loading));
+  const retryHistory=()=>{
+    if(weightProgress.error)void weightProgress.retry();
+    if(energyProgress.error)void energyProgress.retry();
+  };
   const [checkInOpen,setCheckInOpen]=useState(false);
   const [intro]=useState(()=>!dashboardIntroPlayed);
   useEffect(()=>{dashboardIntroPlayed=true;},[]);
@@ -70,7 +78,6 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
   const phaseDecision=state.phaseDecisions?.find(decision=>decision.profileRevision===state.profileRevision&&!decision.deleted);
   const liveProgress=useMemo(()=>liveGoalProgress(state.profile,[...(state.weightTrendSeed??[]),...state.weights.filter(w=>!w.deleted)],date,phaseDecision,state.settings?.weightGoalMetric??'scale'),[state.profile,state.weightTrendSeed,state.weights,date,phaseDecision,state.settings?.weightGoalMetric]);
   const goalProgress=mergeGoalProgress(latestPlan?.goalProgress,liveProgress,phaseDecision);
-  const loaded=date>=state.start&&date<=state.end;
   const online=useOnlineStatus();
   // A due check-in takes the ring's place: the target may change, so remaining calories stay
   // hidden until the check-in is accepted or declined, which recomputes the schedule.
@@ -88,6 +95,9 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
   const showGoogleHealthSteps = shouldShowDashboardSteps(ghState,ghLoading);
   return <>
     <header className="page-heading"><h1 data-page-heading tabIndex={-1}>Dashboard</h1></header>
+    {!store.error&&historyError&&<CardFeedback tone="warning" title={weightProgress.summary||energyProgress.summary?'Saved history shown.':'History unavailable'}
+      message={historyError} action={{label:retryingHistory?'Reconnecting…':'Retry connection',onClick:retryHistory,disabled:retryingHistory}}/>}
+    {!online&&!store.error&&!historyError&&weightProgress.summary?.weight.historyUnavailable&&<CardFeedback tone="info" message="Showing weigh-ins saved on this device. History unavailable offline."/>}
     <ConflictReview store={store}/>
     <GoalReachedBanner progress={goalProgress} store={store} onChooseGoal={onCoach} action="Open coach"/>
     {!loaded?online
@@ -133,7 +143,7 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
         </section>}
       </div>
       <Suspense fallback={<ChartCardSkeleton/>}><WeightProgressCard store={store} period={weightPeriod} onPeriod={handleWeightPeriod} progress={weightProgress} onLogWeight={onLogWeight}/></Suspense>
-      <Suspense fallback={<ChartCardSkeleton/>}><EnergyProgressCard store={store}/></Suspense>
+      <Suspense fallback={<ChartCardSkeleton/>}><EnergyProgressCard store={store} period={energyPeriod} onPeriod={handleEnergyPeriod} progress={energyProgress}/></Suspense>
       </section>
       <section className="dashboard-section dashboard-section-body" aria-labelledby="dashboard-body-title">
         <h2 id="dashboard-body-title" className="dashboard-section-title sr-only">Body</h2>

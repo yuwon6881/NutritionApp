@@ -1,6 +1,6 @@
 import {Dumbbell, ArrowUpRight, LoaderCircle, Check} from 'lucide-react';
 import type {TrainingSummary, CoachingSettings} from '../types';
-import {shortDate, today} from '../lib/format';
+import {readableDate, shortDate, today} from '../lib/format';
 import {displayWeight, unitsFor, weightLabel} from '../lib/units';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
@@ -73,29 +73,26 @@ export function TrainingSummaryCard({
   const settled = resolved || Boolean(syncedAt) || visible.length > 0;
   const pending = !settled && workoutConnected !== false;
   // Render the status line only when it has something to say; reserving its height left a gap under the title.
-  const showLastSynced = visible.length > 0 && Boolean(syncedAt) && Number.isFinite(Date.parse(syncedAt ?? ''));
-  const hasSyncStatus = showLastSynced || (loading && settled);
+  const stamp = syncedAt ? new Date(syncedAt) : null;
+  const zone = timeZone ?? 'Asia/Kuala_Lumpur';
+  const showSync = stamp && Number.isFinite(stamp.getTime()) && (visible.length > 0 || isConnected);
+  let syncLabel = '';
+  if (showSync) {
+    const day = new Intl.DateTimeFormat('en-CA', {timeZone:zone, year:'numeric', month:'2-digit', day:'2-digit'}).format(stamp);
+    const label = day === todayDate ? 'today' : day === shift(todayDate,-1) ? 'yesterday' : readableDate(day);
+    const time = stamp.toLocaleTimeString(undefined, {timeZone:zone, hour:'numeric', minute:'2-digit'});
+    syncLabel = label + ' at ' + time;
+  }
   return <section className="panel training-summary" aria-labelledby="training-summary-title">
-    <div className="training-summary-header">
-      <div>
-        <p className="eyebrow" id="training-summary-title">Workouts</p>
-        <h2>Recent and upcoming</h2>
+    <header className="training-summary-header">
+      <div className="training-icon-badge" aria-hidden="true"><Dumbbell size={20}/></div>
+      <h2 id="training-summary-title">Recent and upcoming</h2>
+      <div className="training-sync-status">
+        {showSync && <time dateTime={syncedAt!} title={stamp.toLocaleString(undefined,{timeZone:zone,timeZoneName:'short'})}>Last synced {syncLabel}</time>}
+        {loading && settled && <span className="training-refreshing-tag" role="status"><LoaderCircle size={12} className="spin" aria-hidden="true"/> Refreshing…</span>}
       </div>
-      <div className={`training-icon-badge ${loading && settled ? 'training-refreshing' : ''}`} aria-hidden="true">
-        <Dumbbell size={22} />
-      </div>
-    </div>
+    </header>
     {feedbackMessage && <CardFeedback tone="warning" title="Workout sync needs attention" message={feedbackMessage} action={onRetry ? { label: 'Retry', onClick: onRetry } : undefined} />}
-    {hasSyncStatus && <div className="training-sync-status">
-      {visible.length > 0 && syncedAt && Number.isFinite(Date.parse(syncedAt)) ? (
-        <p className="source">
-          Last synced <time dateTime={syncedAt}>{new Date(syncedAt).toLocaleString(undefined, { timeZone: timeZone ?? undefined })}</time>
-          {loading && settled && <span className="training-refreshing-tag" role="status" aria-live="polite"><LoaderCircle size={11} className="spin" aria-hidden="true" /> Refreshing…</span>}
-        </p>
-      ) : loading && settled ? (
-        <p className="source" role="status" aria-live="polite"><LoaderCircle size={11} className="spin" aria-hidden="true" /> Refreshing…</p>
-      ) : null}
-    </div>}
     {pending ? (
       <div className="training-skeleton-list" role="status" aria-live="polite" aria-busy="true">
         <span className="sr-only">{isConnected ? 'Loading workouts' : 'Checking Workout connection'}</span>

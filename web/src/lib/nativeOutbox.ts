@@ -1,6 +1,7 @@
 import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { LocalData, Mutation, SyncAcknowledgement } from '../types';
+import {setNativeReadVisibility} from './availabilityRecovery';
 
 export interface NativeSyncOutcome {
   id: string;
@@ -76,10 +77,11 @@ export async function subscribeNativeAppLifecycle(
   if (!Capacitor.isNativePlatform()) return () => undefined;
   try {
     const handle = await App.addListener('appStateChange', ({ isActive }) => {
+      setNativeReadVisibility(isActive);
       if (isActive) onForeground();
       else onBackground();
     });
-    return () => { void handle.remove(); };
+    return () => { void handle.remove(); setNativeReadVisibility(true); };
   } catch {
     return () => undefined;
   }

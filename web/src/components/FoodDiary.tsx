@@ -14,7 +14,6 @@ import {FoodTimeline} from './FoodTimeline';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {unitsFor} from '../lib/units';
 import {CardFeedback} from './ui/CardFeedback';
-import {HistoryNotice} from './ui/HistoryNotice';
 import {useFoodSelection} from '../lib/useFoodSelection';
 import {useAfterLayersSettle} from '../lib/useAfterLayersSettle';
 import {useFoodClipboard,createPasteMutations} from '../lib/useFoodClipboard';
@@ -210,18 +209,10 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
       <FoodWeekStrip date={date} today={current} store={store} onChange={changeDate}/>
     </div>
     <div className="food-day-content" ref={swipe.contentRef}>
-    {state&&(history.error||currentUncached)&&<HistoryNotice
-      customMessage={
-        history.error && currentUncached
-          ? `Saved history shown. Only entries saved on this device are shown. ${history.error}`
-          : history.error
-          ? `Saved history shown. ${history.error}`
-          : 'Only entries saved on this device are shown. Other entries will load when connected. You can keep logging today.'
-      }
-      onRetry={history.error ? history.retry : undefined}
-      contextKey={date}
-      store={store}
-    />}
+    {!store.error&&history.error&&<CardFeedback tone="warning" title={state?'Saved history shown.':'History unavailable'}
+      message={currentUncached?`Only entries saved on this device are shown. ${history.error}`:history.error}
+      action={{label:history.loading?'Reconnecting…':'Retry connection',onClick:history.retry,disabled:history.loading}}/>}
+    {!store.error&&!history.error&&currentUncached&&<CardFeedback tone="info" message="Only entries saved on this device are shown. Other entries will load when connected. You can keep logging today."/>}
     {!state&&history.error&&<DiaryEmptyState status="unavailable" unavailable/>}
     {!state&&!history.error&&<FoodDaySkeleton title={dayTitle}/>}
     {error&&<CardFeedback title="Diary action failed" message={error}/>}

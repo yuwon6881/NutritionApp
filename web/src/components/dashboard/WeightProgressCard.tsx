@@ -3,10 +3,8 @@ import type {NutritionStore} from '../../useNutritionStore';
 import type {ProgressPeriod,ProgressSummary} from '../../types';
 import {displayWeight,unitsFor,weightLabel} from '../../lib/units';
 import {progressPeriodOptions} from '../../lib/progress';
-import {CardFeedback} from '../ui/CardFeedback';
 import {Button} from '../ui/Button';
 import {SkeletonBlock,SkeletonRegion,SkeletonStats} from '../ui/Skeleton';
-import {HistoryNotice} from '../ui/HistoryNotice';
 import {SelectField} from '../ui/Field';
 import {SwipeCarousel,type CarouselSlide} from '../ui/SwipeCarousel';
 import {useDelayedPending} from '../ui/useDelayedPending';
@@ -44,7 +42,7 @@ function WeightStats({view,summary,units}:{view:WeightChartView;summary:Progress
  * then the weigh-ins behind them. Adding, editing, and deleting a weigh-in stay on this card.
  */
 export function WeightProgressCard({store,period,onPeriod,progress,view:controlledView,onView:onControlledView,onLogWeight}:{store:NutritionStore;period:ProgressPeriod;onPeriod:(period:ProgressPeriod)=>void;progress:WeightProgress;view?:WeightChartView;onView?:(view:WeightChartView)=>void;onLogWeight?:(trigger?:HTMLElement|null)=>void}){
-  const {summary,error,loading,retry}=progress;
+  const {summary,error,loading}=progress;
   const pending=useDelayedPending(loading&&Boolean(summary));
   const state=store.state!;
   const units=unitsFor(state.settings);
@@ -95,9 +93,6 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
       <h3 id="dashboard-weight-title" className="dashboard-card-title">Weight</h3>
       {onLogWeight&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-card-action" onClick={event=>onLogWeight(event.currentTarget)}>Add weigh-in</Button>}
     </div>
-    {summary&&error&&<HistoryNotice error={error} hasState={true} onRetry={()=>void retry()} retryLabel="Retry" contextKey={period} store={store}/>}
-    {summary?.weight.historyUnavailable&&!error&&<HistoryNotice customMessage="Showing weigh-ins saved on this device. History unavailable offline." contextKey={period} store={store}/>}
-    {!summary&&error&&<CardFeedback title="Weight summary unavailable" message={error} action={{label:'Retry',onClick:()=>void retry(),disabled:loading}}/>}
     <SwipeCarousel label="Weight view" slides={slides} activeId={activeView} onChange={handleViewChange} toolbar={<SelectField className="select-compact" label="Weight history period" value={period} onChange={value=>onPeriod(value as ProgressPeriod)}>
       {progressPeriodOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
     </SelectField>}/>

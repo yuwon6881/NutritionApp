@@ -313,6 +313,11 @@ test('photo gallery paginates sets and saves revisioned photo edits and removal'
   await editor.getByLabel('Photo date',{exact:true}).fill('2026-09-11');
   await editor.getByLabel('Back photo',{exact:true}).setInputFiles('public/icon-512.png');
   await expect(editor.getByAltText('Selected back physique photo')).toBeVisible();
+  await editor.getByLabel('Back photo',{exact:true}).setInputFiles({name:'broken.png',mimeType:'image/png',buffer:Buffer.from('invalid')});
+  await expect(editor.getByRole('alert')).toBeVisible();
+  await expect(editor.getByText('broken.png',{exact:true})).toHaveCount(0);
+  await expect(editor.getByText('icon-512.png',{exact:true})).toBeVisible();
+  await expect(editor.getByAltText('Selected back physique photo')).toBeVisible();
   await editor.getByRole('button',{name:'Save photo set'}).click();
   await expect(page.locator('.photo-gallery-row').first().getByText('Not uploaded',{exact:true})).toHaveCount(2);
   await expect(page.getByRole('heading',{name:'Sep 11, 2026',exact:true})).toBeVisible();

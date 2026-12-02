@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {seedMobileUser} from './helpers/seed';
-import {mockBodyRecords} from './helpers/bodyRecords';
+import {bodyRecords,mockBodyRecords} from './helpers/bodyRecords';
 
 let session:Awaited<ReturnType<typeof seedMobileUser>>;
 
@@ -55,6 +55,32 @@ test('compare pickers step one record at a time and keep one Back button',async(
   }
   await page.getByRole('button',{name:'Back to Body history',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Body history',exact:true})).toBeVisible();
+});
+
+test('a photo-only record opens its available angle and keeps previous measurements available',async({page})=>{
+  const photoOnly={...bodyRecords[0],measurements:{},photos:bodyRecords[0].photos.filter(photo=>photo.angle==='side')};
+  await page.route(/\/api\/body-records\?/,route=>route.fulfill({json:{records:[photoOnly,...bodyRecords.slice(1)],hasMore:false,nextCursor:null}}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Add body record',exact:true}).click();
+  await page.getByRole('button',{name:'Copy previous measurements'}).click();
+  await expect(page.getByLabel('Waist (cm)',{exact:true})).toHaveValue('83.5');
+  await openNewestRecord(page);
+  await expect(page.getByRole('img',{name:'Side physique photo from Sep 26, 2026'})).toBeVisible();
+});
+
+test('dashboard comparison returns to the dashboard',async({page})=>{
+  await page.goto('/');
+  await page.locator('.physique-photo-home').getByRole('button',{name:/Compare/}).click();
+  await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Open gallery',exact:true})).toBeVisible();
+});
+
+test('oldest record opens a comparison with a distinct newer record',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'Open history',exact:true}).click();
+  await page.getByRole('button',{name:/^Jul 20, 2026/}).click();
+  await page.getByRole('button',{name:'Compare',exact:true}).click();
+  await expect(page.getByText('Change from Jul 20, 2026 to Sep 26, 2026.',{exact:true})).toBeVisible();
 });
 
 test('AI body-fat estimate needs three photos and fills the field only when used',async({page})=>{

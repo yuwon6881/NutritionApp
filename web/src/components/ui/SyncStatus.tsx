@@ -9,9 +9,8 @@ function pendingWork(store:NutritionStore){
   return queue+photos+body;
 }
 
-export function isSyncStatusActive(store?:NutritionStore|null){
+export function isSyncStatusActive(store?:NutritionStore|null,online=typeof navigator==='undefined'||navigator.onLine){
   if(!store)return false;
-  const online=typeof navigator==='undefined'||navigator.onLine;
   const pending=pendingWork(store);
   const meaningfulSync=store.sync.phase==='syncing'&&(store.sync.kind==='photo'||store.sync.kind==='body');
   const retainedOffline=pending>0&&!online;
@@ -26,10 +25,8 @@ export function SyncStatus({store}:{store:NutritionStore}){
     return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};
   },[]);
 
-  const pending=pendingWork(store);
   const meaningfulSync=store.sync.phase==='syncing'&&(store.sync.kind==='photo'||store.sync.kind==='body');
-  const retainedOffline=pending>0&&!online;
-  if(!meaningfulSync&&!retainedOffline)return null;
+  if(!isSyncStatusActive(store,online))return null;
 
   let title='Saved on this device';
   let detail='Will sync when you reconnect.';
