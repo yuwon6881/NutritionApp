@@ -190,35 +190,45 @@ export async function readFoodScanDraft(user: string, date: string): Promise<Foo
   return isFoodScanDraft(record, date) ? record : undefined;
 }
 
-export async function saveFoodScanDraft(user: string, draft: FoodScanDraft): Promise<void> {
-  if (!isFoodScanDraft(draft)) throw new Error('The saved food scan draft is invalid.');
+type FoodScanDraftWrite =
+  | {draft: FoodScanDraft; autosave?: boolean}
+  | {date: string; capturedId?: string};
+
+export async function writeFoodScanDraft(user: string, change: FoodScanDraftWrite): Promise<boolean> {
+  if ('draft' in change && !isFoodScanDraft(change.draft)) throw new Error('The saved food scan draft is invalid.');
   const db = await database();
-  await new Promise<void>((resolve,reject)=>{
+  const saved=await new Promise<boolean>((resolve,reject)=>{
     const tx=db.transaction('food_scans','readwrite');
     const store=tx.objectStore('food_scans');
-    const key=foodBasketDraftKey(user,draft.date);
+    const key=foodBasketDraftKey(user,'date' in change?change.date:change.draft.date);
     const read=store.get(key);
     let blocked=false;
+    let changed=false;
     tx.onabort=()=>reject(tx.error??new Error('The food scan draft could not be saved.'));
-    tx.oncomplete=()=>blocked?reject(new Error('A scan for this date is already running. Reopen it to continue.')):resolve();
+    tx.oncomplete=()=>blocked?reject(new Error('A scan for this date is already running. Reopen it to continue.')):resolve(changed);
     read.onsuccess=()=>{
       const current:unknown=read.result;
-      if(isFoodScanDraft(current)&&current.id===draft.id&&current.status==='review')return;
-      if(isFoodScanDraft(current)&&current.status==='submitted'){
-        const sameRequest=current.id===draft.id&&current.mode===draft.mode&&current.description===draft.description
-          &&current.imageBase64===draft.imageBase64&&JSON.stringify(current.pendingBarcode??null)===JSON.stringify(draft.pendingBarcode??null);
-        if(!sameRequest||draft.status!=='submitted'){blocked=true;return;}
+      const prior=isFoodScanDraft(current)?current:undefined;
+      // Delayed editor changes must never replace a submitted or completed estimate, even from another tab.
+      if('date' in change){
+        if(change.capturedId!==undefined&&(prior?.id!==change.capturedId||prior.status!=='captured'))return;
+        store.delete(key);
+      }else{
+        const {draft,autosave}=change;
+        if(prior?.status==='review'&&(autosave||prior.id===draft.id))return;
+        if(prior?.status==='submitted'){
+          if(autosave)return;
+          const sameRequest=prior.id===draft.id&&prior.mode===draft.mode&&prior.description===draft.description
+            &&prior.imageBase64===draft.imageBase64&&JSON.stringify(prior.pendingBarcode??null)===JSON.stringify(draft.pendingBarcode??null);
+          if(!sameRequest||draft.status!=='submitted'){blocked=true;return;}
+        }
+        store.put({...draft,version:1,updatedAt:Date.now()},key);
       }
-      store.put({...draft,version:1,updatedAt:Date.now()},key);
+      changed=true;
     };
   });
-  notifyFoodScanDraftsChanged();
-}
-
-export async function deleteFoodScanDraft(user: string, date: string): Promise<void> {
-  const db = await database();
-  await idbDelete(db, 'food_scans', foodBasketDraftKey(user, date));
-  notifyFoodScanDraftsChanged();
+  if(saved)notifyFoodScanDraftsChanged();
+  return saved;
 }
 
 export function notifyFoodScanDraftsChanged(): void {

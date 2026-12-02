@@ -1,11 +1,12 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {
   database,foodBasketDraftKey,resetDatabaseConnectionForTests,
-  saveLocalAndRetireFoodBasketDraft
+  saveLocalAndRetireFoodBasketDraft,writeFoodScanDraft
 } from './local';
+import type {FoodScanDraft} from './foodScans';
 import type {LocalData} from '../types';
 
-function fakeDatabase(){
+function fakeDatabase(savedScan?:FoodScanDraft){
   const stores=new Set<string>();
   const transactions:{stores:string[];actions:{store:string;kind:'put'|'delete';key?:IDBValidKey}[]}[]=[];
   let closed=false;
@@ -21,7 +22,7 @@ function fakeDatabase(){
         objectStore:(store:string)=>({
           put:(_value:unknown,key?:IDBValidKey)=>{current.actions.push({store,kind:'put',key});return {} as IDBRequest;},
           delete:(key:IDBValidKey)=>{current.actions.push({store,kind:'delete',key});return {} as IDBRequest;},
-          get:(_key:IDBValidKey)=>{const r={result:undefined,onsuccess:null as null|(()=>void),onerror:null};queueMicrotask(()=>r.onsuccess?.());return r as unknown as IDBRequest;}
+          get:(_key:IDBValidKey)=>{const r={result:store==='food_scans'?savedScan:undefined,onsuccess:null as null|(()=>void),onerror:null};queueMicrotask(()=>r.onsuccess?.());return r as unknown as IDBRequest;}
         }),
         oncomplete:null as IDBTransaction['oncomplete'],
         onerror:null as IDBTransaction['onerror'],
@@ -71,6 +72,20 @@ afterEach(()=>{
 });
 
 describe('durable local recovery',()=>{
+  it.each(['submitted','review'] as const)('keeps a %s meal scan when older editor timers finish',async status=>{
+    const earlierInput:FoodScanDraft={version:1,id:'older-draft',date:'2026-12-02',mode:'description',
+      description:'One boiled egg',imageBase64:null,status:'captured'};
+    const current:FoodScanDraft={...earlierInput,id:'submitted-draft',status,resultJson:status==='review'?'{}':undefined};
+    const fake=fakeDatabase(current);
+    openWith(fake);
+
+    await expect(writeFoodScanDraft('account-a',{draft:earlierInput,autosave:true})).resolves.toBe(false);
+    await expect(writeFoodScanDraft('account-a',{date:current.date,capturedId:current.id})).resolves.toBe(false);
+
+    expect(fake.transactions.flatMap(tx=>tx.actions)).toEqual([]);
+    expect(fake.transactions.every(tx=>tx.stores.includes('food_scans'))).toBe(true);
+  });
+
   it('opens afresh after a failed open instead of returning the cached rejection',async()=>{
     vi.stubGlobal('indexedDB',{open:()=>{throw new Error('denied');}} as unknown as IDBFactory);
     await expect(database()).rejects.toThrow('unavailable');

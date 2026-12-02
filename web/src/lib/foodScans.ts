@@ -36,23 +36,31 @@ function scanInput(draft:FoodScanDraft){
   return {id:draft.id,mode:draft.mode,description:draft.description,imageBase64:draft.imageBase64};
 }
 
+function submitFoodScan(draft:FoodScanDraft,request:ScanApi):Promise<FoodScanJob>{
+  const path=draft.mode==='description'&&draft.imageBase64===null?'/scans?inline=true':'/scans';
+  return request<FoodScanJob>(path,scanInput(draft),'POST');
+}
+
 export async function getOrCreateFoodScanJob(draft:FoodScanDraft,request:ScanApi=api):Promise<FoodScanJob>{
   try{
     return await request<FoodScanJob>(`/scans/${encodeURIComponent(draft.id)}`);
   }catch(error){
     if(!(error instanceof ApiError)||error.status!==404)throw error;
   }
-  return request<FoodScanJob>('/scans',scanInput(draft),'POST');
+  return submitFoodScan(draft,request);
 }
 
 export async function resumeFoodScanJob(
   draft:FoodScanDraft,
   request:ScanApi=api,
-  wait:(milliseconds:number)=>Promise<void>=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds))
+  wait:(milliseconds:number)=>Promise<void>=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds)),
+  newSubmission=false,
 ):Promise<FoodScanJob>{
-  let job=await getOrCreateFoodScanJob(draft,request);
+  let job=newSubmission
+    ?await submitFoodScan(draft,request)
+    :await getOrCreateFoodScanJob(draft,request);
   if(job.status==='uploading'||(job.status==='failed'&&job.error==='Upload interrupted. Try again.'))
-    job=await request<FoodScanJob>('/scans',scanInput(draft),'POST');
+    job=await submitFoodScan(draft,request);
   if(!job.background&&(job.status==='queued'||job.status==='processing'))
     job=await request<FoodScanJob>(`/scans/${encodeURIComponent(draft.id)}/process`,{},'POST');
 
@@ -65,11 +73,11 @@ export async function resumeFoodScanJob(
 
 const activeScans = new Map<string, Promise<FoodScanJob>>();
 
-export function resumeAccountFoodScan(accountId:string,draft:FoodScanDraft):Promise<FoodScanJob>{
+export function resumeAccountFoodScan(accountId:string,draft:FoodScanDraft,newSubmission=false):Promise<FoodScanJob>{
   const key=`${accountId}:${draft.id}`;
   const existing=activeScans.get(key);
   if(existing)return existing;
-  const request=resumeFoodScanJob(draft,(path,body,method)=>api(path,body,method,{headers:{'X-Nutrition-Account':accountId}}))
+  const request=resumeFoodScanJob(draft,(path,body,method)=>api(path,body,method,{headers:{'X-Nutrition-Account':accountId}}),undefined,newSubmission)
     .finally(()=>activeScans.delete(key));
   activeScans.set(key,request);
   return request;
@@ -109,7 +117,7 @@ export async function requestFoodScanEstimate({
   pendingBarcode,
   persist,
   settle=persist,
-  resumeJob=resumeFoodScanJob,
+  resumeJob=(draft,newSubmission)=>resumeFoodScanJob(draft,undefined,undefined,newSubmission),
 }:{
   ready:boolean;
   currentDraft:FoodScanDraft|null;
@@ -120,7 +128,7 @@ export async function requestFoodScanEstimate({
   pendingBarcode?:{code:string;purpose:'log'|'recipe'};
   persist:(draft:FoodScanDraft)=>Promise<void>;
   settle?:(draft:FoodScanDraft)=>Promise<void>;
-  resumeJob?:(draft:FoodScanDraft)=>Promise<FoodScanJob>;
+  resumeJob?:(draft:FoodScanDraft,newSubmission:boolean)=>Promise<FoodScanJob>;
 }):Promise<FoodScanEstimateResult>{
   if(!ready)throw new Error('Checking saved scan work on this device. Try again in a moment.');
   const input={date,mode,description,imageBase64:mode==='description'?null:photo,pendingBarcode:pendingBarcode?{...pendingBarcode}:undefined};
@@ -133,7 +141,7 @@ export async function requestFoodScanEstimate({
   await persist(requestDraft);
   let job:FoodScanJob;
   try{
-    job=await resumeJob(requestDraft);
+    job=await resumeJob(requestDraft,base.status==='captured');
   }catch(ex){
     await settle(foodScanDraftAfterError(requestDraft,ex)).catch(()=>undefined);
     throw ex;

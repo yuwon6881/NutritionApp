@@ -7,20 +7,11 @@ namespace Nutrition.Api.Endpoints;
 internal static class FoodScanEndpoints
 {
     internal sealed record ScanWork(Guid UserId, Guid ScanId);
-    private sealed record ScanView(Guid Id, string Status, string? ResultJson, string? Error, bool Background);
+    internal sealed record ScanView(Guid Id, string Status, string? ResultJson, string? Error, bool Background);
 
     internal static void MapFoodScans(this WebApplication app)
     {
-        app.MapPost("/api/scans", async (ScanInput input, ScanService scans, IFoodScanQueue queue, IHostApplicationLifetime host) =>
-        {
-            // ASP.NET has already read the whole photo. A dropped client connection must not
-            // interrupt storage or handoff after that point.
-            using var uploadBudget = CancellationTokenSource.CreateLinkedTokenSource(host.ApplicationStopping);
-            uploadBudget.CancelAfter(TimeSpan.FromSeconds(60));
-            var scan = await scans.Create(input, uploadBudget.Token);
-            var background = scan.Status == "queued" && await queue.EnsureScanAsync(scan.UserId, scan.Id, null, uploadBudget.Token);
-            return View(scan, background);
-        }).RequireRateLimiting("scans");
+        app.MapPost("/api/scans", SubmitAsync).RequireRateLimiting("scans");
 
         app.MapPost("/api/scans/{id:guid}/process", async (Guid id, ScanService scans, CancellationToken ct) =>
             View(await scans.Process(id, ct))).RequireRateLimiting("scans");
@@ -31,6 +22,28 @@ internal static class FoodScanEndpoints
 
         // Program's internal-call gate checks the task's service identity before choosing its account.
         app.MapPost(CloudTasksNutritionWakeQueue.ScanWorkerPath, RunAsync);
+    }
+
+    internal static async Task<ScanView> SubmitAsync(ScanInput input, ScanService scans, IFoodScanQueue queue,
+        IServiceScopeFactory scopes, IHostApplicationLifetime host, bool? inline = null)
+    {
+        // The whole input has arrived. Closing the app must not interrupt storage, processing, or handoff.
+        // Older clients expect a quick acknowledgement and poll the background job.
+        var inlineDescription = inline == true && input.Mode == "description" && input.ImageBase64 is null;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(host.ApplicationStopping);
+        budget.CancelAfter(TimeSpan.FromSeconds(inlineDescription ? 110 : 60));
+        var scan = await scans.Create(input, budget.Token);
+        if (scan.Status != "queued") return View(scan);
+
+        if (inlineDescription)
+        {
+            // Read the lease from a fresh context in case a retry or recovery worker claimed it after creation.
+            await using var worker = scopes.CreateAsyncScope();
+            worker.ServiceProvider.GetRequiredService<AppDb>().CurrentUser = scan.UserId;
+            return View(await worker.ServiceProvider.GetRequiredService<ScanService>().Process(scan.Id, budget.Token));
+        }
+
+        return View(scan, await queue.EnsureScanAsync(scan.UserId, scan.Id, null, budget.Token));
     }
 
     internal static async Task<IResult> RunAsync(ScanWork work, AppDb db, ScanService scans, CancellationToken ct)

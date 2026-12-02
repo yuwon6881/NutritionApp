@@ -46,7 +46,7 @@ Check-in reminders are woken by Cloud Tasks, not by a polling job. Run `deploy/s
 
 ## Food scan processing
 
-The API saves uploaded food scans and submits a named task to the existing Cloud Tasks queue. The task's OIDC identity calls `/internal/food-scan`, and the scan lease prevents duplicate processing while another worker owns it. The maintenance run can resubmit unfinished scans if task submission failed. A device that lost its connection before upload resumes the same scan on its next online visit. The result stays available for review and is never logged automatically.
+The API saves text-only meal descriptions and returns the validated estimate in the submission response. Food photos and nutrition labels use a named task on the existing Cloud Tasks queue. The task's OIDC identity calls `/internal/food-scan`, and the same scan lease prevents duplicate processing across workers and retries. Closing the app after submission leaves processing active. The maintenance run can resubmit unfinished scans after an interruption, and the device resumes the same scan on its next online visit. The result stays available for review and is never logged automatically.
 
 Meal photos use `OpenAi:Model` by default and accept an independent `OpenAi:MealPhotoModel` override. `OpenAi:MealPhotoReasoningEffort` defaults to `low`. Successful calls log model, reasoning effort, elapsed time, and token counts without logging photos or notes. Compare these timings and estimate quality before changing the model or effort.
 

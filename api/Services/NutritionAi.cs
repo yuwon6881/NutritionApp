@@ -61,8 +61,11 @@ public sealed class NutritionAi(HttpClient http,IConfiguration config,ILogger<Nu
         var cachedTokens=0L;
         if(usage.ValueKind==JsonValueKind.Object&&usage.TryGetProperty("input_tokens_details",out var details)&&details.ValueKind==JsonValueKind.Object
             &&details.TryGetProperty("cached_tokens",out var cachedElement)&&cachedElement.TryGetInt64(out var cached)) cachedTokens=cached;
-        logger?.LogInformation("Food scan model completed for {Mode} with {Model}, effort {Effort}, in {ElapsedMs:F0} ms ({InputTokens} input, {CachedTokens} cached, {OutputTokens} output).",
-            mode,model,effort,Stopwatch.GetElapsedTime(started).TotalMilliseconds,inputTokens,cachedTokens,outputTokens);
+        var reasoningTokens=usage.ValueKind==JsonValueKind.Object&&usage.TryGetProperty("output_tokens_details",out var outputDetails)
+            &&outputDetails.ValueKind==JsonValueKind.Object&&outputDetails.TryGetProperty("reasoning_tokens",out var reasoningElement)
+            &&reasoningElement.TryGetInt64(out var reasoningCount)?reasoningCount:(long?)null;
+        logger?.LogInformation("Food scan model completed for {Mode} with {Model}, effort {Effort}, in {ElapsedMs:F0} ms ({InputTokens} input, {CachedTokens} cached, {OutputTokens} output, {ReasoningTokens} reasoning).",
+            mode,model,effort,Stopwatch.GetElapsedTime(started).TotalMilliseconds,inputTokens,cachedTokens,outputTokens,reasoningTokens);
         return new(estimate,inputTokens,outputTokens,cachedTokens);
     }
     public static void Validate(AiEstimate estimate)

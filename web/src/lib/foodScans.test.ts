@@ -36,6 +36,18 @@ describe('recoverable food scan identity',()=>{
     expect(request).toHaveBeenCalledWith('/scans/scan-1');
   });
 
+  it('submits a fresh description directly and uses the completed estimate from the same response',async()=>{
+    const input=draft({mode:'description',description:'One egg',imageBase64:null});
+    const request=vi.fn(async()=>({id:input.id,status:'complete',resultJson:'{}'}));
+    const wait=vi.fn(async()=>{});
+    const job=await resumeFoodScanJob(input,request as unknown as ScanApi,wait,true);
+    expect(job.status).toBe('complete');
+    expect(request).toHaveBeenCalledExactlyOnceWith('/scans?inline=true',{
+      id:input.id,mode:'description',description:'One egg',imageBase64:null,
+    },'POST');
+    expect(wait).not.toHaveBeenCalled();
+  });
+
   it('creates only the durable scan identity after a confirmed not-found response',async()=>{
     const request=vi.fn(async<T>(path:string,body?:unknown,method?:'GET'|'POST'|'DELETE'):Promise<T>=>{
       if(path==='/scans/scan-1')throw new ApiError('Not found',404);
@@ -176,11 +188,23 @@ describe('requestFoodScanEstimate',()=>{
       ready:true,currentDraft:null,date:'2026-10-17',mode:'description',description:'banana',photo:null,
       persist:async d=>{persisted.push(d);},resumeJob
     });
-    expect(resumeJob).toHaveBeenCalledTimes(1);
+    expect(resumeJob).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({status:'submitted'}),true);
     expect(result.estimate.foods[0].name).toBe('Banana');
     expect(persisted[0].status).toBe('submitted');
     expect(persisted[1].status).toBe('review');
     expect(persisted[1].imageBase64).toBeNull();
+  });
+
+  it('looks up a previously interrupted upload before trying to submit it again',async()=>{
+    const currentDraft=draft({status:'failed',error:'Upload interrupted. Try again.'});
+    const resumeJob=vi.fn(async()=>({
+      id:currentDraft.id,status:'complete',resultJson:JSON.stringify({foods:[{name:'Egg',calories:70}]}),
+    }));
+    await requestFoodScanEstimate({
+      ready:true,currentDraft,date:currentDraft.date,mode:'photo',description:'',photo:currentDraft.imageBase64,
+      persist:async()=>{},resumeJob,
+    });
+    expect(resumeJob).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({id:currentDraft.id,status:'submitted'}),false);
   });
 
   it('fails when no foods are recognized',async()=>{

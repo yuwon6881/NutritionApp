@@ -141,6 +141,47 @@ public sealed class BodyFatEstimateTests
         }
     }
 
+    [Fact]
+    public async Task Estimate_downloads_all_saved_views_concurrently_before_calling_the_provider()
+    {
+        var (db,user)=await CreateDbAsync();
+        await using(db)
+        {
+            var date=new DateOnly(2026,9,1);
+            var photos=new[] {"front","side","back"}.Select(angle=>new PhysiquePhoto
+            {
+                Id=Guid.NewGuid(),UserId=user.Id,SetId=Guid.NewGuid(),Date=date,Angle=angle,
+                Status="complete",Bytes=7,ObjectPath=$"nutrition-physique/{angle}.jpg"
+            }).ToArray();
+            db.Photos.AddRange(photos);
+            await db.SaveChangesAsync();
+
+            var allDownloadsStarted=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var releaseDownloads=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var downloads=0;
+            using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var storage=new StoreHandler(async ct=>
+            {
+                if(Interlocked.Increment(ref downloads)==photos.Length)allDownloadsStarted.TrySetResult();
+                await releaseDownloads.Task.WaitAsync(ct);
+            });
+            var calls=0;
+            var service=Service(db,storage,_=>{Interlocked.Increment(ref calls);return Reply(AssessableJson);});
+            var estimate=service.Estimate(new(date,photos.Select(photo=>new BodyFatEstimatePhoto(photo.Angle,photo.Id,null)).ToArray(),null),deadline.Token);
+            try
+            {
+                await allDownloadsStarted.Task.WaitAsync(deadline.Token);
+                Assert.Equal(0,Volatile.Read(ref calls));
+            }
+            finally
+            {
+                releaseDownloads.TrySetResult();
+                await estimate;
+            }
+            Assert.Equal(1,calls);
+        }
+    }
+
     [Theory]
     [InlineData("""{"assessable":false,"estimatePercent":null,"lowPercent":null,"highPercent":null,"confidence":"low","explanation":"The body is not visible.","cues":[]}""")]
     [InlineData("""{"assessable":true,"estimatePercent":80,"lowPercent":75,"highPercent":85,"confidence":"low","explanation":"x","cues":[]}""")]
@@ -216,15 +257,16 @@ public sealed class BodyFatEstimateTests
         return (db,user);
     }
 
-    private sealed class StoreHandler:HttpMessageHandler
+    private sealed class StoreHandler(Func<CancellationToken,Task>? beforeDownload=null):HttpMessageHandler
     {
         public int Writes;
         public List<string> Reads { get; } = [];
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancellationToken)
         {
-            if(request.Method!=HttpMethod.Get){Writes++;return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));}
-            Reads.Add(request.RequestUri!.AbsolutePath.Split("/o/")[1]);
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) {Content=new ByteArrayContent(Jpeg)});
+            if(request.Method!=HttpMethod.Get){Writes++;return new(HttpStatusCode.OK);}
+            lock(Reads) Reads.Add(request.RequestUri!.AbsolutePath.Split("/o/")[1]);
+            if(beforeDownload!=null)await beforeDownload(cancellationToken);
+            return new(HttpStatusCode.OK) {Content=new ByteArrayContent(Jpeg)};
         }
     }
 

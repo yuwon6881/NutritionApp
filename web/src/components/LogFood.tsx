@@ -232,7 +232,7 @@ export function LogFood({
       pendingBarcode,
       persist:persistScanDraft,
       settle:scan.settle,
-      resumeJob:request=>resumeAccountFoodScan(accountId,request),
+      resumeJob:(request,newSubmission)=>resumeAccountFoodScan(accountId,request,newSubmission),
     });
     if(!scanView.current||document.visibilityState!=='visible'||scanDraftRef.current?.id!==requestDraft.id)return;
     const barcodeContext=requestDraft.pendingBarcode;

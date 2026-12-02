@@ -155,7 +155,7 @@ public sealed class AiAssistantService
         var toolContext = new AiToolContext(energyUnit, weightUnit, today, timeZone: profile?.TimeZone ?? "UTC");
 
         var proposer = new AiActionProposer(toolContext);
-        var snapshot = await _agent.Snapshot.BuildAsync(toolContext, cancellationToken);
+        var snapshot = await _agent.Snapshot.BuildAsync(toolContext, user, cancellationToken);
         var priorInput = BuildPriorInput(request.History, snapshot, request.Context);
         var seededCalls = BuildSeededCalls(request.Context);
 

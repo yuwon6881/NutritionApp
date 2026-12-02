@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {createFoodScanDraft,type FoodScanDraft} from '../lib/foodScans';
-import {deleteFoodScanDraft,foodBasketDraftKey,readFoodScanDraft,saveFoodScanDraft} from '../lib/local';
+import {foodBasketDraftKey,readFoodScanDraft,writeFoodScanDraft} from '../lib/local';
 import {settleSubmittedFoodScan} from '../lib/foodScanRecovery';
 
 export type AiMode='photo'|'label'|'description';
@@ -29,21 +29,19 @@ export function useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore}:
   const onRestoreRef=useRef(onRestore);
   useEffect(()=>{onRestoreRef.current=onRestore;});
 
-  const persist=(next:FoodScanDraft)=>{
-    const write=writes.current.catch(()=>undefined).then(()=>saveFoodScanDraft(accountId,next));
-    writes.current=write;
-    return write.then(()=>{
+  const queueWrite=(change:Parameters<typeof writeFoodScanDraft>[1])=>{
+    const write=writes.current.catch(()=>undefined).then(async()=>{
+      if(!await writeFoodScanDraft(accountId,change)||('date' in change&&change.date!==date))return;
+      const next='draft' in change?change.draft:null;
       scanDraftRef.current=next;
       setScanDraft(next);
       setStorageError('');
     });
-  };
-  const remove=async(targetDate=date)=>{
-    const write=writes.current.catch(()=>undefined).then(()=>deleteFoodScanDraft(accountId,targetDate));
     writes.current=write;
-    await write;
-    if(targetDate===date){scanDraftRef.current=null;setScanDraft(null);setStorageError('');}
+    return write;
   };
+  const persist=(draft:FoodScanDraft,autosave=false)=>queueWrite({draft,autosave});
+  const remove=(targetDate=date,capturedId?:string)=>queueWrite({date:targetDate,capturedId});
 
   const settle=async(next:FoodScanDraft)=>{
     await settleSubmittedFoodScan(accountId,next);
@@ -107,7 +105,7 @@ export function useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore}:
     if(current?.status==='review'||current?.status==='submitted')return;
     if(!hasContent){
       if(current?.status==='captured'){
-        const timer=window.setTimeout(()=>{void remove(date).catch(()=>setStorageError('The saved scan could not be cleared from this device.'));},250);
+        const timer=window.setTimeout(()=>{void remove(date,current.id).catch(()=>setStorageError('The saved scan could not be cleared from this device.'));},250);
         return()=>window.clearTimeout(timer);
       }
       return;
@@ -120,7 +118,7 @@ export function useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore}:
       date,mode,description,imageBase64:mode==='description'?null:photo,pendingBarcode:pendingBarcode?{...pendingBarcode}:undefined
     });
     const next={...base,mode,description,imageBase64:mode==='description'?null:photo,pendingBarcode:pendingBarcode?{...pendingBarcode}:undefined};
-    const timer=window.setTimeout(()=>{void persist(next).catch(()=>setStorageError('The scan draft could not be saved on this device. It will not upload until it can be saved.'));},250);
+    const timer=window.setTimeout(()=>{void persist(next,true).catch(()=>setStorageError('The scan draft could not be saved on this device. It will not upload until it can be saved.'));},250);
     return()=>window.clearTimeout(timer);
   },[open,loadedKey,accountId,date,mode,description,photo,pendingBarcode]);
 

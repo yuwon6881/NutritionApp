@@ -85,7 +85,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'])test(theme
   await page.getByLabel('Barcode digits').fill('12345678');
   await foodMethods.getByRole('button',{name:'Search',exact:true}).click();
   await expect(page.getByLabel('Search term',{exact:true})).toHaveValue('');
-  await page.route('**/api/scans',async route=>{
+  await page.route('**/api/scans?inline=true',async route=>{
     const input=route.request().postDataJSON();expect(input.mode).toBe('description');expect(input.imageBase64).toBeNull();
     await route.fulfill({json:{id:input.id,status:'complete',resultJson:JSON.stringify({foods:[{name:'Text meal',quantity:1,unit:'serving',calories:230,protein:null,carbs:30,fat:7,fiber:null,notes:'Estimated portion'}],questions:[],explanation:'Estimate'})}});
   });

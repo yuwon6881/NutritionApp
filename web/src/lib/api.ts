@@ -20,7 +20,7 @@ export function accountHeaders(path:string):Record<string,string>{
 
 function rateLimitKey(path:string){
   if(path.startsWith('/foods/search')||path.startsWith('/foods/barcode/'))return 'food-lookup';
-  if(path==='/scans'||/^\/scans\/[^/]+\/process$/.test(path))return 'scans';
+  if(path.split('?')[0]==='/scans'||/^\/scans\/[^/]+\/process$/.test(path))return 'scans';
   return path.split('?')[0];
 }
 
@@ -54,7 +54,7 @@ async function responseError(path:string,response:Response):Promise<never>{
 }
 
 // AI work (scan processing, body-fat estimates) outlives the ordinary request budget.
-const requestTimeoutMs=(path:string)=>path.includes('/process')||path.endsWith('/body-fat-estimate')?120000
+const requestTimeoutMs=(path:string)=>path==='/scans?inline=true'||path.includes('/process')||path.endsWith('/body-fat-estimate')?120000
   :path==='/integrations/google-health/sync'?15000:20000;
 
 export interface ApiFetchOptions {

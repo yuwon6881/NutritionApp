@@ -30,12 +30,18 @@ public sealed class BodyFatEstimateService(AppDb db,GcsPhotoStore store,BodyReco
         var user=await db.Users.AsNoTracking().SingleAsync(u=>u.Id==uid,ct);
         var weight=await body.Capture(input.Date,ct);
         var images=new Dictionary<string,byte[]>(inline);
-        foreach(var saved in photos.Where(p=>p.PhotoId!=null))
+        var savedViews=photos.Where(p=>p.PhotoId!=null).ToArray();
+        if(savedViews.Length>0)
         {
-            // The tenancy filter scopes this lookup to the signed-in account.
-            var photo=await db.Photos.AsNoTracking().SingleOrDefaultAsync(p=>p.Id==saved.PhotoId&&p.Angle==saved.Angle&&!p.Deleted&&p.Status=="complete",ct)
-                ??throw new DomainException("Photo not found.",404);
-            images[saved.Angle]=await store.Get(photo.ObjectPath,ct);
+            var ids=savedViews.Select(view=>view.PhotoId!.Value).ToArray();
+            // Authorize every view through the account filter before downloading any bytes.
+            var savedPhotos=await db.Photos.AsNoTracking()
+                .Where(photo=>ids.Contains(photo.Id)&&!photo.Deleted&&photo.Status=="complete")
+                .Select(photo=>new {photo.Id,photo.Angle,photo.ObjectPath}).ToListAsync(ct);
+            var orderedPhotos=savedViews.Select(view=>savedPhotos.SingleOrDefault(photo=>photo.Id==view.PhotoId&&photo.Angle==view.Angle)
+                ??throw new DomainException("Photo not found.",404)).ToArray();
+            var downloads=await Task.WhenAll(orderedPhotos.Select(async photo=>(photo.Angle,Bytes:await store.Get(photo.ObjectPath,ct))));
+            foreach(var (angle,bytes) in downloads) images[angle]=bytes;
         }
 
         var profile=user.ProfileJson.Length==0?null:Json.Read<Profile>(user.ProfileJson);

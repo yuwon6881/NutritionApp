@@ -58,8 +58,9 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
   await openAnalyze(page);
 
   let releaseScan: (() => void) | null = null;
-  await page.route('**/api/scans', async route => {
+  await page.route(/\/api\/scans(?:\?.*)?$/, async route => {
     const input = route.request().postDataJSON();
+    expect(new URL(route.request().url()).searchParams.get('inline')).toBe(input.mode === 'description' ? 'true' : null);
     await new Promise<void>(resolve => {
       releaseScan = resolve;
     });
