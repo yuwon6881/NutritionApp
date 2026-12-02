@@ -179,7 +179,8 @@ for(const theme of ['light','dark'])test(`long chart periods remain legible at e
         }else if(period==='year'){
           await expect.poll(()=>plot.evaluate(svg=>svg.clientWidth-svg.parentElement!.clientWidth)).toBeGreaterThan(1);
         }
-        if(width<1024)expect((await picker.boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
+        // Chromium can report a settled 44 px control one subpixel below its CSS height.
+        if(width<1024)await expect.poll(async()=> (await picker.boundingBox())?.height??0).toBeGreaterThanOrEqual(44-1/32);
       }
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
     }
