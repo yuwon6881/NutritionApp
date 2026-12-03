@@ -2,7 +2,7 @@ import {ArrowRight,Calendar,Equal,Target,TrendingDown,TrendingUp} from 'lucide-r
 import {EmptyState} from './ui/EmptyState';
 import type {CoachingSettings,Plan} from '../types';
 import {buildGoalHistory,currentEndKg,goalLabel,type GoalHistoryEntry} from '../lib/goalHistory';
-import {displayWeight,unitsFor,weightLabel} from '../lib/units';
+import {displayWeight,signedWeight,unitsFor,weightLabel} from '../lib/units';
 import {mediumDate} from '../lib/format';
 
 const statusText=(entry:GoalHistoryEntry)=>entry.status==='completed'?'Completed':entry.status==='changed'?'Changed':'In progress';
@@ -21,7 +21,7 @@ export function GoalHistoryPanel({plans,settings,latestKg}:{plans:readonly Plan[
       {entries.map(entry=>{
         const isCurrent=entry.status==='active';
         const endKg=currentEndKg(entry,latestKg);
-        const change=(entry.startKg!=null&&endKg!=null)?endKg-entry.startKg:null;
+        const change=signedWeight((entry.startKg!=null&&endKg!=null)?endKg-entry.startKg:null,unit);
         const GoalIcon=goalIcon(entry.goal);
         const endDate=isCurrent?'Present':(entry.endDate?mediumDate(entry.endDate):'—');
         return <article key={`${entry.startDate}-${entry.goal}`} className={`goal-history-card ${isCurrent?'goal-history-card-active':''}`}>
@@ -61,11 +61,11 @@ export function GoalHistoryPanel({plans,settings,latestKg}:{plans:readonly Plan[
                 ):'—'}
               </span>
             </div>
-            {change!=null&&Math.abs(change)>=0.05&&(
+            {change!=='—'&&change!=='0'&&(
               <div className="goal-history-change-tag">
                 <span className="goal-history-stat-label">Change</span>
                 <span className="goal-history-delta-badge">
-                  {change>0?'+':'−'}{displayWeight(Math.abs(change),unit,1)} <span className="unit">{weightLabel(unit)}</span>
+                  {change} <span className="unit">{weightLabel(unit)}</span>
                 </span>
               </div>
             )}

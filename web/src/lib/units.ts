@@ -25,6 +25,18 @@ export function energyValue(kcal:number|null|undefined,unit:EnergyUnit){
   return kcal==null?null:kcal*(unit==='kj'?kjPerKcal:1);
 }
 
+function signed(value:number|null,digits:number){
+  if(value==null)return '—';
+  const magnitude=number(Math.abs(value),digits);
+  return magnitude==='0'?magnitude:(value<0?'−':'+')+magnitude;
+}
+export function signedWeight(kg:number|null|undefined,unit:WeightUnit){
+  return signed(weightValue(kg,unit),1);
+}
+export function signedEnergy(kcal:number|null|undefined,unit:EnergyUnit){
+  return signed(energyValue(kcal,unit),0);
+}
+
 export function displayWeight(kg:number|null|undefined,unit:WeightUnit,digits=1){
   return number(weightValue(kg,unit),digits);
 }

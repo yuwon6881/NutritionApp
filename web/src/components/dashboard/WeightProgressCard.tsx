@@ -1,7 +1,7 @@
 import {useState,type ReactNode} from 'react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {ProgressPeriod,ProgressSummary} from '../../types';
-import {displayWeight,unitsFor,weightLabel} from '../../lib/units';
+import {displayWeight,signedWeight,unitsFor,weightLabel} from '../../lib/units';
 import {progressPeriodOptions} from '../../lib/progress';
 import {Button} from '../ui/Button';
 import {SkeletonBlock,SkeletonRegion,SkeletonStats} from '../ui/Skeleton';
@@ -19,19 +19,14 @@ function Stat({label,value,note}:{label:string;value:ReactNode;note?:string}){
   return <div><dt>{label}{note&&<><span className="energy-stat-sep" aria-hidden="true"> · </span><small>{note}</small></>}</dt><dd>{value}</dd></div>;
 }
 
-function signedWeight(kg:number|null|undefined,units:Units){
-  if(kg==null)return '—';
-  return `${kg>0?'+':kg<0?'−':''}${displayWeight(Math.abs(kg),units.weight,1)}`;
-}
-
 /** The figures that belong with each way of reading the weight chart. */
 function WeightStats({view,summary,units}:{view:WeightChartView;summary:ProgressSummary;units:Units}){
   const stats=summary.weight.statistics;
   const pending=Boolean(stats.trendPending);
   const unit=<span className="unit">{weightLabel(units.weight)}</span>;
   const trend=<Stat label="Trend weight" value={<>{pending?'—':displayWeight(stats.latestTrendKg,units.weight,1)} {unit}</>} note={pending?'Pending sync':undefined}/>;
-  const average=<Stat label="Average scale weight" value={<>{displayWeight(stats.averageKg,units.weight,1)} {unit}</>} note={`${stats.count} ${stats.count===1?'weigh-in':'weigh-ins'}`}/>;
-  const change=<Stat label="Change in trend" value={<>{pending?'—':signedWeight(stats.trendChangeKg,units)} {unit}</>} note={pending?'Pending sync':undefined}/>;
+  const average=<Stat label="Average scale weight" value={<>{displayWeight(stats.averageKg,units.weight,1)} {unit}</>}/>;
+  const change=<Stat label="Change in trend" value={<>{pending?'—':signedWeight(stats.trendChangeKg,units.weight)} {unit}</>} note={pending?'Pending sync':undefined}/>;
   const lowest=<Stat label="Lowest" value={<>{displayWeight(stats.minimumKg,units.weight,1)} {unit}</>}/>;
   const highest=<Stat label="Highest" value={<>{displayWeight(stats.maximumKg,units.weight,1)} {unit}</>}/>;
   return <dl className="energy-stats">{view==='scale'?<>{average}{lowest}{highest}</>:view==='trend'?<>{trend}{change}</>:<>{trend}{average}{change}</>}</dl>;

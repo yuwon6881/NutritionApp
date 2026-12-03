@@ -108,8 +108,7 @@ for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light'
     await expect(guidance.locator('.coaching-gap-badge')).toContainText(/surplus|deficit|At maintenance/);
     await expect(guidance.locator('.chart-legend')).toHaveCount(0);
     await showView(energy,0);
-    const sepVisible=await activeSlide(energy).locator('.energy-stat-sep').first().evaluate(el=>getComputedStyle(el).display!=='none');
-    expect(sepVisible).toBe(width>=640);
+    await expect(activeSlide(energy).locator('.energy-stats dt')).toHaveText(['Complete days','Average intake','Total balance']);
 
     // 2. Check Goal summary, Weight, and Activity cards without horizontal overflow
     const goal=page.locator('.dashboard-goal-panel');

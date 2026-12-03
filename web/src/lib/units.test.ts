@@ -1,7 +1,15 @@
 import {describe,expect,it} from 'vitest';
-import {cmFromHeightParts,displayEnergy,displayHeight,displayWeight,heightPartsFromCm,inputAmount,inputEnergy,inputWeight,parseEnergy,parseWeight,unitsFor} from './units';
+import {signedWeight,signedEnergy,cmFromHeightParts,displayEnergy,displayHeight,displayWeight,heightPartsFromCm,inputAmount,inputEnergy,inputWeight,parseEnergy,parseWeight,unitsFor} from './units';
 
 describe('display units',()=>{
+  it('signs changes only when visible in the selected unit',()=>{
+    expect(signedWeight(-0.03,'kg')).toBe('0');
+    expect(signedWeight(-0.03,'lb')).toBe('−0.1');
+    expect(signedWeight(null,'kg')).toBe('—');
+    expect(signedEnergy(0.3,'kcal')).toBe('0');
+    expect(signedEnergy(0.3,'kj')).toBe('+1');
+    expect(signedEnergy(-1200,'kcal')).toBe('−1,200');
+  });
   it('defaults old or incomplete settings to metric',()=>{
     expect(unitsFor()).toEqual({weight:'kg',energy:'kcal',height:'cm'});
     expect(unitsFor({weightUnit:'unknown' as never,energyUnit:'unknown' as never,heightUnit:'unknown' as never})).toEqual({weight:'kg',energy:'kcal',height:'cm'});

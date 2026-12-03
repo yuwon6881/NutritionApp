@@ -1,5 +1,5 @@
 import type {EnergyUnit,ProgressEnergyBucket} from '../types';
-import {displayEnergy,energyLabel} from '../lib/units';
+import {displayEnergy,energyLabel,signedEnergy} from '../lib/units';
 import type {BucketGrouping} from '../lib/chartLabels';
 import {bucketReadoutLabel} from '../lib/chartLabels';
 
@@ -26,7 +26,7 @@ export function EnergyReadout({id,row,grouping,energyUnit,view}:{id:string;row?:
   const unit=energyLabel(energyUnit);
   const state=row?status(row):undefined;
   const figure=(value:number|null|undefined,signed=false)=>value==null?<span className="figure is-unknown">—</span>
-    :<><span className="figure">{signed&&value!==0?(value>0?'+':'−'):''}{displayEnergy(signed?Math.abs(value):value,energyUnit)}</span> <span className="unit">{unit}</span></>;
+    :<><span className="figure">{signed?signedEnergy(value,energyUnit):displayEnergy(value,energyUnit)}</span> <span className="unit">{unit}</span></>;
   const tone=row?.balance==null?'':row.balance>0?'is-surplus':row.balance<0?'is-deficit':'';
   return <div id={id} className="chart-readout energy-readout" aria-live="polite">
     <div className="energy-readout-head">
