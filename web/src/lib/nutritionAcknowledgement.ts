@@ -42,7 +42,7 @@ export function acknowledgeLocalWrite(current:LocalData,op:Mutation,revision:num
   const progress=op.kind==='weight_move'&&current.progress
     ? Object.fromEntries(Object.entries(current.progress).map(([period,summary])=>{
       if(summary.revision>=revision)return [period,summary];
-      const weight=projectProgressWeightSummary(summary,summary.weight,[op],current.state.weights);
+      const weight=projectProgressWeightSummary(summary,summary.weight,[op],current.state.weights,summary.revision);
       return [period,{...summary,weight:weight??summary.weight,awaitingSynchronization:true}];
     }))
     : current.progress;

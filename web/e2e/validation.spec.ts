@@ -87,6 +87,27 @@ test('custom date controls receive first-invalid focus without opening their pop
   }
 });
 
+test('reopening a diary entry keeps its saved fractional calories editable',async({page,context})=>{
+  await context.addCookies(session.cookies);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  await food(page);
+  await page.getByRole('button',{name:'Manual entry',exact:true}).click();
+  await page.getByLabel('Food name',{exact:true}).fill('Fractional calorie entry');
+  const calories=page.getByLabel('Calories (kcal)',{exact:true});
+  await calories.fill('12.5');
+  await page.getByRole('button',{name:'Add to batch',exact:true}).click();
+  await page.getByRole('button',{name:'Log 1 food',exact:true}).click();
+  await expect.poll(async()=>{
+    const state=await (await context.request.get('/api/state')).json();
+    return state.entries.find((entry:{name:string})=>entry.name==='Fractional calorie entry')?.calories;
+  }).toBe(12.5);
+  await page.reload();
+  await page.getByRole('button',{name:'Food Log',exact:true}).click();
+  await page.locator('.food-time-card').filter({hasText:'Fractional calorie entry'}).click();
+  await expect(calories).toHaveValue('12.5');
+});
+
 test('coaching validates the active step and retains an empty macro draft',async({page,context})=>{
   await context.addCookies(session.cookies);await page.goto('/');await page.getByRole('button',{name:'Coach',exact:true}).click();
   await page.getByRole('button',{name:'Edit plan',exact:true}).click();

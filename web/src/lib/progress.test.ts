@@ -50,16 +50,17 @@ describe('projectProgressWeightSummary',()=>{
     expect(projected.editableWeighIns.map(weight=>weight.id)).toEqual(['w2']);
     expect(projected.statistics.trendPending).toBeUndefined();
     expect(projected.statistics.latestTrendKg).toBe(80.2);
+    expect(projected.statistics).toMatchObject({count:1,averageKg:80.5,minimumKg:80.5,maximumKg:80.5,trendChangeKg:null});
   });
 
   it('preserves acknowledged edits and deletions until the ranged summary refreshes',()=>{
     const acknowledged={...baseSummary.editableWeighIns[1],kg:78,revision:2};
-    const edited=projectProgressWeightSummary(range,baseSummary,[],[acknowledged])!;
+    const edited=projectProgressWeightSummary(range,baseSummary,[],[acknowledged],1)!;
     expect(edited.series[0]).toEqual({date:acknowledged.date,scaleKg:78,trendKg:null});
     expect(edited.series[1].trendKg).toBeNull();
-    const deleted=projectProgressWeightSummary(range,baseSummary,[],[{...acknowledged,deleted:true}])!;
+    const deleted=projectProgressWeightSummary(range,baseSummary,[],[{...acknowledged,deleted:true}],1)!;
     expect(deleted.series).toEqual([{date:'2026-03-20',scaleKg:80.5,trendKg:null}]);
-    expect(projectProgressWeightSummary(range,baseSummary,[],[{...acknowledged,revision:0}])).toBe(baseSummary);
+    expect(projectProgressWeightSummary(range,baseSummary,[],[{...acknowledged,revision:0}],1)).toBe(baseSummary);
   });
 
   it('does not treat saved weigh-ins missing from the capped list as unsynced edits',()=>{
@@ -73,9 +74,25 @@ describe('projectProgressWeightSummary',()=>{
   it('still flags a retained value that differs from the saved series',()=>{
     const capped:ProgressWeightSummary={...baseSummary,editableWeighIns:[baseSummary.editableWeighIns[0]]};
     const changed:Weight={id:'w0',date:'2026-03-10',kg:78,revision:2,deleted:false};
-    const projected=projectProgressWeightSummary(range,capped,[],[baseSummary.editableWeighIns[0],changed])!;
+    const projected=projectProgressWeightSummary(range,capped,[],[baseSummary.editableWeighIns[0],changed],1)!;
     expect(projected.series[0]).toEqual({date:'2026-03-10',scaleKg:78,trendKg:null});
     expect(projected.statistics.trendPending).toBe(true);
+  });
+
+  it('keeps the server summary when older cached readings disagree or were omitted by sampling',()=>{
+    const sampled={...baseSummary,statistics:{...baseSummary.statistics,count:500},editableWeighIns:[]};
+    const stale={...baseSummary.editableWeighIns[1],kg:90};
+    const omitted={...stale,id:'omitted',date:'2026-03-15',revision:19};
+    expect(projectProgressWeightSummary(range,sampled,[],[stale,omitted],20)).toBe(sampled);
+  });
+
+  it('does not show sampled scale aggregates as exact after an edit or a range change',()=>{
+    const sampled={...baseSummary,statistics:{...baseSummary.statistics,count:500}};
+    const changed={...baseSummary.editableWeighIns[1],revision:21,kg:78};
+    const edited=projectProgressWeightSummary(range,sampled,[],[changed],20)!;
+    expect(edited.statistics).toMatchObject({count:null,averageKg:null,minimumKg:null,maximumKg:null,trendPending:true});
+    const rolled=projectProgressWeightSummary({start:'2026-03-12',end:'2026-04-01'},sampled,[])!;
+    expect(rolled.statistics).toMatchObject({count:null,averageKg:null,latestTrendKg:80.2,trendChangeKg:null});
   });
 
   it('merges queued additions and marks trend pending',()=>{

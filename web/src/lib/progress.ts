@@ -45,6 +45,23 @@ export function projectedProgressRange(
   return progressRange(period, localToday, earliest);
 }
 
+function weightStatistics(series:readonly ProgressWeightPoint[],complete:boolean,trendPending?:boolean):ProgressWeightStatistics {
+  const values=series.map(point=>point.scaleKg);
+  const first=series[0];
+  const last=series.at(-1);
+  return {
+    count:complete?values.length:null,
+    averageKg:complete&&values.length?values.reduce((sum,kg)=>sum+kg,0)/values.length:null,
+    minimumKg:complete&&values.length?Math.min(...values):null,
+    maximumKg:complete&&values.length?Math.max(...values):null,
+    firstKg:complete?first?.scaleKg??null:null,
+    latestKg:complete?last?.scaleKg??null:null,
+    latestTrendKg:trendPending?null:last?.trendKg??null,
+    trendChangeKg:complete&&!trendPending&&series.length>1&&first?.trendKg!=null&&last?.trendKg!=null?last.trendKg-first.trendKg:null,
+    trendPending
+  };
+}
+
 /** Pure projection helper that merges queued weigh-in additions, edits, moves, and deletions
  *  into the selected period's recorded-weight series and editable list. */
 export function projectProgressWeightSummary(
@@ -82,27 +99,14 @@ export function projectProgressWeightSummary(
       .sort((a, b) => a.date.localeCompare(b.date));
     if (periodWeights.length === 0) return undefined;
 
-    const scaleValues = periodWeights.map(w => w.kg);
-    const count = scaleValues.length;
     const series: ProgressWeightPoint[] = periodWeights.map(w => ({
       date: w.date,
       scaleKg: w.kg,
       trendKg: null
     }));
-    const stats: ProgressWeightStatistics = {
-      count,
-      averageKg: count > 0 ? scaleValues.reduce((s, v) => s + v, 0) / count : null,
-      minimumKg: count > 0 ? Math.min(...scaleValues) : null,
-      maximumKg: count > 0 ? Math.max(...scaleValues) : null,
-      firstKg: scaleValues[0] ?? null,
-      latestKg: scaleValues[scaleValues.length - 1] ?? null,
-      latestTrendKg: null,
-      trendChangeKg: null,
-      trendPending: true
-    };
     const editableWeighIns = [...periodWeights].reverse().slice(0, 50);
     return {
-      statistics: stats,
+      statistics: weightStatistics(series,true,true),
       series,
       editableWeighIns,
       historyUnavailable: true
@@ -111,54 +115,30 @@ export function projectProgressWeightSummary(
 
   const editableMap = new Map<string, Weight>(base.editableWeighIns.map(w => [w.id, { ...w }]));
   const seriesMap = new Map<string, { scaleKg: number; trendKg: number|null }>(base.series.map(p => [p.date, { scaleKg: p.scaleKg, trendKg: p.trendKg }]));
+  const complete=base.statistics.count===base.series.length&&!base.historyUnavailable;
+  const inRange=(date:string)=>date>=range.start&&date<=range.end;
   let affectedFrom: string | undefined;
   const invalidateFrom = (date: string | undefined) => {
     if (date && date <= range.end && (!affectedFrom || date < affectedFrom)) affectedFrom = date;
   };
 
-  let hasRetainedAdditions = false;
-  if (retainedWeights) {
-    for (const rw of retainedWeights) {
-      const existing = editableMap.get(rw.id);
-      // An acknowledgement can retire the queue before the ranged summary refresh completes.
-      // Keep that newer recorded value visible without overwriting a newer server summary.
-      if (!existing&&rw.deleted&&seriesMap.has(rw.date)&&rw.revision>(summaryRevision??Number.POSITIVE_INFINITY)) {
-        seriesMap.delete(rw.date);
-        invalidateFrom(rw.date);
-        hasRetainedAdditions=true;
-      }
-      if (existing && rw.revision >= existing.revision &&
-          (rw.deleted || existing.date !== rw.date || existing.kg !== rw.kg || (existing.context??null)!==(rw.context??null))) {
-        invalidateFrom(existing.date);
-        if (rw.deleted || existing.date !== rw.date) seriesMap.delete(existing.date);
-        if (rw.deleted) editableMap.delete(rw.id);
-        else {
-          invalidateFrom(rw.date);
-          seriesMap.set(rw.date, {scaleKg:rw.kg, trendKg:null});
-          editableMap.set(rw.id, {...rw});
-        }
-        hasRetainedAdditions = true;
-      }
-      if (!rw.deleted && rw.date >= range.start && rw.date <= range.end) {
-        // The server lists only the latest weigh-ins, so a saved row missing from the list is not an
-        // unsynced edit. It counts as one only when the saved series lacks it or holds another value.
-        const saved = seriesMap.get(rw.date);
-        if (!saved || (!existing && saved.scaleKg !== rw.kg)) {
-          seriesMap.set(rw.date, { scaleKg: rw.kg, trendKg: null });
-          invalidateFrom(rw.date);
-          hasRetainedAdditions = true;
-        }
-        if (!editableMap.has(rw.id)) editableMap.set(rw.id, { ...rw });
-      }
+  // Only acknowledgements newer than this summary can bridge the gap after the queue drains.
+  // Older rows may be absent because the series was sampled or the editable list was capped.
+  const newer=(retainedWeights??[]).filter(row=>row.revision>(summaryRevision??Infinity));
+  newer.sort((left,right)=>left.revision-right.revision||Number(right.deleted)-Number(left.deleted));
+  for(const row of newer){
+    const existing=editableMap.get(row.id);
+    if(row.deleted||existing&&existing.date!==row.date){
+      const oldDate=existing?.date??row.date;
+      seriesMap.delete(oldDate);
+      editableMap.delete(row.id);
+      invalidateFrom(oldDate);
     }
-  }
-
-  if (weightMutations.length === 0 && !hasRetainedAdditions) {
-    const inRange = (date: string) => date >= range.start && date <= range.end;
-    if (base.series.every(p => inRange(p.date))) return base;
-    // The day rolled over after this summary was read: no edit is waiting, so the saved trend stays
-    // valid and only days that left the range are dropped until the refresh arrives.
-    return {...base, series: base.series.filter(p => inRange(p.date)), editableWeighIns: base.editableWeighIns.filter(w => inRange(w.date))};
+    if(!row.deleted&&row.date<=range.end){
+      seriesMap.set(row.date,{scaleKg:row.kg,trendKg:null});
+      editableMap.set(row.id,row);
+      invalidateFrom(row.date);
+    }
   }
 
   for (const op of weightMutations) {
@@ -197,6 +177,15 @@ export function projectProgressWeightSummary(
     }
   }
 
+  if (!affectedFrom) {
+    if (base.series.every(point=>inRange(point.date))) return base;
+    // A range change keeps the saved trends at retained dates, but a sample cannot supply exact aggregates.
+    const series=base.series.filter(point=>inRange(point.date));
+    const statistics=weightStatistics(series,complete,base.statistics.trendPending);
+    if(!complete&&series.at(-1)!==base.series.at(-1))statistics.latestTrendKg=null;
+    return {...base,series,statistics,editableWeighIns:base.editableWeighIns.filter(weight=>inRange(weight.date))};
+  }
+
   const series: ProgressWeightPoint[] = Array.from(seriesMap.entries())
     .filter(([date]) => date >= range.start && date <= range.end)
     .sort(([d1], [d2]) => d1.localeCompare(d2))
@@ -207,22 +196,8 @@ export function projectProgressWeightSummary(
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 50);
 
-  const scaleValues = series.map(p => p.scaleKg);
-  const count = scaleValues.length;
-  const stats: ProgressWeightStatistics = {
-    count,
-    averageKg: count > 0 ? scaleValues.reduce((s, v) => s + v, 0) / count : null,
-    minimumKg: count > 0 ? Math.min(...scaleValues) : null,
-    maximumKg: count > 0 ? Math.max(...scaleValues) : null,
-    firstKg: scaleValues[0] ?? null,
-    latestKg: scaleValues[scaleValues.length - 1] ?? null,
-    latestTrendKg: null,
-    trendChangeKg: null,
-    trendPending: true
-  };
-
   return {
-    statistics: stats,
+    statistics: weightStatistics(series,complete,true),
     series,
     editableWeighIns,
     historyUnavailable: base.historyUnavailable

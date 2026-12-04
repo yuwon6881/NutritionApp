@@ -52,6 +52,24 @@ describe('goal history',()=>{
     expect(entry).toMatchObject({status:'completed',endDate:'2026-10-02',endKg:60});
   });
 
+  it('keeps a prior completion after a new goal or a later check-in under the same goal',()=>{
+    const plans=[
+      plan('d','2026-10-16','maintain',60,60,60,false,2),
+      plan('c','2026-10-09','lose',64,59,59,true),
+      plan('b','2026-10-02','lose',64,60,60,true),
+      plan('a','2026-09-08','lose',64,62,62)
+    ];
+    expect(buildGoalHistory(plans)[1]).toMatchObject({status:'completed',endDate:'2026-10-02',endKg:60});
+  });
+
+  it('uses full history and prefers the recorded completion over a later accepted snapshot',()=>{
+    const old={date:'2026-08-01',profileRevision:1,goal:'lose',startKg:80,scaleKg:78,trendKg:79,complete:false,completedOn:'2026-08-05'};
+    const later={...old,date:'2026-08-08',scaleKg:76,trendKg:77,complete:true};
+    const current={...old,date:'2026-09-01',profileRevision:2,goal:'maintain',completedOn:null};
+    const history=buildGoalHistory([], 'trend', [old,later,current]);
+    expect(history[1]).toMatchObject({startDate:old.date,status:'completed',endDate:old.completedOn,endKg:79});
+  });
+
   it('keeps unknown weights absent and skips unreadable plans',()=>{
     const broken:Plan={...plan('x','2026-09-01','lose',64,1,1),resultJson:'{'};
     const empty:Plan={...plan('y','2026-09-02','lose',64,1,1),resultJson:JSON.stringify({effectiveGoal:'lose'})};

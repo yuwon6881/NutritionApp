@@ -2,6 +2,7 @@
 
 .goal-history-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   margin-top: 16px;
 }
@@ -158,10 +159,10 @@
   .goal-history-heading .coach-icon-tile { width: 32px; height: 32px; border-radius: 10px; }
   .goal-history-title { font-size: 1.05rem; }
   .goal-history-status-badge { padding: 4px 10px; }
-  .goal-history-stats { flex-wrap: nowrap; gap: 10px; padding: 12px 14px; }
-  .goal-history-stat-point { flex: 1 1 0; }
+  .goal-history-stats { gap: 10px; padding: 12px 14px; }
+  .goal-history-stat-point { flex: 1 1 max-content; }
   .goal-history-change-tag {
-    flex: 1 1 0;
+    flex: 1 1 max-content;
     margin-left: 0;
     padding-left: 12px;
     border-left: 1px solid var(--border);

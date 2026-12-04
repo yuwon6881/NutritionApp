@@ -651,7 +651,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     </Form>
   </section>;
 
-  const historyTab=<GoalHistoryPanel plans={plans} settings={settings} latestKg={latestKg}/>;
+  const historyTab=<GoalHistoryPanel plans={plans} history={store.state!.goalHistory} settings={settings} latestKg={latestKg}/>;
 
   return <>
     <header className="page-heading">

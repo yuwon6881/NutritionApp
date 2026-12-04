@@ -138,6 +138,12 @@ for(const width of BOUNDARY_WIDTHS)for(const theme of ['light','dark'] as const)
     await assertContained(page);
     await assertPanelsFitViewport(page);
     await assertMobileNavFit(page);
+    const historyBounds=(await historyPanel.boundingBox())!;
+    for(const card of await historyPanel.locator('.goal-history-card').all()){
+      const bounds=(await card.boundingBox())!;
+      expect(bounds.x+bounds.width).toBeLessThanOrEqual(historyBounds.x+historyBounds.width+0.5);
+      expect(await card.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+    }
     await captureBoundary(page,`${theme}-${width}-Coach-History`);
   });
 }

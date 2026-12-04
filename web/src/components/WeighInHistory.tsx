@@ -25,7 +25,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
   const editable=useMemo(()=>mergeWeighInRows(summary.weight.editableWeighIns,history.items,pendingDeletes),[summary.weight.editableWeighIns,history.items,pendingDeletes]);
   const [showAll,setShowAll]=useState(false);
   // The period's weigh-in count says whether older rows exist before any page has been read.
-  const canLoad=history.hasMore&&editable.length<stats.count;
+  const canLoad=history.hasMore&&(stats.count==null||editable.length<stats.count);
   const hasHidden=showAll?canLoad:editable.length>INITIAL_ROWS||canLoad;
   useEffect(()=>setShowAll(false),[summary.start,summary.end]);
   const loadMore=history.loadMore;
@@ -84,7 +84,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
       </div>}
       {showAll&&history.error&&<CardFeedback title="Older weigh-ins unavailable" message={history.error} action={{label:'Retry',onClick:loadMore,disabled:history.loading}}/>}
       {(hasHidden||showAll)&&editable.length>INITIAL_ROWS-1&&<div className="weigh-in-more" ref={moreRef}>
-        <p className="weigh-in-count">Showing {shown.length} of {Math.max(stats.count,editable.length)}</p>
+        <p className="weigh-in-count">Showing {shown.length}{stats.count!=null&&` of ${Math.max(stats.count,editable.length)}`}</p>
         {hasHidden?<Button variant="secondary" aria-expanded={showAll} disabled={history.loading} onClick={showMore}>Show more</Button>
           :<Button variant="secondary" aria-expanded={showAll} onClick={()=>setShowAll(false)}>Show fewer</Button>}
       </div>}</>

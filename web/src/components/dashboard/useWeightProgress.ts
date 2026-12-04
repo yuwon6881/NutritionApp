@@ -19,8 +19,9 @@ export function useWeightProgress(store:NutritionStore,period:ProgressPeriod){
   const displayedPeriod=weight.displayedPeriod;
   const range=useMemo(()=>projectedProgressRange(displayedPeriod,localToday,weight.summary,state.weights,queue),
     [displayedPeriod,localToday,weight.summary,state.weights,queue]);
-  const projected=useMemo(()=>projectProgressWeightSummary(range,weight.summary?.weight,queue,state.weights,weight.summary?.revision),
-    [range,weight.summary?.weight,queue,state.weights]);
+  const confirmedWeights=store.local?.state.weights??state.weights;
+  const projected=useMemo(()=>projectProgressWeightSummary(range,weight.summary?.weight,queue,confirmedWeights,weight.summary?.revision),
+    [range,weight.summary?.weight,weight.summary?.revision,queue,confirmedWeights]);
   const summary:ProgressSummary|undefined=useMemo(()=>{
     if(weight.summary&&projected){
       return {...weight.summary,start:range.start,end:range.end,weight:projected,

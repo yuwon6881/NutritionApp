@@ -1,6 +1,6 @@
 import {ArrowRight,Calendar,Equal,Target,TrendingDown,TrendingUp} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
-import type {CoachingSettings,Plan} from '../types';
+import type {CoachingSettings,GoalHistorySnapshot,Plan} from '../types';
 import {buildGoalHistory,currentEndKg,goalLabel,type GoalHistoryEntry} from '../lib/goalHistory';
 import {displayWeight,signedWeight,unitsFor,weightLabel} from '../lib/units';
 import {mediumDate} from '../lib/format';
@@ -8,11 +8,11 @@ import {mediumDate} from '../lib/format';
 const statusText=(entry:GoalHistoryEntry)=>entry.status==='completed'?'Completed':entry.status==='changed'?'Changed':'In progress';
 const goalIcon=(goal:string)=>goal==='lose'?TrendingDown:goal==='gain'?TrendingUp:Equal;
 
-export function GoalHistoryPanel({plans,settings,latestKg}:{plans:readonly Plan[];settings?:CoachingSettings;latestKg?:number|null}){
+export function GoalHistoryPanel({plans,history,settings,latestKg}:{plans:readonly Plan[];history?:readonly GoalHistorySnapshot[];settings?:CoachingSettings;latestKg?:number|null}){
   const unit=unitsFor(settings).weight;
   const metric=settings?.weightGoalMetric??'scale';
   const metricName=metric==='trend'?'trend weight':'scale weight';
-  const entries=buildGoalHistory(plans,metric);
+  const entries=buildGoalHistory(plans,metric,history);
   return <section className="panel">
     <div className="section-heading">
       <div><h2>Goal history</h2></div>

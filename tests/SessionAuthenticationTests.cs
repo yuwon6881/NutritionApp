@@ -2,6 +2,7 @@ using System.Diagnostics.Metrics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -93,6 +94,68 @@ public sealed class SessionAuthenticationTests
             using var rejected = await client.GetAsync("/api/auth/me");
             Assert.Equal(HttpStatusCode.Unauthorized, rejected.StatusCode);
             Assert.Contains("Your session expired", await rejected.Content.ReadAsStringAsync());
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
+
+    [Fact]
+    public async Task Bootstrap_retains_goal_history_beyond_the_recent_plan_window()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"nutrition-goal-history-{Guid.NewGuid():N}.db");
+        try
+        {
+            using var factory = new Factory(dbPath);
+            var token = Guid.NewGuid().ToString("N");
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var first = today.AddDays(-100);
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+                await db.Database.EnsureCreatedAsync();
+                var user = await TestUsers.CreateAsync(db, "long-goal-history");
+                db.CurrentUser = user.Id;
+                db.Sessions.Add(new Session { UserId = user.Id, Hash = AuthService.Hash(token), Expires = DateTime.UtcNow.AddDays(1) });
+                for (var week = 0; week < 14; week++)
+                {
+                    db.Plans.Add(new AcceptedPlan
+                    {
+                        Id = Guid.NewGuid(), UserId = user.Id, Date = first.AddDays(7 * week), Revision = week + 1,
+                        ProfileRevision = week == 0 ? 1 : 2,
+                        ResultJson = Json.Write(new { EffectiveGoal = week == 0 ? "lose" : "maintain", Calories = 2000 })
+                    });
+                }
+                db.Plans.Add(new AcceptedPlan
+                {
+                    Id = Guid.NewGuid(), UserId = user.Id, Date = first.AddDays(-1), Deleted = true,
+                    ResultJson = Json.Write(new { EffectiveGoal = "gain", Calories = 2000 })
+                });
+                db.PhaseDecisions.Add(new PhaseDecision
+                {
+                    Id = Guid.NewGuid(), UserId = user.Id, Date = first.AddDays(6), ProfileRevision = 1, Decision = "completed", Revision = 15
+                });
+                await db.SaveChangesAsync();
+            }
+
+            using var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Add("Cookie", $"{AuthService.Cookie}={token}");
+            client.DefaultRequestHeaders.Add("Origin", "https://localhost");
+            client.DefaultRequestHeaders.Add("X-Nutrition-Request", "1");
+            foreach (var path in new[] { "/api/bootstrap", "/api/state" })
+            {
+                using var response = await client.GetAsync(path);
+                response.EnsureSuccessStatusCode();
+                using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                Assert.Equal(12, body.RootElement.GetProperty("plans").GetArrayLength());
+                var history = body.RootElement.GetProperty("goalHistory");
+                Assert.Equal(14, history.GetArrayLength());
+                Assert.Equal("lose", history[0].GetProperty("goal").GetString());
+                Assert.Equal(first.AddDays(6).ToString("yyyy-MM-dd"), history[0].GetProperty("completedOn").GetString());
+                Assert.Equal(first.AddDays(7).ToString("yyyy-MM-dd"), history[1].GetProperty("date").GetString());
+            }
         }
         finally
         {
