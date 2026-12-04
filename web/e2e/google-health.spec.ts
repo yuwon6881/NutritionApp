@@ -132,9 +132,11 @@ test('Google Health disclosure cancels cleanly and empty history stays readable'
 });
 
 test('Google Health step chart selects a day by click and keyboard',async({page})=>{
+  const today=todayInTestZone();
+  const end=Date.parse(today);
   const days=Array.from({length:31},(_,index)=>{
-    const date=new Date(Date.UTC(2026,7,19+index)).toISOString().slice(0,10);
-    return {date,count:index===30?6500:null};
+    const date=new Date(end-(30-index)*86_400_000).toISOString().slice(0,10);
+    return {date,count:index===30?6500:index===0?5000:null};
   });
   await page.route('**/api/integrations/google-health/sync',async route=>{
     await route.fulfill({contentType:'application/json',body:JSON.stringify({
@@ -175,34 +177,36 @@ test('Google Health step chart selects a day by click and keyboard',async({page}
 
   await ensureAcceptedPlan(page.request);
   await page.goto('/');
+  await page.getByRole('button',{name:'Dashboard',exact:true}).click();
   const activity=page.locator('.activity-card');
   await activity.scrollIntoViewIfNeeded();
   await expect(activity.getByRole('heading',{name:'Google Health steps',exact:true})).toBeVisible();
 
   // The readout always holds a day (the latest first), so selecting never moves the chart.
   const readout=page.locator('.step-chart .chart-readout');
-  await expect(readout).toContainText('Sep 18, 2026');
   await expect(readout).toContainText('6,500');
-  const readoutBox=await readout.boundingBox();
+  await expect(readout.getByText('so far today')).toBeVisible();
 
   const chart=page.getByRole('group',{name:/Step chart\. Tap a bar/});
-  await chart.focus();
-  await page.keyboard.press('Home');
-  await expect(readout).toContainText('Aug 19, 2026');
-  await expect(readout).toContainText('Not recorded');
-
-  // Home scrolled the first days into view; a click on the second slot selects that day.
   const plot=page.getByRole('img',{name:/Daily step counts/});
   const scroller=page.locator('.step-chart .bar-chart-scroller');
-  const slot=(await plot.boundingBox())!.width/31;
-  const view=(await scroller.boundingBox())!;
-  await page.mouse.click(view.x+slot*1.5,view.y+60);
-  await expect(readout).toContainText('Aug 20, 2026');
+  for(const width of [320,1440]){
+    await page.setViewportSize({width,height:900});
+    await chart.press('End');
+    await expect(readout).toContainText('6,500');
+    const height=(await readout.boundingBox())!.height;
+    await chart.press('Home');
+    await expect(readout).toContainText('5,000');
+    expect((await readout.boundingBox())!.height).toBeCloseTo(height,1);
 
-  await page.keyboard.press('End');
-  await expect(readout).toContainText('6,500');
-  // Page scrolling may move it; its height must not change with the selected day.
-  expect((await readout.boundingBox())!.height).toBeCloseTo(readoutBox!.height, 1);
+    // Home scrolled the first days into view; a click on the second slot selects that day.
+    await plot.scrollIntoViewIfNeeded();
+    const slot=(await plot.boundingBox())!.width/31;
+    const view=(await scroller.boundingBox())!;
+    await page.mouse.click(view.x+slot*1.5,view.y+60);
+    await expect(readout).toContainText('Not recorded');
+    expect((await readout.boundingBox())!.height).toBeCloseTo(height,1);
+  }
 });
 
 for (const width of [390,768,1440]) for (const theme of ['light','dark']) {

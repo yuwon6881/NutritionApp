@@ -42,7 +42,8 @@ const KIB = 1024;
 // Streamed export downloads (stall timeout instead of a deadline) and the shared selected-column chart highlight add a small precache allowance.
 // The check-in evidence rows, named check-in prompt, and no-scroll time grid add a small precache allowance.
 // The personal API token manager's copyable connection details add a small precache allowance.
-const budgets = { firstLoad: 520 * KIB, precache: 1393 * KIB };
+// Stable chart readouts and their loading placeholders add a small precache allowance.
+const budgets = { firstLoad: 520 * KIB, precache: 1395 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

@@ -1,6 +1,16 @@
 import {describe,expect,it} from 'vitest';
-import {progressPeriodOptions,progressRange,projectProgressWeightSummary,projectedProgressRange} from './progress';
+import {interpolateWeightTrend,progressPeriodOptions,progressRange,projectProgressWeightSummary,projectedProgressRange} from './progress';
 import type {Mutation,ProgressWeightSummary,Weight} from '../types';
+
+it('bridges filtered weigh-ins by calendar distance and leaves unbounded trends unknown',()=>{
+  const series=[null,65,null,null,66,null].map((trendKg,index)=>({
+    date:`2026-03-${[1,2,3,5,6,7][index].toString().padStart(2,'0')}`,scaleKg:70,trendKg
+  }));
+  expect(interpolateWeightTrend(series).map(point=>point.trendKg)).toEqual([null,65,65.25,65.75,66,null]);
+  expect(series[2].trendKg).toBeNull();
+  const pending=series.map(point=>({...point,trendKg:null}));
+  expect(interpolateWeightTrend(pending)).toEqual(pending);
+});
 
 describe('progress periods',()=>{
   it('keeps all five selectors aligned and defaults to the calendar month',()=>{

@@ -209,21 +209,21 @@ test('the combined reminder toggle requests permission and leaves the schedule o
   expect(saved).toBe(0);
 });
 
-test('an existing account reminder has a spaced device warning',async({page},testInfo)=>{
+test('an enabled account reminder offers one device registration action when permission is allowed',async({page},testInfo)=>{
+  await page.addInitScript(()=>Object.defineProperty(Notification,'permission',{configurable:true,get:()=> 'granted'}));
   const reminder={enabled:true,weekday:1,localTime:'19:00',timeZoneId:'Asia/Kuala_Lumpur'};
   await page.route('**/api/notifications/status*',route=>route.fulfill({json:{...reminder,configured:true,thisDeviceSubscribed:false}}));
   await page.route('**/api/notifications/check-in-reminder',route=>route.fulfill({json:reminder}));
   await page.setViewportSize({width:390,height:950});
   await page.goto('/');
   await page.getByRole('button',{name:'Settings',exact:true}).first().click();
-  const warning=page.getByRole('alert').filter({hasText:'Reminders are not enabled here'});
-  await expect(warning).toBeVisible();
-  // The page scales in as it arrives, so the gap is read once the layout has settled.
-  await expect.poll(async()=>{
-    const before=(await page.locator('.notification-settings>.setting-row').boundingBox())!;
-    const box=(await warning.boundingBox())!;
-    return box.y-before.y-before.height;
-  }).toBeGreaterThanOrEqual(15);
-  await warning.scrollIntoViewIfNeeded();
-  await page.screenshot({path:testInfo.outputPath('reminder-warning.png'),fullPage:true});
+  const settings=page.locator('.notification-settings');
+  await expect(settings.getByText('Browser permission: Allowed')).toBeVisible();
+  await expect(settings.getByText('Notifications are off here. Your weekly reminder is on for your account.',{exact:false})).toBeVisible();
+  const action=settings.getByRole('button',{name:'Turn on for this device',exact:true});
+  await expect(action).toHaveCount(1);
+  await expect(action).toBeEnabled();
+  await expect(settings.getByRole('switch',{name:'Send a reminder on my check-in day'})).toBeChecked();
+  await action.scrollIntoViewIfNeeded();
+  await page.screenshot({path:testInfo.outputPath('reminder-device.png'),fullPage:true});
 });

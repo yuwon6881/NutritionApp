@@ -76,6 +76,17 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
         completeHistory={!summary.weight.historyUnavailable&&summary.weight.statistics.count===series.length}/></>
     :error?null:<SkeletonRegion label="Loading weight…">
       <SkeletonStats count={view==='trend'?2:3}/>
+      <div className="weight-chart-panel" aria-hidden="true">
+        <div className="chart-readout chart-readout-grid">
+          <div className="chart-readout-date"><SkeletonBlock width={116}/></div>
+          <dl>
+            {Array.from({length:view==='both'?3:1},(_,index)=><div key={index}>
+              <dt className={view==='both'?undefined:'sr-only'}><SkeletonBlock width={56} height={11}/></dt>
+              <dd><SkeletonBlock width={60} height={20}/></dd>
+            </div>)}
+          </dl>
+        </div>
+      </div>
       <SkeletonBlock height={tier==='expanded'?300:214} radius={16}/>
     </SkeletonRegion>;
   const slides:CarouselSlide[]=[

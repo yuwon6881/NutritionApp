@@ -31,17 +31,21 @@ test.beforeAll(async({request})=>{
   session=await request.storageState();
 });
 
-test.beforeEach(async({request})=>{
-  const state=await (await request.get('/api/state')).json();
+test.beforeEach(async({context})=>{
+  await context.addCookies(session.cookies);
+  const request=context.request;
+  const response=await request.get('/api/state');
+  expect(response.ok(),await response.text()).toBeTruthy();
+  const state=await response.json();
   if(state.settings?.weightChartView&&state.settings.weightChartView!=='trend'){
     await request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'settings',recordId:state.id,expectedRevision:state.settings.revision,delete:false,data:{weightChartView:'trend'}}});
   }
 });
 
 for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark']] as const){
-  test(`${theme} ${width}: this week and weight trend insights`,async({page,context})=>{
-    await context.addCookies(session.cookies);
+  test(`${theme} ${width}: this week and weight trend insights`,async({page})=>{
     await page.setViewportSize({width,height:900});
+    await page.emulateMedia({reducedMotion:'reduce'});
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
     await page.goto('/');
     const week=page.getByRole('group',{name:'Days this week'});
@@ -57,6 +61,11 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect(todayButton).toHaveAccessibleName(new RegExp(`^${longDate(current)}, today: 380 of [\\d,]+ kcal, protein 13 of [\\d,]+ g`));
     await expect(caption).toHaveText(`Today · ${longDate(current)}`);
     await expect(card.locator('.week-nutrition-figure.calories strong')).toHaveText('380');
+    const weekLayout=()=>week.evaluate(element=>({
+      chartTop:element.getBoundingClientRect().top-element.closest('.week-nutrition')!.getBoundingClientRect().top,
+      cardHeight:element.closest('.week-nutrition')!.getBoundingClientRect().height
+    }));
+    const initialLayout=await weekLayout();
 
     if(weekdayOffset>0){
       // The plan was accepted today, so earlier days have intake but no target to compare against.
@@ -71,7 +80,13 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
       await expect(days.and(page.locator('[aria-pressed="true"]'))).toHaveCount(0);
       await expect(caption).toHaveText(`Daily average · ${weekdayOffset} logged ${weekdayOffset===1?'day':'days'} before today`);
       await expect(card.locator('.week-nutrition-figure.calories strong')).toHaveText('380');
+    }else{
+      await todayButton.click();
+      await expect(caption).toHaveText('Daily average · no logged days yet');
     }
+    const selectedLayout=await weekLayout();
+    expect(selectedLayout.chartTop).toBeCloseTo(initialLayout.chartTop,1);
+    expect(selectedLayout.cardHeight).toBeCloseTo(initialLayout.cardHeight,1);
     if(weekdayOffset<6){
       await expect(week.locator(`[data-selection-key="${daysAgo(weekdayOffset-6)}"]`)).toHaveAttribute('data-status','future');
     }

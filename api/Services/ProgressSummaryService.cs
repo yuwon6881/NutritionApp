@@ -284,7 +284,7 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
 
     private static DateOnly Monday(DateOnly date) => date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
 
-    /// Show every scale reading. A reading excluded from coaching leaves a gap in its trend.
+    /// Show every scale reading and return computed trend values only on dates that contribute to the trend.
     internal static List<ProgressWeightPoint> WeightPoints(IReadOnlyList<WeightPoint> history, DateOnly start)
     {
         if (history.Count == 0) return [];

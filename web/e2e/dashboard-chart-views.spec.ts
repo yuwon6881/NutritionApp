@@ -2,6 +2,8 @@ import {test,expect,type Locator} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {seedMobileUser,testOrigin,todayInTestZone} from './helpers/seed';
 
+test.use({serviceWorkers:'block'});
+
 const headers={Origin:testOrigin,'X-Nutrition-Request':'1'};
 
 // The carousel's track is a native scroll-snap scroller, so scrolling it is what a swipe does; this
@@ -11,18 +13,23 @@ const showView=async(card:Locator,index:number)=>{
   await expect(card.locator('.swipe-carousel-slide').nth(index)).not.toHaveAttribute('inert');
 };
 const activeSlide=(card:Locator)=>card.locator('.swipe-carousel-slide:not([inert])');
+const daysAgo=(offset:number)=>{
+  const date=new Date(`${todayInTestZone()}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate()-offset);
+  return date.toISOString().slice(0,10);
+};
 
 test.beforeEach(async({page,request,context})=>{
   const session=await seedMobileUser(request,'dashboard-chart-views',[{name:'Overnight oats',time:'08:00',calories:410}]);
   // Older weigh-ins push the month past the ten rows the server lists.
   for(let offset=7;offset<=17;offset++){
-    const day=new Date(`${todayInTestZone()}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-offset);
-    const date=day.toISOString().slice(0,10);
+    const date=daysAgo(offset);
     const save=async(kind:string,data:unknown)=>{
       const response=await request.post('/api/sync',{headers,data:{id:randomUUID(),kind,recordId:randomUUID(),expectedRevision:0,delete:false,data}});
       expect(response.ok()).toBeTruthy();
     };
-    await save('weight',{date,kg:80+offset*.05});
+    const filtered=offset===10||offset===14;
+    await save('weight',{date,kg:filtered?77:80+offset*.05,context:filtered?'dehydration':null});
     // Food on every past day keeps the missed-day prompt from covering the page.
     await save('entry',{date,name:'Porridge',calories:350,protein:12,carbs:55,fat:8,fiber:6,quantity:1,unit:'serving',time:'07:00'});
   }
@@ -127,10 +134,8 @@ test('the weight chart scrolls sideways on a phone when a year does not fit',asy
 });
 
 test('a date between weigh-ins is readable on hover and on the keyboard',async({page})=>{
-  await page.setViewportSize({width:1440,height:900});
-  const gapDate=new Date(`${todayInTestZone()}T00:00:00Z`);
-  gapDate.setUTCDate(gapDate.getUTCDate()-1);
-  const date=gapDate.toISOString().slice(0,10);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const date=daysAgo(1);
   const state=await (await page.request.get('/api/state')).json();
   const weight=state.weights.find((row:{date:string;deleted:boolean})=>row.date===date&&!row.deleted);
   expect(weight).toBeTruthy();
@@ -138,22 +143,52 @@ test('a date between weigh-ins is readable on hover and on the keyboard',async({
   expect(result.ok(),await result.text()).toBeTruthy();
   await page.reload();
 
-  const slide=activeSlide(page.locator('.weight-progress-card'));
+  const card=page.locator('.weight-progress-card');
+  await card.getByLabel('Weight history period',{exact:true}).selectOption('all');
+  const slide=activeSlide(card);
   const chart=slide.getByRole('group',{name:/Weight chart\. Touch the chart/});
   const plot=chart.locator('.bar-chart-plot');
   const readoutDate=slide.locator('.chart-readout time');
   const noWeighIn=slide.getByText('No weigh-in',{exact:true});
-  await chart.press('End');
-  await chart.press('ArrowLeft');
-  await expect(readoutDate).toHaveAttribute('datetime',date);
-  await expect(noWeighIn).toBeVisible();
+  const plotTop=()=>plot.evaluate(element=>element.getBoundingClientRect().top-element.closest('.weight-chart-panel')!.getBoundingClientRect().top);
+  for(const width of [320,768,1440]){
+    await page.setViewportSize({width,height:900});
+    for(const view of [0,1,2]){
+      await showView(card,view);
+      await chart.press('End');
+      await expect(readoutDate).toHaveAttribute('datetime',todayInTestZone());
+      const startTop=await plotTop();
+      await chart.press('ArrowLeft');
+      await expect(noWeighIn).toBeVisible();
+      await expect(readoutDate).toHaveAttribute('datetime',date);
+      expect(await plotTop()).toBeCloseTo(startTop,1);
+    }
+  }
   const gapX=Number(await plot.locator('.chart-crosshair').getAttribute('x1'));
   await chart.press('ArrowRight');
-  await expect(readoutDate).toHaveAttribute('datetime',todayInTestZone());
   await expect(noWeighIn).toHaveCount(0);
+  const startTop=await plotTop();
   await plot.hover({position:{x:gapX,y:60}});
   await expect(readoutDate).toHaveAttribute('datetime',date);
-  await expect(noWeighIn).toBeVisible();
+  expect(await plotTop()).toBeCloseTo(startTop,1);
+});
+
+test('the Weight chart bridges filtered scale readings and reads the trend on both dates',async({page})=>{
+  const card=page.locator('.weight-progress-card');
+  await card.getByLabel('Weight history period',{exact:true}).selectOption('all');
+  await showView(card,2);
+  const slide=activeSlide(card);
+  const chart=slide.getByRole('group',{name:/^Weight chart\./});
+  await expect(chart.locator('.trend-line')).toHaveCount(1);
+  await expect(chart.locator('.trend-area')).toHaveCount(1);
+  for(const offset of [10,14]){
+    await chart.press('End');
+    for(let day=0;day<offset;day++)await chart.press('ArrowLeft');
+    const readout=slide.locator('.chart-readout');
+    await expect(readout.locator('time')).toHaveAttribute('datetime',daysAgo(offset));
+    await expect(readout.locator('dd')).toHaveText(['77 kg',/^80(?:\.\d)? kg$/, /^−3(?:\.\d)? kg$/]);
+    await expect(chart.locator('.trend-dot.is-selected')).toBeVisible();
+  }
 });
 
 for(const theme of ['light','dark'])test(`long chart periods remain legible at every layout tier in ${theme}`,async({page})=>{
@@ -203,21 +238,26 @@ test('the maintenance chart shades the days the estimate held',async({page})=>{
 });
 
 test('maintenance and coaching read older estimates from the selected history period',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:320,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
   const historicDate=new Date(`${todayInTestZone()}T00:00:00Z`);
   historicDate.setUTCDate(historicDate.getUTCDate()-150);
   const date=historicDate.toISOString().slice(0,10);
-  await page.route('**/api/progress/summary?*',async route=>{
-    if(new URL(route.request().url()).searchParams.get('period')!=='year')return route.continue();
+  const yearSummary=(url:URL)=>url.pathname==='/api/progress/summary'&&url.searchParams.get('period')==='year';
+  await page.route(yearSummary,async route=>{
     const response=await route.fetch();
     const summary=await response.json();
     summary.energy.estimates.unshift({
       date,revision:1,expenditure:2350,suggestedCalories:2280,holdReason:'Holding: need at least 21 logged days'
     });
+    summary.energy.estimates.push({date:todayInTestZone(),revision:1_000_000,expenditure:2500,suggestedCalories:2500});
     await route.fulfill({response,json:summary});
   });
   const card=page.locator('.energy-progress-card');
+  const yearResponse=page.waitForResponse(response=>yearSummary(new URL(response.url()))&&response.ok());
   await page.getByLabel('Energy history period',{exact:true}).selectOption('year');
+  const summary=await (await yearResponse).json();
+  expect(summary.energy.estimates[0].date).toBe(date);
   await expect(activeSlide(card).getByRole('img',{name:/grouped monthly/})).toBeVisible();
   for(const [view,name] of [[2,/^Maintenance chart\./],[3,/^Coaching guidance chart\./]] as const){
     await showView(card,view);
@@ -228,5 +268,10 @@ test('maintenance and coaching read older estimates from the selected history pe
     await expect(readout).toContainText('2,350');
     const scroller=chart.locator('.bar-chart-scroller');
     expect(await scroller.evaluate(element=>element.scrollWidth-element.clientWidth)).toBeGreaterThan(500);
+    const readoutHeight=(await readout.boundingBox())!.height;
+    await chart.press('End');
+    await expect(readout.locator('time')).toHaveAttribute('datetime',todayInTestZone());
+    if(view===3)await expect(readout.locator('.coaching-gap-badge')).toBeVisible();
+    expect((await readout.boundingBox())!.height).toBeCloseTo(readoutHeight,1);
   }
 });

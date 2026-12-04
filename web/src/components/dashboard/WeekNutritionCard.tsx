@@ -99,6 +99,6 @@ export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{s
         </dd>
       </div>)}
     </dl>
-    {note&&<p className="week-nutrition-note">{note[0].toUpperCase()+note.slice(1)}.</p>}
+    <p className="week-nutrition-note">{note&&`${note[0].toUpperCase()}${note.slice(1)}.`}</p>
   </article>;
 }

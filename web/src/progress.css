@@ -32,7 +32,8 @@
 .chart-readout-grid dt{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-foreground)}
 .chart-readout-grid dd{margin:3px 0 0;font-size:1.1rem;font-weight:700;color:var(--ink-strong)}
 .chart-readout-grid dd small{font-weight:400;color:var(--muted-foreground)}
-.weight-chart-empty-date{margin:0;font-size:.875rem;color:var(--muted-foreground)}
+.step-chart .chart-readout-grid dd small{display:block}
+.step-readout-note-placeholder{visibility:hidden}
 .chart-readout-grid dd.is-surplus{color:var(--energy)}
 .chart-readout-grid dd.is-deficit{color:var(--energy)}
 
@@ -130,6 +131,7 @@
 /* Phones give each figure its own row: name and note on the left, the value on the trailing edge. */
 @media(max-width:639px){
   .chart-readout.energy-readout{padding:12px 0 4px;gap:8px}
+  .energy-readout-head .chart-readout-date{min-height:2lh;align-content:center}
   .energy-readout-cells{grid-template-columns:minmax(0,1fr);gap:0}
   .energy-readout-cells>div,.energy-readout-cells>div+div{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" "note value";align-items:center;column-gap:12px;padding:10px 0;border-top:0;border-left:3px solid transparent;padding-left:10px;box-shadow:none}
   .energy-readout-cells>div+div{box-shadow:inset 0 1px 0 var(--border)}

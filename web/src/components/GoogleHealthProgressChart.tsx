@@ -9,7 +9,7 @@ import {Button} from './ui/Button';
 import {BAR_AXIS_WIDTH, BarChartFrame, BarChartNav, SelectedSlot} from './ui/BarChartFrame';
 import {useBarViewport, useRevealBar} from './ui/useBarViewport';
 import {useChartScrub} from './ui/useChartScrub';
-import {SkeletonChart,SkeletonRegion} from './ui/Skeleton';
+import {SkeletonBlock,SkeletonChart,SkeletonRegion} from './ui/Skeleton';
 
 interface GoogleHealthProgressChartProps {
   days: GoogleHealthDay[];
@@ -107,6 +107,15 @@ export function GoogleHealthProgressChart({
 
       {loading && days.length === 0 ? (
         <SkeletonRegion label="Loading step history…" className="chart-skeleton">
+          <div className="step-chart" aria-hidden="true">
+            <div className="chart-readout chart-readout-grid">
+              <div className="chart-readout-date"><SkeletonBlock width={116}/></div>
+              <dl>
+                <div><dt><SkeletonBlock width={56} height={11}/></dt><dd><SkeletonBlock width={58} height={20}/><small><SkeletonBlock width={68} height={14}/></small></dd></div>
+                <div><dt><SkeletonBlock width={56} height={11}/></dt><dd><SkeletonBlock width={52} height={20}/></dd></div>
+              </dl>
+            </div>
+          </div>
           <SkeletonChart height={HEIGHT}/>
         </SkeletonRegion>
       ) : !hasRenderableHistory ? (
@@ -117,7 +126,10 @@ export function GoogleHealthProgressChart({
           <div id={readoutId} className="chart-readout chart-readout-grid" aria-live="polite">
             <strong className="chart-readout-date">{selected ? bucketReadoutLabel(selected.date, selected.date, 'daily') : '—'}</strong>
             <dl>
-              <div><dt>Steps</dt><dd>{selectedCount === null ? 'Not recorded' : <>{number(selectedCount)}{selected?.date === todayDate && <small> so far today</small>}</>}</dd></div>
+              <div><dt>Steps</dt><dd>
+                {selectedCount === null ? 'Not recorded' : number(selectedCount)}
+                <small className={selectedCount !== null && selected?.date === todayDate ? undefined : 'step-readout-note-placeholder'}>so far today</small>
+              </dd></div>
               <div><dt>Vs average</dt><dd>{selectedCount === null || average === null || selected?.date === todayDate ? '—' : `${selectedCount >= average ? '+' : '−'}${number(Math.abs(selectedCount - average))}`}</dd></div>
             </dl>
           </div>

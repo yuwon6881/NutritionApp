@@ -1,6 +1,26 @@
 import type {Mutation, ProgressPeriod, ProgressWeightPoint, ProgressWeightStatistics, ProgressWeightSummary, Weight} from '../types';
 import {shiftDate} from './energyBalance';
 
+/** Match the line between known trend points without adding filtered scale readings to the trend. */
+export function interpolateWeightTrend(series:readonly ProgressWeightPoint[]):ProgressWeightPoint[]{
+  const plotted=[...series];
+  let previous:ProgressWeightPoint|undefined;
+  let previousIndex=0;
+  for(const [index,point] of series.entries()){
+    if(point.trendKg===null)continue;
+    if(previous?.trendKg!=null&&index>previousIndex+1){
+      const from=Date.parse(previous.date);
+      const span=Date.parse(point.date)-from;
+      for(let gap=previousIndex+1;gap<index;gap++){
+        const fraction=(Date.parse(series[gap].date)-from)/span;
+        plotted[gap]={...series[gap],trendKg:previous.trendKg+fraction*(point.trendKg-previous.trendKg)};
+      }
+    }
+    previous=point;
+    previousIndex=index;
+  }
+  return plotted;
+}
 export const progressPeriodOptions:readonly {value:ProgressPeriod;label:string}[]=[
   {value:'week',label:'Last week'},
   {value:'month',label:'Last month'},

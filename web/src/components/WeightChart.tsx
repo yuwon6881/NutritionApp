@@ -7,6 +7,7 @@ import {displayWeight,weightLabel,weightValue} from '../lib/units';
 import {dateAxisOffsets,dateAxisStep,niceTicks} from '../lib/barChart';
 import {dateSpan} from '../lib/chartLabels';
 import {monthYear,readoutDate,shortDate} from '../lib/format';
+import {interpolateWeightTrend} from '../lib/progress';
 import {BAR_AXIS_WIDTH,BarChartFrame,BarChartNav} from './ui/BarChartFrame';
 import {useBarViewport,useRevealBar,type BarViewport} from './ui/useBarViewport';
 import {useWindowTier} from './ui/useWindowTier';
@@ -52,23 +53,15 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
   const low=ticks[0],high=ticks.at(-1)!;
   const valueY=(value:number)=>base-(value-low)/Math.max(1e-9,high-low)*(base-TOP);
   const y=(kg:number)=>valueY(weightValue(kg,weightUnit)!);
-  const segments=(field:'scaleKg'|'trendKg')=>{
-    const result:ProgressWeightPoint[][]=[];
-    let active:ProgressWeightPoint[]=[];
-    for(const point of series){
-      if(point[field]===null){if(active.length)result.push(active);active=[];}
-      else active.push(point);
-    }
-    if(active.length)result.push(active);
-    return result;
-  };
+  const trendPoints=useMemo(()=>series.filter(point=>point.trendKg!==null),[series]);
   const line=(points:ProgressWeightPoint[],field:'scaleKg'|'trendKg')=>points.map(point=>`${x(point.date)},${y(point[field]!)}`).join(' ');
   const area=(points:ProgressWeightPoint[])=>`M${x(points[0].date)} ${base} ${points.map(point=>`L${x(point.date)} ${y(point.trendKg!)}`).join(' ')} L${x(points.at(-1)!.date)} ${base} Z`;
   const positions=useMemo(()=>Array.from({length:totalDays+1},(_,index)=>slot*(index+.5)),[totalDays,slot]);
-  const pointsByDate=useMemo(()=>new Map(series.map(point=>[point.date,point])),[series]);
+  const pointsByDate=useMemo(()=>new Map(interpolateWeightTrend(series).map(point=>[point.date,point])),[series]);
   const scrub=useChartScrub(positions,{tapToSelect:true,selectedIndex,onSelectIndex});
   const selectedDate=isoDay(start+scrub.index*DAY);
   const selected=pointsByDate.get(selectedDate);
+  const noWeighIn=completeHistory?'No weigh-in':'No weigh-in shown';
   useRevealBar(viewport,scrub.index);
   // Dots shrink with the day width so neighbouring weigh-ins never merge into a smear.
   const dotRadius=Math.max(1.75,Math.min(2.75,slot*.42));
@@ -93,11 +86,11 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
     {series.length?<>
     <div id={readoutId} className="chart-readout chart-readout-grid" aria-live="polite">
       <strong className="chart-readout-date"><time dateTime={selectedDate}>{readoutDate(selectedDate)}</time></strong>
-      {selected?<dl>
-        {view!=='trend'&&<div><dt className={view==='both'?undefined:'sr-only'}><span className="legend-dot swatch-scale" aria-hidden="true"/>Scale</dt><dd>{displayWeight(selected.scaleKg,weightUnit,1)} {unit}</dd></div>}
-        {view!=='scale'&&<div><dt className={view==='both'?undefined:'sr-only'}><span className="legend-line swatch-trend" aria-hidden="true"/>Trend</dt><dd>{selected.trendKg===null?'Trend unavailable':`${displayWeight(selected.trendKg,weightUnit,1)} ${unit}`}</dd></div>}
-        {view==='both'&&<div><dt>Scale vs trend</dt><dd>{selected.trendKg===null?'—':`${selected.scaleKg-selected.trendKg>=0?'+':'−'}${displayWeight(Math.abs(selected.scaleKg-selected.trendKg),weightUnit,1)} ${unit}`}</dd></div>}
-      </dl>:<p className="weight-chart-empty-date">{completeHistory?'No weigh-in':'No weigh-in shown'}</p>}
+      <dl>
+        {view!=='trend'&&<div><dt className={view==='both'?undefined:'sr-only'}><span className="legend-dot swatch-scale" aria-hidden="true"/>Scale</dt><dd>{selected?`${displayWeight(selected.scaleKg,weightUnit,1)} ${unit}`:noWeighIn}</dd></div>}
+        {view!=='scale'&&<div><dt className={view==='both'?undefined:'sr-only'}><span className="legend-line swatch-trend" aria-hidden="true"/>Trend</dt><dd>{selected?.trendKg==null?(selected?'Trend unavailable':view==='trend'?noWeighIn:'—'):`${displayWeight(selected.trendKg,weightUnit,1)} ${unit}`}</dd></div>}
+        {view==='both'&&<div><dt>Scale vs trend</dt><dd>{selected?.trendKg==null?'—':`${selected.scaleKg-selected.trendKg>=0?'+':'−'}${displayWeight(Math.abs(selected.scaleKg-selected.trendKg),weightUnit,1)} ${unit}`}</dd></div>}
+      </dl>
     </div>
     <div className="chart-scrub" role="group" aria-label="Weight chart. Touch the chart or use the left and right arrow keys to read a date." aria-describedby={readoutId} {...scrub.groupProps}>
     <BarChartNav range={visibleSpan}/>
@@ -105,14 +98,14 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
       label={`${viewName} weight chart across ${series.length} weigh-ins.`}>
       <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" className="trend-fill-start"/><stop offset="100%" className="trend-fill-end"/></linearGradient></defs>
       {ticks.map(value=><line key={value} x1={0} y1={valueY(value)} x2={contentWidth} y2={valueY(value)} className="chart-grid"/>)}
-      {view!=='scale'&&segments('trendKg').filter(points=>points.length>1).map((points,index)=><path key={`area-${index}`} d={area(points)} fill={`url(#${gradientId})`} className="trend-area"/>)}
+      {view!=='scale'&&trendPoints.length>1&&<path d={area(trendPoints)} fill={`url(#${gradientId})`} className="trend-area"/>}
       <line x1={x(selectedDate)} x2={x(selectedDate)} y1={TOP-6} y2={base} className="chart-crosshair"/>
       {view!=='trend'&&<>
-        {segments('scaleKg').map((points,index)=><polyline key={index} points={line(points,'scaleKg')} className="scale-line"/>)}
-        {series.map((point,index)=>point===selected?dot(point,true):dots[index])}
+        <polyline points={line(series,'scaleKg')} className="scale-line"/>
+        {series.map((point,index)=>point.date===selectedDate?dot(point,true):dots[index])}
       </>}
       {view!=='scale'&&<>
-        {segments('trendKg').map((points,index)=><polyline key={index} points={line(points,'trendKg')} className="trend-line"/>)}
+        {trendPoints.length>0&&<polyline points={line(trendPoints,'trendKg')} className="trend-line"/>}
         {selected?.trendKg!=null&&<circle cx={x(selected.date)} cy={y(selected.trendKg)} r={5.5} className="trend-dot is-selected"/>}
       </>}
       {labelDates.map(date=>{

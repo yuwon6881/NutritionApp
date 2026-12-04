@@ -255,6 +255,9 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
   const permissionGranted=permission==='granted';
   const enableLabel=permissionGranted?'Turn on for this device':'Enable notifications on this device';
   const permissionLabel=permission==='granted'?'Allowed':permission==='denied'?'Blocked':permission==='default'||permission==='prompt'?'Not requested':'Unavailable';
+  const deviceDescription=status?.thisDeviceSubscribed?'Notifications are on.'
+    :savedReminder?.enabled?'Notifications are off here. Your weekly reminder is on for your account.'
+    :'Notifications are off here.';
   const fieldsDisabled=busy||!canManageSchedule;
 
   return <div className="notification-settings" data-pwa-dirty={reminderDirty?'true':undefined}>
@@ -264,12 +267,11 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
     {!loading&&supportError&&<CardFeedback tone="info" message={supportError}/>}
     {!loading&&status?.configured&&<>
       {pushBuildConfigured&&<SettingRow label="This device"
-        description={<span className="notification-permission">{isNativeAndroid()?'App permission':'Browser permission'}: <strong>{permissionLabel}</strong></span>}>
+        description={<>{deviceDescription}<br/>{isNativeAndroid()?'App permission':'Browser permission'}: <strong>{permissionLabel}</strong></>}>
         {status.thisDeviceSubscribed
           ?<Button variant="secondary" disabled={busy} onClick={()=>void disableThisDevice()}><BellOff size={16} aria-hidden="true"/>Turn off on this device</Button>
           :<Button variant="secondary" disabled={busy||!!supportError} onClick={()=>void enableThisDevice()}><Bell size={16} aria-hidden="true"/>{busy?'Updating…':enableLabel}</Button>}
       </SettingRow>}
-      {pushBuildConfigured&&savedReminder?.enabled&&!status.thisDeviceSubscribed&&<CardFeedback tone="warning" title="Reminders are not enabled here" message="Your account reminder is on. Turn this device on to receive it here." action={{label:permissionGranted?"Turn on for this device":"Enable on this device",onClick:()=>void enableThisDevice(),disabled:busy||!!supportError}}/>}
       {!scheduleLoaded&&<SkeletonRegion label="Loading reminder settings…"><SkeletonSettingRows count={2}/></SkeletonRegion>}
       {scheduleLoaded&&<div className="setting-row-group">
         <SettingRow label={<h3 className="setting-row-heading">Weekly coaching reminder</h3>} description="Sent to every device with notifications on.">

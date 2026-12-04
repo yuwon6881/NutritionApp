@@ -204,6 +204,7 @@
 }
 
 .week-nutrition-note {
+  min-height: 1lh;
   margin: 12px 0 0;
   font-size: 0.875rem;
   line-height: 1.5;
@@ -255,6 +256,8 @@
   /* Seven 44 px day targets need the card's side padding on a 360 px phone: the row reaches
      into it with no gaps, and each day keeps its own inner spacing so the bars stay apart. */
   .week-nutrition { --week-gap: 0px; }
+  .week-nutrition-heading { display: grid; }
+  .week-nutrition-caption, .week-nutrition-note { min-height: 2lh; }
   .week-nutrition-days { margin-inline: -12px; }
   .week-day { padding: 10px 6px 6px; gap: 5px; }
   .week-day-bars { gap: 3px; }
@@ -262,7 +265,7 @@
   .week-nutrition-readout { gap: 8px; margin-top: 14px; padding-top: 14px; }
   .week-nutrition-figure strong { font-size: 1.05rem; }
   .week-nutrition-figure dd { flex-direction: column; align-items: flex-start; }
-  .week-nutrition-figure small { white-space: normal; }
+  .week-nutrition-figure small { min-height: 2lh; white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {

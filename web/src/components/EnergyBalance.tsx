@@ -38,6 +38,19 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
     {!fixedView&&<div className="section-heading"><div><h2>Energy balance</h2>{summary?<p>{dateSpan(summary.start,summary.end)}</p>:<SkeletonBlock width={150} height={12} className="skeleton-subtitle"/>}</div></div>}
     {!summary&&!error&&<SkeletonRegion label="Loading energy balance…">
       <SkeletonStats count={3}/>
+      <div className="chart-readout energy-readout" aria-hidden="true">
+        <div className="energy-readout-head">
+          <div className="chart-readout-date"><SkeletonBlock width={112}/></div>
+          <SkeletonBlock width={84} height={26} radius={999}/>
+        </div>
+        <dl className="energy-readout-cells">
+          {[0,1,2].map(index=><div key={index}>
+            <dt><SkeletonBlock width={74} height={12}/></dt>
+            <dd><SkeletonBlock width={75} height={23}/></dd>
+            {index===2&&<small><SkeletonBlock width={90} height={12}/></small>}
+          </div>)}
+        </dl>
+      </div>
       <SkeletonChart height={240}/>
     </SkeletonRegion>}
     {summary&&<>
