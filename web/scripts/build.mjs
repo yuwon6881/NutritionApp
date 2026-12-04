@@ -43,7 +43,8 @@ const KIB = 1024;
 // The check-in evidence rows, named check-in prompt, and no-scroll time grid add a small precache allowance.
 // The personal API token manager's copyable connection details add a small precache allowance.
 // Stable chart readouts and their loading placeholders add a small precache allowance.
-const budgets = { firstLoad: 520 * KIB, precache: 1395 * KIB };
+// Keep the body-fat method editor available offline with the rest of the Body form.
+const budgets = { firstLoad: 520 * KIB, precache: 1396 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
