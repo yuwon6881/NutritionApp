@@ -123,3 +123,29 @@ test('1440: coaching setting controls share one width',async({page})=>{
   expect(Math.abs(basisBox.width-checkInBox.width)).toBeLessThan(2);
   await page.screenshot({animations:'disabled',path:'artifacts/settings-controls/1440-coaching.png'});
 });
+
+test('personal API tokens can be created and revoked in Settings', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSettings(page);
+  await page.getByRole('button', { name: 'Manage tokens' }).click();
+  const name = 'Muse browser test';
+  const details = page.getByRole('textbox', { name: 'Token name' });
+  await details.fill(name);
+  const create = page.getByRole('button', { name: 'Create token' });
+  await create.scrollIntoViewIfNeeded();
+  expect(await create.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return rect.width > 0 && rect.height >= (innerWidth < 1024 ? 44 : 34) && !!hit && element.contains(hit);
+  })).toBe(true);
+  await create.click();
+  const secret = page.getByRole('textbox', { name: 'New personal API token' });
+  await expect(secret).toHaveValue(/nut_pat_[a-f0-9]{64}/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(secret).toHaveCount(0);
+  await expect(page.getByText('Read only', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Revoke ' + name }).click();
+  await page.getByRole('button', { name: 'Confirm revoke ' + name }).click();
+  await expect(page.getByText('No active tokens.', { exact: true })).toBeVisible();
+});

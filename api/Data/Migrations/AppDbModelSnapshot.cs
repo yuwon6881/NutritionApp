@@ -1670,6 +1670,46 @@ namespace Nutrition.Api.Data.Migrations
                     b.ToTable("WorkoutSummaries");
                 });
 
+            modelBuilder.Entity("Nutrition.Api.Domain.PersonalApiToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("Hash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PersonalApiTokens");
+                });
+
             modelBuilder.Entity("Nutrition.Api.Data.AcceptedPlan", b =>
                 {
                     b.HasOne("Nutrition.Api.Data.AppUser", null)
@@ -1988,6 +2028,15 @@ namespace Nutrition.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Nutrition.Api.Data.WorkoutSummaryCache", b =>
+                {
+                    b.HasOne("Nutrition.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Nutrition.Api.Domain.PersonalApiToken", b =>
                 {
                     b.HasOne("Nutrition.Api.Data.AppUser", null)
                         .WithMany()

@@ -176,6 +176,7 @@ builder.Services.AddRateLimiter(o=>
         AccountOrIpKey(http),
         _=>new FixedWindowRateLimiterOptions { PermitLimit=20,Window=TimeSpan.FromMinutes(1),QueueLimit=0 }));
 });
+builder.Services.AddSingleton<PersonalApiAccessLimits>();
 var app=builder.Build();
 foreach(var skipped in skippedFoodProviders)app.Logger.LogInformation("Food provider skipped: {Reason}",skipped);
 var requestMeter=new Meter("Fitness.Nutrition.Api","1.0");
@@ -207,7 +208,8 @@ app.Use(async(http,next)=>
     try
     {
         // The account-deletion receiver is server-to-server and authenticated by its signed notice.
-        if((HttpMethods.IsPost(http.Request.Method)||HttpMethods.IsDelete(http.Request.Method))&&!http.Request.Path.StartsWithSegments("/internal")&&path!=AccountDeletionEndpoints.Path)
+        if((HttpMethods.IsPost(http.Request.Method)||HttpMethods.IsDelete(http.Request.Method))&&!http.Request.Path.StartsWithSegments("/internal")&&path!=AccountDeletionEndpoints.Path
+            &&!(http.Request.Path.StartsWithSegments("/api") && PersonalApiTokenEndpoints.HasPersonalBearer(http.Request)))
         {
             var origin=http.Request.Headers.Origin.ToString();
             var allowed=builder.Configuration["PublicOrigin"]??$"{http.Request.Scheme}://{http.Request.Host}";
@@ -218,6 +220,13 @@ app.Use(async(http,next)=>
             var gate=http.RequestServices.GetRequiredService<InternalCallGate>();
             Validation.Require(await gate.Allow(http.Request,http.RequestAborted),"Scheduler authentication required.",401);
         }
+        else if (HttpMethods.IsGet(http.Request.Method) && path == "/api/personal-api/openapi.json")
+        {
+            await next();
+            return;
+        }
+        else if (http.Request.Path.StartsWithSegments("/api") && PersonalApiTokenEndpoints.HasPersonalBearer(http.Request))
+            await PersonalApiTokenEndpoints.AuthenticatePersonalToken(http, http.RequestServices.GetRequiredService<AppDb>());
         else if(http.Request.Path.StartsWithSegments("/api") && !http.Request.Path.StartsWithSegments("/api/integrations/v1") && path is not ("/api/auth/dev-reset" or "/api/auth/central/start" or "/api/auth/central/callback" or "/api/integrations/google-health/callback" or "/api/notifications/subscriptions/revoke" or AccountDeletionEndpoints.Path))
         {
             var db=http.RequestServices.GetRequiredService<AppDb>();
@@ -262,6 +271,8 @@ app.UseDefaultFiles();app.UseStaticFiles(new StaticFileOptions { OnPrepareRespon
     if(c.File.Name=="sw.js"||c.File.Name=="index.html") c.Context.Response.Headers.CacheControl="no-cache";
     else if(c.Context.Request.Path.StartsWithSegments("/assets")) c.Context.Response.Headers.CacheControl="public,max-age=31536000,immutable";
 } });
+app.MapGet(PersonalApiSpecification.Path, PersonalApiSpecification.Get);
+app.MapPersonalApiTokens();
 app.MapAuth();app.MapCentralAuth();app.MapRecords();app.MapAi();app.MapAiChat();app.MapPhotos();app.MapBodyRecords();app.MapGoogleHealth();app.MapIntegrations();app.MapNutritionNotifications();app.MapAccountDeletion();
 // `?db=1` is the page's early warm-up call; the plain probe stays database-free.
 app.MapGet("/health",async(HttpContext http,DatabaseWarmup warmup)=>

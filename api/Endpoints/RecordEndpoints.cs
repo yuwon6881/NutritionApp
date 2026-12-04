@@ -97,7 +97,7 @@ public static class RecordEndpoints
                 entries,
                 days
             });
-        });
+        }).AllowPersonalToken();
 
         app.MapGet("/api/foods", async (HttpContext http, AppDb db, CancellationToken ct) =>
         {
@@ -162,6 +162,23 @@ public static class RecordEndpoints
                 workoutWarning
             });
         });
+        app.MapGet("/api/progress/targets", async (AppDb db, CancellationToken ct) =>
+        {
+            var user = await db.Users.AsNoTracking().SingleAsync(u => u.Id == db.CurrentUser, ct);
+            var profile = string.IsNullOrWhiteSpace(user.ProfileJson) ? null : Json.Read<Profile>(user.ProfileJson);
+            var today = ProfileClock.Today(user.ProfileJson);
+            var plan = await db.Plans.AsNoTracking().Where(p => !p.Deleted && p.Date <= today)
+                .OrderByDescending(p => p.Date).ThenByDescending(p => p.Revision).FirstOrDefaultAsync(ct);
+            return Results.Ok(new
+            {
+                date = today,
+                timeZone = ProfileClock.ResolveZone(profile?.TimeZone).Id,
+                goal = profile?.Goal,
+                weightUnit = user.WeightUnit,
+                energyUnit = user.EnergyUnit,
+                targets = NutritionDailySummaryService.Targets(plan, today)
+            });
+        }).AllowPersonalToken();
         app.MapGet("/api/progress/summary",async(HttpContext http,AppDb db,string? period,ProgressSummaryService progress,CancellationToken ct) =>
         {
             var user=await db.Users.AsNoTracking().SingleAsync(u=>u.Id==db.CurrentUser,ct);
@@ -173,13 +190,13 @@ public static class RecordEndpoints
             var finalRevision=await db.Users.AsNoTracking().Where(u=>u.Id==user.Id).Select(u=>u.Revision).SingleAsync(ct);
             if(summary.Revision==user.Revision&&finalRevision==user.Revision)http.Response.Headers.ETag=etag;
             return Results.Ok(summary);
-        }).RequireRateLimiting("progress");
+        }).RequireRateLimiting("progress").AllowPersonalToken();
         app.MapGet("/api/progress/weigh-ins",async(AppDb db,DateOnly? start,DateOnly? before,int? limit,CancellationToken ct)=>
         {
             Validation.Require(start is not null&&before is not null,"Specify both 'start' and 'before' dates.");
             Validation.Require(start>=new DateOnly(2000,1,1)&&start<before,"The start date must be before the cursor date.");
             return Results.Ok(await WeighInHistory.Page(db,start!.Value,before!.Value,limit??30,ct));
-        }).RequireRateLimiting("progress");
+        }).RequireRateLimiting("progress").AllowPersonalToken();
         app.MapPost("/api/sync",async(Mutation mutation,SyncService sync,AppDb db,IServiceScopeFactory scopes,ILogger<SyncService> logger,HttpContext http,CancellationToken ct)=>
         {
             var revision=await sync.Apply(mutation,ct);

@@ -121,3 +121,10 @@ Workout summary refreshes use bounded deadlines and an in-process breaker for tr
 Expensive API routes have configurable limits per instance and validated account: food lookups 60/minute, coaching and progress reads 30/minute each, and scans 10/minute. Device revocations allow 30/minute per connection IP; exports retain 5 requests per 5 minutes. Development defaults are higher. Rejections return 429 and Retry-After; the client retains drafts and suppresses requests in the affected policy until the retry time.
 
 For an exclusive browser run, set NUTRITION_TEST_MANAGED=1, NUTRITION_TEST_URL to a free local preview port (for example http://127.0.0.1:5688), NUTRITION_TEST_DATABASE to a dedicated file, and NUTRITION_TEST_AUTH_PATH to a dedicated session file. The managed API uses the preceding port and the mock identity server uses preview port minus three; Playwright refuses to reuse occupied servers. Run test:visual with separate report/output directories and serialize builds in this checkout.
+
+
+## Personal API
+
+Under **Settings → Connected apps → Personal API tokens**, select **Manage tokens** and create a named token for the agent. Copy it into the agent’s credential store when it appears. Expiring tokens can be replaced and any token can be revoked from Settings. The API uses `Authorization: Bearer <token>` for dated diary entries, nutrition progress, current calorie and macro targets, and weigh-ins.
+
+Use **Copy specification URL** to give the agent the **Agent API specification** link from Settings (`/api/personal-api/openapi.json`). It describes every supported operation. In Meta Muse, ask Muse to create a Custom Connector using that specification, then enter the token through the credential setup.

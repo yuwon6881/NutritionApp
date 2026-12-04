@@ -68,6 +68,7 @@ public sealed class StorageService(AppDb db,IMemoryCache cache,TemporaryImageSto
         var aiUsageMonths = Math.Max(1, config?.GetValue("Retention:AiUsageMonths", 2) ?? 2);
         await db.Scans.IgnoreQueryFilters().Where(s=>s.Created<now.AddDays(-7)&&s.ObjectPath==null).ExecuteDeleteAsync(ct);
         await db.Sessions.Where(s=>s.Expires<now).ExecuteDeleteAsync(ct);
+        await db.PersonalApiTokens.IgnoreQueryFilters().Where(x => x.ExpiresAt <= now).ExecuteDeleteAsync(ct);
         await db.Usage.IgnoreQueryFilters().Where(u=>u.Date<DateOnly.FromDateTime(now.AddMonths(-aiUsageMonths))).ExecuteDeleteAsync(ct);
         await db.GoogleHealthOAuthStates.IgnoreQueryFilters().Where(s=>s.ExpiresAt<now).ExecuteDeleteAsync(ct);
         // Trajectory rows are a rebuildable 90-day read cache. Keep a small

@@ -7,6 +7,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
 {
     public Guid? CurrentUser { get; set; }
     public bool MaintenanceAccess { get; set; }
+    public DbSet<PersonalApiToken> PersonalApiTokens => Set<PersonalApiToken>();
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<DiaryEntry> Entries => Set<DiaryEntry>();
@@ -39,6 +40,13 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
 
     protected override void OnModelCreating(ModelBuilder m)
     {
+        var personalToken = m.Entity<PersonalApiToken>();
+        personalToken.HasQueryFilter(x => x.UserId == CurrentUser);
+        personalToken.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        personalToken.HasIndex(x => x.Hash).IsUnique();
+        personalToken.HasIndex(x => x.ExpiresAt);
+        personalToken.Property(x => x.Name).HasMaxLength(80);
+        personalToken.Property(x => x.Hash).HasMaxLength(64);
         m.Entity<AppUser>().HasIndex(x => x.IdentitySubject).IsUnique();
         m.Entity<AppUser>().Property(x => x.DisplayName).HasMaxLength(120);
         m.Entity<AppUser>().Property(x => x.CheckInWeekday).HasDefaultValue(1);
@@ -190,6 +198,9 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     }
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        foreach (var entry in ChangeTracker.Entries<PersonalApiToken>().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+            if (CurrentUser != entry.Entity.UserId || entry.Property(x => x.UserId).IsModified)
+                throw new InvalidOperationException("Personal API token ownership violation.");
         foreach (var entry in ChangeTracker.Entries<OwnedRecord>().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
             if (!MaintenanceAccess && (CurrentUser == null || entry.Entity.UserId != CurrentUser))

@@ -17,4 +17,7 @@
     <EmbeddedResource Include="Services/Food/Data/usda-generic.json.gz" LogicalName="usda-generic.json.gz" />
     <EmbeddedResource Include="Services/Food/Data/off-products.json.gz" LogicalName="off-products.json.gz" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="PersonalApi.openapi.json" LogicalName="PersonalApi.openapi.json" />
+  </ItemGroup>
 </Project>

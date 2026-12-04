@@ -7,6 +7,7 @@ import {initials} from '../lib/format';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
 import {GoogleHealthSettings} from './GoogleHealthSettings';
+import { PersonalApiTokenCard } from './PersonalApiTokenCard';
 import {ConnectedApps} from './ConnectedApps';
 import {NotificationsSettings} from './NotificationsSettings';
 import {LocalDataSettings} from './LocalDataSettings';
@@ -64,6 +65,7 @@ export function Settings({store,onLogout}:{store:NutritionStore;onLogout:()=>Pro
         </SettingsSection>
         <SettingsSection {...connections} layout="plain" title="Connected apps" description="Connected services never change your calorie or macro targets.">
           <GoogleHealthSettings/>
+          <PersonalApiTokenCard />
           <ConnectedApps store={store}/>
         </SettingsSection>
         <SettingsSection {...device} title="This device">
