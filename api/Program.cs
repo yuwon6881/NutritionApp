@@ -291,7 +291,11 @@ app.MapFallback(async http=>
 await using(var scope=app.Services.CreateAsyncScope())
 {
     var db=scope.ServiceProvider.GetRequiredService<AppDb>();
-    if(db.Database.IsSqlite()&&app.Environment.IsDevelopment()) await db.Database.EnsureCreatedAsync();
+    if(db.Database.IsSqlite()&&app.Environment.IsDevelopment())
+    {
+        await db.Database.EnsureCreatedAsync();
+        await SqliteBodyRecordCompatibility.EnsureBodyFatMethod(db);
+    }
     else if(builder.Configuration.GetValue("Database:MigrateOnStartup",true)||args.Contains("--migrate-only"))
     {
         var rawConn=builder.Configuration.GetConnectionString("Database");

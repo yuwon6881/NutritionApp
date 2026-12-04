@@ -32,6 +32,7 @@ public sealed class BodyRecord : OwnedRecord
     public DateTime Created { get; set; }
     public DateTime Updated { get; set; }
     public BodyMeasurements Measurements { get; set; } = new();
+    public string? BodyFatMethod { get; set; }
     public string WeightContextJson { get; set; } = "{}";
     public string PendingPhotosJson { get; set; } = "[]";
     /// Tombstone retention starts when the user deletes the record, not when it was created.

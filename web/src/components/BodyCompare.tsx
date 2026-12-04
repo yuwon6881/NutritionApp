@@ -6,7 +6,7 @@ import {EmptyState} from './ui/EmptyState';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {displayWeight,weightLabel} from '../lib/units';
 import {number,readableDate} from '../lib/format';
-import {angleLabel,angles,circumferenceUnitFor,measurementGroups,measurementLabel,photoContentUrl} from '../lib/bodyMeasurements';
+import {angleLabel,angles,bodyFatMethods,circumferenceUnitFor,measurementGroups,measurementLabel,photoContentUrl} from '../lib/bodyMeasurements';
 import {CompareOverlay} from './CompareOverlay';
 import {CompareRecordPicker} from './body/CompareRecordPicker';
 import {windowTier} from '../lib/breakpoints';
@@ -58,13 +58,20 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
 
   const scaleDiff=presentRecord.weightContext.scaleKg!=null&&pastRecord.weightContext.scaleKg!=null?presentRecord.weightContext.scaleKg-pastRecord.weightContext.scaleKg:null;
   const trendDiff=presentRecord.weightContext.trendKg!=null&&pastRecord.weightContext.trendKg!=null?presentRecord.weightContext.trendKg-pastRecord.weightContext.trendKg:null;
-  const bfDiff=presentRecord.measurements.bodyFatPercent!=null&&pastRecord.measurements.bodyFatPercent!=null?presentRecord.measurements.bodyFatPercent-pastRecord.measurements.bodyFatPercent:null;
+  const sameMethod=(presentRecord.bodyFatMethod??null)===(pastRecord.bodyFatMethod??null);
+  const bfDiff=sameMethod&&presentRecord.measurements.bodyFatPercent!=null&&pastRecord.measurements.bodyFatPercent!=null?presentRecord.measurements.bodyFatPercent-pastRecord.measurements.bodyFatPercent:null;
 
   const formatLength=(cm:number|null)=>cm==null?'—':number(unit==='in'?cm/2.54:cm,1)+' '+unit;
   const formatDelta=(key:BodyMeasurementKey)=>{
     const now=presentRecord.measurements[key];const prev=pastRecord.measurements[key];
     if(now==null||prev==null)return null;
     return {value:now-prev,text:signed(unit==='in'?(now-prev)/2.54:now-prev,1)+' '+unit};
+  };
+  const formatBodyFat=(record:BodyRecord)=>{
+    const percent=record.measurements.bodyFatPercent;
+    if(percent==null)return '—';
+    const method=record.bodyFatMethod;
+    return number(percent,1)+'%'+(method?' · '+bodyFatMethods[method]:'');
   };
   const weight=(kg:number|null)=>kg!=null?displayWeight(kg,weightUnit,1)+' '+weightLabel(weightUnit):'—';
 
@@ -80,7 +87,7 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
     <footer className="compare-photo-card-foot">
       <span>Scale: {weight(record.weightContext.scaleKg)}</span>
       <span>Trend: {weight(record.weightContext.trendKg)}</span>
-      {record.measurements.bodyFatPercent!=null&&<span>Body fat: {number(record.measurements.bodyFatPercent,1)}%</span>}
+      {record.measurements.bodyFatPercent!=null&&<span>Body fat: {formatBodyFat(record)}</span>}
     </footer>
   </article>;
 
@@ -145,8 +152,8 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
             </Fragment>)}
             <tr className="compare-table-group-header"><th colSpan={4} scope="colgroup">Composition</th></tr>
             {row('bodyFatPercent','Body fat',
-              pastRecord.measurements.bodyFatPercent!=null?number(pastRecord.measurements.bodyFatPercent,1)+'%':'—',
-              presentRecord.measurements.bodyFatPercent!=null?number(presentRecord.measurements.bodyFatPercent,1)+'%':'—',
+              formatBodyFat(pastRecord),
+              formatBodyFat(presentRecord),
               bfDiff!=null?{value:bfDiff,text:signed(bfDiff,1)+' pp'}:null)}
           </tbody>
         </table>

@@ -7,14 +7,16 @@ namespace Nutrition.Api.Services;
 
 public sealed record PersonalApiNutrients(double? Calories, double? Protein, double? Carbs, double? Fat, double? Fiber);
 public sealed record PersonalApiTargets(double? Calories, double? Protein, double? Carbs, double? Fat, DateOnly PlanDate);
-public sealed record PersonalApiDay(DateOnly Date, string Status, int EntryCount, PersonalApiNutrients Logged, PersonalApiTargets? Targets);
+public sealed record PersonalApiMissingEntries(int Calories, int Protein, int Carbs, int Fat, int Fiber);
+public sealed record PersonalApiDay(DateOnly Date, string Status, int EntryCount, PersonalApiNutrients Logged,
+    PersonalApiNutrients KnownLogged, PersonalApiMissingEntries MissingEntries, PersonalApiTargets? Targets);
 public sealed record PersonalApiWeekdayTargets(string Weekday, double? Calories, double? Protein, double? Carbs, double? Fat);
 public sealed record PersonalApiPlan(Guid Id, long Revision, DateOnly EffectiveFrom, DateOnly? EffectiveTo, string Goal,
     double? Calories, double? WeeklyCalories, double? Protein, double? Carbs, double? Fat, bool ProteinFixed,
     IReadOnlyList<PersonalApiWeekdayTargets> WeekdayTargets);
 public sealed record PersonalApiWeight(double? ScaleKg, DateOnly? ScaleDate, double? TrendKg, DateOnly? TrendDate);
 public sealed record PersonalApiBodyRecord(Guid Id, DateOnly Date, DateTime Created, DateTime Updated,
-    BodyMeasurements Measurements, PersonalApiWeight Weight);
+    BodyMeasurements Measurements, PersonalApiWeight Weight, string? BodyFatMethod);
 
 // Read-only projections for personal API tokens. They reuse the app's day, target and body
 // rules so an agent sees the same figures as the diary, Coach and Body views.
@@ -37,9 +39,28 @@ internal static class PersonalApiReads
     public static async Task<IReadOnlyList<PersonalApiDay>> DailyTotals(AppDb db, DateOnly from, DateOnly to, DateOnly today, CancellationToken ct)
     {
         var summaries = await new NutritionDailySummaryService(db).Read(from, to, today, ct);
-        return summaries.OrderBy(day => day.Date).Select(day => new PersonalApiDay(day.Date, day.Status, day.EntryCount,
-            new(Round(day.Calories), Round(day.Protein), Round(day.Carbs), Round(day.Fat), Round(day.Fiber)),
-            day.Targets is { } t ? new(t.Calories, t.Protein, t.Carbs, t.Fat, t.PlanDate) : null)).ToList();
+        return summaries.Reverse().Select(detail =>
+        {
+            var day = detail.Summary;
+            var entries = detail.Entries;
+            (double? Known, int Missing) Coverage(Func<DiaryEntry, double?> select)
+            {
+                var missing = entries.Count(entry => select(entry) is null);
+                double? sum = entries.Count == 0 && day.Status == "fasting" ? 0 :
+                    missing == entries.Count ? null : entries.Sum(entry => select(entry));
+                return (sum, missing);
+            }
+
+            var protein = Coverage(entry => entry.Protein);
+            var carbs = Coverage(entry => entry.Carbs);
+            var fat = Coverage(entry => entry.Fat);
+            var fiber = Coverage(entry => entry.Fiber);
+            return new PersonalApiDay(day.Date, day.Status, day.EntryCount,
+                new(Round(day.Calories), Round(day.Protein), Round(day.Carbs), Round(day.Fat), Round(day.Fiber)),
+                new(day.Calories, protein.Known, carbs.Known, fat.Known, fiber.Known),
+                new(0, protein.Missing, carbs.Missing, fat.Missing, fiber.Missing),
+                day.Targets is { } t ? new(t.Calories, t.Protein, t.Carbs, t.Fat, t.PlanDate) : null);
+        }).ToList();
     }
 
     public static async Task<IReadOnlyList<PersonalApiPlan>> TargetHistory(AppDb db, DateOnly from, DateOnly to, CancellationToken ct)
@@ -77,7 +98,7 @@ internal static class PersonalApiReads
             var context = string.IsNullOrWhiteSpace(record.WeightContextJson) ? new BodyWeightContext()
                 : Json.Read<BodyWeightContext>(record.WeightContextJson);
             return new PersonalApiBodyRecord(record.Id, record.Date, record.Created, record.Updated, record.Measurements,
-                new(context.ScaleKg, context.ScaleDate, context.TrendKg, context.TrendDate));
+                new(context.ScaleKg, context.ScaleDate, context.TrendKg, context.TrendDate), record.BodyFatMethod);
         }).ToList();
     }
 

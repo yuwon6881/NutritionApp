@@ -6,17 +6,19 @@ using Nutrition.Api.Domain;
 
 namespace Nutrition.Api.Services;
 
+internal sealed record NutritionDayDetail(NutritionDailySummary Summary, IReadOnlyList<DiaryEntry> Entries);
+
 // Shared by the local assistant and the peer feed. Stored plans remain effective-dated.
 public sealed class NutritionDailySummaryService(AppDb db)
 {
     public async Task<IReadOnlyList<NutritionDailySummary>> Get(DateOnly from, DateOnly to, DateOnly today, CancellationToken ct)
     {
         Validation.Require(from <= to && to.DayNumber - from.DayNumber < 30, "Choose at most 30 nutrition days.");
-        return await Read(from, to, today, ct);
+        return (await Read(from, to, today, ct)).Select(day => day.Summary).ToList();
     }
 
     // Callers own the range bound: the assistant and peer feed read 30 days, the personal API a year.
-    internal async Task<IReadOnlyList<NutritionDailySummary>> Read(DateOnly from, DateOnly to, DateOnly today, CancellationToken ct)
+    internal async Task<IReadOnlyList<NutritionDayDetail>> Read(DateOnly from, DateOnly to, DateOnly today, CancellationToken ct)
     {
         var entries = await db.Entries.AsNoTracking().Where(e => e.Date >= from && e.Date <= to && !e.Deleted).ToListAsync(ct);
         var statuses = await db.Days.AsNoTracking().Where(d => d.Date >= from && d.Date <= to && !d.Deleted).ToDictionaryAsync(d => d.Date, ct);
@@ -27,7 +29,7 @@ public sealed class NutritionDailySummaryService(AppDb db)
         if (previous != null) plans.Add(previous);
         var estimates = await db.ExpenditureEstimates.AsNoTracking().Where(e => e.Date >= from && e.Date <= to).ToDictionaryAsync(e => e.Date, ct);
         var grouped = entries.GroupBy(e => e.Date).ToDictionary(g => g.Key, g => g.ToList());
-        var summaries = new List<NutritionDailySummary>();
+        var summaries = new List<NutritionDayDetail>();
         for (var date = to; date >= from; date = date.AddDays(-1))
         {
             var items = grouped.GetValueOrDefault(date, []);
@@ -40,12 +42,13 @@ public sealed class NutritionDailySummaryService(AppDb db)
             var result = ReadPlan(plan);
             estimates.TryGetValue(date, out var estimate);
             // The vendored cross-app contract still carries Archived; meal detail is never archived, so it is always false.
-            summaries.Add(new(date, resolved, false, items.Count,
+            var summary = new NutritionDailySummary(date, resolved, false, items.Count,
                 known ? items.Sum(e => e.Calories) : null,
                 Nutrient(e => e.Protein), Nutrient(e => e.Fat),
                 Nutrient(e => e.Carbs), Nutrient(e => e.Fiber), Targets(plan, date),
                 estimate?.Expenditure ?? result?.Expenditure, estimate?.Confidence, estimate?.HoldReason,
-                estimate != null ? "expenditure_snapshot" : result?.Expenditure != null ? "accepted_plan_estimate" : null));
+                estimate != null ? "expenditure_snapshot" : result?.Expenditure != null ? "accepted_plan_estimate" : null);
+            summaries.Add(new(summary, items));
         }
         return summaries;
     }

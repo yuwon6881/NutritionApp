@@ -125,7 +125,7 @@ For an exclusive browser run, set NUTRITION_TEST_MANAGED=1, NUTRITION_TEST_URL t
 
 ## Personal API
 
-Under **Settings → Connected apps → Personal API tokens**, select **Manage tokens** and create a named token for the agent. Copy it into the agent’s credential store when it appears. Expiring tokens can be replaced and any token can be revoked from Settings. The API uses `Authorization: Bearer <token>` for dated diary entries, nutrition progress, current calorie and macro targets, weigh-ins, daily totals against dated targets, accepted-target history, and body measurements.
+Under **Settings → Connected apps → Personal API tokens**, select **Manage tokens** and create a named token for the agent. Copy it into the agent’s credential store when it appears. Expiring tokens can be replaced and any token can be revoked from Settings. The API uses `Authorization: Bearer <token>` for dated diary entries, nutrition progress, current calorie and macro targets, weigh-ins, daily totals against dated targets, accepted-target history, and body measurements. Daily totals include sums for known nutrient values and per-nutrient missing entry counts. Body records can carry a measurement method alongside body fat percentage, including scale estimates, calipers and DEXA.
 
 Three reads take an inclusive `from`/`to` date range of up to 366 days (dates from 2000-01-01 through tomorrow in the account's time zone; anything else returns 400) and share the progress-read limit:
 

@@ -13,11 +13,14 @@ public sealed record BodyPatch(DateOnly? Date = null, Dictionary<string,double?>
     IReadOnlyList<BodyPhotoIntent>? Photos = null, BodyWeightContext? WeightContext = null,
     bool OmitScale = false, bool OmitTrend = false,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<Guid>? RemovePhotoIds = null);
+    IReadOnlyList<Guid>? RemovePhotoIds = null,
+    // Omission preserves compatibility with existing mutation receipts. An empty string clears the method.
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? BodyFatMethod = null);
 public sealed record BodyMutation(Guid Id, long ExpectedRevision, BodyPatch? Data = null, string Action = "save", Guid? PhotoId = null);
 public sealed record BodyRecordView(Guid Id, DateOnly Date, long CreationOrder, long Revision, bool Deleted,
     DateTime Created, DateTime Updated, BodyMeasurements Measurements, BodyWeightContext WeightContext,
-    IReadOnlyList<PhotoView> Photos);
+    IReadOnlyList<PhotoView> Photos, string? BodyFatMethod = null);
 public sealed record BodyPage(Guid AccountId, long Revision, bool Configured, long UsedBytes, long MaxBytes,
     IReadOnlyList<BodyRecordView> Records, string? NextCursor, bool HasMore);
 
@@ -123,7 +126,19 @@ public sealed class BodyRecordService(AppDb db, GcsPhotoStore store, IConfigurat
                 var patch=op.Data??throw new DomainException("Body record data is required.");
                 if(patch.Date is {} date)body.Date=date;
                 ValidateDate(body.Date,user.ProfileJson);
+                var previousPercent = body.Measurements.BodyFatPercent;
                 ApplyMeasurements(body.Measurements,patch.Measurements);
+                if (patch.BodyFatMethod is { Length: > 0 } method)
+                {
+                    Validation.Require(method is "scale" or "calipers" or "dexa" or "tape" or "photo_estimate" or "other",
+                        "Choose a recognized body fat measurement method.");
+                    Validation.Require(body.Measurements.BodyFatPercent is not null, "Enter a body fat percentage to record its method.");
+                    body.BodyFatMethod = method;
+                }
+                else if (patch.BodyFatMethod == "" || previousPercent != body.Measurements.BodyFatPercent)
+                {
+                    body.BodyFatMethod = null;
+                }
                 var removeIds=patch.RemovePhotoIds?.ToHashSet()??[];
                 var existing=await db.Photos.Where(p=>p.SetId==recordId&&!p.Deleted).ToListAsync(ct);
                 var pending=Json.Read<List<BodyPhotoIntent>>(body.PendingPhotosJson);
@@ -280,7 +295,7 @@ public sealed class BodyRecordService(AppDb db, GcsPhotoStore store, IConfigurat
             // Existing bytes remain visible while a replacement is retained separately.
         }
         return new(body.Id,body.Date,body.CreationOrder,body.Revision,body.Deleted,body.Created,body.Updated,
-            body.Measurements,Json.Read<BodyWeightContext>(body.WeightContextJson),views.OrderBy(p=>p.Angle).ToList());
+            body.Measurements,Json.Read<BodyWeightContext>(body.WeightContextJson),views.OrderBy(p=>p.Angle).ToList(),body.BodyFatMethod);
     }
     public static string EncodeCursor(BodyRecord record)=>Convert.ToBase64String(Encoding.UTF8.GetBytes($"{record.Date:yyyy-MM-dd}|{record.CreationOrder}"));
     public static (DateOnly Date,long Order) DecodeCursor(string value)

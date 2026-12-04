@@ -52,6 +52,18 @@ public sealed class PersonalApiReadsTests : IDisposable
         Assert.Equal(55.5, totals.GetProperty("protein").GetDouble());
         Assert.Equal(JsonValueKind.Null, totals.GetProperty("fiber").ValueKind);
         Assert.Equal(JsonValueKind.Null, totals.GetProperty("carbs").ValueKind);
+        var known = logged.GetProperty("knownLogged");
+        var missing = logged.GetProperty("missingEntries");
+        Assert.Equal(55.5, known.GetProperty("protein").GetDouble());
+        Assert.Equal(0, missing.GetProperty("protein").GetInt32());
+        Assert.Equal(0, known.GetProperty("carbs").GetDouble());
+        Assert.Equal(1, missing.GetProperty("carbs").GetInt32());
+        Assert.Equal(2, known.GetProperty("fiber").GetDouble());
+        Assert.Equal(1, missing.GetProperty("fiber").GetInt32());
+        Assert.Equal(JsonValueKind.Null, known.GetProperty("fat").ValueKind);
+        Assert.Equal(2, missing.GetProperty("fat").GetInt32());
+        Assert.Equal(0, days[D(-2)].GetProperty("knownLogged").GetProperty("fiber").GetDouble());
+        Assert.Equal(JsonValueKind.Null, days[D(-4)].GetProperty("knownLogged").GetProperty("fiber").ValueKind);
         Assert.Equal(D(-5), logged.GetProperty("targets").GetProperty("planDate").GetString());
         Assert.Equal(2400, logged.GetProperty("targets").GetProperty("calories").GetDouble());
 
@@ -68,6 +80,33 @@ public sealed class PersonalApiReadsTests : IDisposable
         var bobDay = bobDays.GetProperty("days")[0];
         Assert.Equal(5000, bobDay.GetProperty("logged").GetProperty("calories").GetDouble());
         Assert.Equal(JsonValueKind.Null, bobDay.GetProperty("targets").ValueKind);
+    }
+
+    [Fact]
+    public async Task BodyFatMethod_SavesWithTheMeasurement_AndClearsWhenItIsRemoved()
+    {
+        var (alice, _) = await SeedAccounts();
+        using var owner = Browser(factory, alice);
+        using var agent = await Agent(alice);
+        var path = $"/api/body-records/{Guid.NewGuid()}";
+        var date = today.AddDays(-6);
+        var save = new BodyMutation(Guid.NewGuid(), 0, new BodyPatch(date,
+            new() { ["bodyFatPercent"] = 16.5, ["waistCm"] = 82 }, BodyFatMethod: "dexa"));
+        using var saved = await owner.PostAsJsonAsync(path, save);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        var result = (await saved.Content.ReadFromJsonAsync<JsonElement>());
+        Assert.Equal("dexa", result.GetProperty("bodyFatMethod").GetString());
+
+        var url = $"/api/personal-api/body-records?from={D(-6)}&to={D(-6)}";
+        var read = await agent.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal("dexa", read.GetProperty("records")[0].GetProperty("bodyFatMethod").GetString());
+
+        var clear = new BodyMutation(Guid.NewGuid(), result.GetProperty("revision").GetInt64(),
+            new BodyPatch(Measurements: new() { ["bodyFatPercent"] = null }));
+        using var cleared = await owner.PostAsJsonAsync(path, clear);
+        Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
+        read = await agent.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal(JsonValueKind.Null, read.GetProperty("records")[0].GetProperty("bodyFatMethod").ValueKind);
     }
 
     [Fact]

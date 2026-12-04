@@ -6,7 +6,7 @@ type Commit=(change:(data:LocalData)=>LocalData)=>Promise<void>;
 function nextStep(draft:BodyDraft,index:number,revision:number):BodyDraftStep|undefined{
   if(index===0)return {path:`/body-records/${draft.id}`,input:{
     id:draft.mutationId,expectedRevision:draft.expectedRevision,action:draft.action??'save',
-    ...((draft.action??'save')==='save'?{data:{date:draft.date,measurements:draft.measurements,
+    ...((draft.action??'save')==='save'?{data:{date:draft.date,measurements:draft.measurements,bodyFatMethod:draft.bodyFatMethod,
       photos:draft.photos.map(photo=>({id:photo.id,angle:photo.angle})),weightContext:draft.weightContext,
       omitScale:draft.omitScale??false,omitTrend:draft.omitTrend??false,removePhotoIds:draft.removePhotoIds}}:{})
   }};

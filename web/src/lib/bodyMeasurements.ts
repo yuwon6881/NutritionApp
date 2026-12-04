@@ -1,4 +1,4 @@
-import type {BodyMeasurementKey,PhysiqueAngle,PhysiquePhoto} from '../types';
+import type {BodyFatMethod,BodyMeasurementKey,PhysiqueAngle,PhysiquePhoto} from '../types';
 
 export function photoContentUrl(photo:PhysiquePhoto){
   const path=`/api/photos/${photo.id}/content`;
@@ -19,6 +19,9 @@ const labels:Record<BodyMeasurementKey,string>={
   leftThighCm:'Left thigh',rightThighCm:'Right thigh',leftCalfCm:'Left calf',rightCalfCm:'Right calf',bodyFatPercent:'Body fat'
 };
 export const measurementLabel=(key:BodyMeasurementKey)=>labels[key];
+export const bodyFatMethods:Record<BodyFatMethod,string>={
+  scale:'Scale estimate',calipers:'Skinfold calipers',dexa:'DEXA',tape:'Tape estimate',photo_estimate:'AI photo estimate',other:'Other'
+};
 export const circumferenceKeys:BodyMeasurementKey[]=measurementGroups.flatMap(([,keys])=>keys);
 export const allMeasurementKeys:BodyMeasurementKey[]=[...circumferenceKeys,'bodyFatPercent'];
 

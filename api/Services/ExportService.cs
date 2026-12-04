@@ -367,14 +367,14 @@ public sealed partial class ExportService(AppDb db, IGoogleHealthKms? kms = null
             var fields=BodyRecordService.MeasurementFields.ToArray();
             var names=fields.Select(field=>System.Text.RegularExpressions.Regex.Replace(field.Key,"[A-Z]",match=>"_"+match.Value.ToLowerInvariant()));
             await writer.WriteAsync(Csv.Line(new[]{"id","date","creation_order","revision","created_at","updated_at"}.Concat(names)
-                .Concat(new[]{"scale_kg","scale_source_date","trend_kg","trend_source_date","snapshot_captured_at","calculation_version","provenance","photo_ids"}).ToArray()));
+                .Concat(new[]{"body_fat_method","scale_kg","scale_source_date","trend_kg","trend_source_date","snapshot_captured_at","calculation_version","provenance","photo_ids"}).ToArray()));
             var records=await BuildBodyRecords(ct);
             foreach(var body in records)
             {
                 var snapshot=body.WeightContext;
                 await writer.WriteAsync(Csv.Line(new[]{Csv.Field(body.Id),Csv.Field(body.Date),Csv.Field(body.CreationOrder),Csv.Field(body.Revision),Csv.Field(body.Created),Csv.Field(body.Updated)}
                     .Concat(fields.Select(field=>Csv.Field((double?)field.Value.GetValue(body.Measurements))))
-                    .Concat(new[]{Csv.Field(snapshot.ScaleKg),Csv.Field(snapshot.ScaleDate),Csv.Field(snapshot.TrendKg),Csv.Field(snapshot.TrendDate),Csv.Field(snapshot.CapturedAt),Csv.Field(snapshot.CalculationVersion),Csv.Field(snapshot.Provenance),Csv.Field(string.Join(";",body.Photos.Select(p=>p.Id)))}).ToArray()));
+                    .Concat(new[]{Csv.Field(body.BodyFatMethod),Csv.Field(snapshot.ScaleKg),Csv.Field(snapshot.ScaleDate),Csv.Field(snapshot.TrendKg),Csv.Field(snapshot.TrendDate),Csv.Field(snapshot.CapturedAt),Csv.Field(snapshot.CalculationVersion),Csv.Field(snapshot.Provenance),Csv.Field(string.Join(";",body.Photos.Select(p=>p.Id)))}).ToArray()));
             }
             return records.Count;
         },ct);

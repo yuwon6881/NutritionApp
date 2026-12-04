@@ -1,7 +1,7 @@
 import type {BodyMeasurementKey,BodyRecord,PhysiqueAngle} from '../../types';
 import {number,readableDate} from '../../lib/format';
 import {displayWeight,weightLabel} from '../../lib/units';
-import {angleLabel,angles,circumferenceUnitFor,fromCentimetres,measurementGroups,measurementLabel,photoContentUrl,type CircumferenceUnit} from '../../lib/bodyMeasurements';
+import {angleLabel,angles,bodyFatMethods,circumferenceUnitFor,fromCentimetres,measurementGroups,measurementLabel,photoContentUrl,type CircumferenceUnit} from '../../lib/bodyMeasurements';
 import {SegmentedControl} from '../ui/SegmentedControl';
 import {PhotoFrame} from './PhotoFrame';
 import {RecordNavigator} from './RecordNavigator';
@@ -49,7 +49,8 @@ export function BodyRecordViewer({records,index,angle,weightUnit,onAngle,onOlder
       <div className="body-measurement-summary">
         <div className="body-summary-heading"><h3>Measurements</h3><span>{unit}</span></div>
         {measurementGroups.map(([group,keys])=><div className="body-measurement-group" key={group}><h4>{group}</h4>{keys.map(key=><MeasurementLine key={key} label={measurementLabel(key)} value={record.measurements[key]} difference={difference(key)} unit={unit}/>)}</div>)}
-        <div className="body-measurement-group"><h4>Composition</h4><MeasurementLine label="Body fat" value={record.measurements.bodyFatPercent} difference={difference('bodyFatPercent')} suffix="%" bodyFat/></div>
+        <div className="body-measurement-group"><h4>Composition</h4><MeasurementLine label="Body fat" value={record.measurements.bodyFatPercent} difference={(record.bodyFatMethod??null)===(previous?.bodyFatMethod??null)?difference('bodyFatPercent'):null} suffix="%" bodyFat/>
+          {record.bodyFatMethod&&<p className="source">{bodyFatMethods[record.bodyFatMethod]}</p>}</div>
         <div className="body-weight-context"><h4>Weight context</h4>
           <p>Scale {record.weightContext.scaleKg==null?'—':displayWeight(record.weightContext.scaleKg,weightUnit,1)+' '+weightLabel(weightUnit)}{record.weightContext.scaleDate?' · '+record.weightContext.scaleDate:''}</p>
           <p>Trend {record.weightContext.trendKg==null?'—':displayWeight(record.weightContext.trendKg,weightUnit,1)+' '+weightLabel(weightUnit)}{record.weightContext.trendDate?' · '+record.weightContext.trendDate:''}</p>

@@ -106,6 +106,10 @@ test('AI body-fat estimate needs three photos and fills the field only when used
   await expect(dialog.getByLabel('Body fat (%)',{exact:true})).toHaveValue('18.5');
   await dialog.getByRole('button',{name:'Use 17.5%',exact:true}).click();
   await expect(dialog.getByLabel('Body fat (%)',{exact:true})).toHaveValue('17.5');
+  await expect(dialog.getByRole('button',{name:'Choose body fat method'})).toHaveText('AI photo estimate');
+  await dialog.getByRole('button',{name:'Choose body fat method'}).click();
+  await page.getByRole('option',{name:'DEXA',exact:true}).click();
+  await expect(dialog.getByRole('button',{name:'Choose body fat method'})).toHaveText('DEXA');
   await dialog.getByLabel('Waist (cm)',{exact:true}).fill('80');
   await expect(dialog.getByText(/Based on earlier data/)).toBeVisible();
 });

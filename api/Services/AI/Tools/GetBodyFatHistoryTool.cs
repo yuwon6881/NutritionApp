@@ -58,6 +58,7 @@ public sealed class GetBodyFatHistoryTool : IAiTool
             id = r.Id.ToString(),
             date = r.Date.ToString("yyyy-MM-dd"),
             bodyFatPercent = r.Measurements.BodyFatPercent.HasValue ? Math.Round(r.Measurements.BodyFatPercent.Value, 1) : (double?)null,
+            bodyFatMethod = r.BodyFatMethod,
             waistCm = r.Measurements.WaistCm.HasValue ? Math.Round(r.Measurements.WaistCm.Value, 1) : (double?)null,
             neckCm = r.Measurements.NeckCm.HasValue ? Math.Round(r.Measurements.NeckCm.Value, 1) : (double?)null,
             hipsCm = r.Measurements.HipsCm.HasValue ? Math.Round(r.Measurements.HipsCm.Value, 1) : (double?)null,
