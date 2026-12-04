@@ -127,7 +127,7 @@ public sealed class PersonalApiTokensTests
         }
     }
 
-    private static async Task<string> SeedSession(WebApplicationFactory<Program> factory, string name)
+    internal static async Task<string> SeedSession(WebApplicationFactory<Program> factory, string name)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDb>();
@@ -139,7 +139,7 @@ public sealed class PersonalApiTokensTests
         return token;
     }
 
-    private static HttpClient Browser(WebApplicationFactory<Program> factory, string token)
+    internal static HttpClient Browser(WebApplicationFactory<Program> factory, string token)
     {
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("Origin", "https://localhost");

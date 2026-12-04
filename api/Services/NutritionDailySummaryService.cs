@@ -12,6 +12,12 @@ public sealed class NutritionDailySummaryService(AppDb db)
     public async Task<IReadOnlyList<NutritionDailySummary>> Get(DateOnly from, DateOnly to, DateOnly today, CancellationToken ct)
     {
         Validation.Require(from <= to && to.DayNumber - from.DayNumber < 30, "Choose at most 30 nutrition days.");
+        return await Read(from, to, today, ct);
+    }
+
+    // Callers own the range bound: the assistant and peer feed read 30 days, the personal API a year.
+    internal async Task<IReadOnlyList<NutritionDailySummary>> Read(DateOnly from, DateOnly to, DateOnly today, CancellationToken ct)
+    {
         var entries = await db.Entries.AsNoTracking().Where(e => e.Date >= from && e.Date <= to && !e.Deleted).ToListAsync(ct);
         var statuses = await db.Days.AsNoTracking().Where(d => d.Date >= from && d.Date <= to && !d.Deleted).ToDictionaryAsync(d => d.Date, ct);
         var previous = await db.Plans.AsNoTracking().Where(p => !p.Deleted && p.Date <= from)

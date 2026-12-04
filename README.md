@@ -125,6 +125,12 @@ For an exclusive browser run, set NUTRITION_TEST_MANAGED=1, NUTRITION_TEST_URL t
 
 ## Personal API
 
-Under **Settings → Connected apps → Personal API tokens**, select **Manage tokens** and create a named token for the agent. Copy it into the agent’s credential store when it appears. Expiring tokens can be replaced and any token can be revoked from Settings. The API uses `Authorization: Bearer <token>` for dated diary entries, nutrition progress, current calorie and macro targets, and weigh-ins.
+Under **Settings → Connected apps → Personal API tokens**, select **Manage tokens** and create a named token for the agent. Copy it into the agent’s credential store when it appears. Expiring tokens can be replaced and any token can be revoked from Settings. The API uses `Authorization: Bearer <token>` for dated diary entries, nutrition progress, current calorie and macro targets, weigh-ins, daily totals against dated targets, accepted-target history, and body measurements.
+
+Three reads take an inclusive `from`/`to` date range of up to 366 days (dates from 2000-01-01 through tomorrow in the account's time zone; anything else returns 400) and share the progress-read limit:
+
+- `GET /api/personal-api/daily-totals` returns each date's logged calories, protein, carbs, fat and fiber with the calorie and macro targets in effect that date (`null` with no accepted plan; there is no fiber target) and the day's status: `complete`, `fasting`, `not_logged`, or `incomplete` (today, tomorrow, or a past day with no food and no decision). A total stays `null` when it is unknown — a day without food or a fasting decision, or any logged food on the day without that nutrient — and a fasting day reports zero.
+- `GET /api/personal-api/target-history` returns each accepted plan in effect during the range with `effectiveFrom`, `effectiveTo` (`null` while still in effect), goal, daily and weekly calories, macros, and the targets for each weekday. A plan replaced on the date it was accepted was never in effect and is left out.
+- `GET /api/personal-api/body-records` returns dated body fat percentage and circumferences in centimetres (`null` when not recorded) with the scale and trend weight captured when the record was saved. Photos are not included.
 
 Use **Copy specification URL** to give the agent the **Agent API specification** link from Settings (`/api/personal-api/openapi.json`). It describes every supported operation. In Meta Muse, ask Muse to create a Custom Connector using that specification, then enter the token through the credential setup.
