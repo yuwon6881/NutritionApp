@@ -1,34 +1,17 @@
-.personal-api-tokens,
-.personal-token-content,
-.personal-token-list {
-  display: grid;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.personal-token-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.personal-token-row,
-.personal-token-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-}
-
-.personal-token-row {
-  justify-content: space-between;
-}
-
-.personal-token-meta {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.personal-token-actions {
-  justify-content: flex-end;
-}
+/* Personal API tokens: lists tokens, creates one, and hands a new token over once. Surfaces
+   follow the Google Health sync blocks in index.css. */
+.personal-token-content,.personal-token-form,.personal-token-created,.personal-token-loading{display:grid;gap:14px;min-width:0}
+.personal-token-content,.personal-token-open{margin-top:16px}
+.personal-token-list,.personal-token-created{margin:0;border:1px solid var(--border);border-radius:14px;background:var(--muted)}
+.personal-token-list{padding:0 16px;list-style:none}
+.personal-token-created{padding:16px}
+.personal-token-created .card-feedback{margin:0}
+.personal-token-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding:14px 0}
+.personal-token-row+.personal-token-row{border-top:1px solid var(--border)}
+.personal-token-meta{display:grid;gap:4px;min-width:0;flex:1 1 14rem;overflow-wrap:anywhere;font-size:.8rem;color:var(--muted-foreground)}
+.personal-token-name{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.personal-token-name strong{color:var(--ink-strong);font-size:.92rem}
+.personal-token-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(9rem,11rem);align-items:start;gap:12px}
+.personal-token-fields .field,.personal-token-copy .field{margin:0;min-width:0}
+.personal-token-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+@media(max-width:639px){.personal-token-fields{grid-template-columns:minmax(0,1fr)}}
