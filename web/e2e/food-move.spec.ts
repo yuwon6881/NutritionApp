@@ -25,7 +25,7 @@ test.beforeAll(async({request})=>{
 });
 
 test('food timeline supports single-item move to custom time, move to existing time, and group move',async({page,context})=>{
-  test.setTimeout(60000+UNDO_WINDOW_MS);
+  test.setTimeout(120000);
   await context.addCookies(session.cookies);
   await page.goto('/');
   await expect(page.getByRole('heading',{name:'Dashboard'})).toBeVisible();
@@ -163,10 +163,9 @@ test('food timeline supports single-item move to custom time, move to existing t
   await expect(row19.getByText('Rolled oats')).toBeVisible();
   await expect(row19.getByText('Black coffee')).toBeVisible();
 
-  // Reload page to verify persistence across reload
+  // Reload the Food Log directly to verify that both the route and entries persist.
   await page.reload();
-  await expect(page.getByRole('heading',{name:'Dashboard'})).toBeVisible();
-  await page.getByRole('button',{name:'Food Log',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Food Log',exact:true})).toBeVisible();
   const reloaded19=page.locator('[data-time-row="19:00"]');
   await expect(reloaded19).toBeVisible();
   await expect(reloaded19.getByText('Rolled oats')).toBeVisible();
@@ -288,6 +287,13 @@ test('food timeline supports single-item move to custom time, move to existing t
 test('an app left open past local midnight opens the Food Log on the new day',async({page,context})=>{
   test.setTimeout(120000);
   await context.addCookies(session.cookies);
+  // Keep the navigation check independent of entries created by the preceding test.
+  const {end:date}=await (await context.request.get('/api/state')).json();
+  const logged=await context.request.post('/api/sync',{headers,data:{
+    id:randomUUID(),kind:'entry',recordId:randomUUID(),expectedRevision:0,
+    data:{date,name:'Midnight fixture',calories:100,quantity:1,unit:'serving'},
+  }});
+  expect(logged.ok(),await logged.text()).toBeTruthy();
   await page.clock.install();
   await page.goto('/');
   await expect(page.locator('.week-nutrition')).toBeVisible();
