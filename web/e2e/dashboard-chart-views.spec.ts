@@ -275,3 +275,58 @@ test('maintenance and coaching read older estimates from the selected history pe
     expect((await readout.boundingBox())!.height).toBeCloseTo(readoutHeight,1);
   }
 });
+
+test('hovering the edge of a chart dot keeps the cursor and dot size stable',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  const card=page.locator('.weight-progress-card');
+  await card.getByLabel('Weight history period',{exact:true}).selectOption('all');
+  await showView(card,2);
+  const slide=activeSlide(card);
+  const chart=slide.getByRole('group',{name:/^Weight chart\./});
+  await chart.press('End');
+  for(let day=0;day<10;day++)await chart.press('ArrowLeft');
+  const scaleDot=chart.locator('.scale-dot.is-selected');
+  const trendDot=chart.locator('.trend-dot.is-selected');
+  await expect(scaleDot).toBeVisible();
+  await expect(trendDot).toBeVisible();
+  // Unselected dots also share the plot's default cursor instead of acting like buttons.
+  expect(await chart.locator('.scale-dot:not(.is-selected)').first().evaluate(el=>getComputedStyle(el).cursor)).toBe('default');
+
+  const verifyDotStability=async(dot:Locator,expectedR:number,dotSelector:string)=>{
+    await dot.scrollIntoViewIfNeeded();
+    // Wait for the selection radius transition to settle before testing hover stability.
+    await expect.poll(()=>dot.evaluate(el=>parseFloat(getComputedStyle(el).r))).toBeCloseTo(expectedR,2);
+    const box=(await dot.boundingBox())!;
+    const cx=box.x+box.width/2;
+    const cy=box.y+box.height/2;
+    for(const offset of [0,box.width/2-0.5,box.width/2,box.width/2+0.5,box.width/2+1.0]){
+      await page.mouse.move(cx,cy-offset);
+      const samples=await page.evaluate(({x,y,selector})=>new Promise<{cursors:string[];radii:number[]}>(resolve=>{
+        const cursors:string[]=[];
+        const radii:number[]=[];
+        const start=performance.now();
+        const tick=()=>{
+          const hit=document.elementFromPoint(x,y);
+          cursors.push(hit?getComputedStyle(hit).cursor:'none');
+          const target=document.querySelector(selector);
+          if(target)radii.push(parseFloat(getComputedStyle(target).r));
+          if(performance.now()-start>=250)resolve({cursors,radii});
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),{x:cx,y:cy-offset,selector:dotSelector});
+      expect(new Set(samples.cursors),`offset=${offset}`).toEqual(new Set(['default']));
+      for(const r of samples.radii)expect(r,`offset=${offset}`).toBeCloseTo(expectedR,2);
+    }
+  };
+
+  await verifyDotStability(scaleDot,5,'.weight-progress-card .swipe-carousel-slide:not([inert]) .scale-dot.is-selected');
+  await verifyDotStability(trendDot,5.5,'.weight-progress-card .swipe-carousel-slide:not([inert]) .trend-dot.is-selected');
+
+  const energyCard=page.locator('.energy-progress-card');
+  await expect(energyCard).toBeVisible();
+  await showView(energyCard,2);
+  await verifyDotStability(activeSlide(energyCard).locator('.maintenance-dot'),5.5,'.energy-progress-card .swipe-carousel-slide:not([inert]) .maintenance-dot');
+  await showView(energyCard,3);
+  await verifyDotStability(activeSlide(energyCard).locator('.coaching-dot.is-maintenance'),5,'.energy-progress-card .swipe-carousel-slide:not([inert]) .coaching-dot.is-maintenance');
+});
