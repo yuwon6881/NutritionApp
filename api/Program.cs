@@ -19,6 +19,7 @@ using Nutrition.Api.Services.AI.Tools;
 using Nutrition.Api.Services.FoodLookup;
 
 var builder=WebApplication.CreateBuilder(args);
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(options=>options.ThrowOnBadRequest=true);
 if(int.TryParse(Environment.GetEnvironmentVariable("PORT"),out var cloudRunPort))builder.WebHost.UseUrls($"http://0.0.0.0:{cloudRunPort}");
 builder.Configuration.AddJsonFile("appsettings.Local.json",optional:true,reloadOnChange:false);
 if(!builder.Environment.IsDevelopment()&&(!Uri.TryCreate(builder.Configuration["PublicOrigin"],UriKind.Absolute,out var publicOrigin)||publicOrigin.Scheme!="https"))
@@ -255,6 +256,11 @@ app.Use(async(http,next)=>
                 AuthService.SetAccountHint(http,session.UserId,session.Expires-DateTime.UtcNow);
         }
         await next();
+    }
+    catch(BadHttpRequestException ex) when(!http.Response.HasStarted&&http.Request.Path.StartsWithSegments("/api"))
+    {
+        http.Response.StatusCode=ex.StatusCode;
+        await http.Response.WriteAsJsonAsync(new { message="Check the request parameters and body and try again." });
     }
     catch(DomainException ex)
     {

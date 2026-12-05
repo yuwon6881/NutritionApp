@@ -2,7 +2,6 @@ import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Search,ScanBarcode,Zap,PencilLine,Star,ArrowLeft,ListChecks,Microscope} from 'lucide-react';
 import type {LogFoodProps} from './LogFoodProps';
 import type {Entry,Food} from '../types';
-import {blankNutrients} from '../types';
 import {prepareImage} from '../lib/image';
 import {api} from '../lib/api';
 import {requestFoodScanEstimate,resumeAccountFoodScan,type FoodScanDraft} from '../lib/foodScans';
@@ -391,7 +390,7 @@ export function LogFood({
 
   const selection=<div ref={selectionRef} className="dialog-step food-selection">
     {selectionPurpose==='recipe'&&<div className="editor-back-nav"><Button type="button" variant="tertiary" size="sm" className="subpage-back-button" onClick={cancelRecipeIngredient}><ArrowLeft size={16} aria-hidden="true"/>Back to recipe</Button></div>}
-    {selectionPurpose==='log'&&!editing&&<div className="dialog-toolbar food-entry-shortcuts"><Button variant="tertiary" size="sm" onClick={()=>go('quick')}><Zap size={16} aria-hidden="true"/>Quick add</Button><Button variant="tertiary" size="sm" onClick={()=>{setSaveFood(false);setDraft({...blankNutrients,quantity:1,unit:'serving',time:newTime()});go('editor');}}><PencilLine size={16} aria-hidden="true"/>Manual entry</Button></div>}
+    {selectionPurpose==='log'&&!editing&&<div className="dialog-toolbar food-entry-shortcuts"><Button variant="tertiary" size="sm" onClick={()=>go('quick')}><Zap size={16} aria-hidden="true"/>Quick add</Button><Button variant="tertiary" size="sm" onClick={()=>{setSaveFood(false);setDraft({quantity:1,unit:'serving',time:newTime()});go('editor');}}><PencilLine size={16} aria-hidden="true"/>Manual entry</Button></div>}
     <SegmentedControl<'search'|'saved'|'barcode'|'ai'> layout="equal" className="section-segments food-methods" label="Food logging method" value={tab} options={[
       {value:'search',label:<><Search size={16}/><span>Search</span></>,ariaLabel:'Search'},
       {value:'saved',label:<><Star size={16}/><span className="tab-label-full">Your foods</span><span className="tab-label-short">Saved</span></>,ariaLabel:'Your foods'},
@@ -412,7 +411,7 @@ export function LogFood({
       onChoose={chooseSaved}
       onToggleFavourite={food=>toggleFavourite(foodToSearchResult(food))}
       onEdit={food=>{setSaveFood(food);setDraft({...food,quantity:100,unit:'g'});go('editor');}}
-      onCustomFood={()=>{setSaveFood(true);setDraft({...blankNutrients,quantity:100,unit:'g'});go('editor');}}
+      onCustomFood={()=>{setSaveFood(true);setDraft({quantity:100,unit:'g'});go('editor');}}
       onNewRecipe={startRecipe}
     />}
     {(tab==='search'||tab==='barcode')&&!pendingBarcode&&<FoodPicker
@@ -445,7 +444,7 @@ export function LogFood({
     ?<FoodBasket basket={basket} store={store} date={date} onBack={()=>{selectTab('search');go('selection');}} onSaved={onSaved} initialTime={batchTime} onTimeChange={setBatchTime} onScanAnother={tab==='barcode'?()=>{selectTab('barcode');go('selection');setCamera(true);}:undefined}/>
     :step==='detail'&&detailLookup.detail?<FoodDetailReview detail={detailLookup.detail} onBack={leaveDetail} onRetry={()=>void detailLookup.load(detailLookup.detail!.food)} onManual={selectionPurpose==='log'?()=>{
       const food=detailLookup.detail!.food;
-      detailLookup.cancel();setSaveFood(false);setDraft({...blankNutrients,name:food.name,quantity:100,unit:'g',time:newTime()});go('editor');
+      detailLookup.cancel();setSaveFood(false);setDraft({name:food.name,quantity:100,unit:'g',time:newTime()});go('editor');
     }:undefined}/>
     :step==='quick'?<QuickAdd store={store} date={date} initialTime={initialTime} prefill={initialQuickAdd} onDone={onSaved} onBack={()=>go('selection')} onDirtyChange={setStepDirty}/>
     :step==='editor'&&draft?<FoodEditor key={JSON.stringify(draft)} initial={draft} title={saveFood?'Save food · per 100 g or ml':editing?'Edit entry':'Review'} labelNote={labelNote} energyUnit={energyUnit} onSave={log} onClose={()=>{if(editing)onClose();else leaveEditor();}} onDirtyChange={setStepDirty}/>

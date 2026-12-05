@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { seedMobileUser } from './helpers/seed';
 
-test('food log entries waive the 5-second undo hold and flush immediately on backgrounding or toast dismiss', async ({ page, context, request }) => {
+test('food log entries flush immediately on backgrounding or toast dismissal', async ({ page, context, request }) => {
   const session = await seedMobileUser(request, 'background-flush-user', []);
   await context.addCookies(session.cookies);
 
@@ -27,14 +27,14 @@ test('food log entries waive the 5-second undo hold and flush immediately on bac
     await page.getByRole('button', { name: 'Log 1 food', exact: true }).click();
   };
 
-  // 1. Dismissing the Undo toast immediately flushes without waiting 5 seconds.
+  // 1. Dismissing the Undo toast immediately flushes without waiting for the Undo window.
   await logManualFood('Toast Dismiss Meal');
   await expect(page.locator('.undo-toast')).toBeVisible();
   expect(syncPayloads).toHaveLength(0);
   await page.getByRole('button', { name: 'Dismiss notice', exact: true }).click();
   await expect.poll(() => syncPayloads.some(p => p.name === 'Toast Dismiss Meal'), { timeout: 1500 }).toBe(true);
 
-  // 2. Hiding/backgrounding the app immediately flushes with keepalive before the 5-second hold expires.
+  // 2. Hiding/backgrounding the app immediately flushes with keepalive before the Undo hold expires.
   await logManualFood('Background Hide Meal');
   await expect(page.locator('.undo-toast')).toBeVisible();
   expect(syncPayloads.some(p => p.name === 'Background Hide Meal')).toBe(false);

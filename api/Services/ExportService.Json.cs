@@ -1,10 +1,25 @@
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Microsoft.EntityFrameworkCore;
 
 namespace Nutrition.Api.Services;
 
 public sealed partial class ExportService
 {
+    internal static readonly JsonSerializerOptions ExportJsonOptions = new(Json.Options)
+    {
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver
+        {
+            Modifiers = { type =>
+            {
+                if (type.Kind != JsonTypeInfoKind.Object) return;
+                for (var index = type.Properties.Count - 1; index >= 0; index--)
+                    if (type.Properties[index].Name is "userId" or "revision" or "deleted")
+                        type.Properties.RemoveAt(index);
+            } }
+        }
+    };
+
     private const int CsvBufferChars = 16 * 1024;
 
     /// <summary>
@@ -45,7 +60,7 @@ public sealed partial class ExportService
     private static void WriteValue<T>(Utf8JsonWriter writer, string property, T value)
     {
         writer.WritePropertyName(Name(property));
-        JsonSerializer.Serialize(writer, value, Json.Options);
+        JsonSerializer.Serialize(writer, value, ExportJsonOptions);
     }
 
     private static async Task WriteRows<T>(Utf8JsonWriter writer, AsyncDrainStream body, string property, IQueryable<T> rows, CancellationToken ct)
@@ -54,7 +69,7 @@ public sealed partial class ExportService
         await foreach (var row in rows.AsAsyncEnumerable().WithCancellation(ct))
         {
             // Serialize hands each row to the drain buffer; the buffer reaches the response asynchronously.
-            JsonSerializer.Serialize(writer, row, Json.Options);
+            JsonSerializer.Serialize(writer, row, ExportJsonOptions);
             await body.DrainIfFullAsync(ct);
         }
         writer.WriteEndArray();

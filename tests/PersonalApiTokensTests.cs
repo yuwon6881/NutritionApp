@@ -87,6 +87,8 @@ public sealed class PersonalApiTokensTests
             var list = await owner.GetFromJsonAsync<JsonElement>("/api/personal-api-tokens");
             Assert.Equal(1, list.GetArrayLength());
             Assert.False(list[0].TryGetProperty("secret", out _));
+            foreach (var date in new[] { "createdAt", "expiresAt", "lastUsedAt" })
+                Assert.EndsWith("Z", list[0].GetProperty(date).GetString());
             Assert.NotEqual(JsonValueKind.Null, list[0].GetProperty("lastUsedAt").ValueKind);
 
             const string management = "/api/personal-api-tokens";

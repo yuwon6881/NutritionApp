@@ -54,9 +54,9 @@ export function knownRuns(values:readonly (number|null)[]):{from:number;to:numbe
 }
 
 /** Concise gap between a day's accepted target and its maintenance, or null when either is unknown. */
-export function targetGapLabel(day:Pick<CoachingDay,'maintenance'|'target'>,format:(value:number)=>string,unit:string):string|null{
+export function targetGapLabel(day:Pick<CoachingDay,'maintenance'|'target'>,convert:(value:number)=>number,unit:string):string|null{
   if(day.maintenance==null||day.target==null)return null;
-  const gap=Math.round(day.target-day.maintenance);
+  const gap=Math.round(convert(day.target))-Math.round(convert(day.maintenance));
   if(Math.abs(gap)<1)return 'At maintenance';
-  return `${format(Math.abs(gap))} ${unit}/day ${gap<0?'deficit':'surplus'}`;
+  return `${Math.abs(gap).toLocaleString('en-US')} ${unit}/day ${gap<0?'deficit':'surplus'}`;
 }

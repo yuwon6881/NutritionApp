@@ -79,7 +79,7 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
           recordId:moved?.id??target?.id??crypto.randomUUID(),
           expectedRevision:moved?.revision??target?.revision??0,
           // The server records every user write as manual; projecting it keeps the label honest before sync.
-          data:{date:values.date,kg:parseWeight(values.kg,units.weight),context:values.context||null,source:'manual',...(moved?{sourceDate:moved.date,destinationId:existing?.id,destinationRevision:existing?.revision}:{})},
+          data:{date:values.date,kg:Math.round(parseWeight(values.kg,units.weight)*1000)/1000,context:values.context||null,source:'manual',...(moved?{sourceDate:moved.date,destinationId:existing?.id,destinationRevision:existing?.revision}:{})},
           delete:false,
         });
 

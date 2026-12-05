@@ -53,7 +53,10 @@ describe('knownRuns',()=>{
 });
 
 describe('targetGapLabel',()=>{
-  const format=(value:number)=>value.toLocaleString('en-US');
+  const format=(value:number)=>value;
+  it('subtracts the two displayed values in kilojoules',()=>{
+    expect(targetGapLabel({maintenance:2374.5,target:1934},value=>value*4.184,'kJ')).toBe('1,843 kJ/day deficit');
+  });
   it('names a deficit or surplus concisely',()=>{
     expect(targetGapLabel({maintenance:2250,target:1900},format,'kcal')).toBe('350 kcal/day deficit');
     expect(targetGapLabel({maintenance:2240,target:2430},format,'kcal')).toBe('190 kcal/day surplus');

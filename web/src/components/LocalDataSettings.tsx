@@ -8,6 +8,7 @@ import {useAsyncAction} from './ui/useAsyncAction';
 
 const countLabels:[keyof AccountLocalWorkCounts,string][]=[
   ['outboxMutations','Outbox changes'],
+  ['syncConflicts','Changes to review'],
   ['bodyDrafts','Body drafts'],
   ['photoDrafts','Photo drafts'],
   ['foodBasketDrafts','Food basket drafts'],

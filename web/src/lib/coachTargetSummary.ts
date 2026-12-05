@@ -38,9 +38,9 @@ export function planHeadline(progress:GoalProgress|null,goal:string,units:UnitPr
   if(progress.complete||progress.scaleReached||progress.trendReached)return 'Goal reached';
   if(progress.mode==='weight'&&progress.remaining!=null&&progress.remaining>0){
     const verb=(progress.goal??goal)==='gain'?'Gain':'Lose';
-    const finish=progress.optimisticFinish??progress.estimatedFinish;
     const left=`${verb} ${displayWeight(progress.remaining,units.weight,1)} ${weightLabel(units.weight)}`;
-    return finish?`${left} by ${readableDate(finish)}`:left;
+    if(progress.optimisticFinish)return `${left} · Best-case finish ${readableDate(progress.optimisticFinish)}`;
+    return progress.estimatedFinish?`${left} by ${readableDate(progress.estimatedFinish)}`:left;
   }
   if(progress.mode==='duration'&&progress.phaseEnd)return `${name} until ${readableDate(progress.phaseEnd)}`;
   return name;

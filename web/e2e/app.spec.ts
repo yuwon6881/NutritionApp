@@ -519,6 +519,11 @@ test('cached diary opens while the server sleeps and uploads retained food and w
 test('missed weight-only day asks once and keeps the weight after not logging',async({page,context})=>{
   await signIn(context.request);
   const latest=await (await context.request.get('/api/state')).json();
+  if(!latest.profile){
+    const profile=await context.request.post('/api/sync',{headers,data:{id:randomUUID(),recordId:latest.id,kind:'profile',expectedRevision:latest.profileRevision,data:{age:30,heightCm:175,weightKg:80,sex:'male',activity:1.4,goal:'maintain'}}});
+    expect(profile.ok(),await profile.text()).toBeTruthy();
+  }
+  await ensureAcceptedPlan(context.request);
   const date=new Date(Date.parse(latest.end)-86400000).toISOString().slice(0,10);
   const existingDay=latest.days.find((day:{date:string;deleted:boolean})=>day.date===date&&!day.deleted);
   const seededDay=await context.request.post('/api/sync',{headers,data:{id:randomUUID(),recordId:existingDay?.id??randomUUID(),kind:'day',expectedRevision:existingDay?.revision??0,data:{date,status:'incomplete'}}});
@@ -526,8 +531,14 @@ test('missed weight-only day asks once and keeps the weight after not logging',a
   const seededWeight=await context.request.post('/api/sync',{headers,data:{id:randomUUID(),recordId:randomUUID(),kind:'weight',expectedRevision:0,data:{date,kg:80.4}}});
   expect(seededWeight.ok(),await seededWeight.text()).toBeTruthy();
   await page.goto('/');
-  await expect(page.getByRole('dialog',{name:`No food logged for ${longDate(date)}`})).toBeVisible();
-  await page.getByRole('button',{name:/^Not logged/,exact:true}).click();
+  const review=page.getByRole('dialog',{name:`No food logged for ${longDate(date)}`});
+  await expect(review).toBeVisible();
+  await review.getByRole('button',{name:'Decide later'}).click();
+  await expect(review).toBeHidden();
+  await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
+  await page.reload();
+  await expect(review).toBeVisible();
+  await review.getByRole('button',{name:/^Not logged/,exact:true}).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await expect.poll(async()=>{const state=await (await context.request.get('/api/state')).json();return state.days.some((d:{date:string;status:string})=>d.date===date&&d.status==='not_logged')&&state.weights.some((w:{date:string})=>w.date===date);}).toBeTruthy();
   await page.reload();await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();

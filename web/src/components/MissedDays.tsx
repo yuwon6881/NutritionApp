@@ -20,6 +20,7 @@ function dayDecisions(state:AppState,dates:readonly string[],status:Day['status'
 
 export function MissedDays({store}:{store:NutritionStore}){
   const [remember,setRemember]=useState(false);
+  const [deferred,setDeferred]=useState<{account:string;day:string}>();
   const {run,pending:busyPending}=useAsyncAction();
   const [error,setError]=useState('');
   const state=store.state!;
@@ -63,7 +64,9 @@ export function MissedDays({store}:{store:NutritionStore}){
       });
     }catch(ex){setError((ex as Error).message);}
   };
-  return <Modal open={!!date} onClose={()=>{}} title={`No food logged for ${date?longDate(date):''}`} description={dates.length>1?`${dates.length} days to review`:undefined} width="sm" hideCloseButton preventDismiss>
+  const later=()=>setDeferred({account:state.id,day:current});
+  const deferredToday=deferred?.account===state.id&&deferred.day===current;
+  return <Modal open={!!date&&!deferredToday} onClose={later} title={`No food logged for ${date?longDate(date):''}`} description={dates.length>1?`${dates.length} days to review`:undefined} width="sm" preventDismiss={busyPending}>
     {error&&<p className="error" role="alert">{error}</p>}
     <div className="missed-days-actions">
       <Checkbox id="missed-days-remember" role="switch" className="missed-days-remember" checked={remember} onChange={setRemember} disabled={busyPending}>
@@ -77,5 +80,6 @@ export function MissedDays({store}:{store:NutritionStore}){
         <Button disabled={busyPending} onClick={()=>void save('not_logged')}><strong>Not logged</strong><small>Intake unknown</small></Button>
       </div>
     </div>
+    <div className="modal-actions"><Button variant="tertiary" disabled={busyPending} onClick={later}>Decide later</Button></div>
   </Modal>;
 }

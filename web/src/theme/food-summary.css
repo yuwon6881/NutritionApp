@@ -154,7 +154,7 @@
 :root[data-theme=dark] .food-day-summary .food-day-nutrients .food-day-nutrient {
   background: color-mix(in srgb, var(--macro) 12%, var(--card));
 }
-.food-day-summary .food-day-nutrients .food-day-nutrient.protein { --macro: var(--protein); }
+.food-day-summary .food-day-nutrients .food-day-nutrient.protein { --macro: color-mix(in srgb,var(--protein) 94%,var(--foreground)); }
 .food-day-summary .food-day-nutrients .food-day-nutrient.carbs { --macro: var(--carbs); }
 .food-day-summary .food-day-nutrients .food-day-nutrient.fat { --macro: var(--fat); }
 

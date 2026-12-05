@@ -41,6 +41,7 @@ export function DataExport() {
   return <>
     <SettingRow
       id="data-export"
+      className="data-export-row"
       label="Export your data"
       description={<>
         <span>Download a copy of every record in this account: diary entries, weigh-ins, body records, foods, and plans.</span>

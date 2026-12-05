@@ -14,6 +14,12 @@ public static class Validation
     public static void Require(bool condition, string message, int status = 400)
     { if (!condition) throw new DomainException(message, status); }
     public static void Number(double number, double min, double max, string name) => Require(double.IsFinite(number) && number >= min && number <= max, $"{name} must be between {min} and {max}.");
+    public static double WeighInKg(double kg)
+    {
+        Number(kg, 20, 400, "Weight");
+        return Math.Round(kg, 3, MidpointRounding.AwayFromZero);
+    }
+
     public static void Units(string weight, string energy, string height)
     {
         Require(weight is "kg" or "lb", "Choose kilograms or pounds.");

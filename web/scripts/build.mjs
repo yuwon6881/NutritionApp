@@ -44,7 +44,8 @@ const KIB = 1024;
 // The personal API token manager's copyable connection details add a small precache allowance.
 // Stable chart readouts and their loading placeholders add a small precache allowance.
 // Keep the body-fat method editor available offline with the rest of the Body form.
-const budgets = { firstLoad: 520 * KIB, precache: 1396 * KIB };
+// Keep conflict review and the updated food-entry validation available offline.
+const budgets = { firstLoad: 520 * KIB, precache: 1400 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

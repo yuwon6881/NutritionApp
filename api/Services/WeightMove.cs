@@ -19,7 +19,8 @@ public sealed partial class SyncService
         if(receipt!=null){Validation.Require(receipt.Hash==hash,"Idempotency key reused for different data.",409);return receipt.Revision;}
         var user=await db.Users.SingleAsync(u=>u.Id==uid,ct);
         var input=op.Data.Deserialize<WeightMoveInput>(Json.Options)??throw new DomainException("Weight move is required.");
-        Date(input.Date,user.ProfileJson);Validation.Number(input.Kg,20,400,"Weight");
+        Date(input.Date,user.ProfileJson);
+        var kg=Validation.WeighInKg(input.Kg);
         Validation.Require(WeightContextPolicy.IsValid(input.Context),"Choose a valid weigh-in context.");
         var source=await db.Weights.SingleOrDefaultAsync(w=>w.Id==op.RecordId,ct);
         Validation.Require(source!=null&&!source.Deleted&&source.Revision==op.ExpectedRevision,"The source weigh-in changed. Review before moving.",409);
@@ -31,7 +32,7 @@ public sealed partial class SyncService
         var previousDestination=destination==null?null:Snapshot(destination);
         var revision=++user.Revision;
         var target=destination??source!;
-        target.Date=input.Date;target.Kg=input.Kg;target.Context=input.Context;target.Source=WeightSources.Manual;
+        target.Date=input.Date;target.Kg=kg;target.Context=input.Context;target.Source=WeightSources.Manual;
         target.Deleted=false;target.Revision=revision;
         if(destination!=null){source!.Deleted=true;source.Revision=revision;}
         if(weightSync!=null)

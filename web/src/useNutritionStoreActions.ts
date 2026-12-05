@@ -3,7 +3,7 @@ import {useMemo} from 'react';
 import type {LocalData, BodyDraft} from './types';
 import {saveLocalAndRetireFoodBasketDraft} from './lib/local';
 import {queueEntries, type SyncKind} from './lib/nutritionDrafts';
-import {resolveMutationConflicts} from './lib/mutationConflicts';
+import {reapplyEntryConflict,resolveMutationConflicts} from './lib/mutationConflicts';
 
 type Persist = (account: string, data: LocalData, previous: LocalData) => Promise<void>;
 type Commit = (change: (data: LocalData) => LocalData, persist?: Persist) => Promise<void>;
@@ -17,6 +17,12 @@ export function useNutritionStoreActions(
 ) {
   return useMemo(() => ({
     resolveConflicts: (ids:readonly string[])=>commit(current=>resolveMutationConflicts(current,ids)),
+    reapplyEntryConflict: async (id:string,revision:number) => {
+      const retryId=crypto.randomUUID();
+      await commit(current=>reapplyEntryConflict(current,id,revision,retryId));
+      markSyncQueued('entry');
+      void drain();
+    },
     logEntries: async (entries: unknown[], options?: {retireFoodBasketDate?: string;holdMs?:number}) => {
       const persist = options?.retireFoodBasketDate
         ? (account: string, data: LocalData, previous: LocalData) => saveLocalAndRetireFoodBasketDraft(account, data, options.retireFoodBasketDate!, previous)

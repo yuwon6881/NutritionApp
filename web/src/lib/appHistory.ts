@@ -8,16 +8,19 @@
  * - at most one guard entry (`__nutritionGuard`) while any lighter layer — selection
  *   mode, a dialog step, a popover — wants Back. Layers are consumed innermost first.
  *
- * The URL never changes: hosting only serves the app shell at `/` and `/coach`.
+ * Page entries carry shareable paths. Modal and guard entries keep the current URL.
  */
 export type HistoryState=Record<string,unknown>;
 
 export interface HistoryPort {
   readonly state:unknown;
-  pushState(state:HistoryState,unused:string):void;
-  replaceState(state:HistoryState,unused:string):void;
+  pushState(state:HistoryState,unused:string,url?:string):void;
+  replaceState(state:HistoryState,unused:string,url?:string):void;
   back():void;
 }
+
+export const pagePaths={today:'/',food:'/food-log',coach:'/coach',settings:'/settings',body:'/body'} as const;
+const pathFor=(page:string)=>pagePaths[page as keyof typeof pagePaths];
 
 export const PAGE_KEY='__nutritionPage';
 export const DEPTH_KEY='__nutritionDepth';
@@ -66,7 +69,7 @@ export interface BackCoordinator {
   handlePop():boolean;
   /** Records a page change without stacking it on top of a layer entry. */
   pushPage(page:string):void;
-  replacePage(page:string):void;
+  replacePage(page:string,updateUrl?:boolean):void;
   hasLayers():boolean;
   /**
    * Runs `action` once no guard removal is travelling through history. A dialog opened while the
@@ -141,15 +144,15 @@ export function createBackCoordinator(port:HistoryPort):BackCoordinator{
       const entry={[PAGE_KEY]:page,[DEPTH_KEY]:pageDepth(state)+1};
       if(GUARD_KEY in state){
         // Replacing the guard keeps Back from returning to a layer that is about to unmount.
-        port.replaceState(entry,'');
+        port.replaceState(entry,'',pathFor(page));
         guarded=false;
-      }else port.pushState(entry,'');
+      }else port.pushState(entry,'',pathFor(page));
     },
-    replacePage(page){
+    replacePage(page,updateUrl=false){
       // Browsers keep history state across a reload; a stale dialog or guard
       // key must not make the fresh page look like it has a layer open.
       const state=readState(port);
-      port.replaceState({[PAGE_KEY]:page,[DEPTH_KEY]:pageDepth(state)},'');
+      port.replaceState({[PAGE_KEY]:page,[DEPTH_KEY]:pageDepth(state)},'',updateUrl?pathFor(page):undefined);
       guarded=false;
     },
     hasLayers:()=>handlers.length>0,

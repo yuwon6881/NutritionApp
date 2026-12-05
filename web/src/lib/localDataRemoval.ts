@@ -1,4 +1,4 @@
-import type { LocalData, Mutation } from '../types';
+import type { LocalData, Mutation, MutationConflict } from '../types';
 import type { FoodScanDraft } from './foodScans';
 import { database, isBasketLine, isFoodScanDraft, type StoredDrafts } from './local';
 import { idbGet, idbGetAllKeys } from './idb';
@@ -32,6 +32,7 @@ export async function countFoodBasketDrafts(user: string): Promise<number> {
 
 export interface AccountLocalWorkCounts {
   outboxMutations: number;
+  syncConflicts: number;
   photoDrafts: number;
   bodyDrafts: number;
   foodBasketDrafts: number;
@@ -45,7 +46,7 @@ export async function countAccountLocalWork(user: string): Promise<AccountLocalW
   const db = await database();
   const [legacy, mutationRecord, storedDrafts, foodBasketDrafts, scanDrafts] = await Promise.all([
     idbGet<LocalData>(db, 'accounts', account),
-    idbGet<{ queue?: Mutation[] }>(db, 'mutations', account),
+    idbGet<{ queue?: Mutation[]; conflicts?: MutationConflict[] }>(db, 'mutations', account),
     idbGet<StoredDrafts>(db, 'drafts', account),
     countFoodBasketDrafts(account),
     countFoodScanDrafts(account)
@@ -53,16 +54,19 @@ export async function countAccountLocalWork(user: string): Promise<AccountLocalW
   const mutations = Array.isArray(mutationRecord?.queue) ? mutationRecord.queue : legacy?.queue;
   const photoDrafts = Array.isArray(storedDrafts?.photoDrafts) ? storedDrafts.photoDrafts : legacy?.photoDrafts;
   const bodyDrafts = Array.isArray(storedDrafts?.bodyDrafts) ? storedDrafts.bodyDrafts : legacy?.bodyDrafts;
+  const conflicts=mutationRecord?.conflicts??legacy?.conflicts;
+  const syncConflicts=Array.isArray(conflicts)?conflicts.length:0;
   const outboxMutations = Array.isArray(mutations) ? mutations.length : 0;
   const photoDraftCount = Array.isArray(photoDrafts) ? photoDrafts.length : 0;
   const bodyDraftCount = Array.isArray(bodyDrafts) ? bodyDrafts.length : 0;
   return {
     outboxMutations,
+    syncConflicts,
     photoDrafts: photoDraftCount,
     bodyDrafts: bodyDraftCount,
     foodBasketDrafts,
     scanDrafts,
-    total: outboxMutations + photoDraftCount + bodyDraftCount + foodBasketDrafts + scanDrafts
+    total: outboxMutations + syncConflicts + photoDraftCount + bodyDraftCount + foodBasketDrafts + scanDrafts
   };
 }
 

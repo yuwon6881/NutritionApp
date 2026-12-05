@@ -21,7 +21,6 @@ import {WeekNutritionCard} from './dashboard/WeekNutritionCard';
 import type {ProgressPeriod} from '../types';
 import {useWeightProgress} from './dashboard/useWeightProgress';
 import {BodyHubSkeleton} from './body/BodyHubSkeleton';
-import {ConflictReview} from './dashboard/ConflictReview';
 import {CardFeedback} from './ui/CardFeedback';
 import {useProgressSummary} from '../useProgressSummary';
 
@@ -98,7 +97,6 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
     {!store.error&&historyError&&<CardFeedback tone="warning" title={weightProgress.summary||energyProgress.summary?'Saved history shown.':'History unavailable'}
       message={historyError} action={{label:retryingHistory?'Reconnecting…':'Retry connection',onClick:retryHistory,disabled:retryingHistory}}/>}
     {!online&&!store.error&&!historyError&&weightProgress.summary?.weight.historyUnavailable&&<CardFeedback tone="info" message="Showing weigh-ins saved on this device. History unavailable offline."/>}
-    <ConflictReview store={store}/>
     <GoalReachedBanner progress={goalProgress} store={store} onChooseGoal={onCoach} action="Open coach"/>
     {!loaded?online
       // Online, today is simply still arriving (a cold start or a waking server): show its shape, not an offline notice.

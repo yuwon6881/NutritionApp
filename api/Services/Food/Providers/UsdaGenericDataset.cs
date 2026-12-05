@@ -50,7 +50,9 @@ public sealed class UsdaGenericDataset
         if(food.TryGetProperty("s",out var servings)&&servings.ValueKind==JsonValueKind.Array)
             foreach(var serving in servings.EnumerateArray())
                 if(serving.ValueKind==JsonValueKind.Array&&serving.GetArrayLength()==2&&serving[0].GetString() is { } label&&FoodResults.TryNumber(serving[1],out var grams))
-                    portions.Add(new FoodPortion(label,grams));
+                    if (!label.Contains("(no ice)", StringComparison.OrdinalIgnoreCase) ||
+                        !name.StartsWith("Rice,", StringComparison.OrdinalIgnoreCase))
+                        portions.Add(new FoodPortion(label,grams));
         var limited=FoodResults.LimitPortions(portions);
         var result=new FoodResult(name,calories,FoodResults.Number(food,"p"),FoodResults.Number(food,"f"),FoodResults.Number(food,"c"),FoodResults.Number(food,"fi"),
             UsdaGenericProvider.Attribution,100,limited,null,FoodResults.ServingCalories(calories,limited),"per100g",IsGeneric:true);

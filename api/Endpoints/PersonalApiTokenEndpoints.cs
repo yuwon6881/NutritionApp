@@ -45,15 +45,18 @@ public static class PersonalApiTokenEndpoints
         }
     }
 
+    private static DateTime? AsUtc(DateTime? date) => date is DateTime value ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : null;
+
     public static void MapPersonalApiTokens(this WebApplication app)
     {
         var group = app.MapGroup("/api/personal-api-tokens");
         group.MapGet("", async (AppDb db, CancellationToken ct) =>
         {
             var now = DateTime.UtcNow;
-            return await db.PersonalApiTokens.AsNoTracking().Where(x => x.ExpiresAt == null || x.ExpiresAt > now)
+            var tokens = await db.PersonalApiTokens.AsNoTracking().Where(x => x.ExpiresAt == null || x.ExpiresAt > now)
                 .OrderByDescending(x => x.CreatedAt)
                 .Select(x => new { x.Id, x.Name, x.CreatedAt, x.ExpiresAt, x.LastUsedAt }).ToListAsync(ct);
+            return tokens.Select(x => new { x.Id, x.Name, CreatedAt = AsUtc(x.CreatedAt), ExpiresAt = AsUtc(x.ExpiresAt), LastUsedAt = AsUtc(x.LastUsedAt) });
         });
         group.MapPost("", async (CreateToken input, AppDb db, HttpContext http, PersonalApiAccessLimits limits, CancellationToken ct) =>
         {

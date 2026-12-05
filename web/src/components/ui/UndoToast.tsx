@@ -56,7 +56,7 @@ export function showUndo(
 }
 
 /** A brief non-blocking notice in the same slot, for outcomes that need no action. */
-export function showNotice(message: string, durationMs = 6000) {
+export function showNotice(message: string, durationMs = 12000) {
   publish({ id: nextId++, message, expiresAt: Date.now() + durationMs });
 }
 

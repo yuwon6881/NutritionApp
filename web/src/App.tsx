@@ -23,7 +23,7 @@ import {OpeningDiary} from './components/OpeningDiary';
 import {useOnlineStatus} from './components/ui/useOnlineStatus';
 import type {BodyRoot} from './components/PhysiquePhotos';
 import {FoodDiary} from './components/FoodDiary';
-import {WeightEntryDialog} from './components/WeightEntryDialog';
+import {ConflictReview} from './components/dashboard/ConflictReview';
 import {MissedDays} from './components/MissedDays';
 import {MotionScene,SelectionIndicator} from './components/ui/Motion';
 import {SyncStatus} from './components/ui/SyncStatus';
@@ -35,7 +35,7 @@ import {readPushDeviceCredential,savePushRevocation} from './lib/local';
 import {getOrCreatePushDeviceId} from './lib/push/deviceId';
 import {drainPendingPushRevocations} from './lib/push/revocations';
 import {disableLocalPushForPlatform} from './lib/push/deviceLifecycle';
-import {backCoordinator,isLayerEntry,pageDepth,readState,PAGE_KEY} from './lib/appHistory';
+import {backCoordinator,isLayerEntry,pageDepth,readState,pagePaths,PAGE_KEY} from './lib/appHistory';
 import {BACK_TO_HOME_EVENT,isNativeApp} from './lib/nativeApp';
 import {clearNativeBackgroundOutbox} from './lib/outboxBackground';
 import {useAfterLayersSettle} from './lib/useAfterLayersSettle';
@@ -47,6 +47,7 @@ import {unitsFor} from './lib/units';
 const PWA_SHARE_READY='nutrition-pwa-share-ready';
 
 // Dashboard and Food Log stay in the first bundle; the other views load on first visit and are precached for offline use.
+const WeightEntryDialog=lazy(()=>import('./components/WeightEntryDialog').then(module=>({default:module.WeightEntryDialog})));
 const CopyDayDialog=lazy(()=>import('./components/CopyDayDialog').then(module=>({default:module.CopyDayDialog})));
 const IncomingPhoto=lazy(()=>import('./components/IncomingPhoto').then(module=>({default:module.IncomingPhoto})));
 const Coach=lazy(()=>import('./components/Coach').then(module=>({default:module.Coach})));
@@ -82,8 +83,9 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
     const frame=requestAnimationFrame(()=>{firstUsable.current?.();onUsable?.();});
     return()=>cancelAnimationFrame(frame);
   },[!!store.state]);
-  const initialPage=typeof window!=='undefined'&&window.location.pathname==='/coach'?'coach':typeof window!=='undefined'&&(window.location.pathname==='/settings'||window.location.search.includes('google_health')||hasConnectIntent())?'settings':'today';
+  const initialPage=typeof window==='undefined'?'today':window.location.search.includes('google_health')||hasConnectIntent()?'settings':asPage(Object.keys(pagePaths).find(key=>pagePaths[key as Page]===window.location.pathname))??'today';
   const [page,setPage]=useState<Page>(initialPage);
+  useEffect(()=>{document.title=page==='today'?'Nutrition':`${page==='food'?'Food Log':page==='coach'?'Coach':page==='body'?'Body records':'Settings'} | Nutrition`;return()=>{document.title='Nutrition';};},[page]);
   const online=useOnlineStatus();
   const [bodyRoot,setBodyRoot]=useState<BodyRoot>('history');
   const [foodOpen,setFoodOpen]=useState(false);
@@ -213,7 +215,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
       const target=asPage(state[PAGE_KEY])??'today';
       if(target!==pageRef.current)showPage(target);
     };
-    const goHome=()=>{backCoordinator().replacePage('today');showPage('today');};
+    const goHome=()=>{backCoordinator().replacePage('today',true);showPage('today');};
     window.addEventListener('popstate',onPopState);
     window.addEventListener(BACK_TO_HOME_EVENT,goHome);
     return()=>{window.removeEventListener('popstate',onPopState);window.removeEventListener(BACK_TO_HOME_EVENT,goHome);};
@@ -368,6 +370,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
       <UndoToastHost/>
       <PwaUpdateNotice/>
       <ConnectionFeedback message={store.error} drain={store.drain} refresh={store.refresh}/>
+      {store.state&&<ConflictReview key={store.state.id} store={store}/>}
       {!store.state?<OpeningDiary page={navPage} online={online} onSignOut={()=>void onLogout()}/>:<Suspense fallback={<PageSkeleton page={needsProfile?'coach':navPage} label="Opening this page…"/>}><MotionScene sceneKey={needsProfile?'coach':page}>
         {pageContent}
       </MotionScene></Suspense>}
@@ -375,7 +378,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
       {store.state&&<>
         {foodMounted.current&&<Suspense fallback={null}><LogFood key={`${foodDate}:${foodEditing?.id??'new'}:${foodInitialTab}:${foodInitialStep}:${foodInitialTime??''}:${foodInitialQuickAdd?JSON.stringify(foodInitialQuickAdd):''}:${foodInitialAiDescription??''}`} open={foodOpen} store={store} date={foodDate} editing={foodEditing} initialTab={foodInitialTab} initialStep={foodInitialStep} initialAi={foodInitialTab==='ai'} onReady={()=>foodOpening.current?.()} initialTime={foodInitialTime} initialQuery={foodInitialQuery} initialQuickAdd={foodInitialQuickAdd} initialAiDescription={foodInitialAiDescription} restoreFocus={foodReturnFocus} onClose={()=>setFoodOpen(false)} onSaved={()=>{setFoodOpen(false);setFoodDate(foodDate);requestPage(foodSavedPage);}}/></Suspense>}
         {(isNativeApp()||hasPwaIncoming)&&authReady&&!needsProfile&&store.state&&<Suspense fallback={null}><IncomingPhoto key={user} accountId={user} displayName={store.state.displayName} initialDate={activeDate} blocked={foodOpen||weightOpen} onAttached={day=>openFood(day,undefined,'ai',null)}/></Suspense>}
-        <WeightEntryDialog open={weightOpen} store={store} date={weightDate} initial={weightEditing} initialWeightKg={weightInitialKg} restoreFocus={weightReturnFocus} onClose={()=>setWeightOpen(false)}/>
+        {weightOpen&&<Suspense fallback={null}><WeightEntryDialog open store={store} date={weightDate} initial={weightEditing} initialWeightKg={weightInitialKg} restoreFocus={weightReturnFocus} onClose={()=>setWeightOpen(false)}/></Suspense>}
         {copyMounted.current&&<Suspense fallback={null}><CopyDayDialog open={copyOpen} store={store} sourceDate={copyDate} entries={copyEntries} restoreFocus={copyReturnFocus} onClose={()=>setCopyOpen(false)}/></Suspense>}
       </>}
       <AiAssistantLauncher isOpen={aiOpen} onClose={()=>setAiOpen(false)} onActions={handleAiActions} surface={page} units={store.state?unitsFor(store.state.settings):undefined}/>

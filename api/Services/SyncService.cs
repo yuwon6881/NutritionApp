@@ -41,6 +41,10 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
             if(op.Data.ValueKind==JsonValueKind.Object&&op.Data.TryGetProperty("date",out var dateValue)&&dateValue.ValueKind==JsonValueKind.String)
                 mutatedDate=dateValue.Deserialize<DateOnly>();
         }
+        // Tenant filters make records owned by another account equally absent.
+        Validation.Require(!op.Delete || !((op.Kind == "entry" && previousEntry is null) ||
+                                           (op.Kind == "weight" && previousWeight is null)),
+            "This record no longer exists.", 404);
         var revision = user.Revision + 1;
         if(op.Kind=="weight"&&!op.Delete&&previousWeight==null&&op.ExpectedRevision==0&&mutatedDate!=null)
         {
@@ -134,7 +138,7 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                 replacedImport = !op.Delete && await RemoveImportedWeightOn(mutatedDate, op.RecordId, ct);
                 await Upsert<Weight>(op, revision, w =>
                 {
-                    Date(w.Date,user.ProfileJson); Validation.Number(w.Kg, 20, 400, "Weight");
+                    Date(w.Date,user.ProfileJson); w.Kg = Validation.WeighInKg(w.Kg);
                     Validation.Require(WeightContextPolicy.IsValid(w.Context), "Choose a valid weigh-in context.");
                     // Anything the user writes is theirs, including an edit of an imported weigh-in.
                     w.Source = WeightSources.Manual;

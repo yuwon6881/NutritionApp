@@ -50,7 +50,7 @@ public sealed class ExportStreamingTests : IAsyncLifetime
     {
         await using var db = Open(user.Id);
         var service = new ExportService(db);
-        var expected = JsonNode.Parse(JsonSerializer.SerializeToUtf8Bytes(await service.BuildJsonDocument(default), Json.Options))!.AsObject();
+        var expected = JsonNode.Parse(JsonSerializer.SerializeToUtf8Bytes(await service.BuildJsonDocument(default), ExportService.ExportJsonOptions))!.AsObject();
 
         var body = new ForwardOnlyAsyncStream();
         await service.WriteJsonDocument(body, default);
@@ -64,6 +64,8 @@ public sealed class ExportStreamingTests : IAsyncLifetime
         Assert.True(JsonNode.DeepEquals(expected, actual));
         Assert.Equal(DiaryDays * EntriesPerDay, actual["entries"]!.AsArray().Count);
         Assert.Equal(DiaryDays, actual["weights"]!.AsArray().Count);
+        var entry = actual["entries"]![0]!.AsObject();
+        Assert.DoesNotContain(entry, property => property.Key is "userId" or "revision" or "deleted");
         Assert.True(body.Writes > 1, "A large export must leave in several chunks rather than one buffered body.");
     }
 

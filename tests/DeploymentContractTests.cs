@@ -104,7 +104,7 @@ public sealed class DeploymentContractTests
         var image = Convert.ToBase64String(jpeg);
         Assert.Equal(jpeg.Length, Nutrition.Api.Services.PhotoService.DecodeJpeg(image).Length);
         var angles = new[] { "front", "side", "back" };
-        Assert.Equal(angles.Length, Nutrition.Api.Services.PhotoService.MaxPhotosPerSet);
+        Assert.Equal(Nutrition.Api.Services.PhotoService.MaxPhotosPerSet, angles.Length);
         var set = new Nutrition.Api.Services.PhotoSetInput(Guid.NewGuid(), new DateOnly(2026, 11, 18),
             angles.Select(angle => new Nutrition.Api.Services.PhotoPart(Guid.NewGuid(), angle, image)).ToList(), Guid.NewGuid(), long.MaxValue);
         var estimate = new Nutrition.Api.Services.BodyFatEstimateInput(new DateOnly(2026, 11, 18),
@@ -115,9 +115,10 @@ public sealed class DeploymentContractTests
         Assert.Contains("MaxRequestBodySize=PhotoService.MaxRequestBodyBytes", File.ReadAllText(Path.Combine(RepositoryRoot(), "api", "Program.cs")));
     }
 
-    private static string RepositoryRoot()
+    private static string RepositoryRoot([System.Runtime.CompilerServices.CallerFilePath] string sourceFile = "")
     {
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        foreach (var start in new[] { Path.GetDirectoryName(sourceFile), Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        for (var directory = start is null ? null : new DirectoryInfo(start); directory is not null; directory = directory.Parent)
             if (File.Exists(Path.Combine(directory.FullName, "deploy", "cloudbuild.yaml")) &&
                 File.Exists(Path.Combine(directory.FullName, "NutritionApp.slnx")) &&
                 Directory.Exists(Path.Combine(directory.FullName, "api"))) return directory.FullName;

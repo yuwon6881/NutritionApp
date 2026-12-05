@@ -49,7 +49,7 @@ public sealed record ExportStepDay(DateOnly Date, int? StepCount);
 
 public sealed partial class ExportService(AppDb db, IGoogleHealthKms? kms = null)
 {
-    private const int JsonSchemaVersion = 5;
+    private const int JsonSchemaVersion = 6;
     private const string PhotoNote = "Physique photo binaries are excluded; download_path is an authenticated metadata route.";
     private const string StepsUnreadableNote = "Google Health step history could not be read for this export; google_health_steps is empty. Try the export again later.";
 

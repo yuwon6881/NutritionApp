@@ -1,9 +1,18 @@
 import {describe,expect,it} from 'vitest';
 import type {AppState,LocalData,Mutation} from '../types';
-import {extractLegacyMutationConflicts,indexConflictsByDate,resolveMutationConflicts,retainMutationConflict} from './mutationConflicts';
+import {extractLegacyMutationConflicts,indexConflictsByDate,reapplyEntryConflict,resolveMutationConflicts,retainMutationConflict} from './mutationConflicts';
 
 const state:AppState={id:'a',displayName:'A',revision:1,profileRevision:0,profile:null,start:'2026-01-01',end:'2026-01-02',entries:[],foods:[],weights:[],days:[],plans:[]};
 const mutation=(id:string,date:string):Mutation=>({id,kind:'weight',recordId:`weight-${id}`,expectedRevision:1,delete:false,data:{date,kg:81}});
+
+it('retries only a retained diary edit with the revision reviewed by the user',()=>{
+  const op:Mutation={...mutation('conflict','2026-01-02'),kind:'entry',expectedRevision:1};
+  const local=retainMutationConflict({state,queue:[]},op,'Conflict',1);
+  const next=reapplyEntryConflict(local,op.id,3,'retry');
+  expect(next.conflicts).toEqual([]);
+  expect(next.queue).toEqual([{...op,id:'retry',expectedRevision:3}]);
+  expect(()=>reapplyEntryConflict({...local,queue:[op]},op.id,3,'retry')).toThrow(/pending/i);
+});
 
 describe('retained mutation conflicts',()=>{
   it('moves a failed mutation out of dispatch without changing its payload or later queue order',()=>{

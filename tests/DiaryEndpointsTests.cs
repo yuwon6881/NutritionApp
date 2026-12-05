@@ -68,6 +68,57 @@ public class DiaryEndpointsTests
     }
 
     [Fact]
+    public async Task Invalid_api_inputs_have_json_errors()
+    {
+        await WithClient(async (client, _, _, _) =>
+        {
+            foreach (var path in new[] { "/api/diary?from=invalid&to=2026-12-01", "/api/progress/summary?period=invalid", "/api/progress/weigh-ins?start=2026-11-01&before=2026-12-01&limit=0" })
+            {
+                using var response = await client.GetAsync(path);
+                Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+                Assert.False(string.IsNullOrWhiteSpace((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString()));
+            }
+            using var sync = await client.PostAsJsonAsync<object?>("/api/sync", null);
+            Assert.Equal(HttpStatusCode.BadRequest, sync.StatusCode);
+            Assert.False(string.IsNullOrWhiteSpace((await sync.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString()));
+        });
+    }
+
+    [Fact]
+    public async Task Deleting_an_absent_or_other_accounts_record_returns_the_same_not_found()
+    {
+        await WithClient(async (client, db, alice, bob) =>
+        {
+            var entry = new DiaryEntry { Id = Guid.NewGuid(), UserId = bob.Id, Name = "Bob's record", Date = ProfileClock.Today(bob.ProfileJson), Revision = 1 };
+            db.Entries.Add(entry);
+            await db.SaveChangesAsync();
+            foreach (var recordId in new[] { Guid.NewGuid(), entry.Id })
+            {
+                var mutation = new { id = Guid.NewGuid(), kind = "entry", recordId, expectedRevision = 1, delete = true, data = new { } };
+                using var first = await client.PostAsJsonAsync("/api/sync", mutation);
+                using var retry = await client.PostAsJsonAsync("/api/sync", mutation);
+                Assert.Equal(HttpStatusCode.NotFound, first.StatusCode);
+                Assert.Equal(HttpStatusCode.NotFound, retry.StatusCode);
+                Assert.Equal("This record no longer exists.", (await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+            }
+            Assert.False((await db.Entries.IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.UserId == bob.Id && x.Id == entry.Id)).Deleted);
+        });
+    }
+
+    [Fact]
+    public async Task Manual_weigh_ins_store_kilograms_to_three_decimal_places()
+    {
+        await WithClient(async (client, _, alice, _) =>
+        {
+            var date = ProfileClock.Today(alice.ProfileJson);
+            using var response = await client.PostAsJsonAsync("/api/sync", new { id = Guid.NewGuid(), kind = "weight", recordId = Guid.NewGuid(), expectedRevision = 0, data = new { date, kg = 80.123456789 } });
+            response.EnsureSuccessStatusCode();
+            var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(80.123, result.GetProperty("weights")[0].GetProperty("kg").GetDouble());
+        });
+    }
+
+    [Fact]
     public async Task Diary_date_bounds_validation()
     {
         await WithClient(async (client, db, userA, userB) =>

@@ -46,6 +46,15 @@ export function indexConflictsByDate(conflicts:readonly MutationConflict[]):[str
   return [...grouped.entries()].sort(([left],[right])=>right.localeCompare(left));
 }
 
+export function reapplyEntryConflict(local:LocalData,id:string,revision:number,retryId:string):LocalData{
+  const op=local.conflicts?.find(conflict=>conflict.id===id)?.mutation;
+  if(op?.kind!=='entry'||op.delete)throw new Error('This diary edit is no longer available for retry.');
+  if(local.queue.some(item=>item.kind==='entry'&&item.recordId===op.recordId))
+    throw new Error('Another edit for this food is pending. Wait for it to sync before retrying.');
+  const retry:Mutation={id:retryId,kind:'entry',recordId:op.recordId,expectedRevision:revision,data:op.data,delete:false};
+  return {...resolveMutationConflicts(local,[id]),queue:[...local.queue,retry]};
+}
+
 export function resolveMutationConflicts(local:LocalData,ids:readonly string[]):LocalData{
   const conflicts=local.conflicts??[];
   if(!conflicts.length||!ids.length)return local;

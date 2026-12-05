@@ -19,9 +19,8 @@ export function GoalSummary({progress,units=defaultUnits,weightGoalMetric='scale
     :(progress.scaleWeight??progress.startWeight);
   const startWeight=progress.startWeight;
   const targetWeight=progress.targetWeight;
-  const trendWeight=progress.trendWeight??currentWeight;
-  const isFarther=weight&&startWeight!=null&&targetWeight!=null&&trendWeight!=null&&((targetWeight-startWeight)*(trendWeight-startWeight)<0);
-  const movement=isFarther&&startWeight!=null?trendWeight-startWeight:null;
+  const isFarther=weight&&startWeight!=null&&targetWeight!=null&&currentWeight!=null&&((targetWeight-startWeight)*(currentWeight-startWeight)<0);
+  const movement=isFarther&&startWeight!=null?currentWeight-startWeight:null;
   const movementFormatted=movement!=null?displayWeight(movement,units.weight,1):null;
   const awayText=movement!=null&&movementFormatted!=null&&movementFormatted!=='0'&&movementFormatted!=='0.0'?`${movement>0?'+':''}${movementFormatted} ${unit} since start`:null;
   const hasFigures=weight||Boolean(progress.phaseEnd)||progress.weeklyChange!=null;
@@ -44,7 +43,7 @@ export function GoalSummary({progress,units=defaultUnits,weightGoalMetric='scale
         <div><dt>Remaining</dt><dd>{displayWeight(progress.remaining,units.weight,1)} <span className="unit">{unit}</span></dd></div>
       </>}
       {progress.phaseEnd&&<div><dt>Phase end</dt><dd>{readableDate(progress.phaseEnd)}</dd></div>}
-      {weight&&!progress.complete&&!(progress.scaleReached||progress.trendReached)&&<div><dt>Estimated finish</dt><dd className="goal-finish-date">{readableDate(progress.optimisticFinish??progress.estimatedFinish??'Not yet estimable')}</dd></div>}
+      {weight&&!progress.complete&&!(progress.scaleReached||progress.trendReached)&&<div><dt>{progress.optimisticFinish?'Best-case finish':'Estimated finish'}</dt><dd className="goal-finish-date">{readableDate(progress.optimisticFinish??progress.estimatedFinish??'Not yet estimable')}</dd></div>}
       {progress.weeklyChange!=null&&<div><dt>Weekly change</dt><dd>{displayWeight(progress.weeklyChange,units.weight,1)} <span className="unit">{unit}</span></dd></div>}
     </dl>}
   </div>;

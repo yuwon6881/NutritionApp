@@ -56,7 +56,7 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         return result;
     }
 
-    public static string NormalizePeriod(string? value)
+    public static string NormalizePeriod(string? value, bool requireKnown = false)
     {
         return value?.Trim().ToLowerInvariant() switch
         {
@@ -65,6 +65,8 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
             "six-months" or "six-month" or "6-months" or "half-year" or "six" => "six-months",
             "year" or "one-year" or "12-months" => "year",
             "all" or "full" => "all",
+            null => "month",
+            _ when requireKnown => throw new Nutrition.Api.Domain.DomainException("Choose a supported progress period."),
             _ => "month"
         };
     }

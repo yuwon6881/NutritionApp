@@ -59,6 +59,10 @@ describe('planHeadline', () => {
     expect(text).toContain('2027');
   });
 
+  it('labels the earlier live projection as a best-case finish', () => {
+    expect(planHeadline({...weightGoal,optimisticFinish:'2026-12-31'},'lose',units)).toMatch(/^Lose 3\.8 kg · Best-case finish /);
+  });
+
   it('leaves the finish out when it cannot be estimated', () => {
     expect(planHeadline({...weightGoal,estimatedFinish:null,optimisticFinish:null},'lose',units)).toBe('Lose 3.8 kg');
   });

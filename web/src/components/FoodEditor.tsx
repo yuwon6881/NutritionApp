@@ -11,6 +11,7 @@ import {measureOf,parsePortions,serializePortions,validatePortions} from '../lib
 import {energyLabel,inputAmount,inputEnergy,parseEnergy} from '../lib/units';
 import {number} from '../lib/format';
 import {useAsyncAction} from './ui/useAsyncAction';
+import {foodAmountError} from '../lib/foodBasket';
 import {isFatSecretSource} from '../lib/foodSources';
 
 export type FoodDraft=Nutrients&{
@@ -41,6 +42,7 @@ function makeDraft(initial?:FoodEditorInitial):FoodDraft{
     quantity:1,
     unit:'serving',
     ...initial,
+    calories:initial?.calories??NaN,
     portionLabel:initial?.portionLabel??null,
     portionGrams:initial?.portionGrams??null,
     portionsJson:serializePortions(portions),
@@ -142,8 +144,9 @@ export function FoodEditor({
 
   const save=async(event:FormEvent)=>{
     event.preventDefault();if(busyPending)return;setError('');
-    if(!Number.isFinite(draft.quantity)||draft.quantity<=0){
-      setError('Enter a valid quantity greater than zero.');
+    const amountError=foodAmountError(draft);
+    if(amountError){
+      setError(amountError);
       return;
     }
     try{
@@ -194,7 +197,7 @@ export function FoodEditor({
           </div>
 
           <div className="form-grid">
-            <Field id="food-quantity" name="quantity" data-modal-autofocus={isBatchEdit?'':undefined} label="Quantity" type="number" min="0.001" max="100000" step="any" required value={draft.quantity} onChange={event=>set('quantity',Number(event.target.value))}/>
+            <Field id="food-quantity" name="quantity" data-modal-autofocus={isBatchEdit?'':undefined} label="Quantity" type="number" min="0.001" max="100000" step="any" required validate={()=>foodAmountError(draft)} value={draft.quantity} onChange={event=>set('quantity',Number(event.target.value))}/>
             <SelectField id="food-unit" name="unit" label="Unit" value={unitChoice} onChange={value=>{
               if(value==='g')setBasis({unit:'g',portionLabel:null,portionGrams:null});
               else if(value==='serving')setBasis({quantity:1,unit:'serving',portionLabel:null,portionGrams:null});
@@ -223,7 +226,7 @@ export function FoodEditor({
               }} options={unitOptions}/>
             </>}
             {isSaveFood&&<SelectField id="food-measure" name="measure" className="form-grid-span-all" label="Measured in" value={measure} onChange={value=>set('measure',value==='ml'?'ml':'g')} options={[{value:'g',label:'Grams (g)'},{value:'ml',label:'Millilitres (ml)'}]} hint={showBasisFields?"Match the food's label: drinks are usually per 100 ml.":`Nutrients below are per 100 ${measure}. Drinks are usually per 100 ml.`}/>}
-            <Field id="food-calories" name="calories" className={showBasisFields?undefined:'form-grid-span-all'} label={`Calories (${energyLabel(energyUnit)})`} type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={energyUnit==='kcal'?draft.calories:inputEnergy(draft.calories,energyUnit,6)} onChange={event=>{const parsed=parseEnergy(event.target.value,energyUnit);set('calories',Number.isFinite(parsed)?parsed:0);}}/>
+            <Field id="food-calories" name="calories" className={showBasisFields?undefined:'form-grid-span-all'} label={`Calories (${energyLabel(energyUnit)})`} type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={energyUnit==='kcal'&&Number.isFinite(draft.calories)?draft.calories:inputEnergy(draft.calories,energyUnit,6)} onChange={event=>set('calories',event.target.value===''?NaN:parseEnergy(event.target.value,energyUnit))}/>
             {(['protein','carbs','fat','fiber'] as const).map(key=><Field id={`food-${key}`} name={key} key={key} className={key==='fiber'&&showBasisFields?'form-grid-span-all':undefined} label={`${key[0].toUpperCase()+key.slice(1)} (g)`} type="number" min="0" max="3000" step="any" value={inputAmount(draft[key])} placeholder="Unknown" onChange={event=>set(key,event.target.value===''?null:Number(event.target.value))}/>)}
           </div>
         </>

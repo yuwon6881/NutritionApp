@@ -204,6 +204,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const weeklyValues=weeklyDraft??(profile.distributionShares?.length===7
     ?allocateWeeklyCalories(live.weeklyCalories,profile.distributionShares)
     :live.dailyCalories);
+  const unevenWeek=weeklyValues.some(value=>Math.abs(value-weeklyValues[0])>1);
   const weeklyValid=weeklyValues.length===7&&weeklyValues.every(value=>Number.isInteger(value)&&value>=0)&&Math.abs(weeklyValues.reduce((sum,value)=>sum+value,0)-Math.round(live.weeklyCalories))<=2;
   const coachDefault=calculateDefaultPace(previewProfile,draftExpenditure,current);
   const coachDefaultSplit=coachDefault.split??normalise({protein:30,carbs:40,fat:30});
@@ -595,7 +596,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
               ) : null}
             </div>
             <div className="summary-metric-tile">
-              <span className="summary-metric-label">Daily target</span>
+              <span className="summary-metric-label">{unevenWeek?'Weekly daily average':'Daily target'}</span>
               <strong className="summary-metric-val highlight">{displayEnergy(live.target, units.energy)}</strong>
               <span className="summary-metric-sub">{energyLabel(units.energy)} / day</span>
             </div>
@@ -608,8 +609,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
 
           <div className="macro-summary-section">
             <div className="macro-summary-section-head">
-              <span className="macro-summary-title">Macro distribution</span>
-              <span className="macro-summary-total">100% split</span>
+              <span className="macro-summary-title">{unevenWeek?'Average daily macros':'Macro distribution'}</span>
             </div>
             <div className="macro-summary-bar" aria-hidden="true">
               <div className="macro-bar-segment protein" style={{width: `${split.protein}%`}} />

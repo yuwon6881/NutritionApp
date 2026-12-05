@@ -46,7 +46,7 @@ test.beforeAll(async({request})=>{
   session=await request.storageState();
 });
 
-for(const width of [390,768,1440])for(const theme of ['light','dark']){
+for(const width of [390,768,1024,1440])for(const theme of ['light','dark']){
   test(`${theme} ${width}: dashboard sections and habit calendars`,async({page,context})=>{
     await context.clearCookies();
     await context.addCookies(session.cookies);

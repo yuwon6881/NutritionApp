@@ -1,7 +1,7 @@
-import {useMemo,useState} from 'react';
+import {useState} from 'react';
 import {Moon,Sun} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
-import {nextOccurrenceAfter} from '../lib/checkIn';
+import {checkInSchedule} from '../lib/checkIn';
 import {longDate,today} from '../lib/format';
 import {unitsFor} from '../lib/units';
 import type {Theme} from '../lib/theme';
@@ -84,7 +84,7 @@ export function DiarySettings({store}:{store:NutritionStore}){
   const state=store.state!;
   const {current,save}=useSettingsSave(store);
   const date=today(state.profile?.timeZone);
-  const next=useMemo(()=>nextOccurrenceAfter(date,current.checkInWeekday),[date,current.checkInWeekday]);
+  const schedule=state.plans.some(plan=>!plan.deleted)?checkInSchedule(state,date):null;
   return <>
     <SettingRow label="Unlogged days" description={missingDayDescriptions[current.missingDayAction]}>
       <SegmentedControl<MissingDayAction> id="settings-missing-day-action" label="Unlogged days" className="settings-choice" value={current.missingDayAction} onChange={missingDayAction=>void save({missingDayAction})} options={[
@@ -96,7 +96,7 @@ export function DiarySettings({store}:{store:NutritionStore}){
         {value:'scale',label:'Scale'},{value:'trend',label:'Trend'}
       ]}/>
     </SettingRow>
-    {state.profile&&<SettingRow label="Check-in day" description={<span>Next check-in<strong className="settings-check-in-date">{longDate(next)}</strong></span>}>
+    {state.profile&&<SettingRow label="Check-in day" description={schedule?<span>{schedule.due?'Check-in available':'Next check-in'}<strong className="settings-check-in-date">{longDate(schedule.nextDate)}</strong></span>:'Check-ins begin after you accept a plan.'}>
       <SelectField id="coaching-check-in-weekday" name="checkInWeekday" label="Check-in weekday" value={String(current.checkInWeekday)} onChange={value=>void save({checkInWeekday:Number(value)})}>
         {weekdays.map(([value,label])=><option key={value} value={value}>{label}</option>)}
       </SelectField>

@@ -96,7 +96,7 @@ describe('account-local Nutrition data removal',()=>{
     const fake=fakeDatabase({
       accounts:new Map(),
       mutations:new Map([
-        ['account-a',{queue:[{id:'a-1'},{id:'a-2'}]}],
+        ['account-a',{queue:[{id:'a-1'},{id:'a-2'}],conflicts:[{id:'a-review'}]}],
         ['account-b',{queue:[{id:'b-1'}]}]
       ]),
       drafts:new Map([
@@ -115,7 +115,7 @@ describe('account-local Nutrition data removal',()=>{
     installDatabase(fake);
 
     await expect(countAccountLocalWork('account-a')).resolves.toEqual({
-      outboxMutations:2,photoDrafts:1,bodyDrafts:2,foodBasketDrafts:1,scanDrafts:1,total:7
+      outboxMutations:2,syncConflicts:1,photoDrafts:1,bodyDrafts:2,foodBasketDrafts:1,scanDrafts:1,total:8
     });
   });
 

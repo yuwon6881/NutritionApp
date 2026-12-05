@@ -28,6 +28,7 @@ test('application errors replace native bubbles on blur and submit in both theme
   await page.goto('/');
   await food(page);
   await page.getByRole('button',{name:'Manual entry',exact:true}).click();
+  await expect(page.getByLabel('Calories (kcal)',{exact:true})).toHaveValue('');
   await expect(page.locator('.field-error')).toHaveCount(0);
   await page.getByLabel('Food name',{exact:true}).focus();
   await page.getByLabel('Calories (kcal)',{exact:true}).focus();
@@ -73,6 +74,37 @@ test('food, recipe and image actions explain invalid drafts without queuing writ
   await expect(page.getByText('Choose a photo before continuing.')).toBeVisible();
 });
 
+test('reviews a conflicting diary edit from Food Log and applies it against the saved revision',async({page,context})=>{
+  await context.addCookies(session.cookies);
+  const state=await (await context.request.get('/api/state')).json();
+  const id=randomUUID();
+  const item={date:state.end,name:'Diary conflict test',calories:300,quantity:1,unit:'serving',time:'11:00'};
+  const write=(expectedRevision:number,calories:number)=>context.request.post('/api/sync',{headers,data:{
+    id:randomUUID(),kind:'entry',recordId:id,expectedRevision,data:{...item,calories},
+  }});
+  const created=await write(0,300);
+  expect(created.ok(),await created.text()).toBeTruthy();
+  const {revision}=await created.json();
+  await page.goto('/food-log');
+  await page.locator('.food-time-card').filter({hasText:item.name}).click();
+  const calories=page.getByLabel('Calories (kcal)',{exact:true});
+  await expect(calories).toHaveValue('300');
+  const serverEdit=await write(revision,350);
+  expect(serverEdit.ok(),await serverEdit.text()).toBeTruthy();
+  await calories.fill('420');
+  await page.getByRole('button',{name:'Save changes'}).click();
+  await page.getByRole('button',{name:'Dismiss notice'}).click();
+  await page.getByRole('button',{name:'Review 1 change'}).click();
+  await page.getByRole('button',{name:'Resolve this change'}).click();
+  await expect(page.getByText(/My edit.*420 kcal/)).toBeVisible();
+  await expect(page.getByText(/Saved version.*350 kcal/)).toBeVisible();
+  await page.getByRole('button',{name:'Apply mine'}).click();
+  await expect.poll(async()=>{
+    const response=await context.request.get('/api/diary/entries/'+id);
+    return (await response.json()).calories;
+  }).toBe(420);
+});
+
 test('custom date controls receive first-invalid focus without opening their popover',async({page,context})=>{
   await context.addCookies(session.cookies);await page.goto('/');
   await page.getByRole('button',{name:'Add entry',exact:true}).first().click();await page.getByRole('dialog',{name:'Add',exact:true}).getByRole('button',{name:'Log weight',exact:true}).click();
@@ -102,8 +134,10 @@ test('reopening a diary entry keeps its saved fractional calories editable',asyn
     const state=await (await context.request.get('/api/state')).json();
     return state.entries.find((entry:{name:string})=>entry.name==='Fractional calorie entry')?.calories;
   }).toBe(12.5);
-  await page.reload();
   await page.getByRole('button',{name:'Food Log',exact:true}).click();
+  await expect(page).toHaveURL(/\/food-log$/);
+  await page.reload();
+  await expect(page).toHaveTitle('Food Log | Nutrition');
   await page.locator('.food-time-card').filter({hasText:'Fractional calorie entry'}).click();
   await expect(calories).toHaveValue('12.5');
 });

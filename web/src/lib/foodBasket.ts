@@ -89,6 +89,14 @@ export function basketTotals(lines:BasketLine[]):BasketTotals{
   };
 }
 
+export function foodAmountError(food:Pick<BasketLine,'calories'|'protein'|'carbs'|'fat'|'fiber'|'quantity'|'portionGrams'>):string|undefined{
+  const valid=(value:number,min:number,max:number)=>Number.isFinite(value)&&value>=min&&value<=max;
+  if(!valid(food.quantity,.001,100000))return 'Enter a quantity between 0.001 and 100,000.';
+  if(food.portionGrams!=null&&!valid(food.quantity*food.portionGrams,.001,100000))return 'Reduce the quantity to 100,000 g or mL in total.';
+  if(!valid(food.calories,0,20000))return 'Keep the portion at 20,000 kcal or less.';
+  if([food.protein,food.carbs,food.fat,food.fiber].some(value=>value!=null&&!valid(value,0,3000)))return 'Keep each nutrient at 3,000 g or less.';
+}
+
 export function basketEntries(
   lines:BasketLine[],
   stamp:{date:string;time:string|null}

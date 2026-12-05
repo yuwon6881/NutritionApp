@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {seedMobileUser} from './helpers/seed';
+import {UNDO_WINDOW_MS} from '../src/lib/heldMutations';
 
 // Back must unwind the innermost surface first and never leave the app from a
 // page, popover, or dialog step. page.goBack() is the same history traversal
@@ -103,7 +104,7 @@ test('weigh-in deletion needs confirmation, can be undone, and persists after th
   await openDelete();
   await confirmation.getByRole('button',{name:'Delete weigh-in',exact:true}).click();
   await expect(rows).toHaveCount(before-1);
-  await expect(undo).toBeHidden({timeout:10000});
+  await expect(undo).toBeHidden({timeout:UNDO_WINDOW_MS+5000});
   await page.reload();
   await expect(rows).toHaveCount(before-1);
 });

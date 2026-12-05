@@ -1,4 +1,5 @@
-import type {ProgressWeightPoint,Weight} from '../types';
+import type {ProgressWeightPoint,Weight,WeightUnit} from '../types';
+import {displayWeight} from './units';
 
 /**
  * Scale change from the closest earlier weigh-in in the chart series, or null
@@ -8,7 +9,7 @@ import type {ProgressWeightPoint,Weight} from '../types';
  * Uses binary search over the date-ordered series to guarantee O(log N) lookup
  * even across multi-year histories with thousands of weigh-in records.
  */
-export function changeSincePrevious(series:readonly ProgressWeightPoint[],date:string,kg:number):number|null{
+export function changeSincePrevious(series:readonly ProgressWeightPoint[],date:string,kg:number,unit?:WeightUnit):number|null{
   const len=series.length;
   if(!len)return null;
   let low=0;
@@ -23,7 +24,11 @@ export function changeSincePrevious(series:readonly ProgressWeightPoint[],date:s
       high=mid-1;
     }
   }
-  return prevIndex>=0?kg-series[prevIndex].scaleKg:null;
+  if(prevIndex<0)return null;
+  const previous=series[prevIndex].scaleKg;
+  if(!unit)return kg-previous;
+  const displayed=(weight:number)=>Number(displayWeight(weight,unit,1).replace(/,/g,''));
+  return displayed(kg)-displayed(previous);
 }
 
 /**

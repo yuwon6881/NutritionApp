@@ -10,6 +10,25 @@ public record GoalDecisionInput(Guid Id,long Revision,string Decision);
 internal sealed record AcceptedTargetInterval(DateOnly Start,DateOnly End,double? Calories,double? WeeklyCalories,IReadOnlyList<int>? DailyCalories,double? Protein,double? Carbs,double? Fat,bool? ProteinFixed);
 public static class RecordEndpoints
 {
+    private static object PublicWeight(Weight weight) => new { weight.Id, weight.Date, weight.Kg, weight.Context, weight.Source };
+
+    private static object PublicProgress(ProgressSummaryResponse summary) => new
+    {
+        summary.Period, summary.Start, summary.End, summary.Grouping, summary.Energy, summary.AwaitingSynchronization,
+        weight = new { summary.Weight.Statistics, summary.Weight.Series, editableWeighIns = summary.Weight.EditableWeighIns.Select(PublicWeight) }
+    };
+
+    private static async Task<object> PublicDiary(AppDb db,DateOnly from,DateOnly to,CancellationToken ct)
+    {
+        var entries = await db.Entries.AsNoTracking().Where(e => !e.Deleted && e.Date >= from && e.Date <= to)
+            .OrderBy(e => e.Date).ThenBy(e => e.Id)
+            .Select(e => new { e.Id, e.Date, e.Time, e.Name, e.Calories, e.Protein, e.Carbs, e.Fat, e.Fiber, e.Source,
+                e.Quantity, e.Unit, e.Measure, e.PortionLabel, e.PortionGrams }).ToListAsync(ct);
+        var days = await db.Days.AsNoTracking().Where(d => !d.Deleted && d.Date >= from && d.Date <= to)
+            .OrderBy(d => d.Date).Select(d => new { d.Date, d.Status }).ToListAsync(ct);
+        return new { from, to, entries, days };
+    }
+
     internal static IReadOnlyList<AcceptedTargetInterval> BuildAcceptedTargetIntervals(IReadOnlyList<AcceptedPlan> plans,DateOnly today)
         => plans.Select((plan,index)=>
         {
@@ -76,6 +95,9 @@ public static class RecordEndpoints
             var user = await db.Users.SingleAsync(u => u.Id == db.CurrentUser, ct);
             var today = ProfileClock.Today(user.ProfileJson);
             Validation.Require(startDate >= new DateOnly(2000, 1, 1) && endDate <= today.AddDays(1), "Choose a supported diary date.");
+
+            if (PersonalApiTokenEndpoints.HasPersonalBearer(http.Request))
+                return Results.Ok(await PublicDiary(db,startDate,endDate,ct));
 
             // Diary reads depend on diary mutations and the local day. Profile,
             // food, or training changes do not invalidate an unchanged historical range.
@@ -179,11 +201,19 @@ public static class RecordEndpoints
                 targets = NutritionDailySummaryService.Targets(plan, today)
             });
         }).AllowPersonalToken();
+        // Conflict review reads the current record by identity because a concurrent edit may move it to another day.
+        app.MapGet("/api/diary/entries/{id:guid}", async (Guid id, AppDb db, CancellationToken ct) =>
+        {
+            var entry = await db.Entries.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id && !e.Deleted, ct);
+            return entry is null ? Results.NotFound() : Results.Ok(entry);
+        });
         app.MapGet("/api/progress/summary",async(HttpContext http,AppDb db,string? period,ProgressSummaryService progress,CancellationToken ct) =>
         {
             var user=await db.Users.AsNoTracking().SingleAsync(u=>u.Id==db.CurrentUser,ct);
-            var normalized=ProgressSummaryService.NormalizePeriod(period);
+            var normalized=ProgressSummaryService.NormalizePeriod(period,requireKnown:true);
             var day=ProfileClock.Today(user.ProfileJson);
+            if (PersonalApiTokenEndpoints.HasPersonalBearer(http.Request))
+                return Results.Ok(PublicProgress(await progress.Get(normalized,ct)));
             var etag=ReadValidators.Progress(user,normalized,day);
             if(http.Request.Headers.IfNoneMatch==etag){http.Response.Headers.ETag=etag;return Results.StatusCode(304);}
             var summary=await progress.Get(normalized,ct);
@@ -191,11 +221,15 @@ public static class RecordEndpoints
             if(summary.Revision==user.Revision&&finalRevision==user.Revision)http.Response.Headers.ETag=etag;
             return Results.Ok(summary);
         }).RequireRateLimiting("progress").AllowPersonalToken();
-        app.MapGet("/api/progress/weigh-ins",async(AppDb db,DateOnly? start,DateOnly? before,int? limit,CancellationToken ct)=>
+        app.MapGet("/api/progress/weigh-ins",async(HttpContext http,AppDb db,DateOnly? start,DateOnly? before,int? limit,CancellationToken ct)=>
         {
             Validation.Require(start is not null&&before is not null,"Specify both 'start' and 'before' dates.");
             Validation.Require(start>=new DateOnly(2000,1,1)&&start<before,"The start date must be before the cursor date.");
-            return Results.Ok(await WeighInHistory.Page(db,start!.Value,before!.Value,limit??30,ct));
+            Validation.Require(limit is null or >=1 and <=WeighInHistory.MaxPageSize,$"Choose a page size between 1 and {WeighInHistory.MaxPageSize}.");
+            var page=await WeighInHistory.Page(db,start!.Value,before!.Value,limit??30,ct);
+            return PersonalApiTokenEndpoints.HasPersonalBearer(http.Request)
+                ? Results.Ok(new { items=page.Items.Select(PublicWeight), page.HasMore })
+                : Results.Ok(page);
         }).RequireRateLimiting("progress").AllowPersonalToken();
         app.MapPost("/api/sync",async(Mutation mutation,SyncService sync,AppDb db,IServiceScopeFactory scopes,ILogger<SyncService> logger,HttpContext http,CancellationToken ct)=>
         {

@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {CloudDownload,MoreHorizontal,Pencil,Scale,Trash2} from 'lucide-react';
 import type {ProgressSummary,Weight} from '../types';
 import {displayWeight,weightLabel,type unitsFor} from '../lib/units';
-import {monthShort,readoutDate,weekdayShort} from '../lib/format';
+import {monthShort,number,readoutDate,weekdayShort} from '../lib/format';
 import {changeSincePrevious,mergeWeighInRows} from '../lib/weighInList';
 import {weightContextLabel} from '../lib/weightContext';
 import {Button} from './ui/Button';
@@ -54,7 +54,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
     <section id="dashboard-weight-history" className="weight-history-panel" aria-labelledby="latest-weigh-ins-title">
       <div className="section-heading"><div><h2 id="latest-weigh-ins-title">Latest weigh-ins</h2></div></div>
       {editable.length?<><ul className="weigh-in-list">{shown.map(weight=>{
-        const change=changeSincePrevious(summary.weight.series,weight.date,weight.kg);
+        const change=changeSincePrevious(summary.weight.series,weight.date,weight.kg,units.weight);
         const context=weightContextLabel(weight.context);
         const spoken=readoutDate(weight.date);
         return <li className="weigh-in-row" key={weight.id}>
@@ -70,7 +70,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
               {weight.source==='google_health'&&<span className="weigh-in-source" title="From Google Health"><CloudDownload size={13} aria-hidden="true"/><span className="sr-only">, from Google Health</span></span>}
             </p>
             <p className="weigh-in-meta">
-              {change==null?'First in period':displayWeight(Math.abs(change),units.weight,1)==='0'?'No change':<>{`${change>0?'+':'−'}${displayWeight(Math.abs(change),units.weight,1)} ${unit}`}<span className="sr-only"> from the previous weigh-in</span></>}
+              {change==null?'First in period':number(Math.abs(change),1)==='0'?'No change':<>{`${change>0?'+':'−'}${number(Math.abs(change),1)} ${unit}`}<span className="sr-only"> from the previous weigh-in</span></>}
               {context&&<span className="weigh-in-context"> · {context}</span>}
             </p>
           </div>

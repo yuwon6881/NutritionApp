@@ -121,7 +121,7 @@ public static class Expenditure
         var prefix = $"{logged.Length} of {windowDays} days logged" + (unlogged.MeanKcal is {} unloggedMean
                 ? $"; the {Plural(unlogged.Days, "unlogged day")} {(unlogged.Days == 1 ? "counts" : "count")} at about {Math.Round(unloggedMean / 10) * 10:0} kcal/day, estimated from your expenditure and weight trend."
                 : ".") +
-            (windowDays == WindowDays ? " The 28-day window spans a full menstrual cycle." : windowNote);
+            windowNote;
         if (signal.ContextExcluded > 0)
             prefix += $" Excluded {Plural(signal.ContextExcluded, "weigh-in day")} you marked as a possible temporary fluctuation from the calorie trend.";
         if (signal.ContextSettling > 0)

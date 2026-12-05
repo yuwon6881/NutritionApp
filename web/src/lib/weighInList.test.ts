@@ -10,6 +10,10 @@ describe('weigh-in change',()=>{
     expect(changeSincePrevious(series,'2026-09-23',80.2)).toBeCloseTo(-.4);
   });
 
+  it('matches the difference between the displayed weights',()=>{
+    expect(changeSincePrevious([{date:'2026-09-20',scaleKg:80.2,trendKg:80.2}],'2026-09-21',79.95,'kg')).toBeCloseTo(-.2);
+  });
+
   it('is unknown for the first weigh-in in the period',()=>{
     expect(changeSincePrevious(series,'2026-09-20',81)).toBeNull();
     expect(changeSincePrevious([],'2026-09-20',81)).toBeNull();

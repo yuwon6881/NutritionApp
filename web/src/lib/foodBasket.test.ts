@@ -1,5 +1,13 @@
 import {expect,it} from 'vitest';
-import {aiFoodLineKey,basketEntries,basketTotals,lineFromAi,lineFromPer100,lineKey} from './foodBasket';
+import {aiFoodLineKey,basketEntries,basketTotals,foodAmountError,lineFromAi,lineFromPer100,lineKey} from './foodBasket';
+
+it('rejects entries whose scaled totals exceed the server limits',()=>{
+  const base={quantity:1,portionGrams:30,calories:200,protein:10,carbs:20,fat:5,fiber:null};
+  expect(foodAmountError(base)).toBeUndefined();
+  expect(foodAmountError({...base,quantity:99999})).toMatch(/100,000 g/);
+  expect(foodAmountError({...base,calories:20001})).toMatch(/20,000 kcal/);
+  expect(foodAmountError({...base,carbs:3001})).toMatch(/3,000 g/);
+});
 
 it('keys by source and trimmed lowercased name', () => {
   expect(lineKey(' Banana ', 'Open Food Facts')).toBe('Open Food Facts|banana');

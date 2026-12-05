@@ -2,6 +2,7 @@ import {ensureAcceptedPlan} from './helpers/acceptedPlan';
 import {test,expect,type APIRequestContext} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signInApi} from './signIn';
+import {UNDO_WINDOW_MS} from '../src/lib/heldMutations';
 
 const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
 const headers={Origin:origin,'X-Nutrition-Request':'1'};
@@ -24,6 +25,7 @@ test.beforeAll(async({request})=>{
 });
 
 test('food timeline supports single-item move to custom time, move to existing time, and group move',async({page,context})=>{
+  test.setTimeout(60000+UNDO_WINDOW_MS);
   await context.addCookies(session.cookies);
   await page.goto('/');
   await expect(page.getByRole('heading',{name:'Dashboard'})).toBeVisible();
@@ -217,7 +219,7 @@ test('food timeline supports single-item move to custom time, move to existing t
   await bar.getByRole('button',{name:/Delete/}).click();
   await expect(reloaded19.getByText('Black coffee')).toHaveCount(0);
   // Once the undo window ends the deletion is sent.
-  await expect(undo).toBeHidden({timeout:10000});
+  await expect(undo).toBeHidden({timeout:UNDO_WINDOW_MS+5000});
 
   // The full diary has visible hourly drop slots.
   await page.getByRole('button',{name:'Food Log',exact:true}).click();

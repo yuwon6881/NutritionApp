@@ -2,10 +2,10 @@ import {useId,useMemo} from 'react';
 import {Compass} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {ProgressEstimatePoint} from '../types';
-import {displayEnergy,energyLabel,unitsFor} from '../lib/units';
+import {displayEnergy,energyLabel,energyValue,unitsFor} from '../lib/units';
 import {dateAxisOffsets,dateAxisStep,niceTicks,steppedPath} from '../lib/barChart';
 import {dateSpan} from '../lib/chartLabels';
-import {monthYear,readoutDate,shortDate} from '../lib/format';
+import {monthYear,number,readoutDate,shortDate} from '../lib/format';
 import {coachingDays,knownRuns,targetGapLabel,type CoachingDay} from '../lib/coachingChart';
 import {EmptyState} from './ui/EmptyState';
 import {BAR_AXIS_WIDTH,BarChartFrame,BarChartNav} from './ui/BarChartFrame';
@@ -36,9 +36,11 @@ export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:Nutri
   const {slot,contentWidth,edges}=viewport;
   const x=(index:number)=>slot*(index+.5);
   const known=days.flatMap(day=>[day.maintenance,day.goal,day.target].filter((value):value is number=>value!=null));
-  const ticks=known.length?niceTicks(Math.min(...known)-50,Math.max(...known)+50,4):[0,1];
+  const convert=(kcal:number)=>energyValue(kcal,energyUnit)!;
+  const ticks=known.length?niceTicks(convert(Math.min(...known)-50),convert(Math.max(...known)+50),4):[0,1];
   const low=ticks[0],high=ticks.at(-1)!;
-  const y=(kcal:number)=>base-(kcal-low)/Math.max(1e-9,high-low)*(base-TOP);
+  const axisY=(value:number)=>base-(value-low)/Math.max(1e-9,high-low)*(base-TOP);
+  const y=(kcal:number)=>axisY(convert(kcal));
   const scrub=useChartScrub(days.map((_,index)=>x(index)),{tapToSelect:true});
   const selectedIndex=days.length?Math.min(scrub.index,days.length-1):-1;
   const selected:CoachingDay|undefined=days[selectedIndex];
@@ -53,12 +55,12 @@ export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:Nutri
   const goal=series(day=>day.goal);
   const target=steppedPath(days.map(day=>day.target),slot,y);
   const hasGoal=goal.length>0;
-  const gap=targetGapLabel(selected,value=>displayEnergy(value,energyUnit),unit);
+  const gap=targetGapLabel(selected,convert,unit);
   const dateLabel=dateAxisStep(slot)>=91?monthYear:shortDate;
   const labelIndices=dateAxisOffsets(days.length-1,slot)
     .filter((offset,index,all)=>index===0||dateLabel(days[offset].date)!==dateLabel(days[all[index-1]].date));
   const visibleSpan=dateSpan(days[Math.min(edges.first,days.length-1)].date,days[Math.min(edges.last,days.length-1)].date);
-  const axis=ticks.map(value=><text key={value} x={BAR_AXIS_WIDTH-8} y={y(value)+4} textAnchor="end">{displayEnergy(value,energyUnit)}</text>);
+  const axis=ticks.map(value=><text key={value} x={BAR_AXIS_WIDTH-8} y={axisY(value)+4} textAnchor="end">{number(value,0)}</text>);
   const figure=(value:number|null)=>value==null?<span className="coaching-unknown">Unknown</span>:<>{displayEnergy(value,energyUnit)} <small>{unit}/day</small></>;
   const dots:[number|null,string][]=[[selected.target,'coaching-dot is-target'],[selected.maintenance,'coaching-dot is-maintenance']];
   return <section className="panel coaching-progress">
@@ -77,7 +79,7 @@ export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:Nutri
       <BarChartNav range={visibleSpan}/>
       <BarChartFrame viewport={viewport} height={height} axis={axis} plotProps={scrub.svgProps} pager="days"
         label={`Maintenance, accepted target${hasGoal?' and the coach\'s suggested intake':''} across ${days.length} days. Days without a figure stay unplotted.`}>
-        {ticks.map(value=><line key={value} x1={0} y1={y(value)} x2={contentWidth} y2={y(value)} className="chart-grid"/>)}
+        {ticks.map(value=><line key={value} x1={0} y1={axisY(value)} x2={contentWidth} y2={axisY(value)} className="chart-grid"/>)}
         <line x1={x(selectedIndex)} x2={x(selectedIndex)} y1={TOP-6} y2={base} className="chart-crosshair"/>
         {target&&<path d={target} className="coaching-target-line"/>}
         {maintenance.map(points=><polyline key={points} points={points} className="coaching-maintenance-line"/>)}

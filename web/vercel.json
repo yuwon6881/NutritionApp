@@ -25,6 +25,8 @@
     { "src": "/open/?", "status": 308, "headers": { "Location": "/" } },
     { "src": "/open/coach/?", "status": 308, "headers": { "Location": "/coach" } },
     { "src": "/open/settings/?", "status": 308, "headers": { "Location": "/settings" } },
+    { "src": "/body", "dest": "/index.html" },
+    { "src": "/food-log", "dest": "/index.html" },
     { "src": "/coach", "dest": "/index.html" },
     { "src": "/settings", "dest": "/index.html" },
     { "src": "/", "dest": "/index.html" },

@@ -3,6 +3,7 @@
 .dashboard-section-title{margin:8px 0 14px;font-size:.8125rem;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
 .dashboard-section+.dashboard-section .dashboard-section-title{margin-top:20px}
 
+.dashboard-section-habits{container-type:inline-size}
 .habit-calendars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-bottom:24px}
 .habit-calendars>.panel{margin-bottom:0}
 /* The trigger carries the padding; doubling it with the panel's own made the cards needlessly tall. */
@@ -64,9 +65,9 @@
 .habit-day[data-today]{font-weight:700}
 .habit-day[data-today]::after{content:"";position:absolute;inset:calc(var(--day-pad) + 3px);border-radius:999px;border:2px solid currentColor;pointer-events:none}
 
-/* Below 1024 px both cards stay side by side with the grid under the summary, so a
+/* On narrower cards both cards stay side by side with the grid under the summary, so a
    narrow card never squeezes its title beside the grid. */
-@media(max-width:1023px){
+@container (max-width:900px) {
   /* The two cards share three row tracks, so a title that wraps on one card moves both
      cards' subtitles and grids together and the grids stay on one line. */
   .habit-calendars{gap:0 16px;grid-template-rows:repeat(3,auto)}

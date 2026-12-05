@@ -3,7 +3,7 @@ import {ScanBarcode} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
 import {number} from '../lib/format';
 import {mealTime} from '../lib/foodDiary';
-import {basketTotals,basketEntries} from '../lib/foodBasket';
+import {basketTotals,basketEntries,foodAmountError} from '../lib/foodBasket';
 import type {FoodBasketHook} from '../useFoodBasket';
 import {BatchFoodRow} from './BatchFoodRow';
 import {Button} from './ui/Button';
@@ -61,10 +61,11 @@ export function FoodBasket({
   useBackLayer(editingKey!==undefined,()=>setEditingKey(undefined));
 
   const totals=basketTotals(basket.lines);
+  const invalid=basket.lines.find(line=>foodAmountError(line));
 
   const submitBatch=async(event:FormEvent)=>{
     event.preventDefault();
-    if(!basket.lines.length||basket.lines.length>20)return;
+    if(!basket.lines.length||basket.lines.length>20||invalid)return;
     setError('');
     try{
       await run(async()=>{
@@ -120,11 +121,12 @@ export function FoodBasket({
         </div>
       </FieldFrame>
 
+      {invalid&&<p className="error" role="alert">{invalid.name}. {foodAmountError(invalid)}</p>}
       {error&&<p className="error" role="alert">{error}</p>}
       <div className="modal-actions">
         <Button type="button" variant="secondary" onClick={onBack} disabled={busyPending}>Add more food</Button>
         {onScanAnother&&<Button type="button" variant="secondary" onClick={onScanAnother} disabled={busyPending}><ScanBarcode size={16} aria-hidden="true"/>Scan another</Button>}
-        <Button type="submit" variant="primary" data-step-focus disabled={busyPending||!basket.lines.length}>
+        <Button type="submit" variant="primary" data-step-focus disabled={busyPending||!basket.lines.length||Boolean(invalid)}>
           {busy?'Logging…':basket.lines.length===1?'Log 1 food':`Log all ${basket.lines.length} foods`}
         </Button>
       </div>

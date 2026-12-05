@@ -25,6 +25,16 @@ function fakeHistory(initial:HistoryState={[PAGE_KEY]:'today',[DEPTH_KEY]:0}){
 }
 
 describe('back coordinator',()=>{
+  it('records shareable paths for pages and leaves the URL alone for guards',()=>{
+    const port=fakeHistory().port;
+    const push=vi.spyOn(port,'pushState');
+    const coordinator=createBackCoordinator(port);
+    coordinator.pushPage('food');
+    expect(push).toHaveBeenLastCalledWith({[PAGE_KEY]:'food',[DEPTH_KEY]:1},'','/food-log');
+    const remove=coordinator.register(()=>{});
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({[GUARD_KEY]:true}),'');
+    remove();
+  });
   it('arms one guard for nested layers and consumes them innermost first',()=>{
     const history=fakeHistory();
     const coordinator=createBackCoordinator(history.port);

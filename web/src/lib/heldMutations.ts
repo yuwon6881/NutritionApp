@@ -8,7 +8,7 @@ import {wireMutation} from './projection';
  * and record ids never change. Holds survive a reload; an expired hold simply
  * dispatches on the next drain.
  */
-export const UNDO_WINDOW_MS=5000;
+export const UNDO_WINDOW_MS=12000;
 
 /**
  * Queue order is dispatch order. A rejected edit is dropped rather than retained, so nothing blocks
