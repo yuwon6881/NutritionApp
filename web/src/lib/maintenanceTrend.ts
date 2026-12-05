@@ -1,5 +1,18 @@
+import {niceStep} from './barChart';
 import type {ProgressEstimatePoint} from '../types';
 import {shiftDate} from './energyBalance';
+
+// Keep small changes visible without implying sub-calorie precision.
+export function maintenanceTicks(values:readonly number[]){
+  if(!values.length)return [0,1];
+  const low=Math.min(...values),high=Math.max(...values);
+  const center=(low+high)/2;
+  const radius=Math.max(4,(high-low)*.6);
+  const step=Math.ceil(niceStep(radius*2,4));
+  const first=Math.floor((center-radius)/step)*step;
+  const count=Math.ceil((center+radius-first)/step);
+  return Array.from({length:count+1},(_,index)=>first+index*step);
+}
 
 /** Why the server held its maintenance estimate on a day, grouped into the few causes a person can act on. */
 export type HoldKind='logging'|'weighIns'|'intakeChange'|'weightShift'|'unlogged'|'review'|'other';

@@ -22,6 +22,14 @@ export function ActivityCard({store,onSettings}:{store:NutritionStore;onSettings
   const workoutConnected=Boolean(state.workoutConnected||(state.trainingSummaries&&state.trainingSummaries.length>0));
   const workoutSettled=Boolean(store.trainingResolved||state.trainingSyncedAt||(state.trainingSummaries&&state.trainingSummaries.length>0));
   const loading=healthLoading||(!workoutSettled&&state.workoutConnected!==false);
+  const activeView=state.settings?.activityView??'steps';
+  const changeView=(view:string)=>{
+    if(view===activeView||(view!=='steps'&&view!=='workouts'))return;
+    void store.mutate({
+      kind:'settings',recordId:state.id,expectedRevision:state.settings?.revision??0,
+      data:{activityView:view},delete:false
+    });
+  };
   const slides:CarouselSlide[]=[
     {id:'steps',ariaLabel:'Daily steps',content:(
       <GoogleHealthProgressChart days={health.days??[]} status={health.status} freshness={health.freshness} todayDate={today(state.profile?.timeZone)} loading={healthLoading} onOpenSettings={onSettings}>
@@ -33,7 +41,7 @@ export function ActivityCard({store,onSettings}:{store:NutritionStore;onSettings
   return <section className="panel dashboard-wide-card activity-card" aria-labelledby="dashboard-activity-title">
     <div className="dashboard-card-head"><h3 id="dashboard-activity-title" className="dashboard-card-title">Activity</h3></div>
     {healthConnected||workoutConnected||loading
-      ?<SwipeCarousel label="Activity view" slides={slides}/>
+      ?<SwipeCarousel label="Activity view" slides={slides} activeId={activeView} onChange={changeView}/>
       :<div className="activity-connect">
         <p className="chart-description">Steps come from Google Health and workouts from Workout. Neither changes your targets.</p>
         {onSettings&&<Button variant="primary" size="md" onClick={onSettings}>Open connected apps</Button>}

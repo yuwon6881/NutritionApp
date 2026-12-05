@@ -3,10 +3,10 @@ import {Flame,Pause,TrendingUp} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
 import type {EnergyUnit,ProgressEstimatePoint} from '../types';
 import {displayEnergy,energyLabel} from '../lib/units';
-import {dateAxisOffsets,dateAxisStep,niceTicks} from '../lib/barChart';
+import {dateAxisOffsets,dateAxisStep} from '../lib/barChart';
 import {dateSpan} from '../lib/chartLabels';
 import {monthYear,readoutDate,shortDate} from '../lib/format';
-import {holdLabel,holdRuns,lineRuns,maintenanceDays,type MaintenanceDay} from '../lib/maintenanceTrend';
+import {holdLabel,holdRuns,lineRuns,maintenanceDays,maintenanceTicks,type MaintenanceDay} from '../lib/maintenanceTrend';
 import {BAR_AXIS_WIDTH,BarChartFrame,BarChartNav} from './ui/BarChartFrame';
 import {useBarViewport,useRevealBar} from './ui/useBarViewport';
 import {useWindowTier} from './ui/useWindowTier';
@@ -38,8 +38,7 @@ export function MaintenanceChart({points,energyUnit,rangeStart,rangeEnd}:{points
   const {slot,contentWidth,edges}=viewport;
   const x=(index:number)=>slot*(index+.5);
   const known=days.flatMap(day=>day.kcal==null?[]:[day.kcal]);
-  // A flat estimate still gets a readable band of axis rather than a single gridline.
-  const ticks=known.length?niceTicks(Math.min(...known)-50,Math.max(...known)+50,4):[0,1];
+  const ticks=maintenanceTicks(known);
   const low=ticks[0],high=ticks.at(-1)!;
   const y=(kcal:number)=>base-(kcal-low)/Math.max(1e-9,high-low)*(base-TOP);
   const knownIndices=days.flatMap((day,index)=>day.kcal==null?[]:[index]);

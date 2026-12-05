@@ -299,23 +299,25 @@ test('hovering the edge of a chart dot keeps the cursor and dot size stable',asy
     const box=(await dot.boundingBox())!;
     const cx=box.x+box.width/2;
     const cy=box.y+box.height/2;
-    for(const offset of [0,box.width/2-0.5,box.width/2,box.width/2+0.5,box.width/2+1.0]){
-      await page.mouse.move(cx,cy-offset);
+    for(const angle of [0,Math.PI/4])for(const offset of [0,box.width/2-0.5,box.width/2,box.width/2+0.5,box.width/2+1.0]){
+      const x=cx+offset*Math.sin(angle),y=cy-offset*Math.cos(angle);
+      await page.mouse.move(x,y);
       const samples=await page.evaluate(({x,y,selector})=>new Promise<{cursors:string[];radii:number[]}>(resolve=>{
         const cursors:string[]=[];
         const radii:number[]=[];
         const start=performance.now();
         const tick=()=>{
           const hit=document.elementFromPoint(x,y);
-          cursors.push(hit?getComputedStyle(hit).cursor:'none');
+          cursors.push(hit?.matches('svg.bar-chart-plot')?getComputedStyle(hit).cursor:hit?.tagName??'none');
           const target=document.querySelector(selector);
           if(target)radii.push(parseFloat(getComputedStyle(target).r));
           if(performance.now()-start>=250)resolve({cursors,radii});
           else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
-      }),{x:cx,y:cy-offset,selector:dotSelector});
+      }),{x,y,selector:dotSelector});
       expect(new Set(samples.cursors),`offset=${offset}`).toEqual(new Set(['default']));
+      expect(samples.radii.length).toBe(samples.cursors.length);
       for(const r of samples.radii)expect(r,`offset=${offset}`).toBeCloseTo(expectedR,2);
     }
   };

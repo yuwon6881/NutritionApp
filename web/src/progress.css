@@ -11,6 +11,8 @@
 .bar-chart-scroller.can-forward{mask-image:linear-gradient(to left,transparent,black 28px)}
 .bar-chart-scroller.can-back.can-forward{mask-image:linear-gradient(to right,transparent,black 28px,black calc(100% - 28px),transparent)}
 .bar-chart-plot{display:block;touch-action:pan-x pan-y;cursor:default}
+/* Scrubbing uses plot coordinates. Animated marks must never take over the pointer. */
+.bar-chart-plot *{pointer-events:none}
 .bar-axis-label{font-size:10.5px}
 .bar-chart-plot .bar-axis-label.is-selected{fill:var(--ink-strong);font-weight:600}
 /* A faint wash rather than a solid block, so gridlines and the zero line read through it in both themes. */

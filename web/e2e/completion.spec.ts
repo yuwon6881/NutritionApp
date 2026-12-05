@@ -132,10 +132,12 @@ test('cached training remains visible while a refresh is pending',async({page})=
     await expect(page.getByText('Cached training',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Food Log',exact:true}).click();
     await page.getByRole('button',{name:'Dashboard',exact:true}).click();
-    await page.locator('.activity-card').getByRole('button',{name:'Next view: Workouts',exact:true}).click();
+    await expect.poll(async()=>(await (await page.request.get('/api/state')).json()).settings.activityView).toBe('workouts');
     await expect(page.getByRole('status').filter({hasText:'Refreshing…'})).toBeVisible();
     complete();
     await expect(page.getByText('Refreshing…',{exact:true})).not.toBeVisible();
+    await page.reload();
+    await expect(page.locator('.activity-card .swipe-carousel-slide:not([inert])')).toContainText('Cached training');
   }finally{
     // Release a held summary even after an assertion fails, then finish route callbacks before
     // Playwright closes this page. Otherwise a late route.fetch error can fail the next test.

@@ -1,6 +1,15 @@
 import {describe,expect,it} from 'vitest';
 import type {TrajectoryPoint} from '../types';
-import {holdKind,holdRuns,lineRuns,maintenanceDays} from './maintenanceTrend';
+import {holdKind,holdRuns,lineRuns,maintenanceDays,maintenanceTicks} from './maintenanceTrend';
+
+it('shows small changes on a whole-calorie scale and keeps constant estimates readable',()=>{
+  const ticks=maintenanceTicks([2223,2220,2221]);
+  expect(ticks[0]).toBeLessThan(2220);
+  expect(ticks.at(-1)).toBeGreaterThan(2223);
+  expect(ticks.at(-1)!-ticks[0]).toBeLessThanOrEqual(10);
+  expect(ticks.every(Number.isInteger)).toBe(true);
+  expect(maintenanceTicks([2200])).toEqual([2196,2198,2200,2202,2204]);
+});
 
 const point=(date:string,expenditure:number|null,holdReason:string|null=null,revision=1):TrajectoryPoint=>
   ({date,revision,expenditure,suggestedCalories:null,confidence:0,holdReason,algorithmVersion:'v9-unlogged-days',trendWeightKg:null});

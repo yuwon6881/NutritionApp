@@ -240,6 +240,9 @@ namespace Nutrition.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ActivityView")
+                        .HasColumnType("text");
+
                     b.Property<long>("BodyRevision")
                         .HasColumnType("bigint");
 

@@ -25,6 +25,7 @@ public class AppUser
     public string WeightGoalMetric { get; set; } = "scale";
     public string? ProgressTab { get; set; }         // "weight"|"energy"|"body"|"activity"
     public string? WeightChartView { get; set; }     // "both"|"scale"|"trend"
+    public string? ActivityView { get; set; }
     public string? EnergyChartView { get; set; }     // "intake"|"balance"|"maintenance"|"coaching"
     public string? TodayNutritionView { get; set; }  // "remaining"|"current"
     public string? WeightPeriod { get; set; }        // "week"|"month"|"six-months"|"year"|"all"

@@ -64,6 +64,7 @@ public sealed class DashboardPreferencesTests
         {
             progressTab = "energy",
             weightChartView = "trend",
+            activityView = "workouts",
             energyChartView = "balance",
             todayNutritionView = "current",
             weightPeriod = "six-months",
@@ -74,6 +75,7 @@ public sealed class DashboardPreferencesTests
         Assert.Equal(r1, saved.CoachingSettingsRevision);
         Assert.Equal("energy", saved.ProgressTab);
         Assert.Equal("trend", saved.WeightChartView);
+        Assert.Equal("workouts", saved.ActivityView);
         Assert.Equal("balance", saved.EnergyChartView);
         Assert.Equal("current", saved.TodayNutritionView);
         Assert.Equal("six-months", saved.WeightPeriod);
@@ -89,6 +91,7 @@ public sealed class DashboardPreferencesTests
         Assert.Equal(r2, saved.CoachingSettingsRevision);
         Assert.Equal("energy", saved.ProgressTab);
         Assert.Equal("scale", saved.WeightChartView);
+        Assert.Equal("workouts", saved.ActivityView);
         Assert.Equal("balance", saved.EnergyChartView);
         Assert.Equal("current", saved.TodayNutritionView);
         Assert.Equal("six-months", saved.WeightPeriod);
@@ -121,6 +124,7 @@ public sealed class DashboardPreferencesTests
     [Theory]
     [InlineData("progressTab", "invalid_tab", "Choose a valid progress tab.")]
     [InlineData("weightChartView", "invalid_view", "Choose a valid weight chart view.")]
+    [InlineData("activityView", "unknown", "Choose a valid activity view.")]
     [InlineData("energyChartView", "invalid_view", "Choose a valid energy chart view.")]
     [InlineData("todayNutritionView", "invalid_view", "Choose a valid Today nutrition view.")]
     [InlineData("weightPeriod", "invalid_period", "Choose a valid weight period.")]
@@ -154,6 +158,7 @@ public sealed class DashboardPreferencesTests
 
             user.ProgressTab = "energy";
             user.WeightChartView = "scale";
+            user.ActivityView = "workouts";
             user.EnergyChartView = "balance";
             user.TodayNutritionView = "current";
             user.WeightPeriod = "week";
@@ -179,6 +184,7 @@ public sealed class DashboardPreferencesTests
             var settings = bootstrap.GetProperty("settings");
             Assert.Equal("energy", settings.GetProperty("progressTab").GetString());
             Assert.Equal("scale", settings.GetProperty("weightChartView").GetString());
+            Assert.Equal("workouts", settings.GetProperty("activityView").GetString());
             Assert.Equal("balance", settings.GetProperty("energyChartView").GetString());
             Assert.Equal("current", settings.GetProperty("todayNutritionView").GetString());
             Assert.Equal("week", settings.GetProperty("weightPeriod").GetString());
@@ -190,6 +196,7 @@ public sealed class DashboardPreferencesTests
             var stateSettings = state.GetProperty("settings");
             Assert.Equal("energy", stateSettings.GetProperty("progressTab").GetString());
             Assert.Equal("scale", stateSettings.GetProperty("weightChartView").GetString());
+            Assert.Equal("workouts", stateSettings.GetProperty("activityView").GetString());
             Assert.Equal("balance", stateSettings.GetProperty("energyChartView").GetString());
             Assert.Equal("current", stateSettings.GetProperty("todayNutritionView").GetString());
             Assert.Equal("week", stateSettings.GetProperty("weightPeriod").GetString());

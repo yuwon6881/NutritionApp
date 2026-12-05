@@ -42,7 +42,7 @@ public sealed class BootstrapReadService(AppDb db, ExpenditureTrajectoryService 
                 diaryRevision = user.DiaryRevision, trajectoryRevision = user.TrajectoryRevision, bodyRevision = user.BodyRevision, foodRevision = user.FoodRevision,
                 settings = new {checkInWeekday=user.CheckInWeekday,revision=user.CoachingSettingsRevision,changedDate=user.CoachingSettingsChangedDate,cadenceRevision=user.CadenceRevision,cadenceChangedDate=user.CadenceChangedDate,
                     weightUnit=user.WeightUnit,energyUnit=user.EnergyUnit,heightUnit=user.HeightUnit,missingDayAction=user.MissingDayAction ?? "ask",weightGoalMetric=user.WeightGoalMetric ?? "scale",
-                    progressTab=user.ProgressTab,weightChartView=user.WeightChartView,energyChartView=user.EnergyChartView,todayNutritionView=user.TodayNutritionView,weightPeriod=user.WeightPeriod,energyPeriod=user.EnergyPeriod},
+                    progressTab=user.ProgressTab,weightChartView=user.WeightChartView,activityView=user.ActivityView,energyChartView=user.EnergyChartView,todayNutritionView=user.TodayNutritionView,weightPeriod=user.WeightPeriod,energyPeriod=user.EnergyPeriod},
                 profile = user.ProfileJson.Length == 0 ? null : Json.Read<Profile>(user.ProfileJson),
                 start, end = diaryEnd,
                 energyEstimates = energySnapshots.Select(s => new {date=s.Date,revision=s.SourceRevision,expenditure=s.Expenditure,suggestedCalories=s.SuggestedCalories,
