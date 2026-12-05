@@ -63,6 +63,9 @@ test.describe('quality of life workflows', () => {
     await expect(page.locator('.coach-step-progress button')).toHaveCount(0);
     const jumps = page.locator('.coach-step-jumps button');
     await expect(jumps.first()).toBeVisible();
+    // A maintenance plan saved without a weight stops at the goal step until that weight is confirmed.
+    await page.locator('.coach-step-jumps').getByRole('button', { name: 'Review', exact: true }).click();
+    await expect(page.getByRole('spinbutton', { name: /What weight do you want to maintain/ })).toBeVisible();
     await page.locator('.coach-step-jumps').getByRole('button', { name: 'Review', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Save profile', exact: true })).toBeVisible();
 

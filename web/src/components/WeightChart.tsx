@@ -8,6 +8,7 @@ import {dateAxisOffsets,dateAxisStep,niceTicks} from '../lib/barChart';
 import {dateSpan} from '../lib/chartLabels';
 import {monthYear,readoutDate,shortDate} from '../lib/format';
 import {interpolateWeightTrend} from '../lib/progress';
+import {maintenanceBandKg} from '../lib/maintenanceGoal';
 import {BAR_AXIS_WIDTH,BarChartFrame,BarChartNav} from './ui/BarChartFrame';
 import {useBarViewport,useRevealBar,type BarViewport} from './ui/useBarViewport';
 import {useWindowTier} from './ui/useWindowTier';
@@ -25,7 +26,7 @@ export const MIN_DAY_WIDTH:Record<ReturnType<typeof useWindowTier>,number>={comp
 const isoDay=(time:number)=>new Date(time).toISOString().slice(0,10);
 
 /** With `view` the caller chooses what is drawn and the chart's own title and switch are left out. */
-export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:fixedView,viewport:externalViewport,selectedIndex,onSelectIndex,completeHistory=true}:{series:ProgressWeightPoint[];weightUnit?:WeightUnit;periodStart?:string;periodEnd?:string;view?:WeightChartView;viewport?:BarViewport;selectedIndex?:number;onSelectIndex?:(index:number)=>void;completeHistory?:boolean}){
+export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:fixedView,viewport:externalViewport,selectedIndex,onSelectIndex,completeHistory=true,maintenanceTarget}:{series:ProgressWeightPoint[];weightUnit?:WeightUnit;periodStart?:string;periodEnd?:string;view?:WeightChartView;viewport?:BarViewport;selectedIndex?:number;onSelectIndex?:(index:number)=>void;completeHistory?:boolean;maintenanceTarget?:number|null}){
   // A wide window has the room for a taller plot, so a month of weigh-ins reads as a trend, not a strip.
   const tier=useWindowTier();
   const height=tier==='expanded'?300:214;
@@ -48,7 +49,10 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
   const dayOf=(date:string)=>Math.round((Date.parse(date)-start)/DAY);
   const x=(date:string)=>slot*(dayOf(date)+.5);
   // Ticks are chosen across both scale and trend in the display unit so switching views keeps a steady axis and gridlines.
-  const shown=series.flatMap(point=>[point.scaleKg,point.trendKg]).filter((value):value is number=>value!==null).map(kg=>weightValue(kg,weightUnit)!);
+  const band=maintenanceTarget==null?null:{low:maintenanceTarget-maintenanceBandKg,high:maintenanceTarget+maintenanceBandKg};
+  const rangeLabel=band?`${displayWeight(band.low,weightUnit,1)}–${displayWeight(band.high,weightUnit,1)} ${unit}`:'';
+  const readings=series.flatMap(point=>[point.scaleKg,point.trendKg]).filter((value):value is number=>value!==null);
+  const shown=(band?[...readings,band.low,band.high]:readings).map(kg=>weightValue(kg,weightUnit)!);
   const ticks=shown.length?niceTicks(Math.min(...shown),Math.max(...shown),4):[0,1];
   const low=ticks[0],high=ticks.at(-1)!;
   const valueY=(value:number)=>base-(value-low)/Math.max(1e-9,high-low)*(base-TOP);
@@ -95,8 +99,12 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
     <div className="chart-scrub" role="group" aria-label="Weight chart. Touch the chart or use the left and right arrow keys to read a date." aria-describedby={readoutId} {...scrub.groupProps}>
     <BarChartNav range={visibleSpan}/>
     <BarChartFrame viewport={viewport} height={height} axis={axis} plotProps={scrub.svgProps} pager="days"
-      label={`${viewName} weight chart across ${series.length} weigh-ins.`}>
+      label={`${viewName} weight chart across ${series.length} weigh-ins.${band?` Current maintenance range ${rangeLabel}.`:''}`}>
       <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" className="trend-fill-start"/><stop offset="100%" className="trend-fill-end"/></linearGradient></defs>
+      {band&&<>
+        <rect className="weight-maintenance-band" x={0} y={y(band.high)} width={contentWidth} height={y(band.low)-y(band.high)}/>
+        {[band.low,band.high].map(bound=><line key={bound} className="weight-maintenance-bound" x1={0} x2={contentWidth} y1={y(bound)} y2={y(bound)}/>)}
+      </>}
       {ticks.map(value=><line key={value} x1={0} y1={valueY(value)} x2={contentWidth} y2={valueY(value)} className="chart-grid"/>)}
       {view!=='scale'&&trendPoints.length>1&&<path d={area(trendPoints)} fill={`url(#${gradientId})`} className="trend-area"/>}
       <line x1={x(selectedDate)} x2={x(selectedDate)} y1={TOP-6} y2={base} className="chart-crosshair"/>
@@ -113,9 +121,10 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
         return <text key={date} x={at} y={height-6} textAnchor={at<26?'start':at>contentWidth-26?'end':'middle'}>{dateLabel(date)}</text>;
       })}
     </BarChartFrame></div>
-    {(!fixedView||view==='both')&&<ul className="chart-legend" aria-label="Weight chart key">
-      {view!=='trend'&&<li><span className="legend-dot swatch-scale" aria-hidden="true"/>Scale weigh-in</li>}
-      {view!=='scale'&&<li><span className="legend-line swatch-trend" aria-hidden="true"/>Trend</li>}
+    {(!fixedView||view==='both'||band)&&<ul className="chart-legend" aria-label="Weight chart key">
+      {view!=='trend'&&(!fixedView||view==='both')&&<li><span className="legend-dot swatch-scale" aria-hidden="true"/>Scale weigh-in</li>}
+      {view!=='scale'&&(!fixedView||view==='both')&&<li><span className="legend-line swatch-trend" aria-hidden="true"/>Trend</li>}
+      {band&&<li><span className="swatch-weight-maintenance" aria-hidden="true"/>Current maintenance range <strong>{rangeLabel}</strong></li>}
     </ul>}</>:<EmptyState icon={Scale} title="No weigh-ins yet" description="Log your weight to see your trend here."/>}
   </section>;
 }

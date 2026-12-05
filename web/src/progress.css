@@ -66,6 +66,9 @@
 .trend-fill-start{stop-color:var(--weight);stop-opacity:.2}
 .trend-fill-end{stop-color:var(--weight);stop-opacity:0}
 .trend-area{pointer-events:none}
+.weight-maintenance-band{fill:var(--primary-ink);fill-opacity:.1;pointer-events:none}
+.weight-maintenance-bound{stroke:var(--primary-ink);stroke-opacity:.65;stroke-dasharray:4 4;pointer-events:none}
+.swatch-weight-maintenance{width:16px;height:9px;border-block:1px dashed var(--primary-ink);background:var(--primary-tint);flex-shrink:0}
 .scale-dot.is-selected,.trend-dot.is-selected{stroke:var(--card);stroke-width:2}
 .weight-chart-panel .chart-readout{margin-bottom:10px}
 

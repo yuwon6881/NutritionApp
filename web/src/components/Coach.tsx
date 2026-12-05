@@ -38,6 +38,7 @@ import {carryExpenditure,equationProfile,prepareCoachingProfile} from '../lib/pr
 import {cleanTrend} from '../lib/weightSignal';
 import {trendInsight} from '../lib/trendInsight';
 import {latestWeighIns} from '../lib/weighInList';
+import {recentMaintenanceTrend} from '../lib/maintenanceGoal';
 
 const defaults:ProfileDraft={
   age:0,
@@ -76,7 +77,12 @@ export {goalLabel};
 const presetLabel=(id:string|null|undefined)=>macroPresets.find(p=>p.id===id)?.label??'Custom';
 
 export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?:boolean}){
-  const [profile,setProfile]=useState<ProfileDraft>(()=>normalizeProfileSex(store.state!.profile??defaults));
+  const state=store.state!;
+  const choosingNextGoal=state.profile?.goal!=='maintain'&&state.phaseDecisions?.some(decision=>
+    decision.profileRevision===state.profileRevision&&!decision.deleted&&decision.decision==='completed');
+  const [profile,setProfile]=useState<ProfileDraft>(()=>normalizeProfileSex(choosingNextGoal?{
+    ...state.profile!,goal:'maintain',phaseMode:'open',goalRatePercent:0,energyAdjustmentPercent:0,targetWeightKg:null
+  }:state.profile??defaults));
   const [message,setMessage]=useState('');
   // The confirmation is a passing acknowledgement, not a standing banner.
   useEffect(()=>{
@@ -85,7 +91,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     return()=>window.clearTimeout(timer);
   },[message]);
   const {busy:saving,run:runSave,pending:savingPending}=useAsyncAction();
-  const [mainTab,setMainTab]=useState<MainTab>('targets');
+  const [mainTab,setMainTab]=useState<MainTab>(choosingNextGoal?'plan':'targets');
   const previousTab=useRef<MainTab>(mainTab);
   const tabDirection=useRef<1|-1>(1);
   if(previousTab.current!==mainTab){
@@ -95,9 +101,10 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     previousTab.current=mainTab;
   }
   const [review,setReview]=useState(false);
+  const [maintenanceConfirmed,setMaintenanceConfirmed]=useState(state.profile?.goal==='maintain'&&state.profile.targetWeightKg!=null);
   const [weeklyDraft,setWeeklyDraft]=useState<number[]>();
   const [customSplit,setCustomSplit]=useState<MacroSplit>(()=>storedSplit(profile)??normalise({protein:30,carbs:40,fat:30}));
-  const {step,go:setStep,stage}=useCoachSteps<StepKey>('body',stepOrder,`${mainTab}-${review}`);
+  const {step,go:setStep,stage}=useCoachSteps<StepKey>(choosingNextGoal?'goal-details':'body',stepOrder,`${mainTab}-${review}`);
   const reviewPanel=useRef<HTMLElement>(null);
   useEffect(()=>{if(review)reviewPanel.current?.focus({preventScroll:true});},[review]);
 
@@ -159,6 +166,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
 
   const set=(key:keyof Profile,value:unknown)=>{
     invalidate();
+    if(key==='goal')setMaintenanceConfirmed(false);
     if(key!=='distributionShares')setWeeklyDraft(undefined);
     setProfile(p=>normalizeProfileSex({
       ...p,
@@ -199,14 +207,17 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const latestExpenditure=store.state!.energyEstimates?.filter(point=>point.expenditure!=null).sort((left,right)=>left.date.localeCompare(right.date)).at(-1)?.expenditure;
   const acceptedExpenditure=accepted?.profileRevision===store.state!.profileRevision?acceptedPlan?.expenditure:null;
   const draftExpenditure=carryExpenditure(store.state!.profile,profile,latestExpenditure??acceptedExpenditure);
-  const previewProfile=equationProfile(profile,[...store.state!.weightTrendSeed??[],...store.state!.weights.filter(weight=>!weight.deleted)],current);
-  const live=calculateLivePace(previewProfile,undefined,draftExpenditure,current);
+  const coachingWeights=[...state.weightTrendSeed??[],...state.weights.filter(weight=>!weight.deleted)];
+  const maintenanceWeight=profile.targetWeightKg??currentGoalWeight;
+  const previewProfile=equationProfile(profile.goal==='maintain'?{...profile,targetWeightKg:maintenanceWeight}:profile,coachingWeights,current);
+  const maintenanceTrend=profile.goal==='maintain'?recentMaintenanceTrend(cleanTrend(coachingWeights,current),current):null;
+  const live=calculateLivePace(previewProfile,undefined,draftExpenditure,current,maintenanceTrend);
   const weeklyValues=weeklyDraft??(profile.distributionShares?.length===7
     ?allocateWeeklyCalories(live.weeklyCalories,profile.distributionShares)
     :live.dailyCalories);
   const unevenWeek=weeklyValues.some(value=>Math.abs(value-weeklyValues[0])>1);
   const weeklyValid=weeklyValues.length===7&&weeklyValues.every(value=>Number.isInteger(value)&&value>=0)&&Math.abs(weeklyValues.reduce((sum,value)=>sum+value,0)-Math.round(live.weeklyCalories))<=2;
-  const coachDefault=calculateDefaultPace(previewProfile,draftExpenditure,current);
+  const coachDefault=calculateDefaultPace(previewProfile,draftExpenditure,current,maintenanceTrend);
   const coachDefaultSplit=coachDefault.split??normalise({protein:30,carbs:40,fat:30});
   const selectedPresetId=profile.macroPreset??(storedSplit(profile)?'custom':'auto');
   const selectedPreset=macroPresets.find(preset=>preset.id===selectedPresetId);
@@ -224,14 +235,23 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const phaseInitial=currentGoalWeight;
   const target=profile.targetWeightKg??phaseInitial;
   const canAdvanceGoal=Boolean(profile.goal);
-  const canAdvanceGoalDetails=Boolean(profile.goal&&(
+  const canAdvanceGoalDetails=Boolean(profile.goal&&(profile.goal!=='maintain'||maintenanceWeight>=20&&maintenanceWeight<=400)&&(
     profile.phaseMode==='open'&&profile.goal==='maintain'
     ||profile.phaseMode==='duration'&&profile.durationWeeks!=null&&profile.durationWeeks>=1&&profile.durationWeeks<=104&&Number.isInteger(profile.durationWeeks)
     ||profile.phaseMode==='weight'&&profile.goal!=='maintain'&&target>=20&&target<=400&&phaseInitial>=20&&phaseInitial<=400&&(profile.goal==='lose'?target<phaseInitial&&target/Math.pow(profile.heightCm/100,2)>=18.5:target>phaseInitial)
   ));
   const canAdvancePace=Boolean(profile.goal==='maintain'||profile.goalRatePercent!=null);
+  const needsMaintenanceConfirmation=profile.goal==='maintain'&&!maintenanceConfirmed;
+  const confirmMaintenanceWeight=()=>{
+    setMaintenanceConfirmed(true);
+    setProfile(draft=>({...draft,targetWeightKg:maintenanceWeight}));
+  };
 
-  const openPlan=(target:StepKey='body')=>{if(locked.current||acceptance.current)return;invalidate();setReview(false);setError('');setMessage('');setMainTab('plan');setStep(target);};
+  const openPlan=(target:StepKey='body')=>{
+    if(locked.current||acceptance.current)return;
+    invalidate();setReview(false);setError('');setMessage('');setMainTab('plan');
+    setStep(needsMaintenanceConfirmation&&stepOrder.indexOf(target)>stepOrder.indexOf('goal-details')?'goal-details':target);
+  };
 
   const CARBS_BLOCKED_MESSAGE=carbsBlockedMessage(profile);
   const submitProfile=async()=>{
@@ -239,7 +259,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     if(!canAdvanceBody){setStep('body');setError('Review your body measurements and date of birth.');return;}
     if(!canAdvanceActivity){setStep('activity');setError('Choose your usual activity.');return;}
     if(!canAdvanceGoal){setStep('goal');setError('Choose a goal.');return;}
-    if(!canAdvanceGoalDetails){setStep('goal-details');setError('Review your phase details.');return;}
+    if(!canAdvanceGoalDetails||needsMaintenanceConfirmation){setStep('goal-details');setError('Review your phase details.');return;}
     if(!canAdvancePace){setStep('pace');setError('Review your pace.');return;}
     if(!weeklyValid){setError(`Your seven daily energy values must total exactly ${displayEnergy(Math.round(live.weeklyCalories),units.energy)} ${energyLabel(units.energy)}.`);return;}
     if(live.carbsBlocked){setError(CARBS_BLOCKED_MESSAGE);return;}
@@ -291,7 +311,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       ['body',canAdvanceBody,'Review your body measurements and date of birth.'],
       ['activity',canAdvanceActivity,'Choose your usual activity.'],
       ['goal',canAdvanceGoal,'Choose a goal.'],
-      ['goal-details',canAdvanceGoalDetails,'Review your phase details.'],
+      ['goal-details',canAdvanceGoalDetails&&(!needsMaintenanceConfirmation||step==='goal-details'),'Review your phase details.'],
       ['pace',canAdvancePace,'Review your pace.'],
     ];
     for(const [gateStep,passes,message] of gates){
@@ -300,6 +320,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     }
     if(live.carbsBlocked&&(targetStep==='distribution'||targetStep==='review')){setError(CARBS_BLOCKED_MESSAGE);return false;}
     if(targetStep==='review'&&!weeklyValid){setError(weeklyError);return false;}
+    if(needsMaintenanceConfirmation&&step==='goal-details')confirmMaintenanceWeight();
     setError('');
     return true;
   };
@@ -331,6 +352,9 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
 
   const targetsTab=<>
     <CoachGoalCard state={store.state!} units={units} acceptedPlan={acceptedPlan} current={current} disabled={busy||!!acceptance.current} onEdit={()=>openPlan()}/>
+    {state.profile?.goal==='maintain'&&state.profile.targetWeightKg==null&&<section className="panel actions">
+      <Button variant="primary" disabled={busy||!!acceptance.current} onClick={()=>openPlan('goal-details')}>Set maintenance weight</Button>
+    </section>}
     {acceptedPlan&&<section className="panel">
       <div className="section-heading">
         <div>
@@ -475,7 +499,9 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
         <div className="step-actions">
           <Button type="button" size="md" variant="secondary" onClick={()=>setStep('goal')}><ArrowLeft size={16}/> Back</Button>
           {profile.goal==='maintain'?(
-            <Button type="button" size="md" variant="primary" onClick={()=>{if(validateFields(stage.current)&&canAdvanceGoalDetails)setStep('macros');}}>
+            <Button type="button" size="md" variant="primary" onClick={()=>{
+              if(validateFields(stage.current)&&canAdvanceGoalDetails){confirmMaintenanceWeight();setStep('macros');}
+            }}>
               Next: Macros <ArrowRight size={16}/>
             </Button>
           ):(
@@ -576,16 +602,17 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
             <div className="summary-metric-tile">
               <span className="summary-metric-label">Goal</span>
               <strong className="summary-metric-val">{goalLabel(profile.goal||'maintain')}</strong>
+              {profile.goal==='maintain'&&<span className="summary-metric-sub">{displayWeight(maintenanceWeight,units.weight,1)} {weightLabel(units.weight)} target</span>}
               {profile.goalRatePercent && profile.goal !== 'maintain' ? (
                 <span className="summary-metric-sub">{profile.goalRatePercent > 0 ? '+' : ''}{profile.goalRatePercent}% / week</span>
               ) : null}
             </div>
             <div className="summary-metric-tile">
-              <span className="summary-metric-label">{profile.phaseMode === 'duration' ? 'Phase duration' : 'Target weight'}</span>
+              <span className="summary-metric-label">{profile.phaseMode === 'duration'||profile.goal==='maintain' ? 'Phase duration' : 'Target weight'}</span>
               <strong className="summary-metric-val">
                 {profile.phaseMode === 'duration'
                   ? `${profile.durationWeeks ?? 8} weeks`
-                  : profile.targetWeightKg != null
+                  : profile.goal!=='maintain'&&profile.targetWeightKg != null
                     ? `${displayWeight(profile.targetWeightKg, units.weight, 1)} ${weightLabel(units.weight)}`
                     : 'Ongoing'}
               </strong>

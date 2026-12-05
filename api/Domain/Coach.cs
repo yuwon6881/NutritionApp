@@ -50,7 +50,7 @@ public record CoachResult(bool Eligible, bool Adaptive, double? Calories, double
 
 public static class Coach
 {
-    public const string Version = "2.4.0";
+    public const string Version = "2.5.0";
     public static double Resting(Profile p) => 10 * p.WeightKg + 6.25 * p.HeightCm - 5 * p.Age + (p.Sex == "male" ? 5 : -161);
 
     /// A stored date of birth is authoritative so age advances with the calendar; Age remains the fallback for profiles saved before it existed.
@@ -91,9 +91,13 @@ public static class Coach
             reason = adaptiveOverride == true && !allowAdaptation ? estimate.Reason.Replace(Expenditure.HoldAccepted, "") : estimate.Reason;
         if (adaptive) expenditure = estimate.Expenditure;
 
-        var rate = EffectiveGoalRate(p, effectiveGoal);
-        var change = p.GoalRatePercent is not null
-            ? p.WeightKg * rate / 100 * 7700 / 7
+        var maintenanceTarget = p.Goal == "maintain" ? p.TargetWeightKg : null;
+        var maintenanceTrend = maintenanceTarget.HasValue
+            ? MaintenanceGoal.RecentTrend(WeightSignal.CleanTrend(weights.Where(point => point.Date <= today).ToArray(), today), today) : null;
+        var rate = effectiveGoal == "maintain" ? MaintenanceGoal.Rate(p with { TargetWeightKg = maintenanceTarget }, maintenanceTrend)
+            : EffectiveGoalRate(p, effectiveGoal);
+        var change = p.GoalRatePercent is not null || maintenanceTarget.HasValue
+            ? (maintenanceTrend ?? p.WeightKg) * rate / 100 * 7700 / 7
             : effectiveGoal switch
             {
                 "lose" => p.EnergyAdjustmentPercent is {} deficit
@@ -105,16 +109,16 @@ public static class Coach
                 _ => 0
             };
         // A selected pace resolves to the nearest kcal; the legacy percentage path keeps 25 kcal steps.
-        var targetStep = p.GoalRatePercent is not null ? 1 : 25;
+        var targetStep = p.GoalRatePercent is not null || maintenanceTarget.HasValue ? 1 : 25;
         var target = Math.Round((expenditure + change) / targetStep, MidpointRounding.AwayFromZero) * targetStep;
         if (previous != null && !progress.Complete)
         {
             if (!adaptive) target = previous.Calories;
-            else if (Math.Abs(target - previous.Calories) < 50) target = previous.Calories;
+            else if (!maintenanceTarget.HasValue && Math.Abs(target - previous.Calories) < 50) target = previous.Calories;
             else target = Math.Clamp(target, previous.Calories - 100, previous.Calories + 100);
         }
         // Safety boundaries take precedence over the ordinary weekly step limit.
-        if (p.GoalRatePercent is null)
+        if (p.GoalRatePercent is null || maintenanceTarget.HasValue)
         {
             target = Math.Max(target, Math.Ceiling(Math.Max(1500, expenditure * .75) / 25) * 25);
         }
@@ -123,6 +127,8 @@ public static class Coach
             target = Math.Max(target, 1000);
         }
         if (progress.Complete) reason += " Phase complete: review a maintenance target before accepting the transition.";
+        if (maintenanceTarget is {} anchor && (previous == null || adaptive))
+            reason += " " + MaintenanceGoal.Explanation(maintenanceTrend, rate, anchor);
         if (p.GoalRatePercent is {} selectedRate && effectiveGoal != "maintain")
         {
             var deficitRatio = expenditure > 0 ? (expenditure - target) / expenditure : 0;

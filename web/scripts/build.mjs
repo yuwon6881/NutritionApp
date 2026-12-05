@@ -45,7 +45,8 @@ const KIB = 1024;
 // Stable chart readouts and their loading placeholders add a small precache allowance.
 // Keep the body-fat method editor available offline with the rest of the Body form.
 // Keep conflict review and the updated food-entry validation available offline.
-const budgets = { firstLoad: 520 * KIB, precache: 1400 * KIB };
+// Keep the target-weight maintenance editor and range, and the gallery weight readings, available offline.
+const budgets = { firstLoad: 520 * KIB, precache: 1404 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

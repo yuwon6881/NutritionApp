@@ -418,8 +418,10 @@ test('phase pace and target-weight goals preserve learned maintenance',async({pa
   await page.getByRole('button',{name:'Goal complete',exact:true}).click();
   await expect(page.getByRole('button',{name:'Complete goal',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Wait for trend weight',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Complete goal',exact:true}).click();
-  // Completing hands over to Coach, where the next plan is chosen.
-  await expect(page.getByText('Your plan',{exact:true})).toBeVisible({timeout:25000});
+  // Completing opens the next plan with a maintenance weight ready for confirmation.
+  const maintenanceWeight=page.getByRole('spinbutton',{name:/What weight do you want to maintain/});
+  await expect(maintenanceWeight).toBeVisible({timeout:25000});
+  await expect(maintenanceWeight).toHaveValue(/^\d+(\.\d+)?$/);
 });
 
 test('accepted daily targets and offline cadence edits stay explicit',async({page,context})=>{

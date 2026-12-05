@@ -161,7 +161,10 @@ public class CoachingPersistenceTests
             Decision="completed",ReachedBy="scale",Revision=++user.Revision});
         await db.SaveChangesAsync();
 
-        var result=(await new CoachingService(db,new ExpenditureTrajectoryService(db)).Preview(default)).Result;
+        var preview=await new CoachingService(db,new ExpenditureTrajectoryService(db)).Preview(default);
+        Assert.False(preview.CanAccept);
+        Assert.Contains("confirm the weight",preview.HoldReason);
+        var result=preview.Result;
         Assert.True(result.Adaptive);Assert.True(result.PhaseComplete);Assert.Equal("maintain",result.EffectiveGoal);
         // A completed phase ends the deficit, and every derived figure follows the same target.
         Assert.InRange(result.Calories!.Value,2400,2600);

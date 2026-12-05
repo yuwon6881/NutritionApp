@@ -10,7 +10,7 @@ export function prepareCoachingProfile(profile:ProfileDraft,current:string,start
     ...(profile.activityLevel?activityFields(profile.activityLevel):{}),
     phaseStart:current,
     phaseStartWeightKg:startWeightKg,
-    targetWeightKg:profile.goal==='maintain'?null:profile.targetWeightKg
+    targetWeightKg:profile.goal==='maintain'?(profile.targetWeightKg??startWeightKg):profile.targetWeightKg
   });
 }
 

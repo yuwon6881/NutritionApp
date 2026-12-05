@@ -30,7 +30,7 @@ public static class GoalPolicy
         var current = trend.LastOrDefault()?.Kg;
         var scale = points.LastOrDefault()?.Kg;
         var startWeight = p.PhaseStartWeightKg ?? p.WeightKg;
-        var goalWeight = p.PhaseMode == "weight" ? p.TargetWeightKg : null;
+        var goalWeight = p.Goal == "maintain" || p.PhaseMode == "weight" ? p.TargetWeightKg : null;
         var complete = decision?.Decision == "completed";
         var awaitingTrend = decision?.Decision == "await-trend";
 
@@ -38,7 +38,7 @@ public static class GoalPolicy
             ? (current ?? scale ?? startWeight)
             : (scale ?? startWeight);
 
-        double? Remaining(bool reached) => goalWeight is not {} target
+        double? Remaining(bool reached) => p.Goal == "maintain" || goalWeight is not {} target
             ? null
             : reached ? 0 : Math.Max(p.Goal == "lose" ? currentMetricWeight - target : target - currentMetricWeight, 0);
 

@@ -25,5 +25,7 @@ it('prepares matching proposal fields without changing the original draft',()=>{
     activity:1.375,resistanceTraining:true,pregnancyOrBreastfeeding:false});
   expect(draft.phaseStartWeightKg).toBe(80);
   expect(prepareCoachingProfile({...draft,goal:'maintain',activityLevel:undefined},'2026-10-12',66))
-    .toMatchObject({activity:1.5,targetWeightKg:null});
+    .toMatchObject({activity:1.5,targetWeightKg:60});
+  expect(prepareCoachingProfile({...draft,goal:'maintain',targetWeightKg:null},'2026-10-12',66))
+    .toMatchObject({targetWeightKg:66});
 });

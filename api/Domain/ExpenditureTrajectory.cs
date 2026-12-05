@@ -14,8 +14,7 @@ public sealed record TrajectoryPoint(
 
 public static class ExpenditureTrajectory
 {
-    // v10: historical estimates only use context confirmations available by their date.
-    public const string AlgorithmVersion = "v11-settle-10";
+    public const string AlgorithmVersion = "v12-maintenance-weight";
 
     public static TrajectoryPoint Calculate(
         Profile profile,
@@ -27,10 +26,14 @@ public static class ExpenditureTrajectory
         var availableWeights = weights.Where(weight => weight.Date <= date).ToArray();
         var estimate = Expenditure.EstimateDaily(days, availableWeights, previousExpenditure, date);
         var trendWeight = WeightSignal.CleanTrend(availableWeights, date).LastOrDefault()?.Kg ?? profile.WeightKg;
-        int? suggested = estimate.Adaptive
-            ? SuggestedCalories(profile, estimate.Expenditure, trendWeight)
+        var maintenanceTrend = profile.Goal == "maintain" && profile.TargetWeightKg.HasValue
+            ? MaintenanceGoal.RecentTrend(WeightSignal.CleanTrend(availableWeights, date), date)
             : null;
-        var rate = profile.GoalRatePercent ?? Coach.EffectiveGoalRate(profile, profile.Goal);
+        var rate = profile.Goal == "maintain" ? MaintenanceGoal.Rate(profile, maintenanceTrend)
+            : Coach.EffectiveGoalRate(profile, profile.Goal);
+        int? suggested = estimate.Adaptive
+            ? SuggestedCalories(profile, estimate.Expenditure, maintenanceTrend ?? trendWeight, rate)
+            : null;
         return new(
             date,
             estimate.Expenditure,
@@ -44,10 +47,12 @@ public static class ExpenditureTrajectory
             rate);
     }
 
-    public static int SuggestedCalories(Profile profile, double expenditure, double trendWeightKg)
+    public static int SuggestedCalories(Profile profile, double expenditure, double trendWeightKg, double? rate = null)
     {
-        var change = profile.GoalRatePercent is {} rate
-            ? trendWeightKg * rate / 100 * 7700 / 7
+        var change = profile.Goal == "maintain"
+            ? (rate ?? MaintenanceGoal.Rate(profile, trendWeightKg)) * trendWeightKg / 100 * 7700 / 7
+            : profile.GoalRatePercent is {} selectedRate
+            ? trendWeightKg * selectedRate / 100 * 7700 / 7
             : profile.Goal switch
             {
                 "lose" => profile.EnergyAdjustmentPercent is {} deficit
@@ -58,9 +63,10 @@ public static class ExpenditureTrajectory
                     : Math.Min(expenditure * .10, trendWeightKg * .0015 * 7700 / 7),
                 _ => 0
             };
-        var step = profile.GoalRatePercent is not null ? 1 : 25;
+        var step = profile.GoalRatePercent is not null || profile.Goal == "maintain" && profile.TargetWeightKg.HasValue ? 1 : 25;
         var rounded = Math.Round((expenditure + change) / step, MidpointRounding.AwayFromZero) * step;
-        var floor = profile.GoalRatePercent is not null ? 1000 : Math.Ceiling(Math.Max(1500, expenditure * .75) / 25) * 25;
+        var floor = profile.GoalRatePercent is not null && !(profile.Goal == "maintain" && profile.TargetWeightKg.HasValue)
+            ? 1000 : Math.Ceiling(Math.Max(1500, expenditure * .75) / 25) * 25;
         return (int)Math.Max(rounded, floor);
     }
 }

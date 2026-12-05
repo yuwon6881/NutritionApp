@@ -141,7 +141,7 @@ function base(
     trendWeight:currentWeight,
     scaleWeight,
     startWeight,
-    targetWeight,
+    targetWeight:profile.goal==='maintain'?(profile.targetWeightKg??null):targetWeight,
     remaining,
     weeklyChange:null,
     explanation:'',

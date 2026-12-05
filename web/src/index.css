@@ -1246,7 +1246,7 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .panel.physique-photo-home>.section-heading:has(>.button){flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px}
 .panel.physique-photo-home>.section-heading>.button{width:auto}
 .photo-gallery-panel{min-width:0}.photo-gallery-row{padding:16px 0;border-bottom:1px solid var(--border)}.photo-gallery-row:last-child{border-bottom:0}.photo-gallery-row-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.photo-gallery-row-heading h3{margin:0;font-size:.94rem}.photo-gallery-previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.photo-gallery-previews figure{margin:0;min-width:0}.photo-gallery-previews img,.photo-lazy-frame,.photo-lazy-placeholder{display:block;width:100%;aspect-ratio:3/4;border-radius:10px;background:var(--muted);object-fit:cover}.photo-lazy-placeholder{border:1px solid var(--border)}.photo-gallery-previews figcaption{padding-top:6px;font-size:.72rem;color:var(--muted-foreground);overflow-wrap:anywhere}.photo-lazy-frame{overflow:hidden}.photo-lazy-frame img{height:100%}
-.photo-viewer-panel{max-width:760px;margin-inline:auto}.photo-angle-selector{max-width:420px;margin-bottom:16px}.photo-viewer-image{display:grid;place-items:center;min-height:360px;border-radius:14px;background:var(--muted);overflow:hidden}.photo-viewer-image img{display:block;width:100%;max-height:min(70vh,720px);object-fit:contain}.photo-viewer-actions{justify-content:space-between}.photo-adjacent-preload{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.photo-angle-selector{max-width:420px;margin-bottom:16px}.photo-adjacent-preload{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .body-history-panel{min-width:0}.body-history-list{display:grid;gap:10px}
 .body-history-row{display:grid;grid-template-columns:minmax(0,1fr) 72px auto;align-items:center;gap:16px;padding:14px 18px;border:1px solid var(--border);border-radius:14px;background:var(--card);transition:border-color var(--motion-control) ease,box-shadow var(--motion-control) ease}
 @media (hover:hover) and (pointer:fine){
@@ -1338,7 +1338,7 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
   .physique-upload-slot:last-child,.photo-set-grid>*:last-child{grid-column:auto;max-width:none}
   .photo-set{padding:13px}
   .photo-set .section-heading{flex-direction:row;align-items:flex-start}
-  .photo-gallery-previews{gap:6px}.photo-viewer-image{min-height:280px}.photo-view-heading{flex-direction:column;align-items:stretch;gap:12px}.photo-view-heading>.button{width:100%;min-height:44px;justify-content:center;text-align:center}
+  .photo-gallery-previews{gap:6px}.photo-view-heading{flex-direction:column;align-items:stretch;gap:12px}.photo-view-heading>.button{width:100%;min-height:44px;justify-content:center;text-align:center}
   .body-hub-row{grid-template-columns:auto minmax(0,1fr);gap:12px 14px;padding:18px 0}
   .body-hub-actions{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .body-hub-actions>.button{width:100%;justify-content:center;text-align:center}

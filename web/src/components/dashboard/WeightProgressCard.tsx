@@ -3,6 +3,7 @@ import type {NutritionStore} from '../../useNutritionStore';
 import type {ProgressPeriod,ProgressSummary} from '../../types';
 import {displayWeight,signedWeight,unitsFor,weightLabel} from '../../lib/units';
 import {progressPeriodOptions} from '../../lib/progress';
+import {activeMaintenanceTarget} from '../../lib/maintenanceGoal';
 import {Button} from '../ui/Button';
 import {SkeletonBlock,SkeletonRegion,SkeletonStats} from '../ui/Skeleton';
 import {SelectField} from '../ui/Field';
@@ -43,6 +44,7 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
   const units=unitsFor(state.settings);
   const savedView=state.settings?.weightChartView??'trend';
   const activeView=controlledView??savedView;
+  const maintenanceTarget=activeMaintenanceTarget(state.plans);
 
   const series=summary?.weight.series??[];
   const first=series.length?series[0].date:undefined;
@@ -72,6 +74,7 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
   const chart=(view:WeightChartView)=>summary
     ?<><WeightStats view={view} summary={summary} units={units}/>
       <WeightChart view={view} series={summary.weight.series} weightUnit={units.weight} periodStart={summary.start} periodEnd={summary.end} viewport={viewport}
+        maintenanceTarget={maintenanceTarget}
         selectedIndex={scrubIndex} onSelectIndex={index=>setSelection({rangeKey,index})}
         completeHistory={!summary.weight.historyUnavailable&&summary.weight.statistics.count===series.length}/></>
     :error?null:<SkeletonRegion label="Loading weight…">

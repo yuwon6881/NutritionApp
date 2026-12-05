@@ -81,7 +81,8 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
   // A due check-in takes the ring's place: the target may change, so remaining calories stay
   // hidden until the check-in is accepted or declined, which recomputes the schedule.
   const checkIn=state.profile&&accepted?checkInSchedule(state,date):undefined;
-  const checkInReady=Boolean(checkIn?.due)&&loaded;
+  const choosingNextGoal=phaseDecision?.decision==='completed'&&state.profile?.goal!=='maintain'&&latestPlan?.phaseComplete!==true;
+  const checkInReady=Boolean(checkIn?.due)&&loaded&&!choosingNextGoal;
   const openCheckIn=(trigger:HTMLElement)=>{setCheckInRestore(trigger);setCheckInOpen(true);};
   // A reached goal waits for the user's decision; its ring replaces the calorie ring until then.
   const goalDecision=loaded&&goalNeedsDecision(goalProgress,state.settings?.weightGoalMetric??'scale');

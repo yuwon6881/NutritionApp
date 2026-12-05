@@ -104,7 +104,7 @@ public static class Validation
         {
             if (p.Goal == "lose") Number(rate, -1.5, -.1, "Bodyweight loss rate");
             else if (p.Goal == "gain") Number(rate, .05, .75, "Bodyweight gain rate");
-            else Require(Math.Abs(rate) <= .0001, "Maintenance uses a 0% bodyweight rate.");
+            else Require(Math.Abs(rate) <= .0001, "Coach sets the maintenance pace from your trend weight.");
         }
         if(p.EnergyAdjustmentPercent is {} adjustment) Number(adjustment,p.Goal=="maintain"?0:2,p.Goal=="lose"?25:p.Goal=="gain"?20:0,"Energy adjustment percent");
         if (p.DistributionShares is {} distribution)
@@ -119,6 +119,8 @@ public static class Validation
             Require(p.PhaseStart is {} start&&start>=new DateOnly(2000,1,1)&&start<=DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),"Choose a valid phase start date.");
             Require(p.DurationWeeks is >=1 and <=104,"Choose 1–104 weeks.");
         }
+        if (p.Goal == "maintain" && p.TargetWeightKg is {} maintenanceTarget)
+            Number(maintenanceTarget, 20, 400, "Maintenance weight");
         if(p.PhaseMode=="weight")
         {
             Require(p.Goal!="maintain"&&p.TargetWeightKg!=null,"Choose a target weight for fat loss or bulking.");

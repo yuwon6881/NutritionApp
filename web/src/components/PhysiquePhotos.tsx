@@ -14,7 +14,6 @@ import {MotionPanel} from './ui/Motion';
 import {BodyCompare} from './BodyCompare';
 import {BodyRecordDialog} from './BodyRecordDialog';
 import {BodyRecordViewer} from './body/BodyRecordViewer';
-import {PhotoSetViewer} from './body/PhotoSetViewer';
 import {BodyDraftNotice,BodyHistoryRow,BodyListSkeleton,PhotoDraftNotice,PhotoSetRow} from './body/BodyListRows';
 import {useBodyPages} from './body/useBodyPages';
 import './body/body.css';
@@ -171,9 +170,9 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
     </>;
   }else if(page==='viewer'){
     view=<>
-      <header className="page-heading photo-view-heading"><div className="subpage-header-title">{back('Back to Gallery',()=>setPage('gallery'))}<h2>Photo sets</h2></div>{sets[viewerIndex]&&<Button variant="secondary" onClick={event=>openUpload(sets[viewerIndex],event.currentTarget)}>Edit photo set</Button>}</header>
+      <header className="page-heading photo-view-heading"><div className="subpage-header-title">{back('Back to Gallery',()=>setPage('gallery'))}<h2>Photo sets</h2></div>{sets[viewerIndex]&&<Button variant="secondary" onClick={event=>openBodyEditor(sets[viewerIndex],event.currentTarget)}>Edit record</Button>}</header>
       {error&&<CardFeedback title="Photo gallery unavailable" message={error} action={{label:'Retry gallery',onClick:()=>void loadPage(true),disabled:photoLoading}}/>}
-      {sets.length?<PhotoSetViewer sets={sets} index={viewerIndex} angle={viewerAngle} hasMore={hasMore} busy={photoLoading} onAngle={setViewerAngle} onOlder={()=>void goOlder(true)} onNewer={()=>setPhotoIndex(viewerIndex-1)}/>:<EmptyState size="card" icon={Images} title="No photo sets yet" description="Add a photo set from the gallery."/>}
+      {sets.length?<BodyRecordViewer gallery records={sets} index={viewerIndex} angle={viewerAngle} weightUnit={weightUnit} hasMore={hasMore} busy={photoLoading} onAngle={setViewerAngle} onOlder={()=>void goOlder(true)} onNewer={()=>setPhotoIndex(viewerIndex-1)}/>:<EmptyState size="card" icon={Images} title="No photo sets yet" description="Add a photo set from the gallery."/>}
       {bodyDrafts.filter(draft=>draft.id===sets[viewerIndex]?.id).map(draft=><BodyDraftNotice key={draft.mutationId} draft={draft} store={store}/>)}
     </>;
   }else{

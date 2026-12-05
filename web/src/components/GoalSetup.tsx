@@ -5,7 +5,8 @@ import {Field,SelectField} from './ui/Field';
 import {FieldFrame} from './ui/Form';
 import {CircularSlider,Slider} from './ui/Slider';
 import {CoachLayout,CoachNumber} from './ui/CoachMotion';
-import {displayEnergy,displayWeight,energyLabel,weightLabel} from '../lib/units';
+import {displayEnergy,displayWeight,energyLabel,inputWeight,parseWeight,weightLabel} from '../lib/units';
+import {maintenanceBandKg} from '../lib/maintenanceGoal';
 import {goalLabel} from './Coach';
 import {goalWeightBounds,phaseEndDate,resolveGoalStartWeight} from '../lib/goalPhase';
 import {formatWeeklyPaceEquivalent} from '../lib/coachPlanHelpers';
@@ -79,6 +80,18 @@ export function GoalPhaseSetup({
   return <div className="goal-phase-setup">
     {blockedReason?<div className="notice"><p className="source">{blockedReason}</p></div>:(
       <>
+        {profile.goal==='maintain'&&<Field
+          id="coach-maintenance-weight"
+          name="maintenanceWeight"
+          label={`What weight do you want to maintain? (${weightLabel(units.weight)})`}
+          type="number"
+          step="any"
+          required
+          value={inputWeight(requestedTarget||null,units.weight,2)}
+          onChange={event=>set('targetWeightKg',event.target.value===''?0:parseWeight(event.target.value,units.weight))}
+          validate={()=>requestedTarget>=20&&requestedTarget<=400?undefined:'Enter a valid maintenance weight.'}
+          hint={`Coach aims to keep your trend within ${displayWeight(maintenanceBandKg,units.weight,1)} ${weightLabel(units.weight)} of this weight.`}
+        />}
         <SelectField id="goal-phase-mode" name="phaseMode" label="Track my goal by" value={mode} onChange={v=>{
           set('phaseMode',v);
           if(v==='duration'&&!profile.durationWeeks)set('durationWeeks',8);

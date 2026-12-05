@@ -20,7 +20,31 @@
 .record-navigator-position span{font-size:.8125rem;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 /* Below the expanded tier the photo column is narrow: icon steps keep their accessible names. */
 @media(max-width:1023px){.record-navigator-step{min-width:44px;padding-inline:10px}.record-navigator-step-label{display:none}}
-.photo-viewer-panel .photo-angle-selector,.body-viewer-photo-column .photo-angle-selector{margin-inline:auto}
+.body-viewer-photo-column .photo-angle-selector[data-layout]{margin:0 auto 24px}
+.body-viewer-panel .body-viewer-photo-column .photo-angle-selector .selection-indicator-marker{
+  background:var(--primary);box-shadow:none;
+}
+.body-viewer-photo-column .photo-angle-selector .button.segment-active{color:var(--on-primary)}
+.body-viewer-panel .body-photo-frame{box-shadow:0 0 0 1px var(--border)}
+.body-viewer-panel .body-viewer-layout .body-measurement-summary{
+  background:color-mix(in srgb,var(--primary-tint) 72%,var(--card));
+  border-color:color-mix(in srgb,var(--primary) 18%,var(--border));
+}
+.body-viewer-panel .body-summary-heading span{
+  padding:2px 9px;border-radius:999px;background:var(--card);color:var(--primary-ink);
+}
+.body-viewer-panel .body-measurement-group,.body-viewer-panel .body-weight-context{
+  border-color:color-mix(in srgb,var(--primary) 13%,var(--border));
+}
+
+/* Scale and trend read as two small figures, like the measurements above them. */
+.body-viewer-panel .body-weight-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+.body-viewer-panel .body-weight-reading{display:grid;gap:2px;align-content:start;padding:10px 12px;border-radius:14px;background:var(--card)}
+.body-viewer-panel .body-weight-reading dt{font-size:.8125rem;font-weight:600;color:var(--muted-foreground)}
+.body-viewer-panel .body-weight-reading dd{margin:0;font-variant-numeric:tabular-nums}
+.body-viewer-panel .body-weight-reading strong{font-size:1.125rem;font-weight:750;color:var(--ink-strong)}
+.body-viewer-panel .body-weight-reading .unit{font-size:.8125rem;color:var(--muted-foreground)}
+.body-viewer-panel .body-weight-reading-date{font-size:.75rem;color:var(--muted-foreground)}
 
 /* Photo and measurements sit side by side from the medium tier. */
 @media(min-width:640px){
@@ -28,6 +52,23 @@
 }
 @media(min-width:1024px){
   .body-viewer-layout{grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr)}
+  /* The gallery's photo column hugs the photo, so the angle selector, photo and stepper share one
+     width and the measurements take the remaining room instead of leaving gutters around the photo. */
+  .body-viewer-panel[data-gallery] .body-viewer-layout{grid-template-columns:min(33.75rem,45vh) minmax(280px,1fr);grid-template-rows:auto auto auto;row-gap:0}
+  .body-viewer-panel[data-gallery] .body-photo-frame{width:100%}
+  /* The measurements card shares the photo's row, so its top and bottom meet the photo's. The photo's
+     fixed 3:4 frame alone sizes that row (contain:size); a long list scrolls inside the card instead. */
+  .body-viewer-panel[data-gallery] .body-viewer-photo-column{display:contents}
+  .body-viewer-panel[data-gallery] .body-viewer-photo-column>.photo-angle-selector[data-layout]{grid-area:1 / 1;margin-inline:0}
+  .body-viewer-panel[data-gallery] .body-viewer-photo-column>.body-photo-frame{grid-area:2 / 1}
+  .body-viewer-panel[data-gallery] .body-viewer-photo-column>.record-navigator{grid-area:3 / 1}
+  .body-viewer-panel[data-gallery] .body-viewer-layout>.body-measurement-summary{
+    grid-area:2 / 2;align-self:stretch;contain:size;overflow-y:auto;overscroll-behavior:contain;
+    display:flex;flex-direction:column;
+  }
+  /* Weight context anchors the card's foot, so a short list leaves its space between the groups. */
+  .body-viewer-panel[data-gallery] .body-measurement-summary>.body-weight-context{margin-top:auto}
+  .body-viewer-panel[data-gallery] .body-viewer-photo-column .photo-angle-selector[data-layout]{max-width:none}
 }
 .body-measurement-value{display:inline-flex;align-items:baseline;gap:8px}
 .body-measurement-value .body-measurement-difference{display:inline}
@@ -45,6 +86,7 @@
 .body-compare-header-actions .button{min-width:44px}
 
 @media(max-width:639px){
+  .body-viewer-panel[data-gallery] .body-photo-frame{width:min(100%,36svh)}
   /* index.css declares these phone rules before their base rules, so the base rules won and
      the phone layouts never applied. Restate them here, where they load later. */
   .photo-view-heading .physique-hub-actions{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

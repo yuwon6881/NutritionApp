@@ -89,8 +89,7 @@ public sealed class CoachingService(AppDb db, ExpenditureTrajectoryService? traj
                 }
                 : provisional;
         }
-        // A completed phase gets one immediate maintenance proposal. The decision is explicit,
-        // so this is separate from the normal Monday cadence and cannot be triggered by scale data.
+        // Explicit completion makes the next-plan review due separately from the check-in cadence.
         var completionDue = result.PhaseComplete && phaseDecision?.Decision == "completed" && accepted?.PhaseComplete != true;
         var cadenceChanged = last != null && last.ProfileRevision == user.ProfileRevision &&
             (last.CheckInWeekday != weekday || last.CadenceRevision != user.CadenceRevision);
@@ -117,7 +116,9 @@ public sealed class CoachingService(AppDb db, ExpenditureTrajectoryService? traj
         // block the user from explicitly accepting an otherwise valid equation-
         // based proposal. Continuous guidance and active targets have separate
         // lifecycles.
-        var canAccept = result.Eligible && due;
+        var needsMaintenanceWeight = completionDue && profile.Goal != "maintain";
+        if (needsMaintenanceWeight) hold = "Choose your next goal in Coach. For maintenance, confirm the weight you want to maintain.";
+        var canAccept = result.Eligible && due && !needsMaintenanceWeight;
         return new(user.Revision, result, canAccept, hold, weekStart, nextCheckIn, changes, result.Evidence);
     }
 

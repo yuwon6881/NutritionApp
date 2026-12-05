@@ -3,6 +3,7 @@ import {ageOn} from './age';
 import {activityFields} from './activityLevels';
 import {macroKeys,normalise,splitFromGrams,type MacroSplit} from './macros';
 import {allocateWeeklyCalories} from './dailyTargets';
+import {maintenanceRate} from './maintenanceGoal';
 
 export function calculateResting(p:Pick<ProfileDraft,'age'|'heightCm'|'weightKg'|'sex'>):number{
   if(!p.age||!p.heightCm||!p.weightKg||!p.sex)return 0;
@@ -120,7 +121,7 @@ export function getPaceStatus(
   return {
     label: 'Maintenance',
     tone: 'recommended',
-    hint: 'Maintenance uses a fixed 0% bodyweight change rate.',
+    hint: 'Coach uses your trend weight to stay near your maintenance weight.',
   };
 }
 
@@ -128,16 +129,17 @@ export function calculateLivePace(
   p:ProfileDraft,
   percentOverride?:number,
   acceptedExpenditure?:number|null,
-  current?:string
+  current?:string,
+  maintenanceTrend:number|null=null
 ):LivePaceResult{
   const age=current?profileAge(p,current):p.age;
   const resting=calculateResting({...p,age});
   const expenditure=estimateExpenditure({...p,age},acceptedExpenditure);
   const goal=p.goal||'maintain';
   const legacyPercent=percentOverride??p.energyAdjustmentPercent;
-  const goalRate=p.goalRatePercent??(goal==='lose'?-0.5:goal==='gain'?0.15:0);
+  const goalRate=goal==='maintain'?maintenanceRate(p,maintenanceTrend):p.goalRatePercent??(goal==='lose'?-0.5:0.15);
   // Without a stored pace or adjustment the server caps the change by bodyweight, so the preview does too.
-  const rawChange=p.goalRatePercent!=null
+  const rawChange=goal==='maintain'?(maintenanceTrend??p.weightKg)*goalRate/100*7700/7:p.goalRatePercent!=null
     ?p.weightKg*goalRate/100*7700/7
     :goal==='lose'
       ?legacyPercent!=null?-expenditure*legacyPercent/100:-Math.min(expenditure*.20,p.weightKg*.005*7700/7)
@@ -147,12 +149,13 @@ export function calculateLivePace(
 
   // A selected pace resolves to the nearest kcal so each slider step moves the target; the legacy
   // percentage path keeps 25 kcal steps. Mirrors the server's Coach.Calculate.
-  const targetStep=p.goalRatePercent!=null?1:25;
+  const anchoredMaintenance=goal==='maintain'&&p.targetWeightKg!=null;
+  const targetStep=p.goalRatePercent!=null||anchoredMaintenance?1:25;
   const unconstrainedTarget=expenditure>0?Math.round((expenditure+rawChange)/targetStep)*targetStep:2000;
   const safetyFloor=expenditure>0?Math.ceil(Math.max(1500,expenditure*0.75)/25)*25:1500;
   // Explicit slider pace sets the target directly with a 1000 kcal baseline floor.
   // Profiles without an explicit pace rate retain the conservative 25% safety floor.
-  const target=p.goalRatePercent!=null
+  const target=p.goalRatePercent!=null&&!anchoredMaintenance
     ?Math.max(unconstrainedTarget,1000)
     :Math.max(unconstrainedTarget,safetyFloor);
   const isFloored=expenditure>0&&target>unconstrainedTarget;
@@ -196,9 +199,9 @@ export function calculateLivePace(
 }
 
 /** Preview Coach default independently of the currently selected preset or legacy gram override. */
-export function calculateDefaultPace(p:ProfileDraft,acceptedExpenditure?:number|null,current?:string):LivePaceResult{
+export function calculateDefaultPace(p:ProfileDraft,acceptedExpenditure?:number|null,current?:string,maintenanceTrend?:number|null):LivePaceResult{
   return calculateLivePace({...p,proteinPercent:null,carbsPercent:null,fatPercent:null,
-    macroPreset:null,proteinGrams:null},undefined,acceptedExpenditure,current);
+    macroPreset:null,proteinGrams:null},undefined,acceptedExpenditure,current,maintenanceTrend);
 }
 
 export const splitsEqual=(left:MacroSplit|null,right:MacroSplit|null)=>

@@ -78,6 +78,45 @@ async function reviewMacros(page:Page){
 async function savePlan(page:Page){
   await reviewMacros(page);await page.getByRole('button',{name:'Save profile',exact:true}).click();
 }
+
+test('maintenance asks for a weight and saves the edited target',async({page,context})=>{
+  await page.getByRole('button',{name:'Set maintenance weight',exact:true}).click();
+  const weight=page.getByRole('spinbutton',{name:'What weight do you want to maintain? (kg)'});
+  await expect(weight).toHaveValue('81');
+  for(const width of [390,768,1440])for(const theme of ['light','dark']){
+    await page.setViewportSize({width,height:900});
+    await page.evaluate(value=>{document.documentElement.dataset.theme=value;},theme);
+    await settled(page);
+    const bounds=await weight.boundingBox();
+    expect(bounds?.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width);
+    if(width<1024)expect(bounds!.height).toBeGreaterThanOrEqual(44);
+  }
+  await weight.fill('80.5');
+  await savePlan(page);
+  await page.getByRole('button',{name:'Accept this plan',exact:true}).click();
+  await expect(page.getByText('Maintenance range',{exact:true})).toBeVisible();
+  const state=await (await context.request.get('/api/state')).json();
+  expect(state.profile.targetWeightKg).toBe(80.5);
+  expect(JSON.parse(state.plans[0].resultJson).goalProgress.targetWeight).toBe(80.5);
+});
+
+test('completing a cut opens the prefilled maintenance question',async({page,context})=>{
+  const state=await (await context.request.get('/api/state')).json();
+  const phaseStart=new Date(Date.parse(state.end)-14*86400000).toISOString().slice(0,10);
+  const cut={...profile,goal:'lose',phaseMode:'duration',phaseStart,durationWeeks:1,goalRatePercent:-0.5,energyAdjustmentPercent:15};
+  expect((await context.request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'profile',recordId:state.id,expectedRevision:state.profileRevision,data:cut}})).ok()).toBeTruthy();
+  const preview=await (await context.request.get('/api/coach/preview')).json();
+  expect((await context.request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:preview.revision}})).ok()).toBeTruthy();
+  await page.reload();
+  await page.getByRole('button',{name:'Dashboard',exact:true}).click();
+  await page.getByRole('button',{name:'Goal complete',exact:true}).click();
+  await page.getByRole('button',{name:'Complete goal',exact:true}).click();
+  await expect(page.getByRole('spinbutton',{name:'What weight do you want to maintain? (kg)'})).toHaveValue('81');
+  const saved=await (await context.request.get('/api/state')).json();
+  expect(JSON.parse(saved.plans[0].resultJson).effectiveGoal).toBe('lose');
+});
+
 async function changeGoal(page:Page){
   await page.getByRole('button',{name:'Edit plan',exact:true}).click();await step(page,'Goal');
   await page.getByRole('radio',{name:'Fat loss',exact:true}).check();

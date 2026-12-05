@@ -28,7 +28,7 @@
 
 /* Photo frames & preview images rounded 18px */
 .body-photo-frame, .compare-photo-frame, .compare-overlay-frame,
-.photo-viewer-image, .photo-set-slot img, .photo-gallery-previews img,
+.photo-set-slot img, .photo-gallery-previews img,
 .photo-lazy-frame, .photo-preview {
   border-radius: 18px !important;
 }
@@ -370,8 +370,6 @@
 @media (max-width: 639px) { .photo-gallery-previews { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } }
 .photo-gallery-previews figure { margin: 0; min-width: 0; }
 .photo-gallery-previews figcaption { padding-top: 8px; font-size: 0.78rem; font-weight: 600; color: var(--muted-foreground); text-align: center; }
-.photo-viewer-panel { max-width: 760px; margin-inline: auto; padding: 24px 26px; }
-.photo-viewer-panel .photo-angle-selector { margin: 0 auto 20px; }
 
 /* ==========================================================================
    7. HOVER INTERACTIONS (Gated strictly by hover & fine pointer)

@@ -1,0 +1,55 @@
+using Nutrition.Api.Domain;
+using Xunit;
+
+namespace Nutrition.Tests;
+
+public sealed class MaintenanceGoalTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 6);
+    private static readonly Profile Profile = new()
+    {
+        Age = 30, HeightCm = 175, WeightKg = 75, Goal = "maintain", Maintenance = 2500,
+        TargetWeightKg = 75, GoalRatePercent = 0, PhaseMode = "open"
+    };
+
+    [Theory]
+    [InlineData(75.6, 2500)]
+    [InlineData(76, 2375)]
+    [InlineData(74, 2622)]
+    public void Uses_the_same_correction_for_proposals_and_guidance(double trendKg, double expected)
+    {
+        var weights = Weights(trendKg);
+        var proposal = Coach.Calculate(Profile, [], weights, null, Today);
+        var guidance = ExpenditureTrajectory.SuggestedCalories(Profile, 2500, trendKg);
+        Assert.Equal(expected, proposal.Calories);
+        Assert.Equal(expected, guidance);
+        Assert.Equal(2500, proposal.Expenditure);
+    }
+
+    [Fact]
+    public void An_old_or_isolated_weigh_in_and_a_legacy_plan_do_not_trigger_a_correction()
+    {
+        Assert.Equal(2500, Coach.Calculate(Profile, [], [new(Today, 77)], null, Today).Calories);
+        Assert.Equal(2500, Coach.Calculate(Profile, [], Weights(77, 8), null, Today).Calories);
+        Assert.Equal(2500, Coach.Calculate(Profile with { TargetWeightKg = null }, [], Weights(77), null, Today).Calories);
+    }
+
+    [Fact]
+    public void Cannot_recommend_a_deficit_to_maintain_an_underweight_target()
+    {
+        Assert.Equal(2500, Coach.Calculate(Profile with { TargetWeightKg = 55 }, [], Weights(58), null, Today).Calories);
+    }
+
+    [Fact]
+    public void Weekly_changes_remain_bounded_and_return_to_expenditure_inside_the_band()
+    {
+        var cut = Coach.Calculate(Profile, [], Weights(76), new(2500, 2500), Today, adaptiveOverride: true);
+        Assert.Equal(2400, cut.Calories);
+        var hold = Coach.Calculate(Profile, [], Weights(75), new(2475, 2500), Today, adaptiveOverride: true);
+        Assert.Equal(2500, hold.Calories);
+        Assert.Equal(75, hold.GoalProgress!.TargetWeight);
+    }
+
+    private static WeightPoint[] Weights(double kg, int latestDaysAgo = 0) =>
+        Enumerable.Range(latestDaysAgo, 7).Select(daysAgo => new WeightPoint(Today.AddDays(-daysAgo), kg)).ToArray();
+}

@@ -160,3 +160,7 @@ describe('coachCalc', ()=>{
     expect(pace.carbs).toBe(0);
   });
 });
+it.each([[75.6,2500],[76,2375],[74,2622],[null,2500]])('previews maintenance for a trend of %s kg', (trend,target)=>{
+  const profile={...base,goal:'maintain' as const,targetWeightKg:75,goalRatePercent:0,maintenance:2500};
+  expect(calculateLivePace(profile,undefined,undefined,undefined,trend).target).toBe(target);
+});

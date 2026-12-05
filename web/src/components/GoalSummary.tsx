@@ -2,6 +2,7 @@ import {Flag} from 'lucide-react';
 import type {GoalProgress,UnitPreferences,WeightGoalMetric} from '../types';
 import {number,readableDate} from '../lib/format';
 import {defaultUnits,displayWeight,weightLabel} from '../lib/units';
+import {maintenanceBandKg} from '../lib/maintenanceGoal';
 
 const heading=(progress:GoalProgress)=>progress.complete?'Goal complete'
   :(progress.durationReached||progress.scaleReached||progress.trendReached)?'Goal reached'
@@ -19,11 +20,12 @@ export function GoalSummary({progress,units=defaultUnits,weightGoalMetric='scale
     :(progress.scaleWeight??progress.startWeight);
   const startWeight=progress.startWeight;
   const targetWeight=progress.targetWeight;
+  const maintainsWeight=progress.goal==='maintain'&&targetWeight!=null;
   const isFarther=weight&&startWeight!=null&&targetWeight!=null&&currentWeight!=null&&((targetWeight-startWeight)*(currentWeight-startWeight)<0);
   const movement=isFarther&&startWeight!=null?currentWeight-startWeight:null;
   const movementFormatted=movement!=null?displayWeight(movement,units.weight,1):null;
   const awayText=movement!=null&&movementFormatted!=null&&movementFormatted!=='0'&&movementFormatted!=='0.0'?`${movement>0?'+':''}${movementFormatted} ${unit} since start`:null;
-  const hasFigures=weight||Boolean(progress.phaseEnd)||progress.weeklyChange!=null;
+  const hasFigures=weight||maintainsWeight||Boolean(progress.phaseEnd)||progress.weeklyChange!=null;
   return <div className={`goal-summary${progress.complete?' goal-reached':''}`}>
     <div className="goal-summary-head">
       {icon&&<GoalIcon/>}
@@ -36,6 +38,11 @@ export function GoalSummary({progress,units=defaultUnits,weightGoalMetric='scale
     {progress.percent!=null&&<progress max="100" value={progress.percent} aria-label={progress.mode==='duration'?'Phase duration progress':'Weight goal progress'}/>}
     {!hasFigures&&<p className="source goal-summary-note">No end date or target weight is set. Accepted targets stay in place until you accept a new plan.</p>}
     {hasFigures&&<dl className="goal-figures">
+      {maintainsWeight&&<>
+        <div><dt>Maintenance weight</dt><dd>{displayWeight(targetWeight,units.weight,1)} <span className="unit">{unit}</span></dd></div>
+        <div><dt>Trend weight</dt><dd>{displayWeight(progress.trendWeight,units.weight,1)} <span className="unit">{unit}</span></dd></div>
+        <div><dt>Maintenance range</dt><dd>{displayWeight(targetWeight-maintenanceBandKg,units.weight,1)}–{displayWeight(targetWeight+maintenanceBandKg,units.weight,1)} <span className="unit">{unit}</span></dd></div>
+      </>}
       {weight&&<>
         <div><dt>Start</dt><dd>{displayWeight(progress.startWeight,units.weight,1)} <span className="unit">{unit}</span></dd></div>
         <div><dt>Now</dt><dd>{displayWeight(currentWeight,units.weight,1)} <span className="unit">{unit}</span></dd></div>
