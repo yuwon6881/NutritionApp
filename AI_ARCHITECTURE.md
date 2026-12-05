@@ -54,6 +54,6 @@ Personal API tokens are read-only. The Ask AI model loop itself never accepts a 
 - Token routes return stored units (kcal, kg, cm) with unit labels; tools, including through the gateway, convert to the account's energy and weight units.
 - Weight trend naming: `get_weight_trend` serves `trendWeight` from the chart trend (`WeightHistory` with `ProgressSummaryService.WeightPoints`), the same series as `progress/summary`, and `currentTrendWeight` is its latest value. The stored coach snapshot (`ExpenditureEstimates.TrendWeightKg`, computed per day without hindsight) is a point-in-time coaching input; any AI tool output that shows it must name it `coachTrendWeight`. Both agree on the latest weigh-in date, and a parity test compares them.
 - Tool results record ids in the evidence ledger that gates proposed actions. That side effect stays in the tool layer when logic moves into a service.
-- A read can refresh derived caches (expenditure trajectory, under the account mutation lock) from either surface; the gateway's progress limiter bounds that.
+- `get_expenditure_trend` and `get_coaching_recommendation` can refresh derived expenditure snapshots under the account mutation lock. `search_food_database` can call external providers and refresh the public-product cache. The gateway's `progress` limiter applies to all three tools.
 
 The tool-by-route inventory, known drift and the alignment plan live in the workspace `PERSONAL_API_TOOL_ALIGNMENT_PLAN.md`.
