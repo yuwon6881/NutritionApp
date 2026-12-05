@@ -110,6 +110,8 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   const [foodReturnFocus,setFoodReturnFocus]=useState<HTMLElement|null>(null);
   const [foodOriginPage,setFoodOriginPage]=useState<Page>('today');
   const [weightOpen,setWeightOpen]=useState(false);
+  const weightMounted=useRef(false);
+  if(weightOpen)weightMounted.current=true;
   const [weightDate,setWeightDate]=useState(today());
   const [weightEditing,setWeightEditing]=useState<Weight>();
   const [weightInitialKg,setWeightInitialKg]=useState<number>();
@@ -378,7 +380,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
       {store.state&&<>
         {foodMounted.current&&<Suspense fallback={null}><LogFood key={`${foodDate}:${foodEditing?.id??'new'}:${foodInitialTab}:${foodInitialStep}:${foodInitialTime??''}:${foodInitialQuickAdd?JSON.stringify(foodInitialQuickAdd):''}:${foodInitialAiDescription??''}`} open={foodOpen} store={store} date={foodDate} editing={foodEditing} initialTab={foodInitialTab} initialStep={foodInitialStep} initialAi={foodInitialTab==='ai'} onReady={()=>foodOpening.current?.()} initialTime={foodInitialTime} initialQuery={foodInitialQuery} initialQuickAdd={foodInitialQuickAdd} initialAiDescription={foodInitialAiDescription} restoreFocus={foodReturnFocus} onClose={()=>setFoodOpen(false)} onSaved={()=>{setFoodOpen(false);setFoodDate(foodDate);requestPage(foodSavedPage);}}/></Suspense>}
         {(isNativeApp()||hasPwaIncoming)&&authReady&&!needsProfile&&store.state&&<Suspense fallback={null}><IncomingPhoto key={user} accountId={user} displayName={store.state.displayName} initialDate={activeDate} blocked={foodOpen||weightOpen} onAttached={day=>openFood(day,undefined,'ai',null)}/></Suspense>}
-        {weightOpen&&<Suspense fallback={null}><WeightEntryDialog open store={store} date={weightDate} initial={weightEditing} initialWeightKg={weightInitialKg} restoreFocus={weightReturnFocus} onClose={()=>setWeightOpen(false)}/></Suspense>}
+        {weightMounted.current&&<Suspense fallback={null}><WeightEntryDialog open={weightOpen} store={store} date={weightDate} initial={weightEditing} initialWeightKg={weightInitialKg} restoreFocus={weightReturnFocus} onClose={()=>setWeightOpen(false)}/></Suspense>}
         {copyMounted.current&&<Suspense fallback={null}><CopyDayDialog open={copyOpen} store={store} sourceDate={copyDate} entries={copyEntries} restoreFocus={copyReturnFocus} onClose={()=>setCopyOpen(false)}/></Suspense>}
       </>}
       <AiAssistantLauncher isOpen={aiOpen} onClose={()=>setAiOpen(false)} onActions={handleAiActions} surface={page} units={store.state?unitsFor(store.state.settings):undefined}/>
