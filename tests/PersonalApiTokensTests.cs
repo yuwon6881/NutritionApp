@@ -39,13 +39,15 @@ public sealed class PersonalApiTokensTests
             var spec = await agent.GetFromJsonAsync<JsonElement>("/api/personal-api/openapi.json");
             Assert.Equal("https://localhost", spec.GetProperty("servers")[0].GetProperty("url").GetString());
             Assert.All(spec.GetProperty("paths").EnumerateObject(), route =>
-                Assert.All(route.Value.EnumerateObject(), operation => Assert.Equal("get", operation.Name)));
+                Assert.All(route.Value.EnumerateObject(), operation =>
+                    Assert.Equal(route.Name == "/api/personal-api/tools/{name}" ? "post" : "get", operation.Name)));
             using var response = await owner.PostAsJsonAsync("/api/personal-api-tokens", new { name = "Muse", expiresInDays = 30 });
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             var token = await response.Content.ReadFromJsonAsync<JsonElement>();
             var secret = token.GetProperty("secret").GetString()!;
             agent.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secret);
-            foreach (var route in spec.GetProperty("paths").EnumerateObject())
+            // The gateway run route is POST and is covered by PersonalApiToolGatewayTests.
+            foreach (var route in spec.GetProperty("paths").EnumerateObject().Where(r => r.Value.TryGetProperty("get", out _)))
             {
                 var operation = route.Value.GetProperty("get");
                 var path = route.Name;

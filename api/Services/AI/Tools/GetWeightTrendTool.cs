@@ -14,7 +14,7 @@ public sealed class GetWeightTrendTool : IAiTool
     }
 
     public string Name => "get_weight_trend";
-    public string Description => "Get scale weigh-ins and smoothed trend weights over a recent time period.";
+    public string Description => "Get scale weigh-ins and smoothed trend weights (the same trend the Progress screen charts) over a recent time period.";
 
     public JsonObject ParametersSchema => new()
     {
@@ -41,41 +41,24 @@ public sealed class GetWeightTrendTool : IAiTool
             .OrderBy(w => w.Date)
             .ToListAsync(cancellationToken);
 
-        var trends = await _db.ExpenditureEstimates.AsNoTracking()
-            .Where(e => e.Date >= fromDate && e.Date <= context.Today)
-            .ToDictionaryAsync(e => e.Date, cancellationToken);
+        // The chart trend, through the code progress/summary uses, so an agent and the Progress screen
+        // show the same value for a date. The stored coach snapshot is a point-in-time input, not this.
+        var chart = (await WeightHistory.Compute(_db, fromDate, context.Today,
+                history => (ProgressSummaryService.WeightPoints(history, fromDate), (DateOnly?)fromDate), cancellationToken))
+            .ToDictionary(point => point.Date, point => point.TrendKg);
 
         context.Evidence.RecordAll(AiEvidenceLedger.Weight, weights.Select(w => w.Id.ToString()));
 
-        var points = weights.Select(w =>
+        var points = weights.Select(w => new
         {
-            trends.TryGetValue(w.Date, out var trendEst);
-            return new
-            {
-                id = w.Id.ToString(),
-                date = w.Date.ToString("yyyy-MM-dd"),
-                scaleWeight = ConvertWeight(w.Kg, context.WeightUnit),
-                trendWeight = trendEst?.TrendWeightKg.HasValue == true
-                    ? ConvertWeight(trendEst.TrendWeightKg.Value, context.WeightUnit)
-                    : (double?)null,
-                context = w.Context
-            };
+            id = w.Id.ToString(),
+            date = w.Date.ToString("yyyy-MM-dd"),
+            scaleWeight = ConvertWeight(w.Kg, context.WeightUnit),
+            trendWeight = chart.GetValueOrDefault(w.Date) is double trend ? ConvertWeight(trend, context.WeightUnit) : (double?)null,
+            context = w.Context
         }).ToList();
 
-        double? currentTrend = null;
-        if (trends.TryGetValue(context.Today, out var todayTrend) && todayTrend.TrendWeightKg.HasValue)
-        {
-            currentTrend = ConvertWeight(todayTrend.TrendWeightKg.Value, context.WeightUnit);
-        }
-        else
-        {
-            var latestTrend = trends.Values
-                .Where(t => t.TrendWeightKg.HasValue)
-                .OrderByDescending(t => t.Date)
-                .FirstOrDefault();
-            if (latestTrend?.TrendWeightKg.HasValue == true)
-                currentTrend = ConvertWeight(latestTrend.TrendWeightKg.Value, context.WeightUnit);
-        }
+        var currentTrend = points.LastOrDefault(point => point.trendWeight.HasValue)?.trendWeight;
 
         return AiToolResult.Of(new
         {

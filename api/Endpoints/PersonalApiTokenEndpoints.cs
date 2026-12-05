@@ -11,10 +11,30 @@ public static class PersonalApiTokenEndpoints
 {
     private const string Prefix = "nut_pat_";
     private sealed class Allowed;
+    private sealed class ToolGateway;
+    private const string TokenAuthenticated = "PersonalApi.TokenAuthenticated";
     public sealed record CreateToken(string? Name, int? ExpiresInDays);
 
     public static RouteHandlerBuilder AllowPersonalToken(this RouteHandlerBuilder route)
         => route.WithMetadata(new Allowed());
+
+    // The only marker that admits a POST: the tool gateway (list and run). Every other token route stays GET-only.
+    public static RouteHandlerBuilder AllowPersonalToolGateway(this RouteHandlerBuilder route)
+        => route.WithMetadata(new ToolGateway());
+
+    // Every route a token can reach: the GET reads and the two gateway routes. The spec test compares this set to the OpenAPI document.
+    internal static bool IsPersonalTokenRoute(Endpoint endpoint)
+        => endpoint.Metadata.GetMetadata<Allowed>() is not null || endpoint.Metadata.GetMetadata<ToolGateway>() is not null;
+
+    public static bool IsTokenAuthenticated(HttpContext http) => http.Items.ContainsKey(TokenAuthenticated);
+
+    private static bool MayUse(HttpContext http)
+    {
+        var metadata = http.GetEndpoint()?.Metadata;
+        if (metadata is null) return false;
+        if (HttpMethods.IsGet(http.Request.Method)) return metadata.GetMetadata<Allowed>() is not null || metadata.GetMetadata<ToolGateway>() is not null;
+        return HttpMethods.IsPost(http.Request.Method) && metadata.GetMetadata<ToolGateway>() is not null;
+    }
 
     public static bool HasPersonalBearer(HttpRequest request)
         => request.Headers[HeaderNames.Authorization].ToString()
@@ -33,10 +53,11 @@ public static class PersonalApiTokenEndpoints
         var token = await db.PersonalApiTokens.IgnoreQueryFilters().AsNoTracking()
             .SingleOrDefaultAsync(x => x.Hash == hash && (x.ExpiresAt == null || x.ExpiresAt > now), ct);
         Validation.Require(token is not null, "Invalid or expired personal API token.", 401);
-        Validation.Require(HttpMethods.IsGet(http.Request.Method) && http.GetEndpoint()?.Metadata.GetMetadata<Allowed>() is not null,
+        Validation.Require(MayUse(http),
             "Personal API tokens cannot access this operation.", 403);
         Validation.Require(limits.AllowToken(http, token!.Id), "This personal API token is sending too many requests.", 429);
         db.CurrentUser = token.UserId;
+        http.Items[TokenAuthenticated] = true;
         var cutoff = now.AddHours(-1);
         if (token.LastUsedAt is null || token.LastUsedAt < cutoff)
         {

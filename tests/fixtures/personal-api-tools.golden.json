@@ -1,0 +1,95 @@
+[
+  {
+    "name": "get_body_fat_history",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "get_coaching_history",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "get_coaching_recommendation",
+    "parameters": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "get_daily_summary",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "days": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "get_expenditure_trend",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "get_food_log",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "name": "get_weight_trend",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "search_food_database",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  }
+]

@@ -5,7 +5,12 @@ using System.Text.Json.Serialization;
 
 namespace Nutrition.Api.Services.AI.Tools;
 
-public sealed record AiToolExecution(string ToolName, string Label, string Output, bool Succeeded, bool Truncated, bool Approximate);
+// FailureKind lets a caller (the personal API gateway) pick a status without parsing the model-facing message.
+public enum AiToolFailureKind { None, UnknownTool, InvalidArguments, TooLarge, BudgetExhausted, ServerError }
+
+public sealed record AiToolExecution(
+    string ToolName, string Label, string Output, bool Succeeded, bool Truncated, bool Approximate,
+    AiToolFailureKind FailureKind = AiToolFailureKind.None);
 
 // Runs one model-requested call. Every failure becomes a model-readable error result rather than
 // an exception, so a bad argument or an exhausted budget costs one round, never the whole turn.
@@ -36,7 +41,7 @@ public sealed class AiToolExecutor
         var tool = _registry.Find(call.Name);
         if (tool == null)
         {
-            return Failure(call.Name, "Checking your data",
+            return Failure(call.Name, "Checking your data", AiToolFailureKind.UnknownTool,
                 $"Unknown tool '{call.Name}'. Available tools: {string.Join(", ", _registry.Tools.Select(t => t.Name))}.");
         }
 
@@ -47,7 +52,7 @@ public sealed class AiToolExecutor
         }
         catch (AiToolArgumentException ex)
         {
-            return Failure(tool.Name, tool.ProgressLabel(AiToolArgs.Empty), ex.Message);
+            return Failure(tool.Name, tool.ProgressLabel(AiToolArgs.Empty), AiToolFailureKind.InvalidArguments, ex.Message);
         }
 
         var label = SafeLabel(tool, args);
@@ -55,7 +60,7 @@ public sealed class AiToolExecutor
         if (_turnCache.TryGetValue(cacheKey, out var cached)) return cached;
         if (!context.Budget.TryReserveCall())
         {
-            return Failure(tool.Name, label,
+            return Failure(tool.Name, label, AiToolFailureKind.BudgetExhausted,
                 "The tool-call budget for this answer is used up. Answer from the results you already have and say what is missing.");
         }
 
@@ -69,12 +74,12 @@ public sealed class AiToolExecutor
         }
         catch (AiToolArgumentException ex)
         {
-            return Remember(cacheKey, Failure(tool.Name, label, ex.Message));
+            return Remember(cacheKey, Failure(tool.Name, label, AiToolFailureKind.InvalidArguments, ex.Message));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "AI tool {Tool} failed.", tool.Name);
-            return Failure(tool.Name, label, "This lookup failed on the server. Do not guess the answer; tell the user it could not be checked.");
+            return Failure(tool.Name, label, AiToolFailureKind.ServerError, "This lookup failed on the server. Do not guess the answer; tell the user it could not be checked.");
         }
 
         var data = JsonSerializer.SerializeToNode(result.Data, SerializerOptions);
@@ -94,7 +99,7 @@ public sealed class AiToolExecutor
             output.Length);
         if (!context.Budget.TryConsumeCharacters(output.Length))
         {
-            return Failure(tool.Name, label,
+            return Failure(tool.Name, label, AiToolFailureKind.TooLarge,
                 "That result was too large to use. Narrow the request (a shorter date range, a smaller limit, or a specific search) and try again.");
         }
 
@@ -120,6 +125,6 @@ public sealed class AiToolExecutor
         }
     }
 
-    private static AiToolExecution Failure(string toolName, string label, string message) =>
-        new(toolName, label, new JsonObject { ["ok"] = false, ["error"] = message }.ToJsonString(), false, false, false);
+    private static AiToolExecution Failure(string toolName, string label, AiToolFailureKind kind, string message) =>
+        new(toolName, label, new JsonObject { ["ok"] = false, ["error"] = message }.ToJsonString(), false, false, false, kind);
 }
