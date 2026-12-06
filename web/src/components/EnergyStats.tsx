@@ -18,6 +18,6 @@ export function EnergyStats({stats,energyUnit}:{stats?:ProgressEnergyStatistics;
   return <dl className="energy-stats">
     <Stat label="Complete days" value={<>{stats?.completeDays??0} <span className="unit">of {days}</span></>} />
     <Stat label="Average intake" value={<>{displayEnergy(stats?.averageIntake,energyUnit)} {unit}</>}/>
-    <Stat label="Total balance" tone={tone} value={<>{signedEnergy(balance,energyUnit)} {unit}</>}/>
+    <Stat label="Recorded balance" tone={tone} value={<>{signedEnergy(balance,energyUnit)} {unit}{stats?.balanceDays!=null&&<small> ({stats.balanceDays}/{days} days)</small>}</>}/>
   </dl>;
 }

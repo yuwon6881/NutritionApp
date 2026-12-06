@@ -11,7 +11,9 @@ export function useProgressSummary(store:NutritionStore,period:ProgressPeriod,en
   useEffect(()=>{
     if(cached)setRetained(cached);
   },[cached]);
-  const activeSummary=cached??retained;
+  // Never label retained data with a different historical range.
+  const switchingRange=period.startsWith('range:')||retained?.period.startsWith('range:');
+  const activeSummary=cached??(switchingRange&&retained?.period!==period?undefined:retained);
   const isFetching=!cached&&enabled;
   const [loading,setLoading]=useState(isFetching);
   const refreshProgress=store.refreshProgress;
@@ -28,7 +30,7 @@ export function useProgressSummary(store:NutritionStore,period:ProgressPeriod,en
   useEffect(()=>{void load();return()=>{++request.current;};},[load,revision,store.calendarDate]);
   return {
     summary:activeSummary,
-    displayedPeriod:cached?period:(retained?.period??period),
+    displayedPeriod:activeSummary?.period??period,
     error,
     loading:enabled&&(loading||(!cached&&!error)),
     retry:load

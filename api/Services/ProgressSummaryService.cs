@@ -9,8 +9,8 @@ public sealed record ProgressGrouping(string Weight, string Energy);
 public sealed record ProgressWeightPoint(DateOnly Date, double ScaleKg, double? TrendKg);
 public sealed record ProgressWeightStatistics(int Count, double? AverageKg, double? MinimumKg, double? MaximumKg, double? FirstKg, double? LatestKg, double? LatestTrendKg, double? TrendChangeKg);
 public sealed record ProgressWeightSummary(ProgressWeightStatistics Statistics, IReadOnlyList<ProgressWeightPoint> Series, IReadOnlyList<Weight> EditableWeighIns);
-public sealed record ProgressEnergyBucket(DateOnly Date, DateOnly End, double? Intake, double? Maintenance, double? Balance, bool Complete, int Days, int LoggedDays);
-public sealed record ProgressEnergyStatistics(int Days, int LoggedDays, int CompleteDays, double? TotalIntake, double? AverageIntake, double? AverageMaintenance, double? TotalBalance, int SurplusDays, int DeficitDays);
+public sealed record ProgressEnergyBucket(DateOnly Date, DateOnly End, double? Intake, double? Maintenance, double? Balance, bool Complete, int Days, int LoggedDays, int BalanceDays = 0, double? RecordedBalance = null);
+public sealed record ProgressEnergyStatistics(int Days, int LoggedDays, int CompleteDays, double? TotalIntake, double? AverageIntake, double? AverageMaintenance, double? TotalBalance, int SurplusDays, int DeficitDays, int BalanceDays = 0);
 public sealed record ProgressEstimatePoint(DateOnly Date, long Revision, double? Expenditure, int? SuggestedCalories, string? HoldReason);
 public sealed record ProgressEnergySummary(ProgressEnergyStatistics Statistics, IReadOnlyList<ProgressEnergyBucket> Series, IReadOnlyList<ProgressEstimatePoint> Estimates);
 public sealed record ProgressSummaryResponse(string Period, DateOnly Start, DateOnly End, long Revision, ProgressGrouping Grouping, ProgressWeightSummary Weight, ProgressEnergySummary Energy, bool AwaitingSynchronization = false);
@@ -37,8 +37,8 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         using var gate = await ReadGate.Enter(key,ct);
         if (cache.TryGetValue(key, out cached) && cached is not null) return cached;
 
-        var snapshots = profile is null ? [] : await ReadEstimates(start, ct);
-        var weight = await BuildWeightSummary(start, end, ct);
+        var snapshots = profile is null ? [] : await ReadEstimates(start, end, ct);
+        var weight = await BuildWeightSummary(start, end, current, ct);
         var energy = await BuildEnergySummary(period, start, end, current, snapshots, ct);
         var result = new ProgressSummaryResponse(
             period,
@@ -58,6 +58,11 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
 
     public static string NormalizePeriod(string? value, bool requireKnown = false)
     {
+        if (value?.StartsWith("range:", StringComparison.Ordinal) == true)
+        {
+            ParseRange(value, DateOnly.MaxValue);
+            return value;
+        }
         return value?.Trim().ToLowerInvariant() switch
         {
             "week" or "last-week" or "7" => "week",
@@ -71,9 +76,21 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         };
     }
 
+    private static (DateOnly Start, DateOnly End) ParseRange(string value, DateOnly today)
+    {
+        var parts = value.Split(':');
+        if (parts.Length != 3 ||
+            !DateOnly.TryParseExact(parts[1], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var start) ||
+            !DateOnly.TryParseExact(parts[2], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var end) ||
+            start < new DateOnly(2000, 1, 1) || end < start || end > today)
+            throw new DomainException("Choose an ordered date range from 2000 through today.");
+        return (start, end);
+    }
+
     public static (DateOnly Start, DateOnly End) ResolveRange(string period, DateOnly today, DateOnly? earliest = null)
     {
         var normalized = NormalizePeriod(period);
+        if (normalized.StartsWith("range:", StringComparison.Ordinal)) return ParseRange(normalized, today);
         var end = today;
         var start = normalized switch
         {
@@ -99,7 +116,7 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         return days <= 31 ? "daily" : days <= 186 ? "weekly" : "monthly";
     }
 
-    private async Task<IReadOnlyList<ProgressEstimatePoint>> ReadEstimates(DateOnly start, CancellationToken ct)
+    private async Task<IReadOnlyList<ProgressEstimatePoint>> ReadEstimates(DateOnly start, DateOnly end, CancellationToken ct)
     {
         var recent = await trajectory.EnsureThroughToday(ct);
         if (recent.Count == 0) return [];
@@ -114,11 +131,11 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
                 .Select(item => new ProgressEstimatePoint(item.Date, item.SourceRevision, item.Expenditure, item.SuggestedCalories, item.HoldReason))
                 .FirstOrDefaultAsync(ct);
             if (opening is not null) points.Add(opening);
-            points.AddRange(await older.Where(item => item.Date >= start).OrderBy(item => item.Date)
+            points.AddRange(await older.Where(item => item.Date >= start && item.Date <= end).OrderBy(item => item.Date)
                 .Select(item => new ProgressEstimatePoint(item.Date, item.SourceRevision, item.Expenditure, item.SuggestedCalories, item.HoldReason))
                 .ToListAsync(ct));
         }
-        points.AddRange(recent.Select(item => new ProgressEstimatePoint(item.Date, item.SourceRevision, item.Expenditure, item.SuggestedCalories, item.HoldReason)));
+        points.AddRange(recent.Where(item => item.Date <= end).Select(item => new ProgressEstimatePoint(item.Date, item.SourceRevision, item.Expenditure, item.SuggestedCalories, item.HoldReason)));
         return points;
     }
 
@@ -132,14 +149,17 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
             await db.Weights.Where(item => !item.Deleted).MinAsync(item => (DateOnly?)item.Date, ct),
             await db.Plans.Where(item => !item.Deleted).MinAsync(item => (DateOnly?)item.Date, ct)
         ];
-        return earliest.Min() ?? fallback;
+        return earliest.Where(date => date <= fallback).Min() ?? fallback;
     }
 
-    private async Task<ProgressWeightSummary> BuildWeightSummary(DateOnly start, DateOnly end, CancellationToken ct)
+    private async Task<ProgressWeightSummary> BuildWeightSummary(DateOnly start, DateOnly end, DateOnly current, CancellationToken ct)
     {
         // Smooth with a warm-up before the period rather than from the period's first weigh-in:
         // a raw seed would change the trend whenever the chart window changes.
-        var points = await WeightHistory.Compute(db, start, end, history => (WeightPoints(history, start), (DateOnly?)start), ct);
+        // Later readings can confirm a temporary change and set the outlier threshold.
+        // Slice after classification so zooming into an older month preserves its trend.
+        var points = await WeightHistory.Compute(db, start, current, history =>
+            (WeightPoints(history, start).Where(point => point.Date <= end).ToList(), (DateOnly?)start), ct);
         var values = points.Select(item => item.ScaleKg).ToArray();
         var statistics = new ProgressWeightStatistics(
             values.Length,
@@ -205,9 +225,10 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
             var resolved = LoggingDay.Status(date, current, status?.Status, totals.ContainsKey(date));
             var complete = resolved is "complete" or "fasting";
             double? intake = totals.TryGetValue(date, out var total) ? total.Calories : complete ? 0 : null;
+            double? balance = complete && intake is not null && activeMaintenance is not null ? intake - activeMaintenance : null;
             daily.Add(new ProgressEnergyBucket(date, date, intake, activeMaintenance,
-                complete && intake is not null && activeMaintenance is not null ? intake - activeMaintenance : null,
-                complete, 1, intake is null ? 0 : 1));
+                balance,
+                complete, 1, intake is null ? 0 : 1, balance.HasValue ? 1 : 0, balance));
         }
 
         var knownIntake = daily.Where(item => item.Intake is not null).Select(item => item.Intake!.Value).ToArray();
@@ -223,7 +244,7 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
             knownMaintenance.Length == 0 ? null : knownMaintenance.Average(),
             balances.Length == 0 ? null : balances.Sum(),
             balances.Count(value => value > 0),
-            balances.Count(value => value < 0));
+            balances.Count(value => value < 0), balances.Length);
         var grouped = GroupEnergy(daily, EnergyGrouping(period, start, end));
         var estimates = snapshots.Where(item => item.Date >= start && item.Date <= end && (item.Expenditure.HasValue || item.SuggestedCalories.HasValue)).ToArray();
         return new ProgressEnergySummary(stats, grouped, estimates);
@@ -231,23 +252,25 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
 
     private static IReadOnlyList<ProgressWeightPoint> ReduceWeightSeries(IReadOnlyList<ProgressWeightPoint> points)
     {
-        const int max = 400;
-        if (points.Count <= max) return points;
-        var keep = new HashSet<int> { 0, points.Count - 1 };
-        foreach (var selector in new Func<ProgressWeightPoint, double?>[] { item => item.ScaleKg, item => item.TrendKg })
+        if (points.Count <= 400) return points;
+        // Keep local peaks and troughs on their actual dates. A shorter selected range
+        // returns the original readings, including days omitted from this overview.
+        var span = points[^1].Date.DayNumber - points[0].Date.DayNumber + 1;
+        var width = (int)Math.Ceiling(span / 99d);
+        var keep = new HashSet<ProgressWeightPoint> { points[0], points[^1] };
+        foreach (var window in points.GroupBy(p => (p.Date.DayNumber - points[0].Date.DayNumber) / width))
         {
-            var indices = Enumerable.Range(0, points.Count).Where(index => selector(points[index]).HasValue).ToArray();
-            if (indices.Length == 0) continue;
-            keep.Add(indices.MinBy(index => selector(points[index])));
-            keep.Add(indices.MaxBy(index => selector(points[index])));
+            keep.Add(window.MinBy(p => p.ScaleKg)!);
+            keep.Add(window.MaxBy(p => p.ScaleKg)!);
+            var trends = window.Where(p => p.TrendKg.HasValue).ToArray();
+            if (trends.Length == 0) continue;
+            keep.Add(trends.MinBy(p => p.TrendKg)!);
+            keep.Add(trends.MaxBy(p => p.TrendKg)!);
         }
-        var remaining = max - keep.Count;
-        for (var i = 1; i <= remaining; i++)
-            keep.Add((int)Math.Round(i * (points.Count - 1d) / (remaining + 1), MidpointRounding.AwayFromZero));
-        return keep.OrderBy(index => index).Select(index => points[index]).ToList();
+        return keep.OrderBy(p => p.Date).ToList();
     }
 
-    private static IReadOnlyList<ProgressEnergyBucket> GroupEnergy(IReadOnlyList<ProgressEnergyBucket> daily, string grouping)
+    internal static IReadOnlyList<ProgressEnergyBucket> GroupEnergy(IReadOnlyList<ProgressEnergyBucket> daily, string grouping)
     {
         if (grouping == "daily") return daily;
         var buckets = new List<List<ProgressEnergyBucket>>();
@@ -260,11 +283,6 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
             key = itemKey; current.Add(item);
         }
         if (current.Count > 0) buckets.Add(current);
-        if (buckets.Count > 120)
-        {
-            var size = (int)Math.Ceiling(buckets.Count / 120d);
-            buckets = buckets.Chunk(size).Select(chunk => chunk.SelectMany(items => items).ToList()).ToList();
-        }
         return buckets.Select(Combine).ToList();
     }
 
@@ -281,7 +299,7 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
             balances.Length == items.Count ? balances.Sum() : null,
             items.All(item => item.Complete),
             items.Sum(item => item.Days),
-            items.Sum(item => item.LoggedDays));
+            items.Sum(item => item.LoggedDays), balances.Length, balances.Length == 0 ? null : balances.Sum());
     }
 
     private static DateOnly Monday(DateOnly date) => date.AddDays(-(((int)date.DayOfWeek + 6) % 7));

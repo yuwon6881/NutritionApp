@@ -66,6 +66,7 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
 export function ChartCardSkeleton(){
   return <div className="panel skeleton-panel" aria-hidden="true">
     <SkeletonBlock width="30%" height={22}/>
+    <SkeletonBlock width="55%" height={44}/>
     <SkeletonBlock height={40} radius={999}/>
     <SkeletonBlock height={214} radius={16}/>
   </div>;

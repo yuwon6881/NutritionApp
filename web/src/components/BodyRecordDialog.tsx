@@ -17,6 +17,7 @@ import {prepareImage} from '../lib/image';
 import {unitsFor} from '../lib/units';
 import {allMeasurementKeys,angleLabel,angles,bodyFatMethods,circumferenceUnitFor,fromCentimetres,measurementGroups,measurementLabel,photoContentUrl,toCentimetres} from '../lib/bodyMeasurements';
 import {buildEstimateRequest} from '../lib/bodyFatEstimate';
+import {cachedTrendOnOrBefore} from '../lib/cachedTrend';
 import {BodyFatEstimate} from './body/BodyFatEstimate';
 import {useOnlineStatus} from './ui/useOnlineStatus';
 
@@ -27,9 +28,8 @@ async function captureBodyContext(store:NutritionStore,date:string):Promise<Body
   }
   const state=store.state;
   const scale=[...(state?.weights??[])].filter(w=>!w.deleted&&w.date<=date).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
-  const cachedPoints=Object.values(store.local?.progress??{}).flatMap(summary=>summary.weight.series).filter(point=>point.date<=date).sort((a,b)=>a.date.localeCompare(b.date));
-  const trend=cachedPoints.at(-1);
-  return {scaleKg:scale?.kg??null,scaleDate:scale?.date??null,trendKg:trend?.trendKg??null,trendDate:trend?.date??null,capturedAt:new Date().toISOString(),calculationVersion:'coach-trend-half-life-7d-v1',provenance:'cached'};
+  const trend=cachedTrendOnOrBefore(store.local?.progress,date);
+  return {scaleKg:scale?.kg??null,scaleDate:scale?.date??null,trendKg:trend.trendKg,trendDate:trend.trendDate,capturedAt:new Date().toISOString(),calculationVersion:'coach-trend-half-life-7d-v1',provenance:'cached'};
 }
 
 type BodySlot={angle:PhysiqueAngle;id:string;existing?:PhysiquePhoto;imageBase64?:string;fileName?:string;changed:boolean;deleted:boolean};

@@ -46,7 +46,8 @@ const KIB = 1024;
 // Keep the body-fat method editor available offline with the rest of the Body form.
 // Keep conflict review and the updated food-entry validation available offline.
 // Keep the target-weight maintenance editor and range, and the gallery weight readings, available offline.
-const budgets = { firstLoad: 520 * KIB, precache: 1404 * KIB };
+// Keep historical date selection, coverage readouts and average/total controls available offline.
+const budgets = { firstLoad: 520 * KIB, precache: 1409 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

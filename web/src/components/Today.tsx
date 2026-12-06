@@ -42,6 +42,7 @@ function useDashboardPeriod(store:NutritionStore,key:'weightPeriod'|'energyPerio
   useEffect(()=>{if(saved)setPeriod(saved);},[saved]);
   const select=(next:ProgressPeriod)=>{
     setPeriod(next);
+    if(next.startsWith('range:'))return;
     if(next!==saved)void store.mutate({kind:'settings',recordId:state.id,
       expectedRevision:state.settings?.revision??0,data:{[key]:next},delete:false});
   };

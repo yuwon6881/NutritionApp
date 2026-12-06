@@ -52,12 +52,18 @@ public static class WeightContextPolicy
         var ordered = weights.OrderBy(weight => weight.Date).ToArray();
         var excluded = new List<WeightPoint>();
         var reinstated = 0;
-        foreach (var point in ordered.Where(point => IsTemporary(point.Context)))
+        for (var index = 0; index < ordered.Length; index++)
         {
-            var later = ordered.Where(other => other.Date > point.Date
-                    && other.Date.DayNumber - point.Date.DayNumber <= ConfirmationDays && !IsTemporary(other.Context))
-                .Select(other => other.Kg).ToArray();
-            if (later.Length >= ConfirmingWeighIns && Math.Abs(Statistics.Median(later) - point.Kg) <= ConfirmationToleranceKg)
+            var point = ordered[index];
+            if (!IsTemporary(point.Context)) continue;
+            var later = new List<double>();
+            for (var next = index + 1; next < ordered.Length; next++)
+            {
+                var other = ordered[next];
+                if (other.Date.DayNumber - point.Date.DayNumber > ConfirmationDays) break;
+                if (other.Date > point.Date && !IsTemporary(other.Context)) later.Add(other.Kg);
+            }
+            if (later.Count >= ConfirmingWeighIns && Math.Abs(Statistics.Median(later) - point.Kg) <= ConfirmationToleranceKg)
                 reinstated++;
             else
                 excluded.Add(point);

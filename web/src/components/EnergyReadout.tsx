@@ -31,7 +31,7 @@ export function EnergyReadout({id,row,grouping,energyUnit,view}:{id:string;row?:
   return <div id={id} className="chart-readout energy-readout" aria-live="polite">
     <div className="energy-readout-head">
       <strong className="chart-readout-date">{row?bucketReadoutLabel(row.date,row.end,grouping):'—'}</strong>
-      {state&&<span className={`energy-readout-status is-${state.tone}`}>{state.text}</span>}
+      {state&&<span className={`energy-readout-status is-${state.tone}`}>{state.text}{row&&row.days>1?' · '+row.loggedDays+'/'+row.days+' logged':''}</span>}
     </div>
     <dl className="energy-readout-cells">
       <div className={view==='intake'?'is-active':''}>
@@ -45,7 +45,7 @@ export function EnergyReadout({id,row,grouping,energyUnit,view}:{id:string;row?:
       <div className={`${view==='balance'?'is-active ':''}${tone}`.trim()}>
         <dt><span className={`legend-swatch ${row?.balance!=null&&row.balance<0?'swatch-deficit':row?.balance!=null&&row.balance>0?'swatch-surplus':'swatch-missing'}`} aria-hidden="true"/>Balance</dt>
         <dd>{figure(row?.balance,true)}</dd>
-        <small>{row?balanceNote(row,grouping):'—'}</small>
+        <small>{row&&row.days>1?row.balanceDays+'/'+row.days+' days':row?balanceNote(row,grouping):'—'}</small>
       </div>
     </dl>
   </div>;

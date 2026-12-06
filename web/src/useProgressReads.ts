@@ -26,7 +26,13 @@ export function useProgressReads(ref:RefObject<LocalData|undefined>,alive:RefObj
         if(dataKey!==progressDataKey(current.state))return current;
         const previous = current.progress?.[period];
         if (previous && summary.revision < previous.revision) return current;
-        return { ...current, progress: { ...(current.progress ?? {}), [period]: summary } };
+        const progress={...current.progress,[period]:summary};
+        const custom=Object.keys(progress).filter(key=>key.startsWith('range:')&&key!==period);
+        for(const key of custom.slice(0,-3)){
+          delete progress[key];
+          progressEtags.current.delete(key);
+        }
+        return {...current,progress};
       });
       if(response.etag&&ref.current?.progress?.[period]?.revision===summary.revision)progressEtags.current.set(period,response.etag);
     })().finally(() => {

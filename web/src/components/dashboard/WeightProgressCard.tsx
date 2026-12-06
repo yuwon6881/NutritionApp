@@ -1,3 +1,4 @@
+import {HistoryRange} from './HistoryRange';
 import {useState,type ReactNode} from 'react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {ProgressPeriod,ProgressSummary} from '../../types';
@@ -102,7 +103,10 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
       <h3 id="dashboard-weight-title" className="dashboard-card-title">Weight</h3>
       {onLogWeight&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-card-action" onClick={event=>onLogWeight(event.currentTarget)}>Add weigh-in</Button>}
     </div>
+    {summary?.weight.statistics.count!=null&&summary.weight.statistics.count>series.length&&<p>Showing {series.length} of {summary.weight.statistics.count} readings, including local highs and lows. Choose a shorter range for daily detail.</p>}
+    <HistoryRange key={period} label="Weight" period={period} onPeriod={onPeriod} zone={state.profile?.timeZone}/>
     <SwipeCarousel label="Weight view" slides={slides} activeId={activeView} onChange={handleViewChange} toolbar={<SelectField className="select-compact" label="Weight history period" value={period} onChange={value=>onPeriod(value as ProgressPeriod)}>
+      {period.startsWith('range:')&&<option value={period}>Selected dates</option>}
       {progressPeriodOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
     </SelectField>}/>
   </section>;

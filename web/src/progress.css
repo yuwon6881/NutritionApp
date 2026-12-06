@@ -163,3 +163,7 @@
   .energy-stats dd{grid-area:value;margin:0;font-size:1.25rem;text-align:right}
   .energy-stats small{grid-area:note}
 }
+
+.history-range { display:flex; flex-wrap:wrap; gap:12px; align-items:end; justify-content:flex-end; padding-block:12px; }
+.history-range > * { min-width:0; max-width:100%; }
+.dashboard-wide-card details > summary { cursor:pointer; padding-block:12px; }

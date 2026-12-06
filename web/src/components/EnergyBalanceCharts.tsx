@@ -71,7 +71,7 @@ export function BalanceChart({rows,grouping,energyUnit,viewport,selected,plotPro
   const signed=(value:number)=>value===0?'0':`${value>0?'+':'−'}${displayEnergy(Math.abs(value),energyUnit)}`;
   const axis=ticks.map(value=><text key={value} x={BAR_AXIS_WIDTH-8} y={y(value)+4} textAnchor="end">{signed(value)}</text>);
   return <BarChartFrame viewport={viewport} height={HEIGHT} axis={axis} plotProps={plotProps} pager={pagerNoun[grouping]}
-    label={`Surplus or deficit by ${grouping==='daily'?'day':grouping==='weekly'?'week':'month'}. Bars above zero are a surplus, below zero a deficit. Groups that are not fully logged or have no maintenance estimate have no bar.`}>
+    label={`Surplus or deficit by ${grouping==='daily'?'day':grouping==='weekly'?'week':'month'}. Bars above zero are a surplus, below zero a deficit. Faded bars include only days with known balance.`}>
     <SelectedSlot index={selected} slot={slot} top={SLOT_TOP} bottom={SLOT_BOTTOM}/>
     {ticks.map(value=><line key={value} className={value===0?'chart-baseline':'chart-grid'} x1={0} x2={contentWidth} y1={y(value)} y2={y(value)}/>)}
     <SlotLabels rows={rows} grouping={grouping} slot={slot} selected={selected}/>
@@ -79,7 +79,7 @@ export function BalanceChart({rows,grouping,energyUnit,viewport,selected,plotPro
       const x=slot*(index+.5)-bar/2;
       if(row.balance==null)return <rect key={row.date} className="bar-missing" x={x} y={middle-1.5} width={bar} height={3} rx={1.5}/>;
       const end=y(row.balance);
-      return <rect key={row.date} className={row.balance>=0?'energy-surplus':'energy-deficit'} x={x} y={Math.min(middle,end)} width={bar} height={Math.max(2,Math.abs(end-middle))} rx={Math.min(6,bar/2.2)}/>;
+      return <rect key={row.date} opacity={(row.balanceDays??row.days)<row.days?0.55:1} className={row.balance>=0?'energy-surplus':'energy-deficit'} x={x} y={Math.min(middle,end)} width={bar} height={Math.max(2,Math.abs(end-middle))} rx={Math.min(6,bar/2.2)}/>;
     })}
   </BarChartFrame>;
 }

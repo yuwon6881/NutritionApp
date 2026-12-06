@@ -18,7 +18,7 @@ public sealed class ReadCoordinationTests
         user.FoodRevision++;
         Assert.NotEqual(tag,ReadValidators.Bootstrap(user,day,0,0,false,false));
         var progress = ReadValidators.Progress(user,"month",day);
-        Assert.StartsWith("\"progress:v2:",progress);
+        Assert.StartsWith("\"progress:v3:",progress);
         Assert.NotEqual(progress,ReadValidators.Progress(user,"year",day));
         Assert.NotEqual(progress,ReadValidators.Progress(user,"month",day.AddDays(1)));
         user.Id = Guid.NewGuid();

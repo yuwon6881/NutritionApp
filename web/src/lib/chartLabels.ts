@@ -13,7 +13,8 @@ export function bucketAxisLabel(date:string,grouping:BucketGrouping):[string,str
 /** A bucket's full dates for a readout: one day, a week span, or a month. */
 export function bucketReadoutLabel(date:string,end:string,grouping:BucketGrouping){
   if(date===end)return readoutDate(date);
-  if(grouping==='monthly')return monthYear(date);
+  if(grouping==='monthly'&&date.endsWith('-01')&&date.slice(0,7)===end.slice(0,7)
+    &&new Date(Date.parse(end)+86400000).getUTCDate()===1)return monthYear(date);
   return dateSpan(date,end);
 }
 

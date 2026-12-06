@@ -4,6 +4,7 @@ import {EmptyState} from './ui/EmptyState';
 import type {NutritionStore} from '../useNutritionStore';
 import type {ProgressSummary} from '../types';
 import {unitsFor} from '../lib/units';
+import {energyDisplay} from '../lib/energyDisplay';
 import {dateSpan} from '../lib/chartLabels';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {useChartScrub} from './ui/useChartScrub';
@@ -14,14 +15,15 @@ import {EnergyReadout,type EnergyView} from './EnergyReadout';
 import {EnergyStats} from './EnergyStats';
 import {SkeletonBlock,SkeletonChart,SkeletonRegion,SkeletonStats} from './ui/Skeleton';
 
-const groupingNoun={daily:'days',weekly:'weeks',monthly:'months'} as const;
 const groupingSingular={daily:'day',weekly:'week',monthly:'month'} as const;
 
 /** With `view` the caller chooses the chart and the card's own title and chart switch are left out. */
 export function EnergyBalance({store,summary,error,view:fixedView,viewport:externalViewport,selectedIndex,onSelectIndex}:{store:NutritionStore;summary?:ProgressSummary;error?:string;view?:EnergyView;viewport?:BarViewport;selectedIndex?:number;onSelectIndex?:(index:number)=>void}){
   const state=store.state!;
   const units=unitsFor(state.settings);
-  const rows=summary?.energy.series??[];
+  const [mode,setMode]=useState<'average'|'total'>('average');
+  const grouped=summary!=null&&summary.grouping.energy!=='daily';
+  const rows=(summary?.energy.series??[]).map(row=>energyDisplay(row,grouped&&mode==='average'));
   const grouping=summary?.grouping.energy??'daily';
   const stats=summary?.energy.statistics;
   const internalViewport=useBarViewport(rows.length);
@@ -55,6 +57,8 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
     </SkeletonRegion>}
     {summary&&<>
       <EnergyStats stats={stats} energyUnit={units.energy}/>
+      {grouped&&<SegmentedControl<'average'|'total'> id={readoutId+'-mode'} layout="equal" label="Chart values" value={mode} onChange={setMode} options={[{value:'average',label:'Daily averages'},{value:'total',label:'Totals'}]}/>}
+      {grouped&&<small>Intake uses logged days. Balance uses complete days with a maintenance estimate. Older estimates stay as recorded after 90 days.</small>}
       {rows.length?<div className="chart-scrub energy-charts" role="group" aria-label={`Energy charts. Tap a bar or use the left and right arrow keys to read a ${groupingSingular[grouping]}.`} aria-describedby={readoutId} {...scrub.groupProps}>
         {!fixedView&&<div className="section-heading chart-heading">
           <div><h3>{view==='intake'?'Intake and maintenance':'Surplus or deficit'}</h3></div>
@@ -75,11 +79,12 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
             <li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Nothing logged</li>
           </ul>
         </div>:<div className="chart-block">
-          <p className="sr-only">Logged intake minus estimated maintenance. Above zero you ate more than you burned; below zero, less. Only fully logged {groupingNoun[grouping]} with an estimate get a bar.</p>
+          <p className="sr-only">Logged intake minus estimated maintenance. Above zero you ate more than you burned; below zero, less. Partial bars include only days with a known balance.</p>
           <BalanceChart {...chartProps}/>
           <ul className="chart-legend" aria-label="Surplus or deficit chart key">
             <li><span className="legend-swatch swatch-surplus" aria-hidden="true"/>Surplus</li>
             <li><span className="legend-swatch swatch-deficit" aria-hidden="true"/>Deficit</li>
+            <li>Faded bars cover part of the period</li>
             <li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Not known</li>
           </ul>
         </div>}

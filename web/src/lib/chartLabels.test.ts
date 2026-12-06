@@ -9,6 +9,7 @@ describe('chart date labels',()=>{
   });
 
   it('spells out a bucket for the readout',()=>{
+    expect(bucketReadoutLabel('2026-09-10','2026-09-30','monthly')).toBe('Sep 10 – 30, 2026');
     expect(bucketReadoutLabel('2026-09-29','2026-09-29','daily')).toBe('Tue, Sep 29, 2026');
     expect(bucketReadoutLabel('2026-09-21','2026-09-27','weekly')).toBe('Sep 21 – 27, 2026');
     expect(bucketReadoutLabel('2026-09-01','2026-09-30','monthly')).toBe('Sep 2026');

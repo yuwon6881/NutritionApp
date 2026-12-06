@@ -1,3 +1,4 @@
+import {HistoryRange} from './HistoryRange';
 import {useState} from 'react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {EnergyChartView,ProgressPeriod} from '../../types';
@@ -53,7 +54,10 @@ export function EnergyProgressCard({store,period,onPeriod,progress:energy}:{stor
   ];
   return <section className="panel dashboard-wide-card energy-progress-card" aria-labelledby="dashboard-energy-title" data-pending={pending||undefined}>
     <div className="dashboard-card-head"><h3 id="dashboard-energy-title" className="dashboard-card-title">Energy</h3></div>
+    {activeView==='maintenance'&&<p>Estimates older than 90 days are historical. Later diary edits do not recalculate them.</p>}
+    <HistoryRange key={period} label="Energy" period={period} onPeriod={onPeriod} zone={state.profile?.timeZone}/>
     <SwipeCarousel label="Energy view" slides={slides} activeId={activeView} onChange={handleViewChange} toolbar={<SelectField className="select-compact" label="Energy history period" value={period} onChange={value=>onPeriod(value as ProgressPeriod)}>
+      {period.startsWith('range:')&&<option value={period}>Selected dates</option>}
       {progressPeriodOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
     </SelectField>}/>
   </section>;

@@ -10,6 +10,38 @@ namespace Nutrition.Tests;
 
 public sealed class ProgressSummaryTests
 {
+    [Theory]
+    [InlineData(120)]
+    [InlineData(121)]
+    [InlineData(241)]
+    [InlineData(360)]
+    public void Long_history_preserves_calendar_months_and_known_balances(int months)
+    {
+        var start=new DateOnly(2000,1,1);
+        var end=start.AddMonths(months);
+        var days=Enumerable.Range(0,end.DayNumber-start.DayNumber).Select(i=>{
+            var date=start.AddDays(i);
+            var known=date.Day!=1;
+            return new ProgressEnergyBucket(date,date,1800,2000,known?-200:null,known,1,1);
+        }).ToArray();
+        var rows=ProgressSummaryService.GroupEnergy(days,"monthly");
+        Assert.Equal(months,rows.Count);
+        Assert.All(rows,row=>{
+            Assert.Equal(row.Date.Month,row.End.Month);
+            Assert.Null(row.Balance);
+            Assert.Equal(row.Days-1,row.BalanceDays);
+            Assert.Equal(-200d*(row.Days-1),row.RecordedBalance);
+        });
+    }
+
+    [Fact]
+    public void Historical_range_is_inclusive_and_rejects_reversed_dates()
+    {
+        var today=new DateOnly(2026,1,1);
+        Assert.Equal((new DateOnly(2024,2,1),new DateOnly(2024,2,29)),ProgressSummaryService.ResolveRange("range:2024-02-01:2024-02-29",today));
+        Assert.Throws<DomainException>(()=>ProgressSummaryService.ResolveRange("range:2024-03-01:2024-02-29",today));
+    }
+
     [Fact]
     public void Calendar_periods_include_the_end_date_and_clamp_month_subtraction()
     {
@@ -55,6 +87,13 @@ public sealed class ProgressSummaryTests
         Assert.Equal(current,summary.Weight.Series[^1].Date);
         Assert.Contains(summary.Energy.Series,bucket=>bucket.Date==oldest&&bucket.Intake==2300);
         Assert.Equal(10,summary.Weight.EditableWeighIns.Count);
+        var historicalEnd=current.AddDays(-30);
+        var historical=await service.Get($"range:{current.AddDays(-60):yyyy-MM-dd}:{historicalEnd:yyyy-MM-dd}",default);
+        Assert.Equal(31,historical.Weight.Series.Count);
+        Assert.Equal(historicalEnd,historical.Weight.Series[^1].Date);
+        Assert.All(historical.Energy.Estimates,p=>Assert.True(p.Date<=historicalEnd));
+        foreach(var point in summary.Weight.Series.Where(p=>p.Date>=historical.Start&&p.Date<=historicalEnd))
+            Assert.Equal(point.TrendKg!.Value,historical.Weight.Series.Single(p=>p.Date==point.Date).TrendKg!.Value,9);
         var week=await service.Get("week",default);
         // The week reads a bounded warm-up, so it agrees with the full read to well below display precision.
         Assert.Equal(summary.Weight.Statistics.LatestTrendKg!.Value,week.Weight.Statistics.LatestTrendKg!.Value,9);
