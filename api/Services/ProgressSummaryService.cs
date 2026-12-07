@@ -125,17 +125,16 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         var points = new List<ProgressEstimatePoint>();
         if (start < oldestRecent)
         {
-            // Older estimates can remain stored even though only the recent window is recalculated.
-            var older = db.ExpenditureEstimates.AsNoTracking().Where(item => item.Date < oldestRecent);
-            var opening = await older.Where(item => item.Date < start).OrderByDescending(item => item.Date)
-                .Select(item => new ProgressEstimatePoint(item.Date, item.SourceRevision, item.Expenditure, item.SuggestedCalories, item.HoldReason))
-                .FirstOrDefaultAsync(ct);
-            if (opening is not null) points.Add(opening);
-            points.AddRange(await older.Where(item => item.Date >= start && item.Date <= end).OrderBy(item => item.Date)
+            // Older estimates remain stored even though only the recent backfill window is recalculated.
+            var older = db.ExpenditureEstimates.AsNoTracking()
+                .Where(item => item.Date >= start && item.Date < oldestRecent && item.Date <= end);
+            points.AddRange(await older.OrderBy(item => item.Date)
                 .Select(item => new ProgressEstimatePoint(item.Date, item.SourceRevision, item.Expenditure, item.SuggestedCalories, item.HoldReason))
                 .ToListAsync(ct));
         }
-        points.AddRange(recent.Where(item => item.Date <= end).Select(item => new ProgressEstimatePoint(item.Date, item.SourceRevision, item.Expenditure, item.SuggestedCalories, item.HoldReason)));
+        points.AddRange(recent
+            .Where(item => item.Date >= start && item.Date <= end)
+            .Select(item => new ProgressEstimatePoint(item.Date, item.SourceRevision, item.Expenditure, item.SuggestedCalories, item.HoldReason)));
         return points;
     }
 
@@ -156,9 +155,10 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
     {
         // Smooth with a warm-up before the period rather than from the period's first weigh-in:
         // a raw seed would change the trend whenever the chart window changes.
-        // Later readings can confirm a temporary change and set the outlier threshold.
-        // Slice after classification so zooming into an older month preserves its trend.
-        var points = await WeightHistory.Compute(db, start, current, history =>
+        // Confirmation and local outlier neighbours look up to one week after a weigh-in.
+        var lookaheadDays = Math.Max(WeightSignal.WideHalfWindowDays, WeightContextPolicy.ConfirmationDays);
+        var readEnd = end < current ? DateOnly.FromDayNumber(Math.Min(current.DayNumber, end.DayNumber + lookaheadDays)) : current;
+        var points = await WeightHistory.Compute(db, start, readEnd, history =>
             (WeightPoints(history, start).Where(point => point.Date <= end).ToList(), (DateOnly?)start), ct);
         var values = points.Select(item => item.ScaleKg).ToArray();
         var statistics = new ProgressWeightStatistics(
@@ -206,27 +206,37 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
             .Select(item => new PlanPoint(item.Date, item.Revision, item.ResultJson))
             .FirstOrDefaultAsync(ct);
         if (opening != null) planRows.Insert(0, opening);
-        var maintenance = planRows.Select(item =>
+        var planMaintenance = planRows.Select(item =>
         {
             var result = Json.Read<CoachResult>(item.ResultJson);
             return new MaintenancePoint(item.Date, item.Revision, result.Expenditure);
-        }).Concat(snapshots.Where(item => item.Date <= end).Select(item => new MaintenancePoint(item.Date, item.Revision, item.Expenditure)))
-          .OrderBy(item => item.Date).ThenBy(item => item.Revision)
-          .ToList();
+        }).OrderBy(item => item.Date).ThenBy(item => item.Revision).ToList();
+        var snapshotByDate = new Dictionary<DateOnly, ProgressEstimatePoint>();
+        foreach (var point in snapshots)
+        {
+            if (point.Date < start || point.Date > end || point.Expenditure is null) continue;
+            if (!snapshotByDate.TryGetValue(point.Date, out var existing) || point.Revision >= existing.Revision)
+                snapshotByDate[point.Date] = point;
+        }
 
         var daily = new List<ProgressEnergyBucket>();
         var cursor = 0;
-        double? activeMaintenance = null;
+        double? activePlanMaintenance = null;
         for (var date = start; date <= end; date = date.AddDays(1))
         {
-            while (cursor < maintenance.Count && maintenance[cursor].Date <= date)
-                activeMaintenance = maintenance[cursor++].Value;
+            while (cursor < planMaintenance.Count && planMaintenance[cursor].Date <= date)
+                activePlanMaintenance = planMaintenance[cursor++].Value;
+            // Match daily summary semantics: an exact-date snapshot applies only to that day;
+            // gaps without a snapshot fall back to the active plan rather than carrying a stale estimate forward.
+            var dayMaintenance = snapshotByDate.TryGetValue(date, out var snapshot)
+                ? snapshot.Expenditure
+                : activePlanMaintenance;
             statuses.TryGetValue(date, out var status);
             var resolved = LoggingDay.Status(date, current, status?.Status, totals.ContainsKey(date));
             var complete = resolved is "complete" or "fasting";
             double? intake = totals.TryGetValue(date, out var total) ? total.Calories : complete ? 0 : null;
-            double? balance = complete && intake is not null && activeMaintenance is not null ? intake - activeMaintenance : null;
-            daily.Add(new ProgressEnergyBucket(date, date, intake, activeMaintenance,
+            double? balance = complete && intake is not null && dayMaintenance is not null ? intake - dayMaintenance : null;
+            daily.Add(new ProgressEnergyBucket(date, date, intake, dayMaintenance,
                 balance,
                 complete, 1, intake is null ? 0 : 1, balance.HasValue ? 1 : 0, balance));
         }

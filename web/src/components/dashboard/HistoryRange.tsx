@@ -14,11 +14,12 @@ export function HistoryRange({period,onPeriod,zone,label}:{period:ProgressPeriod
   // and Chromium never settles those for content it is not rendering.
   const [open,setOpen]=useState(false);
   const year=Number(end.slice(0,4));
+  const selectedYear=period===`range:${year}-01-01:${end}`?String(year):(/^range:(\d{4})-01-01:\1-12-31$/.exec(period)?.[1]??'');
   const valid=from.length===10&&from>='2000-01-01'&&from<=to&&to<=end&&to.length===10;
   return <details open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary>{period.startsWith('range:')?initial.start+' – '+initial.end:'Choose dates or a calendar year'}</summary>
     {open&&<div className="history-range">
-      <SelectField label={label+' calendar year'} value="" onChange={value=>{
+      <SelectField label={label+' calendar year'} value={selectedYear} onChange={value=>{
         if(!value)return;
         const last=Number(value)===year?end:value+'-12-31';
         setFrom(value+'-01-01');setTo(last);

@@ -43,9 +43,10 @@ export function EnergyProgressCard({store,period,onPeriod,progress:energy}:{stor
   const rangeKey=`${energy.displayedPeriod}:${range.start}:${range.end}`;
   const viewport=useBarViewport(rows.length,undefined,rangeKey);
   const [selection,setSelection]=useState<{rangeKey:string;index:number}>();
+  const [mode,setMode]=useState<'average'|'total'>('average');
   const scrubIndex=selection?.rangeKey===rangeKey?selection.index:Math.max(0,rows.length-1);
 
-  const balance=(view:'intake'|'balance')=><EnergyBalance store={store} view={view} summary={energy.summary} error={energy.error} viewport={viewport} selectedIndex={scrubIndex} onSelectIndex={index=>setSelection({rangeKey,index})}/>;
+  const balance=(view:'intake'|'balance')=><EnergyBalance store={store} view={view} summary={energy.summary} error={energy.error} viewport={viewport} selectedIndex={scrubIndex} onSelectIndex={index=>setSelection({rangeKey,index})} mode={mode} onMode={setMode}/>;
   const slides:CarouselSlide[]=[
     {id:'intake',ariaLabel:'Intake',content:balance('intake')},
     {id:'balance',ariaLabel:'Surplus or deficit',content:balance('balance')},

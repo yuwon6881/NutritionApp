@@ -54,6 +54,16 @@ describe('clean weight trend',()=>{
     const weights=series(index=>index===26?81.6:80,index=>index===26?'stress':undefined);
     expect(countedWeighIns(weights).some(point=>point.date===day(26))).toBe(false);
   });
+  it('keeps historical outlier flags unchanged when later weeks are noisier',()=>{
+    const offsetDate=(offset:number)=>new Date(Date.UTC(2024,0,1)+offset*86400000).toISOString().slice(0,10);
+    const early=Array.from({length:30},(_,i)=>({date:offsetDate(i),kg:i===20?81.4:80,context:null}));
+    const noisyLater=Array.from({length:30},(_,i)=>({date:offsetDate(365+i),kg:80+(i%2===0?1.2:-1.2),context:null}));
+    const earlyOnly=cleanTrend(early,offsetDate(29));
+    const withLater=cleanTrend([...early,...noisyLater],offsetDate(394));
+    expect(earlyOnly.some(point=>point.date===offsetDate(20))).toBe(false);
+    expect(withLater.some(point=>point.date===offsetDate(20))).toBe(false);
+    expect(withLater.slice(0,earlyOnly.length)).toEqual(earlyOnly);
+  });
 });
 
 describe('unusual weigh-in baseline',()=>{

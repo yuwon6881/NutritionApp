@@ -18,10 +18,12 @@ import {SkeletonBlock,SkeletonChart,SkeletonRegion,SkeletonStats} from './ui/Ske
 const groupingSingular={daily:'day',weekly:'week',monthly:'month'} as const;
 
 /** With `view` the caller chooses the chart and the card's own title and chart switch are left out. */
-export function EnergyBalance({store,summary,error,view:fixedView,viewport:externalViewport,selectedIndex,onSelectIndex}:{store:NutritionStore;summary?:ProgressSummary;error?:string;view?:EnergyView;viewport?:BarViewport;selectedIndex?:number;onSelectIndex?:(index:number)=>void}){
+export function EnergyBalance({store,summary,error,view:fixedView,viewport:externalViewport,selectedIndex,onSelectIndex,mode:controlledMode,onMode}:{store:NutritionStore;summary?:ProgressSummary;error?:string;view?:EnergyView;viewport?:BarViewport;selectedIndex?:number;onSelectIndex?:(index:number)=>void;mode?:'average'|'total';onMode?:(mode:'average'|'total')=>void}){
   const state=store.state!;
   const units=unitsFor(state.settings);
-  const [mode,setMode]=useState<'average'|'total'>('average');
+  const [internalMode,setInternalMode]=useState<'average'|'total'>('average');
+  const mode=controlledMode??internalMode;
+  const setMode=onMode??setInternalMode;
   const grouped=summary!=null&&summary.grouping.energy!=='daily';
   const rows=(summary?.energy.series??[]).map(row=>energyDisplay(row,grouped&&mode==='average'));
   const grouping=summary?.grouping.energy??'daily';

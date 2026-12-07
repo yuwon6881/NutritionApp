@@ -48,21 +48,33 @@ function neighbours(points:readonly SignalPoint[],index:number,halfWindow:number
   return values;
 }
 
-/** Hampel filter against each weigh-in's neighbours; noise comes from the recent window. */
+/** Hampel filter against each weigh-in's neighbours using each point's rolling prior noise window. */
 export function outlierDates(points:readonly SignalPoint[],today:string,windowDays=28){
   const {outlierHalfWindowDays,outlierWideHalfWindowDays,outlierMinNeighbours,outlierThresholdSigma,outlierNoiseFloorKg,madScale}=weightSignalPolicy;
-  const residuals=new Map<string,number>();
-  points.forEach((point,index)=>{
-    let nearby=neighbours(points,index,outlierHalfWindowDays);
-    if(nearby.length<outlierMinNeighbours)nearby=neighbours(points,index,outlierWideHalfWindowDays);
-    if(nearby.length>=outlierMinNeighbours)residuals.set(point.date,point.kg-median(nearby));
+  const ordered=[...points].filter(point=>point.date<=today).sort((a,b)=>a.date.localeCompare(b.date));
+  const residuals:{date:string;value:number}[]=[];
+  ordered.forEach((point,index)=>{
+    let nearby=neighbours(ordered,index,outlierHalfWindowDays);
+    if(nearby.length<outlierMinNeighbours)nearby=neighbours(ordered,index,outlierWideHalfWindowDays);
+    if(nearby.length>=outlierMinNeighbours)residuals.push({date:point.date,value:point.kg-median(nearby)});
   });
-  const start=shift(today,-windowDays);
-  const recent=[...residuals].filter(([date])=>date>=start&&date<today).map(([,value])=>value);
-  const center=median(recent);
-  const noise=recent.length?madScale*median(recent.map(value=>Math.abs(value-center))):0;
-  const threshold=outlierThresholdSigma*Math.max(noise,outlierNoiseFloorKg);
-  return new Set([...residuals].filter(([,value])=>Math.abs(value)>threshold).map(([date])=>date));
+  const flags=new Set<string>();
+  const window:number[]=[];
+  let left=0;
+  for(let right=0;right<residuals.length;right++){
+    const {date,value}=residuals[right];
+    const cutoff=shift(date,-windowDays);
+    while(left<right&&residuals[left].date<cutoff){
+      left+=1;
+      window.shift();
+    }
+    const center=median(window);
+    const noise=window.length>=outlierMinNeighbours?madScale*median(window.map(entry=>Math.abs(entry-center))):0;
+    const threshold=outlierThresholdSigma*Math.max(noise,outlierNoiseFloorKg);
+    if(Math.abs(value)>threshold)flags.add(date);
+    window.push(value);
+  }
+  return flags;
 }
 
 /** The trend without marked days or statistical outliers; matches the server's WeightSignal.CleanTrend. */

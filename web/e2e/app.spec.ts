@@ -1,4 +1,4 @@
-import {test,expect,type APIRequestContext} from '@playwright/test';
+import {test,expect,type APIRequestContext,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signIn as signInPage} from './signIn';
 import {longDate} from '../src/lib/format';
@@ -148,8 +148,9 @@ test('responsive screens have no horizontal overflow and working touch targets',
     for(const name of items){
       await page.getByRole('button',{name,exact:true}).first().click();
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
-      // Shared selection rows must not wrap or give short labels shorter buttons.
-      for(const control of await page.locator('.segmented-control:visible').all()){
+      await page.evaluate(async()=>{await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});
+      // Shared selection rows must not wrap or give short labels shorter buttons; ignore inert off-screen carousel slides.
+      for(const control of await page.locator('.segmented-control:visible:not([inert] *)').all()){
         const buttons=control.getByRole('button');
         await expect(buttons.first()).toBeVisible();
         const boxes=await buttons.evaluateAll(elements=>elements.map(element=>{
@@ -161,7 +162,7 @@ test('responsive screens have no horizontal overflow and working touch targets',
         expect(Math.min(...boxes.map(box=>box.height))).toBeGreaterThanOrEqual(43.99);
         if(await control.getAttribute('data-layout')==='equal')expect(Math.max(...boxes.map(box=>box.width))-Math.min(...boxes.map(box=>box.width))).toBeLessThanOrEqual(1);
       }
-      if(width<1024){const small=await page.locator(width<640?'button:visible:not(.swipe-carousel-arrow)':'button:visible').evaluateAll(buttons=>buttons.filter(b=>b.getBoundingClientRect().height<43).map(b=>b.textContent));expect(small).toEqual([]);}
+      if(width<1024){const small=await page.locator(width<640?'button:visible:not(.swipe-carousel-arrow):not([inert] *)':'button:visible:not([inert] *)').evaluateAll((buttons:HTMLElement[])=>buttons.filter(b=>b.getBoundingClientRect().height<43).map(b=>b.textContent));expect(small).toEqual([]);}
       if(name==='Settings'){
         await expect(page.getByRole('heading',{name:'Storage',exact:true})).toHaveCount(0);
         await expect(page.getByRole('heading',{name:'Local data on this device',exact:true})).toHaveCount(0);

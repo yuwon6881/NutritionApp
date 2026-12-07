@@ -131,13 +131,16 @@ public sealed class ProgressSummaryTests
         var year=await service.Get("year",default);
         var sixMonths=await service.Get("six-months",default);
         var all=await service.Get("all",default);
+        foreach(var period in new[]{year,sixMonths,all,await service.Get("month",default)})
+        {
+            Assert.All(period.Energy.Estimates,point=>Assert.InRange(point.Date,period.Start,period.End));
+        }
         foreach(var period in new[]{year,sixMonths,all})
         {
             var historic=Assert.Single(period.Energy.Estimates,point=>point.Date==historicalDate);
             Assert.Equal(2350,historic.Expenditure);
             Assert.Equal(2280,historic.SuggestedCalories);
             Assert.NotNull(historic.HoldReason);
-            Assert.All(period.Energy.Estimates,point=>Assert.InRange(point.Date,period.Start,period.End));
         }
         Assert.DoesNotContain((await service.Get("month",default)).Energy.Estimates,point=>point.Date==historicalDate);
 
@@ -147,5 +150,78 @@ public sealed class ProgressSummaryTests
         Assert.Contains(year.Energy.Series,bucket=>Daily(bucket)==2400);
         Assert.Contains(year.Energy.Series,bucket=>Daily(bucket)==2350);
         Assert.DoesNotContain(year.Energy.Series,bucket=>Daily(bucket)>=9999);
+    }
+
+    [Fact]
+    public async Task Historical_maintenance_gaps_stay_null_without_carrying_snapshots_forward()
+    {
+        await using var connection=new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db=new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var user=await TestUsers.CreateAsync(db,"gap-user");
+        user.ProfileJson=Json.Write(new Profile{Age=30,HeightCm=175,WeightKg=80,Sex="male",Activity=1.4,Goal="maintain",Maintenance=2400,TimeZone="Asia/Kuala_Lumpur"});
+        user.Revision=1;db.CurrentUser=user.Id;
+        var current=ProfileClock.Today(user.ProfileJson);
+        var day150=current.AddDays(-150);
+        var day149=current.AddDays(-149);
+        var day148=current.AddDays(-148);
+        var day145=current.AddDays(-145);
+        db.ExpenditureEstimates.AddRange(
+            new DailyExpenditureEstimate{UserId=user.Id,Date=day150,SourceRevision=1,AlgorithmVersion=ExpenditureTrajectory.AlgorithmVersion,Expenditure=2350,SuggestedCalories=2350},
+            new DailyExpenditureEstimate{UserId=user.Id,Date=day148,SourceRevision=1,AlgorithmVersion=ExpenditureTrajectory.AlgorithmVersion,Expenditure=2360,SuggestedCalories=2360});
+        foreach(var date in new[]{day150,day149,day148,day145})
+        {
+            db.Days.Add(new DayStatus{Id=Guid.NewGuid(),UserId=user.Id,Date=date,Status="complete",Revision=1});
+            db.Entries.Add(new DiaryEntry{Id=Guid.NewGuid(),UserId=user.Id,Date=date,Name="Meal",Calories=1800,Revision=1});
+        }
+        await db.SaveChangesAsync();
+        using var cache=new MemoryCache(new MemoryCacheOptions{SizeLimit=32});
+        var service=new ProgressSummaryService(db,new ExpenditureTrajectoryService(db),cache);
+
+        var span=await service.Get($"range:{day150:yyyy-MM-dd}:{day145:yyyy-MM-dd}",default);
+        Assert.Equal(2350,span.Energy.Series.Single(b=>b.Date==day150).Maintenance);
+        Assert.Equal(-550,span.Energy.Series.Single(b=>b.Date==day150).Balance);
+        Assert.Null(span.Energy.Series.Single(b=>b.Date==day149).Maintenance);
+        Assert.Null(span.Energy.Series.Single(b=>b.Date==day149).Balance);
+        Assert.Equal(2360,span.Energy.Series.Single(b=>b.Date==day148).Maintenance);
+        Assert.Null(span.Energy.Series.Single(b=>b.Date==day145).Maintenance);
+        Assert.Equal(2,span.Energy.Statistics.BalanceDays);
+        Assert.Equal(-1110,span.Energy.Statistics.TotalBalance);
+
+        // Starting directly on a gap day must not import a snapshot from before the range.
+        var fromGap=await service.Get($"range:{day149:yyyy-MM-dd}:{day145:yyyy-MM-dd}",default);
+        Assert.Null(fromGap.Energy.Series.Single(b=>b.Date==day149).Maintenance);
+        Assert.Null(fromGap.Energy.Series.Single(b=>b.Date==day149).Balance);
+        Assert.All(fromGap.Energy.Estimates,point=>Assert.InRange(point.Date,fromGap.Start,fromGap.End));
+    }
+
+    [Fact]
+    public async Task Historical_weight_trends_do_not_shift_when_recent_weigh_ins_are_noisy()
+    {
+        await using var connection=new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db=new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var user=await TestUsers.CreateAsync(db,"weight-noise-user");
+        user.ProfileJson=Json.Write(new Profile{Age=30,HeightCm=175,WeightKg=80,Sex="male",Activity=1.4,Goal="maintain",Maintenance=2400,TimeZone="Asia/Kuala_Lumpur"});
+        user.Revision=1;db.CurrentUser=user.Id;
+        var current=ProfileClock.Today(user.ProfileJson);
+        var earlyStart=current.AddDays(-365);
+        for(var i=0;i<30;i++)
+            db.Weights.Add(new Weight{Id=Guid.NewGuid(),UserId=user.Id,Date=earlyStart.AddDays(i),Kg=i==20?81.4:80,Revision=1});
+        // Add noisy current weigh-ins a year later; historical range and trends must stay unchanged.
+        for(var i=0;i<30;i++)
+            db.Weights.Add(new Weight{Id=Guid.NewGuid(),UserId=user.Id,Date=current.AddDays(-29+i),Kg=80+(i%2==0?1.2:-1.2),Revision=2});
+        await db.SaveChangesAsync();
+        using var cache=new MemoryCache(new MemoryCacheOptions{SizeLimit=32});
+        var service=new ProgressSummaryService(db,new ExpenditureTrajectoryService(db),cache);
+
+        var historical=await service.Get($"range:{earlyStart:yyyy-MM-dd}:{earlyStart.AddDays(29):yyyy-MM-dd}",default);
+        var all=await service.Get("all",default);
+        Assert.Null(historical.Weight.Series.Single(p=>p.Date==earlyStart.AddDays(20)).TrendKg);
+        Assert.Equal(80,historical.Weight.Series.Single(p=>p.Date==earlyStart.AddDays(29)).TrendKg!.Value,9);
+        Assert.Equal(historical.Weight.Series.Single(p=>p.Date==earlyStart.AddDays(29)).TrendKg!.Value,
+            all.Weight.Series.Single(p=>p.Date==earlyStart.AddDays(29)).TrendKg!.Value,9);
     }
 }

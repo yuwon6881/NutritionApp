@@ -173,28 +173,62 @@ public static class WeightSignal
     public static IReadOnlyList<WeightPoint> CleanTrend(IReadOnlyList<WeightPoint> weights, DateOnly today, int windowDays = 28)
     {
         var candidates = WeightContextPolicy.ForCalorieEstimation(weights).Where(point => point.Date <= today).ToArray();
-        var (flags, _) = Outliers(candidates, today.AddDays(-windowDays), today);
+        var flags = LocalOutliers(candidates, windowDays);
         return Coach.Trend(candidates.Where(point => !flags.Contains(point.Date)).Select(point => point with { Context = null }).ToArray());
+    }
+
+    private static List<(DateOnly Date, double Value)> Residuals(IReadOnlyList<WeightPoint> points)
+    {
+        var residuals = new List<(DateOnly Date, double Value)>(points.Count);
+        for (var i = 0; i < points.Count; i++)
+        {
+            var neighbours = Neighbours(points, i, HalfWindowDays);
+            if (neighbours.Length < MinNeighbours) neighbours = Neighbours(points, i, WideHalfWindowDays);
+            if (neighbours.Length >= MinNeighbours) residuals.Add((points[i].Date, points[i].Kg - Statistics.Median(neighbours)));
+        }
+        return residuals;
+    }
+
+    /// <summary>
+    /// Hampel filter with a rolling local noise baseline per weigh-in so later noisy periods never
+    /// reclassify historical readings.
+    /// </summary>
+    private static HashSet<DateOnly> LocalOutliers(IReadOnlyList<WeightPoint> points, int windowDays)
+    {
+        var residuals = Residuals(points);
+        var flags = new HashSet<DateOnly>();
+        var window = new List<double>();
+        var left = 0;
+        for (var right = 0; right < residuals.Count; right++)
+        {
+            var (date, value) = residuals[right];
+            var cutoff = date.AddDays(-windowDays);
+            while (left < right && residuals[left].Date < cutoff)
+            {
+                left++;
+                window.RemoveAt(0);
+            }
+            // Require at least MinNeighbours prior residuals so one or two unusual early days cannot inflate MAD.
+            var noise = window.Count >= MinNeighbours ? MadScale * Statistics.MedianAbsoluteDeviation(window) : 0d;
+            var threshold = ThresholdSigma * Math.Max(noise, NoiseFloorKg);
+            if (Math.Abs(value) > threshold) flags.Add(date);
+            window.Add(value);
+        }
+        return flags;
     }
 
     /// <summary>
     /// Hampel filter: each weigh-in is compared with the median of its neighbours (never itself), so a spike cannot
     /// soften its own test, while a sustained level shift matches its neighbours on one side and is kept.
-    /// Noise comes from the recent window so years of history do not dilute the current scale's behaviour.
+    /// Noise comes from [start, end) so the active coaching window reflects recent scale variation.
     /// </summary>
     private static (HashSet<DateOnly> Flags, double Noise) Outliers(IReadOnlyList<WeightPoint> points, DateOnly start, DateOnly end)
     {
-        var residuals = new Dictionary<DateOnly, double>();
-        for (var i = 0; i < points.Count; i++)
-        {
-            var neighbours = Neighbours(points, i, HalfWindowDays);
-            if (neighbours.Length < MinNeighbours) neighbours = Neighbours(points, i, WideHalfWindowDays);
-            if (neighbours.Length >= MinNeighbours) residuals[points[i].Date] = points[i].Kg - Statistics.Median(neighbours);
-        }
-        var recent = residuals.Where(item => item.Key >= start && item.Key < end).Select(item => item.Value).ToArray();
+        var residuals = Residuals(points);
+        var recent = residuals.Where(item => item.Date >= start && item.Date < end).Select(item => item.Value).ToArray();
         var noise = MadScale * Statistics.MedianAbsoluteDeviation(recent);
         var threshold = ThresholdSigma * Math.Max(noise, NoiseFloorKg);
-        return (residuals.Where(item => Math.Abs(item.Value) > threshold).Select(item => item.Key).ToHashSet(), noise);
+        return (residuals.Where(item => Math.Abs(item.Value) > threshold).Select(item => item.Date).ToHashSet(), noise);
     }
 
     private static double[] Neighbours(IReadOnlyList<WeightPoint> points, int index, int halfWindow)

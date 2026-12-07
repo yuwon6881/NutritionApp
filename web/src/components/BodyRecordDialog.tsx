@@ -28,7 +28,7 @@ async function captureBodyContext(store:NutritionStore,date:string):Promise<Body
   }
   const state=store.state;
   const scale=[...(state?.weights??[])].filter(w=>!w.deleted&&w.date<=date).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
-  const trend=cachedTrendOnOrBefore(store.local?.progress,date);
+  const trend=cachedTrendOnOrBefore(store.local?.progress,date,store.local?.queue,store.local?.state.weights);
   return {scaleKg:scale?.kg??null,scaleDate:scale?.date??null,trendKg:trend.trendKg,trendDate:trend.trendDate,capturedAt:new Date().toISOString(),calculationVersion:'coach-trend-half-life-7d-v1',provenance:'cached'};
 }
 

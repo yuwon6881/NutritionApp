@@ -96,6 +96,21 @@ public sealed class WeightSignalTests
     }
 
     [Fact]
+    public void Historical_outlier_classification_stays_independent_of_later_noise()
+    {
+        var earlyStart = new DateOnly(2024, 1, 1);
+        var early = Enumerable.Range(0, 30).Select(i => new WeightPoint(earlyStart.AddDays(i), i == 20 ? 81.4 : 80)).ToArray();
+        var noisyLater = Enumerable.Range(0, 30).Select(i => new WeightPoint(earlyStart.AddDays(365 + i), 80 + (i % 2 == 0 ? 1.2 : -1.2))).ToArray();
+
+        var before = WeightSignal.CleanTrend(early, earlyStart.AddDays(29));
+        var after = WeightSignal.CleanTrend([.. early, .. noisyLater], earlyStart.AddDays(394));
+
+        Assert.DoesNotContain(before, point => point.Date == earlyStart.AddDays(20));
+        Assert.DoesNotContain(after, point => point.Date == earlyStart.AddDays(20));
+        for (var i = 0; i < before.Count; i++) Assert.Equal(before[i], after[i]);
+    }
+
+    [Fact]
     public void A_genuine_level_shift_is_kept()
     {
         var signal = WeightSignal.Analyze(Weights(i => i < 14 ? 80 : 78.8), Today);
