@@ -194,6 +194,12 @@ type FoodScanDraftWrite =
   | {draft: FoodScanDraft; autosave?: boolean}
   | {date: string; capturedId?: string};
 
+function sameFoodScanInput(left: FoodScanDraft, right: FoodScanDraft): boolean {
+  return left.mode === right.mode && left.description === right.description
+    && left.imageBase64 === right.imageBase64
+    && JSON.stringify(left.pendingBarcode ?? null) === JSON.stringify(right.pendingBarcode ?? null);
+}
+
 export async function writeFoodScanDraft(user: string, change: FoodScanDraftWrite): Promise<boolean> {
   if ('draft' in change && !isFoodScanDraft(change.draft)) throw new Error('The saved food scan draft is invalid.');
   const db = await database();
@@ -209,17 +215,17 @@ export async function writeFoodScanDraft(user: string, change: FoodScanDraftWrit
     read.onsuccess=()=>{
       const current:unknown=read.result;
       const prior=isFoodScanDraft(current)?current:undefined;
-      // Delayed editor changes must never replace a submitted or completed estimate, even from another tab.
+      // Delayed editor changes must never replace a submitted, completed, or matching failed estimate, even from another tab.
       if('date' in change){
         if(change.capturedId!==undefined&&(prior?.id!==change.capturedId||prior.status!=='captured'))return;
         store.delete(key);
       }else{
         const {draft,autosave}=change;
         if(prior?.status==='review'&&(autosave||prior.id===draft.id))return;
+        if(prior?.status==='failed'&&autosave&&sameFoodScanInput(prior,draft))return;
         if(prior?.status==='submitted'){
           if(autosave)return;
-          const sameRequest=prior.id===draft.id&&prior.mode===draft.mode&&prior.description===draft.description
-            &&prior.imageBase64===draft.imageBase64&&JSON.stringify(prior.pendingBarcode??null)===JSON.stringify(draft.pendingBarcode??null);
+          const sameRequest=prior.id===draft.id&&sameFoodScanInput(prior,draft);
           if(!sameRequest||draft.status!=='submitted'){blocked=true;return;}
         }
         store.put({...draft,version:1,updatedAt:Date.now()},key);

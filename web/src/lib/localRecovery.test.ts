@@ -134,4 +134,23 @@ describe('durable local recovery',()=>{
     expect((fake.db as IDBDatabase&{closed:boolean}).closed).toBe(true);
     await expect(database()).rejects.toMatchObject({code:'versionchange'});
   });
+
+  it('keeps a failed scan draft when a delayed autosave arrives for the same input, but accepts genuine edits',async()=>{
+    const failed:FoodScanDraft={
+      version:1,id:'scan-failed',date:'2026-12-07',mode:'description',
+      description:'chagee large cup, normal sweet',imageBase64:null,
+      status:'failed',error:'Could not estimate meal.'
+    };
+    const fake=fakeDatabase(failed);
+    openWith(fake);
+    const sameInput={...failed,id:'scan-stale',status:'captured' as const,error:undefined};
+    await expect(writeFoodScanDraft('account-a',{draft:sameInput,autosave:true})).resolves.toBe(false);
+    expect(fake.transactions[0].actions).toHaveLength(0);
+
+    const edited={...sameInput,description:'chagee jasmine green milk tea large'};
+    await expect(writeFoodScanDraft('account-a',{draft:edited,autosave:true})).resolves.toBe(true);
+    expect(fake.transactions[1].actions).toContainEqual({
+      store:'food_scans',kind:'put',key:foodBasketDraftKey('account-a','2026-12-07')
+    });
+  });
 });

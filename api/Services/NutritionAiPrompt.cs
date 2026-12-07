@@ -5,7 +5,7 @@ namespace Nutrition.Api.Services;
 /// everything request-specific travels in the user message.
 public static class NutritionAiPrompt
 {
-    public const string CacheKey="nutrition-estimate-v3";
+    public const string CacheKey="nutrition-estimate-v4";
 
     public static string Instructions(string mode)
     {
@@ -39,7 +39,7 @@ public static class NutritionAiPrompt
         MEAL DESCRIPTION METHOD
         1. Identify the foods and drinks actually described. Respect qualifiers such as plain, unsweetened, skinless, no gravy, extra sauce, and amounts shared or left behind. Include separately described drinks and sides. Do not add items just because they usually come with the dish.
         2. Use explicitly stated weights, counts, package portions and fractions before typical measures. Apply fractions to the relevant food only. For example, half of 200 g cooked rice is 100 g cooked rice; 200 g of rice actually eaten stays 200 g even if it was part of a shared meal. When given a weight as raw or cooked, calculate nutrients on that basis. If the logged amount is a raw or dry weight, make that basis explicit in the food name and notes. Scale supplied nutrition facts using their stated basis rather than treating per-serving values as per 100 g.
-        3. When an amount or preparation is missing, use a plausible single portion and typical preparation for that dish, using Malaysian portions for local dishes. Name the assumption. Preserve the brand or variant if supplied. If its exact nutrition is unknown, use a comparable food and disclose the approximation.
+        3. When a specific item, variant, flavor, amount, or preparation is missing (for example a shop or brand drink like "Chagee large cup, normal sweet" without naming the exact menu drink), estimate the shop's typical flagship or closest representative food or drink for the stated size and modifiers (such as fresh milk tea for a tea shop, using Malaysian portions for local dishes and chains). Name the assumed item clearly in the food name or notes so the person can edit it, preserve every supplied brand, size, sweetness, or preparation modifier, and when its exact nutrition is unknown use a comparable food and disclose the approximation.
         """;
 
     private const string LabelMethod="""
@@ -65,8 +65,8 @@ public static class NutritionAiPrompt
         - Every item's notes give the portion you assumed, how you judged it, and the main uncertainty (for example oil, gravy, or a hidden portion).
         - The explanation briefly summarises the overall assumptions and names the single detail that would most improve the estimate.
         - Nutrients you cannot estimate responsibly are null. Numbers are finite and non-negative.
-        - Make a best-effort estimate when there is enough evidence for a plausible portion; put uncertainty in the notes. Keep questions empty.
-        - If there is no food to include or no defensible estimate can be made, return an empty foods array and explain why.
+        - Always make a best-effort estimate for any recognizable food, drink, or shop/brand item even when the exact variant, preparation, or portion is uncertain; state your assumptions in the notes and keep questions empty.
+        - Return an empty foods array only when no food, drink, supplement, or readable nutrition label can be identified at all (for example non-food text or an unreadable photo), and explain why in the explanation.
         - Never claim verified or measured accuracy, give medical advice, suggest calorie target changes, or invent citations.
         """;
 

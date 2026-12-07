@@ -216,6 +216,16 @@ describe('requestFoodScanEstimate',()=>{
       persist:async()=>undefined,resumeJob
     })).rejects.toThrow('Unclear image');
   });
+
+  it('falls back to provider questions when no food is returned and explanation is empty',async()=>{
+    const resumeJob=vi.fn(async()=>({
+      id:'scan-question',status:'complete',resultJson:JSON.stringify({foods:[],questions:['Which Chagee drink did you get?'],explanation:''})
+    }));
+    await expect(requestFoodScanEstimate({
+      ready:true,currentDraft:null,date:'2026-10-17',mode:'description',description:'chagee',photo:null,
+      persist:async()=>undefined,resumeJob
+    })).rejects.toThrow('Which Chagee drink did you get?');
+  });
 it('marks an empty result failed so the next attempt starts a fresh scan',async()=>{
     const persisted:FoodScanDraft[]=[];
     const resumeJob=vi.fn(async()=>({id:'scan-empty',status:'complete' as const,resultJson:JSON.stringify({foods:[],explanation:'Unclear image'})}));

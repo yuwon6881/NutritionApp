@@ -634,3 +634,50 @@ test('an open offline diary completes its logged day after local midnight',async
   await expect(page.locator('.food-day-summary').getByText('Complete',{exact:true})).toBeVisible();
   await expect(page.getByRole('group',{name:'Mark this day as'})).toHaveCount(0);
 });
+
+test('AI description errors appear inside CardFeedback above modal actions on phones and clear on edit',async({page,context})=>{
+  await signIn(context.request);
+  await page.setViewportSize({width:390,height:900});
+  await page.route('**/api/scans*',async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    await route.fulfill({
+      status:200,
+      contentType:'application/json',
+      body:JSON.stringify({
+        id:'00000000-0000-0000-0000-000000000999',
+        status:'complete',
+        resultJson:JSON.stringify({
+          foods:[],
+          questions:[],
+          explanation:'Could not identify the exact drink from that description; please specify milk tea or fruit tea.'
+        })
+      })
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button',{name:/Add/}).first().click();
+  await page.getByRole('dialog',{name:'Add'}).getByRole('button',{name:'Log food'}).click();
+  await page.getByRole('button',{name:'Analyze',exact:true}).click();
+  const field=page.getByLabel('Meal description and portions');
+  await field.fill('chagee large cup, normal sweet');
+  await page.getByRole('button',{name:'Analyze meal',exact:true}).click();
+
+  const modal=page.getByRole('dialog',{name:'Log food'});
+  const feedback=modal.locator('.ai-logging-form .card-feedback');
+  await expect(feedback).toBeVisible();
+  await expect(feedback).toContainText('Could not estimate meal');
+  await expect(feedback).toContainText('Could not identify the exact drink from that description');
+  await expect(modal.getByText('Scan failed. Try again.')).toHaveCount(0);
+
+  const feedbackBox=(await feedback.boundingBox())!;
+  const actionsBox=(await modal.locator('.ai-logging-form .modal-actions').boundingBox())!;
+  expect(feedbackBox.y+feedbackBox.height).toBeLessThanOrEqual(actionsBox.y+1);
+  const quickAddButton=feedback.getByRole('button',{name:'Quick add',exact:true});
+  expect((await quickAddButton.boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
+  expect((await modal.getByRole('button',{name:'Try again',exact:true}).boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+
+  await field.fill('chagee jasmine green milk tea large');
+  await expect(feedback).toHaveCount(0);
+  await expect(modal.getByRole('button',{name:'Analyze meal',exact:true})).toBeVisible();
+});

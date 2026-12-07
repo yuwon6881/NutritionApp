@@ -40,6 +40,8 @@ public sealed class NutritionAiTests
         Assert.Contains("weight as raw or cooked", instructions);
         Assert.Contains("make that basis explicit in the food name", instructions);
         Assert.Contains("account for it once", instructions);
+        Assert.Contains("flagship or closest representative", instructions);
+        Assert.Contains("even when the exact variant", instructions);
         Assert.DoesNotContain("MEAL PHOTO METHOD", instructions);
         Assert.DoesNotContain("NUTRITION LABEL METHOD", instructions);
         Assert.Single(request.RootElement.GetProperty("input")[0].GetProperty("content").EnumerateArray());

@@ -123,6 +123,7 @@
   :root .button.ai-photo-action-btn{min-height:36px!important;padding:4px 10px!important}
 }
 .ai-busy-status{margin:0 0 12px;font-size:.8125rem;line-height:1.45;color:var(--muted-foreground)}
+.ai-logging-form .card-feedback{margin:4px 0 12px}
 .file-input-library{margin-top:8px;align-self:flex-start}
 @media (max-width:1023px){.file-input-library{min-height:44px}}
 .spin-icon{animation:spin 900ms linear infinite}

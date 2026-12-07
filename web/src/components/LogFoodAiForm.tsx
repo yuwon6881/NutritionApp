@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {ArrowLeft, Camera, Images, LoaderCircle, MessageSquareText, Plus, ScanText, UploadCloud, X} from 'lucide-react';
 import type {FoodScanDraft} from '../lib/foodScans';
 import {Button} from './ui/Button';
+import {CardFeedback} from './ui/CardFeedback';
 import {AiPhotoPicker} from './AiPhotoPicker';
 import {TextArea} from './ui/Field';
 import {SegmentedControl} from './ui/SegmentedControl';
@@ -51,8 +52,10 @@ export function LogFoodAiForm({
   hasSavedReview,
   scanDraft,
   storageError,
+  error='',
   onSubmit,
   onBackToBarcode,
+  onQuickAdd,
   autoCapture=false,
   onAutoCaptureDone,
 }:{
@@ -73,8 +76,10 @@ export function LogFoodAiForm({
   hasSavedReview:boolean;
   scanDraft:FoodScanDraft|null;
   storageError:string;
+  error?:string;
   onSubmit:()=>void;
   onBackToBarcode:()=>void;
+  onQuickAdd?:()=>void;
 }){
   const pending=actionPending||scanDraft?.status==='submitted';
   const isMobile = useIsMobile();
@@ -167,11 +172,18 @@ export function LogFoodAiForm({
     disarmCameraGuard();
   };
 
-  const failed = scanDraft?.date === date && scanDraft.status === 'failed' && scanDraft.error;
-  const interrupted = scanDraft?.error === 'Upload interrupted. Try again.';
+  const inputMatchesDraft = scanDraft?.date === date
+    && scanDraft.mode === mode
+    && (mode === 'description' ? scanDraft.description === description : scanDraft.imageBase64 === photo);
+  const failed = inputMatchesDraft && scanDraft?.status === 'failed' && !!scanDraft.error;
+  const interrupted = failed && scanDraft?.error === 'Upload interrupted. Try again.';
+  const activeError = busy ? '' : (error || (failed ? scanDraft!.error! : ''));
+  const failedTitle = mode === 'label' ? 'Could not read label'
+    : mode === 'photo' ? 'Could not analyze photo'
+    : 'Could not estimate meal';
   const submitLabel = busy ? (mode === 'label' ? 'Analyzing label…' : 'Analyzing meal…')
     : hasSavedReview ? 'Review saved analysis'
-    : scanDraft?.status === 'failed' ? (interrupted ? 'Retry analysis' : 'Try again')
+    : failed ? (interrupted ? 'Retry analysis' : 'Try again')
     : scanDraft?.status === 'submitted' ? 'Resume analysis'
     : mode === 'label' ? 'Analyze label' : 'Analyze meal';
 
@@ -341,14 +353,23 @@ export function LogFoodAiForm({
       </>
     )}
 
-    {hasSavedReview && <p className="notice" role="status">Saved scan ready for review.</p>}
-    {scanDraft?.status === 'submitted' && <p className="notice">You can leave and return to this scan later.</p>}
-    {failed && <p className="notice" role="status">{interrupted ? 'Photo saved on this device. Retry to resume.' : 'Scan failed. Try again.'}</p>}
+    {!storageError && !activeError && hasSavedReview && <p className="notice" role="status">Saved scan ready for review.</p>}
+    {!storageError && !activeError && scanDraft?.status === 'submitted' && <p className="notice">You can leave and return to this scan later.</p>}
     {preparingPhoto && <p className="ai-busy-status" role="status">Preparing photo…</p>}
     {busy && (mode === 'description' || !photo) && <p className="ai-busy-status" role="status">
       {mode === 'label' ? 'Reading nutrition label…' : 'Estimating nutrients…'}
     </p>}
-    {storageError && <p className="error" role="alert">{storageError}</p>}
+    {storageError && <CardFeedback tone="error" title="Could not save on this device" message={storageError} />}
+    {!storageError && activeError && (
+      interrupted && !error
+        ? <CardFeedback tone="warning" title="Upload interrupted" message="Your photo is saved on this device. Retry to resume." />
+        : <CardFeedback
+            tone="error"
+            title={failedTitle}
+            message={activeError}
+            action={!interrupted && onQuickAdd ? { label: 'Quick add', onClick: onQuickAdd } : undefined}
+          />
+    )}
     <div className="modal-actions">
       <Button variant="primary" disabled={actionPending || !!storageError} type="submit">
         {busy && <LoaderCircle size={18} className="spin-icon" aria-hidden="true" />}

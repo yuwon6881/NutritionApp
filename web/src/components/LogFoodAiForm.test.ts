@@ -72,4 +72,48 @@ describe('LogFoodAiForm loading states', () => {
     expect(html).toContain('Analyze meal');
     expect(html).not.toContain('Analyzing meal…');
   });
+
+  it('renders AI failures once via CardFeedback above the action button with a Quick add fallback', () => {
+    const html = renderToStaticMarkup(createElement(LogFoodAiForm, {
+      ...baseProps,
+      description: 'chagee large cup, normal sweet',
+      scanDraft: {
+        version: 1,
+        id: 'scan-1',
+        date: '2026-11-20',
+        mode: 'description',
+        description: 'chagee large cup, normal sweet',
+        imageBase64: null,
+        status: 'failed',
+        error: 'Could not identify the exact drink from that description.',
+      },
+      onQuickAdd: () => {},
+    }));
+    expect(html).toContain('card-feedback error');
+    expect(html).toContain('Could not estimate meal');
+    expect(html).toContain('Could not identify the exact drink from that description.');
+    expect(html).toContain('Quick add');
+    expect(html).toContain('Try again');
+    expect(html).not.toContain('Scan failed. Try again.');
+    expect(html.indexOf('card-feedback')).toBeLessThan(html.indexOf('modal-actions'));
+  });
+
+  it('clears a stale failed-draft banner as soon as the description changes', () => {
+    const html = renderToStaticMarkup(createElement(LogFoodAiForm, {
+      ...baseProps,
+      description: 'chagee jasmine green milk tea large',
+      scanDraft: {
+        version: 1,
+        id: 'scan-1',
+        date: '2026-11-20',
+        mode: 'description',
+        description: 'chagee large cup, normal sweet',
+        imageBase64: null,
+        status: 'failed',
+        error: 'Could not identify the exact drink from that description.',
+      },
+    }));
+    expect(html).not.toContain('card-feedback');
+    expect(html).toContain('Analyze meal');
+  });
 });

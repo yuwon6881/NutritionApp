@@ -169,9 +169,10 @@ export function foodScanDraftFromJob(requestDraft:FoodScanDraft,job:FoodScanJob)
   // An unusable result is a confirmed failure: the draft must not stay "submitted" (resuming would
   // replay the same answer) or reach review, so the next attempt starts a fresh scan.
   const foods=Array.isArray(estimate.foods)?estimate.foods:[];
+  const emptyReason=estimate.explanation?.trim()||(Array.isArray(estimate.questions)?estimate.questions.filter(Boolean).join(' ').trim():'');
   const unusable=requestDraft.mode==='label'
     ?(foods.length!==1?'The nutrition label must identify exactly one product. Retake the label photo and try again.':null)
-    :(foods.length===0?estimate.explanation||'AI could not identify a food. Add more detail and try again.':null);
+    :(foods.length===0?emptyReason||'AI could not identify a food. Add more detail and try again.':null);
   if(unusable){
     return {...requestDraft,status:'failed',resultJson:null,error:unusable};
   }

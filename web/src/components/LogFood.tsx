@@ -427,16 +427,17 @@ export function LogFood({
     {tab==='search'&&selectionPurpose==='log'&&!pendingBarcode&&!query.trim()&&!searchRows.length&&<LogFoodRecents sections={recentSections} minutes={nowHours*60+nowMinutes} energyUnit={energyUnit} onPick={reviewRecent}/>}
     {(tab==='ai'||pendingBarcode)&&<LogFoodAiForm
       date={date} busy={busy&&aiAction==='analyze'} preparingPhoto={busy&&aiAction==='prepare'} pending={busyPending} pendingBarcode={pendingBarcode} mode={mode}
-      onModeChange={value=>{setMode(value);setPhoto(null);}}
-      description={description} onDescriptionChange={setDescription} photo={photo}
+      onModeChange={value=>{setError('');setMode(value);setPhoto(null);}}
+      description={description} onDescriptionChange={value=>{if(error)setError('');setDescription(value);}} photo={photo}
       onPhotoFile={file=>void run(async()=>{setAiAction('prepare');try{await scan.attachPhoto(await prepareImage(file));}finally{setAiAction(null);}})}
-      onClearPhoto={()=>setPhoto(null)} hasSavedReview={hasSavedScanReview}
-      scanDraft={scanDraft} storageError={scan.storageError}
+      onClearPhoto={()=>{setError('');setPhoto(null);}} hasSavedReview={hasSavedScanReview}
+      scanDraft={scanDraft} storageError={scan.storageError} error={error}
+      onQuickAdd={selectionPurpose==='log'&&!editing&&!pendingBarcode?()=>{setError('');go('quick');}:undefined}
       onSubmit={()=>void run(async()=>{setAiAction('analyze');try{await submitAiEstimate();hapticTick('success');}finally{setAiAction(null);}})}
       autoCapture={autoLabelCamera} onAutoCaptureDone={()=>setAutoLabelCamera(false)}
       onBackToBarcode={()=>{setPendingBarcode(undefined);setTab('barcode');}}
     />}
-    {error&&<p className="error" role="alert">{error}</p>}
+    {!(tab==='ai'||pendingBarcode)&&error&&<CardFeedback title={tab==='barcode'?'Barcode lookup failed':'Food lookup failed'} message={error}/>}
     </MotionPanel>
   </div>;
 
