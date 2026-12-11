@@ -88,13 +88,16 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
     });
   });
 
-  // 1. Describe loading state: in-place progress line on the textarea, quiet status line, no skeleton card.
+  // 1. Describe loading state: in-place progress line on the textarea, quiet inline footer hint, no redundant status text or skeleton card.
   await page.getByLabel('Meal description and portions', { exact: true }).fill('150 g coconut rice, one egg, sambal, cucumber, peanuts');
   await page.getByRole('button', { name: 'Analyze meal', exact: true }).click();
   await expect(page.locator('.ai-description-field.is-analyzing')).toBeVisible();
   await expect(page.locator('.ai-description-progress')).toBeVisible();
   await expect(page.locator('.ai-describe-progress')).toHaveCount(0);
-  await expect(page.getByText('Estimating nutrients…', { exact: true })).toBeVisible();
+  await expect(page.locator('.ai-logging-form .notice')).toHaveCount(0);
+  await expect(page.getByText(/Estimating nutrients/)).toHaveCount(0);
+  await expect(page.locator('.ai-logging-form .modal-actions .ai-form-hint')).toContainText('You can leave and return later.');
+  await expect(page.getByRole('button', { name: 'Analyzing meal…', exact: true })).toBeVisible();
 
   // Verify the progress light rides the textarea's own bottom border (centred on it, not a second line above it) and stays inside its rounded corners.
   const alignment = await page.evaluate(() => {
