@@ -335,16 +335,16 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
       <a className="brand" href="/" aria-label="Nutrition home"><Brand/><span>Nutrition</span></a>
       <nav aria-label="Main navigation">
         <SelectionIndicator active={navPage} className="nav-mobile-items nav-selection">
-          <Button data-selection-key="today" disabled={needsProfile} variant="tertiary" className={navPage==='today'?'nav-active':''} aria-current={navPage==='today'?'page':undefined} onClick={()=>navigate('today')}><LayoutDashboard size={20}/><span>Dashboard</span></Button>
-          <Button data-selection-key="food" disabled={needsProfile} variant="tertiary" className={navPage==='food'?'nav-active':''} aria-current={navPage==='food'?'page':undefined} onClick={()=>navigate('food')}><BookOpen size={20}/><span>Food Log</span></Button>
-          <Button disabled={needsProfile} variant="primary" className="nav-center-add" aria-label="Add entry" onClick={event=>{setAddReturnFocus(event.currentTarget);setShowAddSheet(true);}}><Plus size={22} className="nav-icon"/><span>Add</span></Button>
-          <Button data-selection-key="coach" variant="tertiary" className={navPage==='coach'?'nav-active':''} aria-current={navPage==='coach'?'page':undefined} onClick={()=>navigate('coach')}><Compass size={20}/><span>Coach</span></Button>
-          <Button data-selection-key="settings" disabled={needsProfile} variant="tertiary" className={navPage==='settings'?'nav-active':''} aria-current={navPage==='settings'?'page':undefined} onClick={()=>navigate('settings')}><SettingsIcon size={20}/><span>Settings</span></Button>
+          <Button data-selection-key="today" disabled={needsProfile} variant="tertiary" className={navPage==='today'?'nav-active':''} aria-current={navPage==='today'?'page':undefined} onClick={()=>navigate('today')}><LayoutDashboard size={20} aria-hidden="true"/><span>Dashboard</span></Button>
+          <Button data-selection-key="food" disabled={needsProfile} variant="tertiary" className={navPage==='food'?'nav-active':''} aria-current={navPage==='food'?'page':undefined} onClick={()=>navigate('food')}><BookOpen size={20} aria-hidden="true"/><span>Food Log</span></Button>
+          <Button disabled={needsProfile} variant="primary" className="nav-center-add" aria-label="Add entry" onClick={event=>{setAddReturnFocus(event.currentTarget);setShowAddSheet(true);}}><Plus size={22} className="nav-icon" aria-hidden="true"/><span>Add</span></Button>
+          <Button data-selection-key="coach" variant="tertiary" className={navPage==='coach'?'nav-active':''} aria-current={navPage==='coach'?'page':undefined} onClick={()=>navigate('coach')}><Compass size={20} aria-hidden="true"/><span>Coach</span></Button>
+          <Button data-selection-key="settings" disabled={needsProfile} variant="tertiary" className={navPage==='settings'?'nav-active':''} aria-current={navPage==='settings'?'page':undefined} onClick={()=>navigate('settings')}><SettingsIcon size={20} aria-hidden="true"/><span>Settings</span></Button>
         </SelectionIndicator>
         <SelectionIndicator active={navPage} className="nav-desktop-items nav-selection">
-          <Button disabled={needsProfile} variant="primary" className="nav-add-desktop" aria-label="Add entry" title="Add entry" onClick={event=>{setAddReturnFocus(event.currentTarget);setShowAddSheet(true);}}><Plus size={19}/><span>Add entry</span></Button>
-          {nav.map(item=>{const Icon=item.icon;return <Button data-selection-key={item.id} key={item.id} disabled={needsProfile&&item.id!=='coach'} variant="tertiary" className={navPage===item.id?'nav-active':''} aria-current={navPage===item.id?'page':undefined} onClick={()=>navigate(item.id)}><Icon size={21}/><span>{item.label}</span></Button>;})}
-          <Button disabled={needsProfile} variant="tertiary" className="nav-ai-button" aria-label="Ask AI" onClick={()=>setAiOpen(true)}><Sparkles size={21}/><span>Ask AI</span></Button>
+          <Button disabled={needsProfile} variant="primary" className="nav-add-desktop" aria-label="Add entry" title="Add entry" onClick={event=>{setAddReturnFocus(event.currentTarget);setShowAddSheet(true);}}><Plus size={19} aria-hidden="true"/><span>Add entry</span></Button>
+          {nav.map(item=>{const Icon=item.icon;return <Button data-selection-key={item.id} key={item.id} disabled={needsProfile&&item.id!=='coach'} variant="tertiary" className={navPage===item.id?'nav-active':''} aria-current={navPage===item.id?'page':undefined} onClick={()=>navigate(item.id)}><Icon size={21} aria-hidden="true"/><span>{item.label}</span></Button>;})}
+          <Button disabled={needsProfile} variant="tertiary" className="nav-ai-button" aria-label="Ask AI" onClick={()=>setAiOpen(true)}><Sparkles size={21} aria-hidden="true"/><span>Ask AI</span></Button>
         </SelectionIndicator>
       </nav>
       <div className="sidebar-account">
@@ -360,13 +360,11 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
         <span className="topbar-brand" aria-hidden="true"><Brand size={24}/><span>Nutrition</span></span>
         <div className="topbar-activity" role="status" aria-label="Activity indicator" aria-live="polite">
           {store.isActivityActive && (
-            <span className="topbar-activity-indicator" aria-label="Working…">
-              <LoaderCircle size={16} className="topbar-activity-spinner" aria-hidden="true"/>
-            </span>
+            <span className="topbar-activity-indicator"><LoaderCircle size={16} className="topbar-activity-spinner" aria-hidden="true"/><span className="sr-only">Working…</span></span>
           )}
         </div>
         {needsProfile&&<Button variant="tertiary" size="icon" className="topbar-signout" aria-label="Sign out" title="Sign out" onClick={()=>void onLogout()}><LogOut size={20} aria-hidden="true"/></Button>}
-        <Button disabled={needsProfile} variant="tertiary" size="icon" className="topbar-ai" aria-label="Ask AI" title="Ask AI" onClick={()=>setAiOpen(true)}><Sparkles size={20}/></Button>
+        <Button disabled={needsProfile} variant="tertiary" size="icon" className="topbar-ai" aria-label="Ask AI" title="Ask AI" onClick={()=>setAiOpen(true)}><Sparkles size={20} aria-hidden="true"/></Button>
       </div>
       <SyncStatus store={store}/>
       <UndoToastHost/>

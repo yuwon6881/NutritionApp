@@ -303,7 +303,7 @@ export function Modal({
             {description&&<p id={descriptionId}>{description}</p>}
           </div>
           {headerActions&&<div className="modal-header-actions">{headerActions}</div>}
-          {!hideCloseButton&&<Button data-modal-dismiss variant="tertiary" size="icon" aria-label={closeLabel} onClick={()=>requestClose('close')}><X size={19}/></Button>}
+          {!hideCloseButton&&<Button data-modal-dismiss variant="tertiary" size="icon" aria-label={closeLabel} onClick={()=>requestClose('close')}><X size={19} aria-hidden="true"/></Button>}
         </header>
         <div className="modal-body">{children}</div>
       </div>

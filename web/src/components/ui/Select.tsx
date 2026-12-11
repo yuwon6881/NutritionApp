@@ -182,6 +182,15 @@ export function Select({
         const idx = options.findIndex(o => o.value === value && !o.disabled);
         setFocusedIndex(idx >= 0 ? idx : 0);
       }
+    } else if (e.key === 'Home' && isOpen) {
+      e.preventDefault();
+      const first = options.findIndex(o => !o.disabled);
+      if (first >= 0) setFocusedIndex(first);
+    } else if (e.key === 'End' && isOpen) {
+      e.preventDefault();
+      let last = options.length - 1;
+      while (last >= 0 && options[last].disabled) last--;
+      if (last >= 0) setFocusedIndex(last);
     } else if (e.key === 'Escape') {
       if (isOpen) {
         e.preventDefault();
@@ -213,13 +222,14 @@ export function Select({
           onKeyDown={handleKeyDown}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
-          aria-controls={`${selectId}-list`}
+          aria-controls={isOpen ? `${selectId}-list` : undefined}
+          aria-activedescendant={isOpen && focusedIndex >= 0 ? `${selectId}-opt-${focusedIndex}` : undefined}
           disabled={disabled}
         >
           <span id={`${selectId}-value`} className={`selected-text ${!selectedOption ? 'placeholder' : ''}`}>
             {selectedOption?.label || placeholder}
           </span>
-          <ChevronDown size={16} className={`select-chevron ${isOpen ? 'rotated' : ''}`} />
+          <ChevronDown size={16} className={`select-chevron ${isOpen ? 'rotated' : ''}`} aria-hidden="true" />
         </button>
 
         {/* Native select element kept accessible and synced for Playwright, form submission, and screen readers */}
@@ -258,6 +268,7 @@ export function Select({
               return (
                 <li
                   key={opt.value || `empty-${idx}`}
+                  id={`${selectId}-opt-${idx}`}
                   role="option"
                   aria-selected={isSelected}
                   aria-disabled={opt.disabled}
@@ -273,7 +284,7 @@ export function Select({
                   }}
                 >
                   <span className="option-label">{opt.label}</span>
-                  {isSelected && <Check size={14} className="option-check" />}
+                  {isSelected && <Check size={14} className="option-check" aria-hidden="true" />}
                 </li>
               );
             })}

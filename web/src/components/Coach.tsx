@@ -386,7 +386,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       if(nextStep&&canNavigateTo(nextStep))setStep(nextStep);
     }}}>
       <CoachLayout><div ref={stage} className="coach-step-stage" data-step={step}>
-      <div className="coach-step-progress" aria-label={`Plan progress: step ${activeStepIndex+1} of ${steps.length}, ${currentStepDef.label}`}>
+      <div className="coach-step-progress" role="group" aria-label={`Plan progress: step ${activeStepIndex+1} of ${steps.length}, ${currentStepDef.label}`}>
         <div className="coach-step-progress-label"><span>Step {activeStepIndex+1} of {steps.length}</span><h3 tabIndex={-1} data-step-heading className="coach-step-heading">{currentStepDef.label}</h3></div>
         <div className="coach-step-progress-track" role="progressbar" aria-label="Plan completion" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={activeStepIndex+1}>
           <span style={{transform:`scaleX(${(activeStepIndex+1)/steps.length})`}}/>

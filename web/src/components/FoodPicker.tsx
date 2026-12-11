@@ -214,7 +214,7 @@ export function FoodPicker({
               title={camera?'Stop barcode camera':'Scan barcode with camera'}
               onClick={()=>setCamera(value=>!value)}
             >
-              <Camera size={18}/>
+              <Camera size={18} aria-hidden="true"/>
             </Button>
           ):null}
           // Text search runs as the person types (and on the keyboard's search key); barcode
@@ -237,6 +237,9 @@ export function FoodPicker({
       </div>
     </Modal>}
 
+    <p role="status" aria-live="polite" className="sr-only">
+      {!searching&&results.length>0?`${results.length} ${results.length===1?'result':'results'} found.`:''}
+    </p>
     {results.length>0&&<div className="food-search-results">
       {results.map((result,index)=>{
         const starred=isSaved?isSaved(result):false;
@@ -264,10 +267,11 @@ export function FoodPicker({
           <Button
             variant="tertiary"
             className={`food-row-star ${starred?'starred':''}`}
+            aria-pressed={starred}
             aria-label={starred?`Remove ${result.name} from saved foods`:`Save ${result.name} to your foods`}
             onClick={()=>onToggleSave?.(result)}
           >
-            <Star size={18} fill={starred?'currentColor':'none'}/>
+            <Star size={18} fill={starred?'currentColor':'none'} aria-hidden="true"/>
           </Button>
         </div>;
       })}

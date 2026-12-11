@@ -1,4 +1,4 @@
-import {useRef,type ReactNode} from 'react';
+import {useId,useRef,type ReactNode} from 'react';
 import {ChevronRight} from 'lucide-react';
 import {Button,type ButtonVariant} from './Button';
 import {Modal} from './Modal';
@@ -29,6 +29,7 @@ export function ActionSheet({
   options,
   restoreFocus,
 }: ActionSheetProps) {
+  const sheetId=useId();
   const pendingAction=useRef<(()=>void)|null>(null);
   const choose=(option:ActionSheetOption)=>{
     pendingAction.current=option.onClick;
@@ -40,10 +41,10 @@ export function ActionSheet({
     action?.();
   }} restoreFocus={restoreFocus} title={title} description={subtitle||undefined} width="sm">
     <div className="action-sheet-options">
-      {options.map(option=><Button key={option.id} variant={option.variant??'secondary'} size="lg" className="action-sheet-item" onClick={()=>choose(option)} aria-label={option.label}>
-        <span className="action-sheet-item-icon">{option.icon}</span>
-        <span className="action-sheet-item-text"><strong>{option.label}</strong>{option.description&&<small>{option.description}</small>}</span>
-        <ChevronRight size={18} className="action-sheet-item-chevron"/>
+      {options.map(option=><Button key={option.id} variant={option.variant??'secondary'} size="lg" className="action-sheet-item" onClick={()=>choose(option)} aria-label={option.label} aria-describedby={option.description?`${sheetId}-${option.id}-desc`:undefined}>
+        <span className="action-sheet-item-icon" aria-hidden="true">{option.icon}</span>
+        <span className="action-sheet-item-text"><strong>{option.label}</strong>{option.description&&<small id={`${sheetId}-${option.id}-desc`}>{option.description}</small>}</span>
+        <ChevronRight size={18} className="action-sheet-item-chevron" aria-hidden="true"/>
       </Button>)}
     </div>
   </Modal>;

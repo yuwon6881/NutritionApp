@@ -401,7 +401,7 @@ export function DatePicker({
           aria-expanded={isOpen}
         >
           <span id={`${id}-value`} className="date-display">{formatDisplay(value)}</span>
-          <Calendar size={18} className="date-icon" />
+          <Calendar size={18} className="date-icon" aria-hidden="true" />
         </button>
 
         {/* Underlying native input kept synced for form submission & automated tools */}

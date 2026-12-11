@@ -2,10 +2,12 @@ import {Form} from './ui/Form';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import {mealTime} from '../lib/foodDiary';
+import {lineFromQuickAdd,type BasketLine} from '../lib/foodBasket';
 import {ArrowLeft,ChevronDown,ChevronUp} from 'lucide-react';
 import {Button} from './ui/Button';
 import {Field,TimePicker} from './ui/Field';
 import {energyLabel,inputAmount,inputEnergy,parseEnergy,unitsFor} from '../lib/units';
+import {hapticTick} from '../lib/haptics';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {QUICK_ADD_SOURCE} from '../lib/nutrients';
 
@@ -36,6 +38,7 @@ export function QuickAdd({
   store,
   date,
   onDone,
+  onAddToBatch,
   onBack,
   onDirtyChange,
   initialTime,
@@ -44,11 +47,14 @@ export function QuickAdd({
   store:NutritionStore;
   date:string;
   onDone:()=>void;
+  /** Present when the batch already has foods: Quick add joins it instead of logging alone. */
+  onAddToBatch?:(line:BasketLine)=>Promise<void>;
   onBack?:()=>void;
   onDirtyChange?:(dirty:boolean)=>void;
   initialTime?:string;
   prefill?:QuickAddPrefill;
 }){
+  const inBatch=Boolean(onAddToBatch);
   const energyUnit=unitsFor(store.state!.settings).energy;
   const hasPrefilledMacros=prefill?.protein!=null||prefill?.carbs!=null||prefill?.fat!=null;
   const [calories,setCalories]=useState(()=>prefill?.calories!=null?String(inputEnergy(prefill.calories,energyUnit,0)):'');
@@ -75,33 +81,45 @@ export function QuickAdd({
       const parsedCarbs=parseOptionalMacro(carbs,'Carbs');
       const parsedFat=parseOptionalMacro(fat,'Fat');
       const entryName=label.trim()||'Quick add';
-      await run(()=>store.mutate({
-        kind:'entry',
-        recordId:crypto.randomUUID(),
-        expectedRevision:0,
-        delete:false,
-        data:{
-          date,
-          time,
-          name:entryName,
+      if(onAddToBatch){
+        await run(()=>onAddToBatch(lineFromQuickAdd({
           calories:parsed,
-          quantity:1,
-          unit:'serving',
-          portionLabel:null,
-          portionGrams:null,
+          name:entryName,
           protein:parsedProtein,
-          fat:parsedFat,
           carbs:parsedCarbs,
-          fiber:null,
-          source:QUICK_ADD_SOURCE,
-        },
-      }));
-      onDone();
-    }catch(ex){setError((ex as Error).message);}
+          fat:parsedFat,
+        })));
+        hapticTick('selection');
+      }else{
+        await run(()=>store.mutate({
+          kind:'entry',
+          recordId:crypto.randomUUID(),
+          expectedRevision:0,
+          delete:false,
+          data:{
+            date,
+            time,
+            name:entryName,
+            calories:parsed,
+            quantity:1,
+            unit:'serving',
+            portionLabel:null,
+            portionGrams:null,
+            protein:parsedProtein,
+            fat:parsedFat,
+            carbs:parsedCarbs,
+            fiber:null,
+            source:QUICK_ADD_SOURCE,
+          },
+        }));
+        hapticTick('success');
+        onDone();
+      }
+    }catch(ex){hapticTick('warning');setError((ex as Error).message);}
   };
 
   const hasMacros=Boolean(protein.trim()||carbs.trim()||fat.trim());
-  const submitLabel=busy?'Saving…':(hasMacros||label.trim())?'Add entry':'Add calories';
+  const submitLabel=inBatch?(busy?'Adding…':'Add to batch'):busy?'Saving…':(hasMacros||label.trim())?'Add entry':'Add calories';
 
   return <div className="dialog-step editor quick-add"><Form onSubmit={save}>
     {onBack&&<div className="editor-back-nav">
@@ -109,15 +127,15 @@ export function QuickAdd({
         <ArrowLeft size={16} aria-hidden="true"/>Back
       </Button>
     </div>}
-    <Field id="quick-add-calories" name="calories" className="quick-add-calories" placeholder="0" enterKeyHint="done" label={`Calories (${energyLabel(energyUnit)})`} type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={calories} onChange={event=>setCalories(event.target.value)}/>
+    <Field id="quick-add-calories" name="calories" className="quick-add-calories" placeholder="0" enterKeyHint="done" label={`Calories (${energyLabel(energyUnit)})`} hint={inBatch?'Joins your current batch. Meal time is set on the batch review.':undefined} type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={calories} onChange={event=>setCalories(event.target.value)}/>
     <Field id="quick-add-label" name="label" label="Label (optional)" maxLength={160} placeholder="Quick add (e.g. Restaurant lunch)" value={label} onChange={event=>setLabel(event.target.value)}/>
-    <TimePicker id="quick-add-time" name="time" label="Meal time" required value={time} onChange={setTime}/>
+    {!inBatch&&<TimePicker id="quick-add-time" name="time" label="Meal time" required value={time} onChange={setTime}/>}
     <div className="quick-add-macros-section">
-      <Button type="button" variant="tertiary" size="sm" className="quick-add-macros-toggle" aria-expanded={showMacros} onClick={()=>setShowMacros(open=>!open)}>
+      <Button type="button" variant="tertiary" size="sm" className="quick-add-macros-toggle" aria-expanded={showMacros} aria-controls={showMacros?'quick-add-macros-panel':undefined} onClick={()=>setShowMacros(open=>!open)}>
         {showMacros?<ChevronUp size={16} aria-hidden="true"/>:<ChevronDown size={16} aria-hidden="true"/>}
         <span>{showMacros?'Hide macros':'Macros (optional)'}</span>
       </Button>
-      {showMacros&&<div className="quick-add-macros-grid">
+      {showMacros&&<div id="quick-add-macros-panel" className="quick-add-macros-grid">
         <Field id="quick-add-protein" name="protein" label="Protein (g)" type="number" min="0" max="3000" step="any" placeholder="Optional" value={protein} onChange={event=>setProtein(event.target.value)}/>
         <Field id="quick-add-carbs" name="carbs" label="Carbs (g)" type="number" min="0" max="3000" step="any" placeholder="Optional" value={carbs} onChange={event=>setCarbs(event.target.value)}/>
         <Field id="quick-add-fat" name="fat" label="Fat (g)" type="number" min="0" max="3000" step="any" placeholder="Optional" value={fat} onChange={event=>setFat(event.target.value)}/>

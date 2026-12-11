@@ -126,8 +126,9 @@ export function CircularSlider({
       viewBox={`0 0 ${geometry.width} ${geometry.height}`}
       role="slider"
       tabIndex={0}
-      aria-labelledby={`${id}-label`}
-      aria-label={ariaLabel??label}
+      aria-labelledby={ariaLabel?undefined:`${id}-label`}
+      aria-label={ariaLabel}
+      aria-describedby={hint?`${id}-hint`:undefined}
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={value}
@@ -142,7 +143,7 @@ export function CircularSlider({
       <circle className="circular-slider-thumb-halo" cx={thumb.x} cy={thumb.y} r={isDragging?18:13} aria-hidden="true"/>
       <circle className="circular-slider-thumb" cx={thumb.x} cy={thumb.y} r={isDragging?11:9.5}/>
     </svg>{centerValue&&<div className="circular-slider-center" aria-hidden="true">{centerValue}</div>}</div>
-    <div className="circular-slider-range" aria-label="Target range bounds and micro-adjustments">
+    <div className="circular-slider-range" role="group" aria-label="Target range bounds and micro-adjustments">
       <button
         type="button"
         className={`circular-slider-bound start ${Math.abs(value-min)<step/2?'is-current':''}`}

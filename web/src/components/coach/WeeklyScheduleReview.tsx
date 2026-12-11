@@ -42,18 +42,18 @@ export function WeeklyScheduleReview({
         <strong>Daily calorie schedule</strong>
         <span className="weekly-summary-sub">{subtitle}</span>
       </div>
-      <div className="weekly-chips-grid">
+      <div className="weekly-chips-grid" role="list" aria-label="Daily calorie targets">
         {weeklyValues.map((value, index) => {
           const dayName = DAY_NAMES[index] ?? `Day ${index + 1}`;
           const diff = value - avg;
           const isBoosted = diff > 0;
           return (
-            <div key={index} className={`weekly-day-chip ${isBoosted ? 'is-boosted' : ''}`}>
+            <div key={index} role="listitem" className={`weekly-day-chip ${isBoosted ? 'is-boosted' : ''}`}>
               <span className="weekly-day-name">{dayName}</span>
-              <strong className="weekly-day-val">{displayEnergy(value, energyUnit)}</strong>
+              <strong className="weekly-day-val">{displayEnergy(value, energyUnit)}<span className="sr-only"> {energyLabel(energyUnit)}</span></strong>
               {isBoosted && (
-                <span className="weekly-chip-badge" aria-label={`+${displayEnergy(diff, energyUnit)} ${energyLabel(energyUnit)}`}>
-                  +{displayEnergy(diff, energyUnit)}
+                <span className="weekly-chip-badge">
+                  +{displayEnergy(diff, energyUnit)}<span className="sr-only"> {energyLabel(energyUnit)}</span>
                 </span>
               )}
             </div>

@@ -16,7 +16,7 @@ export function TargetWeeklySummary({result,units}:{result:CoachResult;units:Uni
   const avg=Math.round((result.weeklyCalories??daily.reduce((t,c)=>t+c,0))/7);
 
   const chips=(
-    <div className="target-weekly-chips">
+    <div className="target-weekly-chips" role="list" aria-label="Daily calorie targets">
       {daily.map((calories,index)=>{
         const dayName=DAY_NAMES[index]??`Day ${index+1}`;
         const diff=calories-avg;
@@ -24,13 +24,14 @@ export function TargetWeeklySummary({result,units}:{result:CoachResult;units:Uni
         return (
           <div
             key={index}
+            role="listitem"
             className={`weekly-day-chip ${isBoosted?'is-boosted':''}`}
-            aria-label={`${dayName}: ${displayEnergy(calories,units.energy)} ${energyLabel(units.energy)}`}
+            aria-label={`${dayName}: ${displayEnergy(calories,units.energy)} ${energyLabel(units.energy)}${isBoosted?`, +${displayEnergy(diff,units.energy)} ${energyLabel(units.energy)}`:''}`}
           >
             <span className="weekly-day-name" aria-hidden="true">{dayName}</span>
             <strong className="weekly-day-val" aria-hidden="true">{displayEnergy(calories,units.energy)}</strong>
             {isBoosted&&(
-              <span className="weekly-chip-badge" aria-label={`+${displayEnergy(diff,units.energy)} ${energyLabel(units.energy)}`}>
+              <span className="weekly-chip-badge" aria-hidden="true">
                 +{displayEnergy(diff,units.energy)}
               </span>
             )}

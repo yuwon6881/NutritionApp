@@ -1,4 +1,4 @@
-import {memo,useRef,useState,type CSSProperties} from 'react';
+import {memo,useId,useRef,useState,type CSSProperties} from 'react';
 import type {BasketLine} from '../lib/foodBasket';
 import type {EnergyUnit} from '../types';
 import {displayPortion} from '../lib/portions';
@@ -26,6 +26,8 @@ export const BatchFoodRow=memo(function BatchFoodRow({
   onEdit:()=>void;
   onRemove:()=>void;
 }){
+  const actionsId=useId();
+  const summaryRef=useRef<HTMLDivElement>(null);
   const gesture=useRef<{
     id:number;
     startX:number;
@@ -37,24 +39,33 @@ export const BatchFoodRow=memo(function BatchFoodRow({
   const [dragOffset,setDragOffset]=useState<number|null>(null);
 
   const currentOffset=dragOffset??(open?-REVEAL_WIDTH:0);
-  // Below the expanded tier the actions sit behind a swipe; the row itself is the keyboard route to them.
+  // Below the expanded tier the actions sit behind a swipe; the row itself is the tap/keyboard route to them.
   const keyboardReveal=useWindowTier()!=='expanded';
 
   return (
     <div
       className={`batch-food${open?' actions-open':''}${dragOffset!==null?' dragging':''}`}
       style={{'--batch-offset':`${currentOffset}px`} as CSSProperties}
+      onKeyDown={event=>{
+        if(keyboardReveal&&open&&event.key==='Escape'){
+          event.preventDefault();
+          event.stopPropagation();
+          onOpen(false);
+          summaryRef.current?.focus({preventScroll:true});
+        }
+      }}
     >
       <div
+        ref={summaryRef}
         className="batch-food-summary"
+        data-batch-actions={keyboardReveal?line.key:undefined}
         role={keyboardReveal?'button':undefined}
         tabIndex={keyboardReveal?0:undefined}
         aria-expanded={keyboardReveal?open:undefined}
-        aria-controls={keyboardReveal?`batch-actions-${line.key}`:undefined}
+        aria-controls={keyboardReveal&&open?actionsId:undefined}
         onKeyDown={event=>{
           if(!keyboardReveal||event.target!==event.currentTarget)return;
           if(event.key==='Enter'||event.key===' '){event.preventDefault();onOpen(!open);}
-          else if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();onOpen(false);}
         }}
         onPointerDown={event=>{
           if(!event.isPrimary||event.button!==0||isExpandedWindow())return;
@@ -116,8 +127,8 @@ export const BatchFoodRow=memo(function BatchFoodRow({
             suppressClick.current=false;
             return;
           }
-          if(open){
-            onOpen(false);
+          if(keyboardReveal){
+            onOpen(!open);
           }
         }}
       >
@@ -141,7 +152,7 @@ export const BatchFoodRow=memo(function BatchFoodRow({
         </div>
       </div>
 
-      <div id={`batch-actions-${line.key}`} className="batch-food-actions" inert={!open||undefined} aria-hidden={!open}>
+      <div id={actionsId} className="batch-food-actions" inert={!open||undefined} aria-hidden={!open}>
         <Button size="sm" variant="secondary" onClick={onEdit} tabIndex={open?0:-1}>
           Edit
         </Button>

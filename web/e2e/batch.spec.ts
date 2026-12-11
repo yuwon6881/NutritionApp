@@ -175,3 +175,76 @@ test('dismissing the modal and confirming discard clears all unrecorded batch fo
   await expect(page.getByRole('heading',{name:'Log food'})).toBeVisible();
   await expect(page.getByRole('button',{name:/View batch/})).toHaveCount(0);
 });
+
+test('quick add logs directly when batch is empty and joins the batch when foods are already queued',async({page,context})=>{
+  await context.addCookies(session.cookies);
+  await page.goto('/');
+  await expect(page.getByRole('heading',{name:'Dashboard'})).toBeVisible();
+
+  // 1. Empty batch: Quick add skips batch review and logs directly
+  await page.getByRole('button',{name:'Add entry',exact:true}).first().click();
+  await page.getByRole('dialog',{name:'Add'}).getByRole('button',{name:'Log food'}).click();
+  await expect(page.getByRole('heading',{name:'Log food'})).toBeVisible();
+  await page.getByRole('button',{name:'Quick add',exact:true}).click();
+  const emptyQuickDialog=page.getByRole('dialog',{name:'Quick add',exact:true});
+  await expect(emptyQuickDialog.getByLabel('Meal time',{exact:true})).toBeVisible();
+  await emptyQuickDialog.getByLabel('Calories (kcal)',{exact:true}).fill('180');
+  await emptyQuickDialog.getByLabel('Meal time',{exact:true}).fill('09:15');
+  await emptyQuickDialog.getByRole('button',{name:'Add calories',exact:true}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.getByRole('button',{name:'Food Log',exact:true}).click();
+  const row0915=page.locator('[data-time-row="09:15"]');
+  await expect(row0915.getByText('Quick add')).toBeVisible();
+  await expect(row0915.locator('.food-time-card').getByText('180 kcal')).toBeVisible();
+
+  // 2. Non-empty batch: Quick add joins the batch instead of logging by itself
+  await page.getByRole('button',{name:'Add entry',exact:true}).first().click();
+  await page.getByRole('dialog',{name:'Add'}).getByRole('button',{name:'Log food'}).click();
+  await page.getByRole('button',{name:'Your foods',exact:true}).click();
+  await page.locator('.food-row.interactive').filter({hasText:'Greek Yogurt 0%'}).click();
+  await page.getByRole('button',{name:'Add to batch',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Batch (1 food)'})).toBeVisible();
+
+  // Set batch time to 14:00, return to selection, and choose Quick add
+  await page.getByLabel('Meal time',{exact:true}).fill('14:00');
+  await page.getByRole('button',{name:'Add more food',exact:true}).click();
+  await page.getByRole('button',{name:'Quick add',exact:true}).click();
+  const quickDialog=page.getByRole('dialog',{name:'Quick add',exact:true});
+  await expect(quickDialog.getByRole('heading',{name:'Quick add',exact:true})).toBeVisible();
+  await expect(quickDialog.getByLabel('Meal time',{exact:true})).toHaveCount(0);
+  await expect(quickDialog.getByText('Joins your current batch. Meal time is set on the batch review.')).toBeVisible();
+  await quickDialog.getByLabel('Calories (kcal)',{exact:true}).fill('240');
+
+  // Escape while dirty confirms discard and returns to selection without wiping the batch
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.getByRole('button',{name:'Discard changes',exact:true}).click();
+  await expect(page.getByRole('button',{name:/View batch, 1 food/})).toBeVisible();
+
+  // Re-open Quick add with optional label and macros and add into the existing batch
+  await page.getByRole('button',{name:'Quick add',exact:true}).click();
+  await quickDialog.getByLabel('Calories (kcal)',{exact:true}).fill('240');
+  await quickDialog.getByLabel('Label (optional)',{exact:true}).fill('Protein coffee');
+  const macrosToggle=quickDialog.getByRole('button',{name:'Macros (optional)',exact:true});
+  await expect(macrosToggle).toHaveAttribute('aria-expanded','false');
+  await macrosToggle.click();
+  await expect(quickDialog.getByRole('button',{name:'Hide macros',exact:true})).toHaveAttribute('aria-controls','quick-add-macros-panel');
+  await quickDialog.getByLabel('Protein (g)',{exact:true}).fill('20');
+  await quickDialog.getByRole('button',{name:'Add to batch',exact:true}).click();
+
+  // Returns to Batch review with both foods (59 + 240 = 299 kcal) and established time 14:00 preserved
+  await expect(page.getByRole('heading',{name:'Batch (2 foods)'})).toBeVisible();
+  await expect(page.locator('.live-calorie-card').getByText('299')).toBeVisible();
+  await expect(page.getByLabel('Meal time',{exact:true})).toHaveValue('14:00');
+  await expect(page.locator('.batch-food').filter({hasText:'Protein coffee'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Log all 2 foods',exact:true})).toBeFocused();
+
+  await page.getByRole('button',{name:'Log all 2 foods',exact:true}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const row1400=page.locator('[data-time-row="14:00"]');
+  await expect(row1400.getByText('Greek Yogurt 0%')).toBeVisible();
+  await expect(row1400.getByText('Protein coffee')).toBeVisible();
+  await expect(row1400.locator('.food-time-card').filter({hasText:'Protein coffee'}).getByText('240 kcal')).toBeVisible();
+});

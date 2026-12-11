@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {aiFoodLineKey,basketEntries,basketTotals,foodAmountError,lineFromAi,lineFromPer100,lineKey} from './foodBasket';
+import {aiFoodLineKey,basketEntries,basketTotals,foodAmountError,lineFromAi,lineFromPer100,lineFromQuickAdd,lineKey} from './foodBasket';
 
 it('rejects entries whose scaled totals exceed the server limits',()=>{
   const base={quantity:1,portionGrams:30,calories:200,protein:10,carbs:20,fat:5,fiber:null};
@@ -106,4 +106,15 @@ it('carries a liquid food measure from the search result into the batch line and
   const [entry]=basketEntries([line],{date:'2026-10-14',time:null});
   expect(entry.measure).toBe('ml');
   expect(lineFromPer100({name:'Oats',calories:389,protein:null,fat:null,carbs:null,fiber:null,source:'x'}).measure).toBeUndefined();
+});
+
+it('builds unique quick-add batch lines preserving optional label and macros',()=>{
+  const plain=lineFromQuickAdd({calories:250},'a1');
+  const labelled=lineFromQuickAdd({calories:180,name:'Afternoon shake',protein:25,carbs:10,fat:4},'b2');
+  expect(plain.key).not.toBe(labelled.key);
+  expect(plain).toMatchObject({name:'Quick add',source:'Quick add',calories:250,quantity:1,unit:'serving',protein:null,carbs:null,fat:null,fiber:null,portionLabel:null,portionGrams:null,portions:[]});
+  expect(labelled).toMatchObject({name:'Afternoon shake',source:'Quick add',calories:180,protein:25,carbs:10,fat:4,fiber:null});
+  expect(basketTotals([plain,labelled])).toMatchObject({calories:430,count:2,protein:25,carbs:10,fat:4,fiber:null});
+  const [entry]=basketEntries([labelled],{date:'2026-10-14',time:'14:00'});
+  expect(entry).toMatchObject({name:'Afternoon shake',source:'Quick add',calories:180,protein:25,carbs:10,fat:4,date:'2026-10-14',time:'14:00'});
 });

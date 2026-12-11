@@ -214,6 +214,7 @@ export function LogFood({
   };
   const discard=async(source:'close'|'cancel')=>{
     if(source==='cancel'&&step==='editor'&&!editing){leaveEditor();return;}
+    if(source==='cancel'&&step==='quick'){go('selection');return;}
     if(source==='cancel'&&choosingIngredient){cancelRecipeIngredient();return;}
     try{await Promise.all([basket.clear(),saveFoodBasketDraft(accountId,date,[])]);}catch{}
     if(scanDraftRef.current&&scanDraftRef.current.status!=='submitted')await removeScanDraft(date).catch(()=>undefined);
@@ -447,7 +448,16 @@ export function LogFood({
       const food=detailLookup.detail!.food;
       detailLookup.cancel();setSaveFood(false);setDraft({name:food.name,quantity:100,unit:'g',time:newTime()});go('editor');
     }:undefined}/>
-    :step==='quick'?<QuickAdd store={store} date={date} initialTime={initialTime} prefill={initialQuickAdd} onDone={onSaved} onBack={()=>go('selection')} onDirtyChange={setStepDirty}/>
+    :step==='quick'?<QuickAdd
+      store={store}
+      date={date}
+      initialTime={initialTime}
+      prefill={initialQuickAdd}
+      onDone={onSaved}
+      onAddToBatch={basket.lines.length>0?async line=>{await basket.addLineDurably(line);go('batch');}:undefined}
+      onBack={()=>go('selection')}
+      onDirtyChange={setStepDirty}
+    />
     :step==='editor'&&draft?<FoodEditor key={JSON.stringify(draft)} initial={draft} title={saveFood?'Save food · per 100 g or ml':editing?'Edit entry':'Review'} labelNote={labelNote} energyUnit={energyUnit} onSave={log} onClose={()=>{if(editing)onClose();else leaveEditor();}} onDirtyChange={setStepDirty}/>
     :step==='recipe'?<RecipeEditor
       store={store} draft={recipe.draft} onDraftChange={recipe.setDraft} selected={recipe.selected} quantity={recipe.quantity}

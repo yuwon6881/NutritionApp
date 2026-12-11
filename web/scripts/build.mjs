@@ -48,7 +48,8 @@ const KIB = 1024;
 // Keep the target-weight maintenance editor and range, and the gallery weight readings, available offline.
 // Keep historical date selection, coverage readouts and average/total controls available offline.
 // Keep CardFeedback AI error recovery and fallback actions inside LogFood available offline.
-const budgets = { firstLoad: 520 * KIB, precache: 1410 * KIB };
+// Batch-aware Quick add and keyboard/ARIA accessibility enhancements add a small precache allowance.
+const budgets = { firstLoad: 520 * KIB, precache: 1415 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

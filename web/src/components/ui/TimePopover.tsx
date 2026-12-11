@@ -38,6 +38,7 @@ export function format12Display(val: string): string {
 export type TimePopoverCloseReason = 'done' | 'escape' | 'outside';
 
 export interface TimePopoverProps {
+  id?: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -50,7 +51,7 @@ export interface TimePopoverProps {
 }
 
 /** The shared themed hour/minute/period chooser behind every time field. */
-export function TimePopover({label, value, onChange, onClose, anchorRef, containerRef}: TimePopoverProps) {
+export function TimePopover({id, label, value, onChange, onClose, anchorRef, containerRef}: TimePopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{left: number; top: number} | null>(null);
   const [draft, setDraft] = useState(value);
@@ -131,6 +132,7 @@ export function TimePopover({label, value, onChange, onClose, anchorRef, contain
           type="button"
           className={`custom-time-option ${item.selected ? 'selected' : ''}`}
           aria-selected={item.selected}
+          aria-current={item.selected ? 'true' : undefined}
           onClick={item.pick}
         >
           {item.text}
@@ -141,6 +143,7 @@ export function TimePopover({label, value, onChange, onClose, anchorRef, contain
 
   return createPortal(
     <div
+      id={id}
       ref={popoverRef}
       className="custom-time-popover"
       role="dialog"

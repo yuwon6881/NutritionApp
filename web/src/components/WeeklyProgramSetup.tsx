@@ -231,7 +231,7 @@ export function WeeklyProgramSetup({
                     <span className="weekly-row-label">{label}</span>
                     <span className="weekly-row-share">
                       {isLocked && (
-                        <span className="weekly-lock-badge" aria-label="Locked">
+                        <span className="weekly-lock-badge">
                           <Lock size={11} aria-hidden="true" /> Locked
                         </span>
                       )}

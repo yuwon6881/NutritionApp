@@ -65,14 +65,18 @@ export function TimePicker({
         <button
           ref={triggerRef}
           id={`${timeId}-trigger`}
+          data-validation-focus
           type="button"
           disabled={disabled}
           className={`custom-time-trigger ${isOpen ? 'open' : ''} ${disabled ? 'disabled' : ''}`}
+          aria-label={`Choose ${label.toLowerCase()}`}
+          aria-describedby={[`${timeId}-value`, hint ? `${timeId}-hint` : undefined].filter(Boolean).join(' ')}
           aria-haspopup="dialog"
           aria-expanded={isOpen}
+          aria-controls={isOpen ? `${timeId}-popover` : undefined}
           onClick={() => !disabled && setIsOpen(prev => !prev)}
         >
-          <span className="custom-time-display">{format12Display(value)}</span>
+          <span id={`${timeId}-value`} className="custom-time-display">{format12Display(value)}</span>
           <Clock size={16} className="custom-time-clock-icon" aria-hidden="true" />
         </button>
 
@@ -92,6 +96,7 @@ export function TimePicker({
 
         {isOpen && (
           <TimePopover
+            id={`${timeId}-popover`}
             label={label}
             value={value}
             onChange={onChange}

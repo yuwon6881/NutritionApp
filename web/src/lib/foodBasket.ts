@@ -1,5 +1,5 @@
 import type {AiFood,Entry,Measure,Nutrients,Portion} from '../types';
-import {rescaleNutrients} from './nutrients';
+import {QUICK_ADD_SOURCE,rescaleNutrients} from './nutrients';
 import {parsePortions} from './portions';
 
 export interface BasketLine extends Nutrients {
@@ -19,6 +19,28 @@ export function lineKey(name:string,source:string):string{
 
 export function aiFoodLineKey(operationId:string,index:number):string{
   return `ai:${operationId}:${index}`;
+}
+
+export function lineFromQuickAdd(
+  input:{calories:number;name?:string|null;protein?:number|null;carbs?:number|null;fat?:number|null},
+  id:string=crypto.randomUUID().slice(0,8),
+):BasketLine{
+  const name=input.name?.trim()||'Quick add';
+  return {
+    key:`${lineKey(name,QUICK_ADD_SOURCE)}_${id}`,
+    name,
+    calories:input.calories,
+    protein:input.protein??null,
+    carbs:input.carbs??null,
+    fat:input.fat??null,
+    fiber:null,
+    source:QUICK_ADD_SOURCE,
+    quantity:1,
+    unit:'serving',
+    portionLabel:null,
+    portionGrams:null,
+    portions:[],
+  };
 }
 
 export function lineFromPer100(item:Nutrients&{name:string;source:string;portions?:Portion[];portionsJson?:string;measure?:Measure}):BasketLine{

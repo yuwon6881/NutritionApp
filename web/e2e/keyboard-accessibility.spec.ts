@@ -91,3 +91,89 @@ test('mobile back dismisses the active sheet without leaving the diary',async({p
   expect(page.url()).toBe(currentUrl);
   await expect(launcher).toBeFocused();
 });
+
+test('batch rows, pickers, action sheets, and segmented controls preserve keyboard and ARIA semantics',async({page,context})=>{
+  await context.addCookies(session.cookies);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
+
+  // ActionSheet links item descriptions via aria-describedby while keeping concise exact labels.
+  await page.getByRole('button',{name:'Add entry',exact:true}).click();
+  const addSheet=page.getByRole('dialog',{name:'Add',exact:true});
+  await expect(addSheet.getByRole('button',{name:'Quick add',exact:true})).toHaveAttribute('aria-describedby',/.+/);
+  await addSheet.getByRole('button',{name:'Log food',exact:true}).click();
+
+  // Multiple SegmentedControls without explicit id keep unique button IDs and scope arrow-key focus to their own group.
+  await page.getByRole('button',{name:'Your foods',exact:true}).click();
+  const methodGroup=page.getByRole('group',{name:'Food logging method'});
+  const filterGroup=page.getByRole('group',{name:'Filter your foods'});
+  const segmentIds=await page.locator('.segmented-control button[id]').evaluateAll(buttons=>buttons.map(button=>button.id));
+  expect(new Set(segmentIds).size).toBe(segmentIds.length);
+  const allFilter=filterGroup.getByRole('button',{name:'All',exact:true});
+  await allFilter.focus();
+  await allFilter.press('ArrowRight');
+  await expect(filterGroup.getByRole('button',{name:'Favourites',exact:true})).toBeFocused();
+  await expect(methodGroup.getByRole('button',{name:'Your foods',exact:true})).toHaveAttribute('aria-pressed','true');
+  await filterGroup.getByRole('button',{name:'All',exact:true}).click();
+
+  await page.locator('.food-row.interactive').filter({hasText:'Keyboard saved food'}).click();
+  await expect(page.getByRole('heading',{name:'Review food',exact:true})).toBeVisible();
+
+  // Select exposes aria-activedescendant and Home/End keyboard navigation when open.
+  const unitTrigger=page.getByRole('button',{name:'Choose unit',exact:true});
+  await unitTrigger.focus();
+  await unitTrigger.press('ArrowDown');
+  await expect(unitTrigger).toHaveAttribute('aria-expanded','true');
+  await expect(unitTrigger).toHaveAttribute('aria-activedescendant',/-opt-\d+$/);
+  await unitTrigger.press('End');
+  const lastActive=await unitTrigger.getAttribute('aria-activedescendant');
+  await unitTrigger.press('Home');
+  const firstActive=await unitTrigger.getAttribute('aria-activedescendant');
+  expect(firstActive).toMatch(/-opt-0$/);
+  expect(lastActive).not.toBeNull();
+  await unitTrigger.press('Escape');
+  await expect(unitTrigger).toHaveAttribute('aria-expanded','false');
+
+  // TimePicker exposes accessible trigger label, aria-describedby, and aria-controls when open.
+  const timeTrigger=page.getByRole('button',{name:'Choose meal time',exact:true});
+  await expect(timeTrigger).toHaveAttribute('aria-describedby',/food-time-value/);
+  await timeTrigger.click();
+  const timePopover=page.getByRole('dialog',{name:'Choose Meal time',exact:true});
+  await expect(timePopover).toBeVisible();
+  await expect(timeTrigger).toHaveAttribute('aria-controls','food-time-popover');
+  await page.keyboard.press('Escape');
+  await expect(timeTrigger).toBeFocused();
+
+  // Mobile/tablet batch row actions are reachable by tap/keyboard without swiping, Escape closes only the row, and saving restores focus.
+  await page.getByRole('button',{name:'Add to batch',exact:true}).click();
+  const batchDialog=page.getByRole('dialog',{name:'Batch (1 food)',exact:true});
+  const row=batchDialog.locator('.batch-food').filter({hasText:'Keyboard saved food'});
+  const summary=row.locator('.batch-food-summary');
+  await expect(summary).toHaveAttribute('aria-expanded','false');
+  await summary.click();
+  await expect(row).toHaveClass(/actions-open/);
+  await expect(summary).toHaveAttribute('aria-expanded','true');
+
+  // Pressing Escape while focused inside revealed row actions closes only the row and returns focus to the row.
+  const editButton=row.locator('.batch-food-actions').getByRole('button',{name:'Edit',exact:true});
+  await editButton.focus();
+  await page.keyboard.press('Escape');
+  await expect(row).not.toHaveClass(/actions-open/);
+  await expect(batchDialog).toBeVisible();
+  await expect(summary).toBeFocused();
+
+  // Opening via keyboard Enter, editing, and saving restores focus back to the row summary.
+  await summary.press('Enter');
+  await expect(row).toHaveClass(/actions-open/);
+  await editButton.click();
+  await expect(page.getByLabel('Quantity',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Save changes',exact:true}).click();
+  await expect(batchDialog).toBeVisible();
+  await expect(summary).toBeFocused();
+
+  // Clean up batch item so no leftover batch remains.
+  await summary.click();
+  await row.locator('.batch-food-actions').getByRole('button',{name:'Remove Keyboard saved food',exact:true}).click();
+  await expect(row).toHaveCount(0);
+});

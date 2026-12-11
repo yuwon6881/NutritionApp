@@ -139,6 +139,7 @@ export function Slider({
         tabIndex={0}
         aria-labelledby={showLabel ? `${id}-label` : undefined}
         aria-label={showLabel ? (ariaLabel ?? undefined) : (ariaLabel ?? label)}
+        aria-describedby={hint ? `${id}-hint` : undefined}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={value}
