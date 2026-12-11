@@ -5,6 +5,7 @@ import {api,ApiError} from '../../lib/api';
 import {displayEnergy,energyLabel} from '../../lib/units';
 import {longDate,number} from '../../lib/format';
 import {Button} from '../ui/Button';
+import {CardFeedback} from '../ui/CardFeedback';
 import {Modal} from '../ui/Modal';
 
 const changeLabels={profile:'Profile change',settings:'Nutrition settings change',entry:'Food diary change',food:'Saved food change',weight:'Weigh-in change',weight_move:'Weigh-in move',day:'Day status change'};
@@ -57,7 +58,7 @@ export function ConflictReviewDialog({conflicts,onResolve,onReapply,onClose,ener
     {conflicts.length===0
       ?<div className="conflict-review-empty"><p>All edits reviewed.</p><div className="conflict-review-actions"><Button variant="primary" onClick={onClose}>Done</Button></div></div>
       :<div className="conflict-review-content">
-        {error&&<p className="notice" role="alert">{error}</p>}
+        {error&&<CardFeedback title="Could not update conflict" message={error}/>}
         {groups.map(([date,items])=><section className="conflict-review-group" key={date} aria-label={date==='undated'?'Other changes':longDate(date)}>
           <h3>{date==='undated'?'Other changes':longDate(date)}</h3>
           <ul className="conflict-review-list">

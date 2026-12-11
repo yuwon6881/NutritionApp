@@ -70,7 +70,7 @@ export function LocalDataSettings({accountId,onLogout}:{accountId:string;onLogou
             {countLabels.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{counts[key]}</dd></div>)}
           </dl>
         </>}
-        {notice&&<p className="notice" role="status">{notice}</p>}
+        {notice&&<CardFeedback tone={notice.startsWith('Local data could not')?'error':'warning'} message={notice}/>}
         <div className="actions">
           <Button variant="secondary" disabled={busyPending} onClick={()=>setOpen(false)}>Keep local data</Button>
           <Button variant="destructive" disabled={busyPending||!counts} onClick={confirm}>{busy?'Removing…':'Remove local data & sign out'}</Button>

@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {ArrowLeft, Camera, Images, LoaderCircle, MessageSquareText, Plus, ScanText, UploadCloud, X} from 'lucide-react';
+import {ArrowLeft, Camera, Clock, Images, LoaderCircle, MessageSquareText, Plus, ScanText, UploadCloud, X} from 'lucide-react';
 import type {FoodScanDraft} from '../lib/foodScans';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
@@ -353,12 +353,14 @@ export function LogFoodAiForm({
       </>
     )}
 
-    {!storageError && !activeError && hasSavedReview && <p className="notice" role="status">Saved scan ready for review.</p>}
-    {!storageError && !activeError && scanDraft?.status === 'submitted' && <p className="notice">You can leave and return to this scan later.</p>}
-    {preparingPhoto && <p className="ai-busy-status" role="status">Preparing photo…</p>}
-    {busy && (mode === 'description' || !photo) && <p className="ai-busy-status" role="status">
-      {mode === 'label' ? 'Reading nutrition label…' : 'Estimating nutrients…'}
-    </p>}
+    {!storageError && !activeError && hasSavedReview && (
+      <CardFeedback tone="success" title="Analysis ready" message="Your saved estimate is ready to review." />
+    )}
+    {busy && (mode === 'description' || !photo) && (
+      <span className="sr-only" role="status">
+        {mode === 'label' ? 'Analyzing label…' : 'Analyzing meal…'}
+      </span>
+    )}
     {storageError && <CardFeedback tone="error" title="Could not save on this device" message={storageError} />}
     {!storageError && activeError && (
       interrupted && !error
@@ -371,6 +373,18 @@ export function LogFoodAiForm({
           />
     )}
     <div className="modal-actions">
+      {preparingPhoto && (
+        <p className="ai-form-hint" role="status">
+          <LoaderCircle size={15} className="spin-icon" aria-hidden="true" />
+          <span>Preparing photo…</span>
+        </p>
+      )}
+      {!storageError && !activeError && !preparingPhoto && scanDraft?.status === 'submitted' && (
+        <p className="ai-form-hint">
+          <Clock size={15} aria-hidden="true" />
+          <span>You can leave and return later.</span>
+        </p>
+      )}
       <Button variant="primary" disabled={actionPending || !!storageError} type="submit">
         {busy && <LoaderCircle size={18} className="spin-icon" aria-hidden="true" />}
         {submitLabel}

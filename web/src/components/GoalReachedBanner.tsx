@@ -3,6 +3,7 @@ import type {GoalProgress} from '../types';
 import type {NutritionStore} from '../useNutritionStore';
 import {displayWeight,unitsFor,weightLabel} from '../lib/units';
 import {Button} from './ui/Button';
+import {CardFeedback} from './ui/CardFeedback';
 
 /**
  * Status that follows the goal-complete ring: a waiting-for-trend notice, then the completed
@@ -23,7 +24,7 @@ export function GoalReachedBanner({progress,onChooseGoal,action='Choose your nex
   const awaiting=(progress.awaitingTrend===true||(metric==='trend'&&progress.scaleReached===true))&&progress.trendReached!==true&&!progress.complete;
 
   if(awaiting)
-    return <p className="notice goal-awaiting-trend">Waiting for trend weight · Scale {shown(progress.scaleWeight)} · Trend {shown(progress.trendWeight)} · Target {shown(progress.targetWeight)}</p>;
+    return <div className="goal-awaiting-trend"><CardFeedback tone="info" title="Waiting for trend weight" message={`Scale ${shown(progress.scaleWeight)} · Trend ${shown(progress.trendWeight)} · Target ${shown(progress.targetWeight)}`}/></div>;
   if(!progress.complete)return null;
   return <section className="panel goal-reached-banner" aria-labelledby="goal-reached-title">
     <div className="goal-reached-mark" aria-hidden="true"><Flag size={20}/></div>

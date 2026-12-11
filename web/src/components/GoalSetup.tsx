@@ -2,6 +2,7 @@ import type {ProfileDraft,UnitPreferences,Weight,WeightGoalMetric} from '../type
 import {today} from '../lib/format';
 import {calculateLivePace,getPaceStatus,profileAge} from '../lib/coachCalc';
 import {Field,SelectField} from './ui/Field';
+import {CardFeedback} from './ui/CardFeedback';
 import {FieldFrame} from './ui/Form';
 import {CircularSlider,Slider} from './ui/Slider';
 import {CoachLayout,CoachNumber} from './ui/CoachMotion';
@@ -78,7 +79,7 @@ export function GoalPhaseSetup({
   </div>;
 
   return <div className="goal-phase-setup">
-    {blockedReason?<div className="notice"><p className="source">{blockedReason}</p></div>:(
+    {blockedReason?<CardFeedback tone="info" message={blockedReason}/>:(
       <>
         {profile.goal==='maintain'&&<Field
           id="coach-maintenance-weight"

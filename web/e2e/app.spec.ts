@@ -681,3 +681,60 @@ test('AI description errors appear inside CardFeedback above modal actions on ph
   await expect(feedback).toHaveCount(0);
   await expect(modal.getByRole('button',{name:'Analyze meal',exact:true})).toBeVisible();
 });
+
+test('in-flight AI meal analysis shows a quiet inline leave-later hint without redundant status text',async({page,context})=>{
+  await signIn(context.request);
+  let releaseScan:(()=>void)|undefined;
+  const scanHeld=new Promise<void>(resolve=>{releaseScan=resolve;});
+  await page.route('**/api/scans*',async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    await scanHeld;
+    await route.fulfill({
+      status:200,
+      contentType:'application/json',
+      body:JSON.stringify({
+        id:'00000000-0000-0000-0000-000000000998',
+        status:'complete',
+        resultJson:JSON.stringify({
+          foods:[{name:'Zongzi',quantity:2,unit:'serving',portionLabel:'piece',portionGrams:150,calories:520,protein:16,carbs:78,fat:15}],
+          questions:[],
+          explanation:''
+        })
+      })
+    });
+  });
+
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  await page.getByRole('button',{name:/Add/}).first().click();
+  await page.getByRole('dialog',{name:'Add'}).getByRole('button',{name:'Log food'}).click();
+  await page.getByRole('button',{name:'Analyze',exact:true}).click();
+  await page.getByLabel('Meal description and portions').fill('粽子 x 2');
+  await page.getByRole('button',{name:'Analyze meal',exact:true}).click();
+
+  const modal=page.getByRole('dialog',{name:'Log food'});
+  const hint=modal.locator('.ai-logging-form .modal-actions .ai-form-hint');
+  const submit=modal.getByRole('button',{name:'Analyzing meal…',exact:true});
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText('You can leave and return later.');
+  await expect(submit).toBeVisible();
+  await expect(modal.locator('.ai-logging-form .notice')).toHaveCount(0);
+  await expect(modal.getByText(/Estimating nutrients/)).toHaveCount(0);
+
+  // Desktop: hint sits beside the action button on the same row.
+  const desktopHintBox=(await hint.boundingBox())!;
+  const desktopButtonBox=(await submit.boundingBox())!;
+  expect(desktopHintBox.x+desktopHintBox.width).toBeLessThan(desktopButtonBox.x);
+  expect(Math.abs((desktopHintBox.y+desktopHintBox.height/2)-(desktopButtonBox.y+desktopButtonBox.height/2))).toBeLessThan(12);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+
+  // Phone: hint stacks cleanly above the sticky full-width action button.
+  await page.setViewportSize({width:390,height:844});
+  const phoneHintBox=(await hint.boundingBox())!;
+  const phoneButtonBox=(await submit.boundingBox())!;
+  expect(phoneHintBox.y+phoneHintBox.height).toBeLessThanOrEqual(phoneButtonBox.y+1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+
+  releaseScan?.();
+  await expect(page.getByRole('dialog',{name:/Batch/})).toBeVisible();
+});

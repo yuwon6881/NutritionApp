@@ -12,6 +12,7 @@ import {watchTheme} from './lib/theme';
 import {useNutritionStore} from './useNutritionStore';
 import type {Entry,Weight} from './types';
 import {Button} from './components/ui/Button';
+import {CardFeedback} from './components/ui/CardFeedback';
 import {Brand} from './components/ui/Brand';
 import {ProfileClockProvider} from './components/ui/ProfileClock';
 import {ConnectionFeedback} from './components/ui/ConnectionFeedback';
@@ -489,8 +490,8 @@ export default function App({onUsable}:{onUsable?:()=>void}={}){
   };
   if(user===undefined)return <StartupScreen/>;
   return <>
-    {localDatabaseError&&<div className="notice" role="alert">{localDatabaseError}</div>}
-    {pwaShareIssue&&<div className="notice" role="alert"><span>{pwaShareIssue}</span> <Button variant="secondary" onClick={()=>setPwaShareIssue('')}>Dismiss</Button></div>}
+    {localDatabaseError&&<CardFeedback title="Local storage unavailable" message={localDatabaseError}/>}
+    {pwaShareIssue&&<CardFeedback title="Shared photo unavailable" message={pwaShareIssue} action={{label:'Dismiss',onClick:()=>setPwaShareIssue('')}}/>}
     <ForegroundNotificationHandler userId={user} authReady={authReady}/>
     {user?<Workspace key={user} user={user} authReady={authReady} onLogout={logout} onUsable={onUsable} onSessionExpired={expireSession}/>:<Auth sessionExpired={sessionExpired} onLogin={id=>{localStorage.removeItem('nutrition-signed-out');setUser(id);void drainPendingPushRevocations().catch(()=>{});}}/>}
   </>;

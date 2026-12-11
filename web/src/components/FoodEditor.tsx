@@ -4,6 +4,7 @@ import {Trash2,Plus,ArrowLeft} from 'lucide-react';
 import type {EnergyUnit,Entry,Food,Measure,Nutrients} from '../types';
 import {blankNutrients} from '../types';
 import {Button} from './ui/Button';
+import {CardFeedback} from './ui/CardFeedback';
 import {Field,SelectField,TimePicker} from './ui/Field';
 
 import {describeServing,nutrientRescaleWarning,rescaleNutrients} from '../lib/nutrients';
@@ -231,7 +232,7 @@ export function FoodEditor({
           </div>
         </>
       )}
-      {labelNote&&<p className="notice" role="status">{labelNote}</p>}
+      {labelNote&&<CardFeedback tone="info" title="Label note" message={labelNote}/>}
       {!isProviderFood && draft.unit==='serving'&&<div className="form-grid">
         <Field id="food-portion-label" name="portionLabel" label="Portion label (optional)" maxLength={24} validate={()=>draft.portionGrams!=null&&!draft.portionLabel?'Add a portion label or clear its weight.':undefined} value={draft.portionLabel??''} onChange={event=>{const portionLabel=event.target.value||null;setDraft(current=>describeServing(current,{portionLabel,portionGrams:current.portionGrams??null}));}}/>
         <Field id="food-portion-grams" name="portionGrams" label={`Portion ${amountNoun} (${measure})`} type="number" min="0.1" max="10000" step="any" validate={()=>draft.portionLabel&&draft.portionGrams==null?'Add a portion weight or clear its label.':undefined} value={draft.portionGrams??''} onChange={event=>{const portionGrams=event.target.value===''?null:Number(event.target.value);setDraft(current=>describeServing(current,{portionLabel:current.portionLabel??null,portionGrams}));}} hint="The nutrients above are for this portion; its weight lets a later unit change rescale them."/>
@@ -260,7 +261,7 @@ export function FoodEditor({
           setDraft(current=>({...rescaleNutrients(current,{quantity:1,unit:'serving',portionLabel:portion.label,portionGrams:portion.grams}),portionsJson:serializePortions([portion])}));
         }}>Use this serving</Button>
       </fieldset>)}
-      {basisWarning&&<p className="notice" role="status">{basisWarning}</p>}
+      {basisWarning&&<CardFeedback tone="warning" message={basisWarning}/>}
       {!isProviderFood && showPortionDefinitions&&<fieldset className="portion-definitions">
         <legend>Saved portion definitions</legend>
         {portionDrafts.map((portion,index)=><div className="portion-definition-row" key={index}>

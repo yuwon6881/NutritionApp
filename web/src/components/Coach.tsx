@@ -341,8 +341,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       </Button>
     </div>
     <TargetFigures result={proposal.result} units={units} weightKg={previewProfile.weightKg??profile.weightKg}/>
-    {proposal.holdReason&&<p className="notice">{proposal.holdReason}</p>}
-    {!proposal.canAccept&&!proposal.holdReason&&<p className="notice">{proposal.result.explanation}</p>}
+    {proposal.holdReason&&<CardFeedback tone="info" message={proposal.holdReason}/>}
+    {!proposal.canAccept&&!proposal.holdReason&&<CardFeedback tone="warning" message={proposal.result.explanation}/>}
     </>:<h2>{message?'Active plan':'Review plan'}</h2>}
     {(busy||operation==='waiting')&&<CoachWait label={operationLabel} active={operation!=='waiting'||(online&&!store.error)}/>}
     {operation==='error'&&(proposal?<CardFeedback message={error}/>:<CardFeedback title="Target calculation failed" message={error??'Targets could not be calculated.'} action={{label:'Retry calculation',onClick:()=>void loadProposal(),disabled:!online||pending||changed}}/>)}

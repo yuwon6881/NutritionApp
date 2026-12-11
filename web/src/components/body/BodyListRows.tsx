@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {AlertTriangle,CloudOff} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {BodyDraft,BodyRecord,PhysiqueDraft,PhysiquePhoto} from '../../types';
 import {number,readableDate} from '../../lib/format';
@@ -29,11 +30,31 @@ export function BodyDraftNotice({draft,store}:{draft:BodyDraft;store:NutritionSt
   const count=Object.values(draft.measurements).filter(value=>value!=null).length;
   const kind=draft.photoSet?'photo set':'Body record';
   const detail=draft.action==='delete'?'Delete pending':draft.photoSet?draft.photos.map(photo=>angleLabel(photo.angle)).join(', ')||'Photo set changes':count+' measurement'+(count===1?'':'s')+(draft.photos.length?' · '+draft.photos.length+' photo'+(draft.photos.length===1?'':'s'):'');
-  return <div className="notice body-draft-notice"><p>{readableDate(draft.date)} · {detail} · {draft.error??'Saved locally; syncing when connected.'}</p><div className="actions">{draft.error&&<Button onClick={()=>void store.retryBody(draft.mutationId)}>Retry {kind}</Button>}<Button variant="tertiary" onClick={()=>void store.removeBodyDraft(draft.mutationId)}>Discard local {kind}</Button></div></div>;
+  const Icon=draft.error?AlertTriangle:CloudOff;
+  return <div className={`card-feedback ${draft.error?'warning':'info'} body-draft-notice`} role={draft.error?'alert':'status'}>
+    <span className="card-feedback-icon" aria-hidden="true"><Icon size={18}/></span>
+    <div className="card-feedback-content">
+      <div className="card-feedback-copy">
+        <strong>{readableDate(draft.date)} · {detail}</strong>
+        <p>{draft.error??'Saved locally; syncing when connected.'}</p>
+      </div>
+      <div className="actions">{draft.error&&<Button size="sm" variant="secondary" onClick={()=>void store.retryBody(draft.mutationId)}>Retry {kind}</Button>}<Button size="sm" variant="tertiary" onClick={()=>void store.removeBodyDraft(draft.mutationId)}>Discard local {kind}</Button></div>
+    </div>
+  </div>;
 }
 
 export function PhotoDraftNotice({draft,store}:{draft:PhysiqueDraft;store:NutritionStore}){
-  return <div className="notice"><p>{readableDate(draft.date)} · {draft.photos.map(photo=>angleLabel(photo.angle)).join(', ')||'No views'} · {draft.error??'Uploading when connected.'}</p><div className="actions">{draft.error&&<Button onClick={()=>void store.retryPhoto(draft.versionId??draft.id)}>Retry photo set</Button>}<Button variant="tertiary" onClick={()=>void store.removePhotoDraft(draft.versionId??draft.id)}>Discard local photo set</Button></div></div>;
+  const Icon=draft.error?AlertTriangle:CloudOff;
+  return <div className={`card-feedback ${draft.error?'warning':'info'} body-draft-notice`} role={draft.error?'alert':'status'}>
+    <span className="card-feedback-icon" aria-hidden="true"><Icon size={18}/></span>
+    <div className="card-feedback-content">
+      <div className="card-feedback-copy">
+        <strong>{readableDate(draft.date)} · {draft.photos.map(photo=>angleLabel(photo.angle)).join(', ')||'No views'}</strong>
+        <p>{draft.error??'Uploading when connected.'}</p>
+      </div>
+      <div className="actions">{draft.error&&<Button size="sm" variant="secondary" onClick={()=>void store.retryPhoto(draft.versionId??draft.id)}>Retry photo set</Button>}<Button size="sm" variant="tertiary" onClick={()=>void store.removePhotoDraft(draft.versionId??draft.id)}>Discard local photo set</Button></div>
+    </div>
+  </div>;
 }
 
 export function PhotoSetRow({set,onEdit,onOpen}:{set:BodyRecord;onEdit:(set:BodyRecord,trigger:HTMLElement)=>void;onOpen:()=>void}){

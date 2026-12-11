@@ -1,6 +1,5 @@
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {App} from '@capacitor/app';
-import {RefreshCw} from 'lucide-react';
 import {isFirebasePushConfigured} from '../../lib/push/firebaseConfig';
 import {onForegroundMessage} from '../../lib/push/firebaseMessaging';
 import {deferredRouteToApply,getPwaUpdateNoticeState,hasUncommittedPwaWork} from '../../lib/pwaUpdate';
@@ -13,7 +12,7 @@ import {ApiError} from '../../lib/api';
 import {listenForNativePushActions,isNativeAndroid} from '../../lib/push/nativeNotifications';
 import {parseNutritionReminderPayload} from '../../lib/push/pushPayload';
 import {listenForAppLinks} from '../../lib/appLinks';
-import {Button} from './Button';
+import {CardFeedback} from './CardFeedback';
 
 interface StorageSnapshot {
   supported:boolean;
@@ -204,10 +203,13 @@ export function PwaUpdateNotice(){
   const pwa=useMobilePwa();
   const state=getPwaUpdateNoticeState(pwa.reloadPending||pwa.waiting,pwa.editorOpen);
   if(state.kind==='none')return null;
-  return <div className="notice pwa-update-notice" role="status" aria-live="polite">
-    <span><strong>App update ready to use.</strong> Reload when your current work is saved.</span>
-    {!state.canReload&&<small>Save or close your current work before reloading.</small>}
-    <Button disabled={!state.canReload} onClick={pwa.reloadApp}><RefreshCw size={16}/>Reload app</Button>
+  return <div className="pwa-update-notice">
+    <CardFeedback
+      tone="info"
+      title="App update ready to use."
+      message={state.canReload?'Reload when your current work is saved.':'Save or close your current work before reloading.'}
+      action={{label:'Reload app',disabled:!state.canReload,onClick:pwa.reloadApp}}
+    />
   </div>;
 }
 
