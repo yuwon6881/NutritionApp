@@ -128,6 +128,9 @@ describe('TrainingSummaryCard', () => {
 
     expect(html).toContain('Up next');
     expect(html).toContain('Completed');
+    // A completed session carries a plain tag (no tick) and its date as a weekday-and-day pill.
+    expect(html).toContain('<span class="training-tag training-tag-completed">Completed</span>');
+    expect(html).toContain('<time class="training-row-date" dateTime="2026-10-06"><span class="training-row-weekday">Tue</span><span class="training-row-day">Oct 6</span></time>');
     expect(html).toContain('<dt>Sets</dt><dd>2</dd>');
     expect(html).not.toContain('Rest Day');
   });

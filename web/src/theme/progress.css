@@ -428,9 +428,14 @@
 }
 
 .weigh-in-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
   font-size: 0.8125rem;
   color: var(--muted-foreground);
-  margin: 2px 0 0;
+  margin: 5px 0 0;
 }
 
 .weigh-in-actions { display: flex; gap: 6px; align-items: center; }

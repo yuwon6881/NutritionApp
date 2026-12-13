@@ -49,7 +49,8 @@ const KIB = 1024;
 // Keep historical date selection, coverage readouts and average/total controls available offline.
 // Keep CardFeedback AI error recovery and fallback actions inside LogFood available offline.
 // Batch-aware Quick add and keyboard/ARIA accessibility enhancements add a small precache allowance.
-const budgets = { firstLoad: 520 * KIB, precache: 1415 * KIB };
+// Weigh-in change and note badges and the workout date pill add a small precache allowance.
+const budgets = { firstLoad: 520 * KIB, precache: 1419 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

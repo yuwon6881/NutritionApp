@@ -1,0 +1,72 @@
+/* Change and note badges: the direction badge stays whole, a long note truncates. */
+.weigh-in-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.weigh-in-change {
+  font-variant-numeric: tabular-nums;
+}
+
+.weigh-in-change.is-up,
+.weigh-in-change.is-down {
+  background: color-mix(in srgb, var(--weight) 12%, var(--card));
+  border-color: color-mix(in srgb, var(--weight) 30%, transparent);
+  color: var(--weight);
+}
+
+.weigh-in-change.is-flat {
+  background: var(--muted);
+  border-color: var(--border);
+  color: var(--muted-foreground);
+}
+
+:root[data-theme=dark] .weigh-in-change.is-flat {
+  background: var(--raised);
+}
+
+.weigh-in-context {
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+.weigh-in-context svg {
+  flex: none;
+}
+
+.weigh-in-context-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.weigh-in-context.is-temporary {
+  background: var(--primary-tint);
+  border-color: color-mix(in srgb, var(--primary) 26%, transparent);
+  color: var(--primary-ink);
+}
+
+.weigh-in-context.is-genuine {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--weight) 40%, transparent);
+  color: var(--weight);
+}
+
+/* "Unsure" is a deliberate non-answer, so it reads as an open outline rather than a filled tag. */
+.weigh-in-context.is-unsure {
+  background: transparent;
+  border: 1px dashed var(--control-border);
+  color: var(--muted-foreground);
+  font-weight: 600;
+}

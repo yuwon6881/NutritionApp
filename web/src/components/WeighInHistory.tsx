@@ -2,9 +2,10 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {CloudDownload,MoreHorizontal,Pencil,Scale,Trash2} from 'lucide-react';
 import type {ProgressSummary,Weight} from '../types';
 import {displayWeight,weightLabel,type unitsFor} from '../lib/units';
-import {monthShort,number,readoutDate,weekdayShort} from '../lib/format';
+import {monthShort,readoutDate,weekdayShort} from '../lib/format';
 import {changeSincePrevious,mergeWeighInRows} from '../lib/weighInList';
 import {weightContextLabel} from '../lib/weightContext';
+import {WeighInChange,WeighInContext} from './WeighInBadges';
 import {Button} from './ui/Button';
 import {EmptyState} from './ui/EmptyState';
 import {ActionSheet,type ActionSheetOption} from './ui/ActionSheet';
@@ -69,10 +70,11 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
               {/* The source rides beside the value as an icon so every row keeps the same one-line change text. */}
               {weight.source==='google_health'&&<span className="weigh-in-source" title="From Google Health"><CloudDownload size={13} aria-hidden="true"/><span className="sr-only">, from Google Health</span></span>}
             </p>
-            <p className="weigh-in-meta">
-              {change==null?'First in period':number(Math.abs(change),1)==='0'?'No change':<>{`${change>0?'+':'−'}${number(Math.abs(change),1)} ${unit}`}<span className="sr-only"> from the previous weigh-in</span></>}
-              {context&&<span className="weigh-in-context"> · {context}</span>}
-            </p>
+            {/* The first weigh-in of a period has nothing to compare with, so it shows no change badge at all. */}
+            {(change!=null||context)&&<p className="weigh-in-meta">
+              {change!=null&&<WeighInChange change={change} unit={unit}/>}
+              {context&&<WeighInContext context={weight.context} label={context}/>}
+            </p>}
           </div>
           <div className="weigh-in-actions">
             <Button variant="tertiary" size="icon" aria-label={`More actions for weigh-in from ${spoken}`} onClick={event=>{setMenuTarget({weight,trigger:event.currentTarget});setMenuOpen(true);}}><MoreHorizontal size={17} aria-hidden="true"/></Button>

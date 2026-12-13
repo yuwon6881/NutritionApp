@@ -1,6 +1,6 @@
-import {Dumbbell, ArrowUpRight, LoaderCircle, Check} from 'lucide-react';
+import {Dumbbell, ArrowUpRight, LoaderCircle} from 'lucide-react';
 import type {TrainingSummary, CoachingSettings} from '../types';
-import {readableDate, shortDate, today} from '../lib/format';
+import {readableDate, shortDate, today, weekdayShort} from '../lib/format';
 import {displayWeight, unitsFor, weightLabel} from '../lib/units';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
@@ -156,11 +156,11 @@ export function TrainingSummaryCard({
                   </span>
                 ) : completed ? (
                   <span className="training-row-status-group">
-                    <span className="training-tag training-tag-completed">
-                      <Check size={11} strokeWidth={2.5} aria-hidden="true" />
-                      Completed
-                    </span>
-                    {displayDate && <span className="training-row-date">{shortDate(displayDate)}</span>}
+                    <span className="training-tag training-tag-completed">Completed</span>
+                    {displayDate && <time className="training-row-date" dateTime={displayDate}>
+                      <span className="training-row-weekday">{weekdayShort(displayDate)}</span>
+                      <span className="training-row-day">{shortDate(displayDate)}</span>
+                    </time>}
                   </span>
                 ) : (
                   <span>{when}</span>

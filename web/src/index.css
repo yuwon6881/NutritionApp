@@ -1798,11 +1798,15 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .training-summary-row small{color:var(--muted-foreground);font-size:.76rem}
 .training-row-when{display:inline-flex;align-items:center;margin-top:2px}
 .training-row-status-group{display:inline-flex;align-items:center;gap:8px}
-.training-row-date{color:var(--muted-foreground);font-size:.76rem;font-variant-numeric:tabular-nums}
-.training-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:500;line-height:1.3}
+/* The session date reads as a small split pill: weekday caption, then the day itself. */
+.training-row-date{display:inline-flex;align-items:stretch;border:1px solid var(--border);border-radius:999px;background:var(--muted);font-size:.72rem;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.training-row-weekday{padding:2px 7px 2px 8px;color:var(--muted-foreground);font-weight:700;font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;display:inline-flex;align-items:center;border-right:1px solid var(--border)}
+.training-row-day{padding:2px 9px 2px 7px;color:var(--ink-strong);font-weight:650}
+:root[data-theme=dark] .training-row-date{background:var(--raised)}
+.training-tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:500;line-height:1.3;border:1px solid transparent}
 .training-tag-upcoming{background:var(--muted);color:var(--muted-foreground);border:1px solid var(--border)}
 .training-tag-in-progress{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--success) 14%,var(--card));color:var(--success);border:1px solid color-mix(in srgb,var(--success) 35%,transparent);font-weight:600}
-.training-tag-completed{display:inline-flex;align-items:center;gap:4px;background:color-mix(in srgb,var(--success) 14%,var(--card));color:var(--success);border:1px solid color-mix(in srgb,var(--success) 32%,transparent);font-weight:600}
+.training-tag-completed{display:inline-flex;align-items:center;background:color-mix(in srgb,var(--success) 14%,var(--card));color:var(--success);border:1px solid color-mix(in srgb,var(--success) 32%,transparent);font-weight:600}
 .training-pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--success);display:inline-block;animation:trainingPulseDot 1.8s ease-in-out infinite}
 @keyframes trainingPulseDot{0%,100%{opacity:1;transform:scale(.95)}50%{opacity:.4;transform:scale(1.15)}}
 @media (prefers-reduced-motion: reduce){.training-pulse-dot{animation:none}}
