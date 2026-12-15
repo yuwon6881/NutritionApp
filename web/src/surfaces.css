@@ -83,7 +83,7 @@ progress::-moz-progress-bar{border-radius:999px}
 /* Compact: a floating glass dock with the raised round Add in its centre. */
 @media(max-width:639px){
   .sidebar{left:12px;right:auto;bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100vw - 24px);max-width:none;padding:6px;border:1px solid color-mix(in srgb,var(--border) 70%,transparent);border-radius:30px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 18px 40px -14px rgba(38,28,92,.35)}
-  :root[data-theme=dark] .sidebar{background:color-mix(in srgb,var(--card) 86%,transparent);box-shadow:0 18px 40px -10px rgba(0,0,0,.85)}
+  :root[data-theme=dark] .sidebar{background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 18px 40px -10px rgba(0,0,0,.85)}
   .nav-mobile-items{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 72px minmax(0,1fr) minmax(0,1fr);gap:2px}
   .sidebar nav .button{min-height:56px;padding-inline:0;border-radius:24px;font-size:.66rem;font-weight:600;letter-spacing:-.01em;color:var(--muted-foreground)}
   .nav-mobile-items .selection-indicator-marker{border-radius:24px;background:var(--primary-tint);box-shadow:none}

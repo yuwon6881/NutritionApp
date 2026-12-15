@@ -167,4 +167,11 @@
 .history-range { display:flex; flex-wrap:wrap; gap:12px; align-items:end; justify-content:flex-end; padding-block:12px; }
 .history-range > * { min-width:0; max-width:100%; }
 .history-range .field { margin-bottom:0; }
+@media (max-width: 639px) {
+  .history-range { display:grid; grid-template-columns:minmax(0,1fr); justify-items:stretch; align-items:stretch; gap:10px; }
+  .history-range .field { width:100%; text-align:left; }
+  .history-range .field > label,
+  .history-range .select-label { justify-content:flex-start; text-align:left; }
+  .history-range > .button { width:100%; justify-content:center; }
+}
 .dashboard-wide-card details > summary { cursor:pointer; padding-block:12px; }

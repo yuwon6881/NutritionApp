@@ -173,7 +173,7 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
         // Food edits clear fasting or missing-intake decisions; elapsed dates resolve automatically.
         if (op.Kind == "entry")
         {
-            var changed = db.ChangeTracker.Entries<DiaryEntry>().Single().Entity;
+            var changed = db.ChangeTracker.Entries<DiaryEntry>().Single(e => e.Entity.Id == op.RecordId).Entity;
             var dates = new[] { changed.Date, db.Entry(changed).Property(x => x.Date).OriginalValue }.Distinct().ToArray();
             foreach (var date in dates)
             {
@@ -183,7 +183,7 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
         }
         if (op.Kind == "day" && !op.Delete && !keptSavedDay)
         {
-            var day = db.ChangeTracker.Entries<DayStatus>().Single().Entity;
+            var day = db.ChangeTracker.Entries<DayStatus>().Single(d => d.Entity.Id == op.RecordId).Entity;
             if (day.Status == "fasting") Validation.Require(!await db.Entries.AnyAsync(e => e.Date == day.Date && !e.Deleted && e.Calories > 0, ct), "A fasting day cannot contain calories.");
         }
         user.Revision = revision;

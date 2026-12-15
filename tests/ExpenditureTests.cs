@@ -288,4 +288,43 @@ public sealed class ExpenditureTests
         Assert.Equal(28, estimate.Evidence.LoggedDays);
         Assert.InRange(estimate.Evidence.MeanIntake, 1249, 1251); // (14 * 2500) / 28 ≈ 1250
     }
+
+    [Fact]
+    public void Deleting_all_entries_from_a_partially_logged_Sunday_reclassifies_it_as_unlogged_and_shifts_maintenance()
+    {
+        var sunday = new DateOnly(2026, 9, 6); // Sunday before Today (Tuesday 2026-09-08)
+        Assert.Equal(DayOfWeek.Sunday, sunday.DayOfWeek);
+        var profile = new Profile
+        {
+            Age = 30, HeightCm = 175, WeightKg = 80, Sex = "male", Activity = 1.4,
+            Goal = "lose", Maintenance = 2500, GoalRatePercent = -.5
+        };
+
+        var partialStatus = LoggingDay.Status(sunday, Today, null, hasFood: true);
+        Assert.Equal("complete", partialStatus);
+        var partialDays = Days(28, 2500)
+            .Select(day => day.Date == sunday ? new NutritionDay(sunday, partialStatus, 600) : day)
+            .ToArray();
+
+        var unloggedStatus = LoggingDay.Status(sunday, Today, null, hasFood: false);
+        Assert.Equal("incomplete", unloggedStatus);
+        var afterDeleteDays = Days(28, 2500)
+            .Select(day => day.Date == sunday ? new NutritionDay(sunday, unloggedStatus, 0) : day)
+            .ToArray();
+
+        var before = Expenditure.Estimate(partialDays, Weights(), 2500, Today);
+        var after = Expenditure.Estimate(afterDeleteDays, Weights(), 2500, Today);
+        var pointBefore = ExpenditureTrajectory.Calculate(profile, Today, partialDays, Weights(), 2500);
+        var pointAfter = ExpenditureTrajectory.Calculate(profile, Today, afterDeleteDays, Weights(), 2500);
+
+        Assert.Equal(28, before.Evidence.LoggedDays);
+        Assert.Equal(0, before.Evidence.UnloggedDays);
+        Assert.Equal(1, before.Evidence.LowLoggedDays);
+        Assert.Equal(27, after.Evidence.LoggedDays);
+        Assert.Equal(1, after.Evidence.UnloggedDays);
+        Assert.Equal(0, after.Evidence.LowLoggedDays);
+        Assert.True(after.Expenditure > before.Expenditure, $"expected maintenance to shift up ({after.Expenditure:0.##} > {before.Expenditure:0.##})");
+        Assert.True(pointAfter.Expenditure > pointBefore.Expenditure);
+        Assert.True(pointAfter.SuggestedCalories > pointBefore.SuggestedCalories);
+    }
 }

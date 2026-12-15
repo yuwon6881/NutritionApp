@@ -69,6 +69,17 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
       const dockGap=900-(sidebar!.y+sidebar!.height);
       expect(dockGap).toBeGreaterThanOrEqual(0);
       expect(dockGap).toBeLessThanOrEqual(16);
+      if(theme==='dark'){
+        const alpha=await page.locator('.sidebar').evaluate(el=>{
+          const bg=getComputedStyle(el).backgroundColor;
+          const slash=bg.match(/\/\s*([0-9.]+)(%?)\s*\)/);
+          if(slash)return slash[2]?Number(slash[1])/100:Number(slash[1]);
+          const rgba=bg.match(/^rgba\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\s*\)$/);
+          if(rgba)return Number(rgba[1]);
+          return 1;
+        });
+        expect(alpha).toBeGreaterThanOrEqual(0.93);
+      }
     }else{
       // Add entry, four pages, and Ask AI.
       await expect(nav.locator('button:visible')).toHaveCount(6);
@@ -115,6 +126,36 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
         // The weight plot scrolls inside its frame, so the frame (not the plot) must fit the window.
         const chart=page.locator('.weight-progress-card .bar-chart-scroller').first();
         await expect.poll(()=>chart.evaluate(element=>element.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
+        const weightDetails=page.locator('.weight-progress-card details').first();
+        await weightDetails.locator('summary').click();
+        const range=weightDetails.locator('.history-range');
+        await expect(range).toBeVisible();
+        await contained(page);
+        const layout=await range.evaluate(el=>{
+          const style=getComputedStyle(el);
+          const box=el.getBoundingClientRect();
+          const fields=[...el.querySelectorAll('.field')].map(f=>{
+            const fb=f.getBoundingClientRect();
+            const label=f.querySelector('label');
+            const lb=label?.getBoundingClientRect();
+            return {left:fb.left,width:fb.width,labelLeft:lb?.left??fb.left};
+          });
+          const apply=el.querySelector(':scope > .button')!.getBoundingClientRect();
+          return {display:style.display,boxLeft:box.left,boxWidth:box.width,fields,applyLeft:apply.left,applyWidth:apply.width};
+        });
+        if(width<640){
+          expect(layout.display).toBe('grid');
+          for(const f of layout.fields){
+            expect(Math.abs(f.width-layout.boxWidth)).toBeLessThanOrEqual(2);
+            expect(Math.abs(f.labelLeft-layout.boxLeft)).toBeLessThanOrEqual(2);
+          }
+          expect(Math.abs(layout.applyWidth-layout.boxWidth)).toBeLessThanOrEqual(2);
+          expect(Math.abs(layout.applyLeft-layout.boxLeft)).toBeLessThanOrEqual(2);
+        }else{
+          expect(layout.display).toBe('flex');
+        }
+        await weightDetails.locator('summary').click();
+        await expect(range).toHaveCount(0);
       }
       if(name==='Food Log'&&width<640){
         const firstMeal=page.locator('[data-time-row="08:00"]');
