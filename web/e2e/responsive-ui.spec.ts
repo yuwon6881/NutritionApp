@@ -126,11 +126,23 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
         // The weight plot scrolls inside its frame, so the frame (not the plot) must fit the window.
         const chart=page.locator('.weight-progress-card .bar-chart-scroller').first();
         await expect.poll(()=>chart.evaluate(element=>element.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
-        const weightDetails=page.locator('.weight-progress-card details').first();
-        await weightDetails.locator('summary').click();
+        const weightDetails=page.locator('.weight-progress-card details.history-range-disclosure').first();
+        const triggerSummary=weightDetails.locator('summary.history-range-trigger');
+        const closedState=await triggerSummary.evaluate(el=>{
+          const box=el.getBoundingClientRect();
+          const parent=el.parentElement!.getBoundingClientRect();
+          const chevron=el.querySelector('.disclosure-chevron')!;
+          return {listStyle:getComputedStyle(el).listStyleType,height:box.height,width:box.width,parentWidth:parent.width,chevronTransform:getComputedStyle(chevron).transform};
+        });
+        expect(closedState.listStyle).toBe('none');
+        expect(closedState.chevronTransform).toBe('none');
+        if(width<1024)expect(closedState.height).toBeGreaterThanOrEqual(43);
+        if(width<640)expect(Math.abs(closedState.width-closedState.parentWidth)).toBeLessThanOrEqual(2);
+        await triggerSummary.click();
         const range=weightDetails.locator('.history-range');
         await expect(range).toBeVisible();
         await contained(page);
+        await expect.poll(()=>triggerSummary.locator('.disclosure-chevron').evaluate(el=>getComputedStyle(el).transform)).not.toBe('none');
         const layout=await range.evaluate(el=>{
           const style=getComputedStyle(el);
           const box=el.getBoundingClientRect();
@@ -154,7 +166,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
         }else{
           expect(layout.display).toBe('flex');
         }
-        await weightDetails.locator('summary').click();
+        await triggerSummary.click();
         await expect(range).toHaveCount(0);
       }
       if(name==='Food Log'&&width<640){

@@ -136,3 +136,14 @@ progress::-moz-progress-bar{border-radius:999px}
 
 /* Desktop and rail account block: the avatar and Sign out read as two separate things. */
 @media(min-width:640px){.sidebar-account{gap:14px}}
+
+/* Disclosures: no browser default triangle and one consistent rotating chevron across <details> and button toggles. */
+.disclosure>summary{list-style:none}
+.disclosure>summary::-webkit-details-marker,.disclosure>summary::marker{display:none;content:''}
+.disclosure-trigger{cursor:pointer;user-select:none;transition:background-color var(--motion-control) ease,border-color var(--motion-control) ease,color var(--motion-control) ease}
+.disclosure-trigger:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.disclosure-chevron{flex-shrink:0;color:var(--muted-foreground);transition:transform var(--motion-control) var(--motion-ease),color var(--motion-control) ease}
+.disclosure[open]>summary .disclosure-chevron,[aria-expanded=true]>.disclosure-chevron:not(.disclosure-chevron-static),.disclosure-chevron.is-open{transform:rotate(180deg);color:var(--primary-ink)}
+:root[data-theme=dark] .disclosure[open]>summary .disclosure-chevron,:root[data-theme=dark] [aria-expanded=true]>.disclosure-chevron:not(.disclosure-chevron-static),:root[data-theme=dark] .disclosure-chevron.is-open{color:var(--primary)}
+@keyframes disclosureReveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.disclosure-chevron{transition:none}.disclosure[open]>*:not(summary){animation:none}}

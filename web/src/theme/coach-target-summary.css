@@ -73,6 +73,8 @@
 /* Weekly budget collapses to one quiet row when every day is the same. */
 .target-weekly-header { align-items: center; }
 .target-weekly-equal-val { margin: 0; }
+.target-weekly-toggle { gap: 6px; color: var(--primary-ink); font-weight: 600; }
+:root[data-theme=dark] .target-weekly-toggle { color: var(--primary); }
 
 /* Plan goal card: the headline replaces the goal summary's own title. */
 .coach-goal-card .goal-summary {

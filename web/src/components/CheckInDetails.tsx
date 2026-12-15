@@ -18,7 +18,7 @@ export function CheckInDetails({evidence,explanation,energyUnit}:{evidence:Energ
   return <div className="check-in-details" data-open={open||undefined}>
     <Button presentation="plain" className="check-in-details-toggle" aria-expanded={open} aria-controls={bodyId} onClick={()=>setOpen(value=>!value)}>
       <span>How this was worked out</span>
-      <ChevronDown size={16} aria-hidden="true"/>
+      <ChevronDown size={16} className="disclosure-chevron" aria-hidden="true"/>
     </Button>
     {open&&<div id={bodyId} className="check-in-details-body">
       {figures.length>0&&<dl className="check-in-figures">

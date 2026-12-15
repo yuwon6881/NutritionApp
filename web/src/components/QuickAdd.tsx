@@ -3,7 +3,7 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import {mealTime} from '../lib/foodDiary';
 import {lineFromQuickAdd,type BasketLine} from '../lib/foodBasket';
-import {ArrowLeft,ChevronDown,ChevronUp} from 'lucide-react';
+import {ArrowLeft,ChevronDown} from 'lucide-react';
 import {Button} from './ui/Button';
 import {Field,TimePicker} from './ui/Field';
 import {energyLabel,inputAmount,inputEnergy,parseEnergy,unitsFor} from '../lib/units';
@@ -132,8 +132,8 @@ export function QuickAdd({
     {!inBatch&&<TimePicker id="quick-add-time" name="time" label="Meal time" required value={time} onChange={setTime}/>}
     <div className="quick-add-macros-section">
       <Button type="button" variant="tertiary" size="sm" className="quick-add-macros-toggle" aria-expanded={showMacros} aria-controls={showMacros?'quick-add-macros-panel':undefined} onClick={()=>setShowMacros(open=>!open)}>
-        {showMacros?<ChevronUp size={16} aria-hidden="true"/>:<ChevronDown size={16} aria-hidden="true"/>}
         <span>{showMacros?'Hide macros':'Macros (optional)'}</span>
+        <ChevronDown size={16} className="disclosure-chevron" aria-hidden="true"/>
       </Button>
       {showMacros&&<div id="quick-add-macros-panel" className="quick-add-macros-grid">
         <Field id="quick-add-protein" name="protein" label="Protein (g)" type="number" min="0" max="3000" step="any" placeholder="Optional" value={protein} onChange={event=>setProtein(event.target.value)}/>

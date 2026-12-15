@@ -34,7 +34,7 @@ export function WeightContextPicker({direction,value,onChange}:WeightContextPick
       })}
       {more.length>0&&!chosenIsMore&&<Button type="button" variant="tertiary" size="sm" className="weight-context-more" aria-expanded={showMore}
         onClick={()=>setExpanded(open=>!open)}>
-        {showMore?'Fewer reasons':'More reasons'}<ChevronDown size={14} aria-hidden="true"/>
+        {showMore?'Fewer reasons':'More reasons'}<ChevronDown size={14} className="disclosure-chevron" aria-hidden="true"/>
       </Button>}
     </div>
   </div>;

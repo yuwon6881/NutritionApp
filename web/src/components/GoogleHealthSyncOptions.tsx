@@ -16,7 +16,7 @@ export function GoogleHealthSyncOptions({summary,attention,children}:{summary:st
         <strong>Sync options</strong>
         <small>{summary}</small>
       </span>
-      <ChevronDown size={18} aria-hidden="true"/>
+      <ChevronDown size={18} className="disclosure-chevron" aria-hidden="true"/>
     </Button>
     {open&&<div className="google-health-options-body" id={bodyId}>{children}</div>}
   </div>;

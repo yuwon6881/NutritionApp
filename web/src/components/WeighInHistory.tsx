@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {CloudDownload,MoreHorizontal,Pencil,Scale,Trash2} from 'lucide-react';
+import {ChevronDown,CloudDownload,MoreHorizontal,Pencil,Scale,Trash2} from 'lucide-react';
 import type {ProgressSummary,Weight} from '../types';
 import {displayWeight,weightLabel,type unitsFor} from '../lib/units';
 import {monthShort,readoutDate,weekdayShort} from '../lib/format';
@@ -87,8 +87,8 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
       {showAll&&history.error&&<CardFeedback title="Older weigh-ins unavailable" message={history.error} action={{label:'Retry',onClick:loadMore,disabled:history.loading}}/>}
       {(hasHidden||showAll)&&editable.length>INITIAL_ROWS-1&&<div className="weigh-in-more" ref={moreRef}>
         <p className="weigh-in-count">Showing {shown.length}{stats.count!=null&&` of ${Math.max(stats.count,editable.length)}`}</p>
-        {hasHidden?<Button variant="secondary" aria-expanded={showAll} disabled={history.loading} onClick={showMore}>Show more</Button>
-          :<Button variant="secondary" aria-expanded={showAll} onClick={()=>setShowAll(false)}>Show fewer</Button>}
+        {hasHidden?<Button variant="secondary" aria-expanded={showAll} disabled={history.loading} onClick={showMore}><span>Show more</span><ChevronDown size={15} className="disclosure-chevron disclosure-chevron-static" aria-hidden="true"/></Button>
+          :<Button variant="secondary" aria-expanded={showAll} onClick={()=>setShowAll(false)}><span>Show fewer</span><ChevronDown size={15} className="disclosure-chevron disclosure-chevron-static is-open" aria-hidden="true"/></Button>}
       </div>}</>
       :<EmptyState icon={Scale} title="No weigh-ins in this period" description="Pick a longer period, or log a weigh-in to see it here." action={onLogWeight&&<Button variant="secondary" onClick={event=>onLogWeight(event.currentTarget)}>Add weigh-in</Button>}/>}
     </section>

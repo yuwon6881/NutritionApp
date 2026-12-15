@@ -1,4 +1,4 @@
-import {AlertTriangle, CheckCircle2, Info} from 'lucide-react';
+import {AlertTriangle, CheckCircle2, ChevronDown, Info} from 'lucide-react';
 import {Button} from './Button';
 
 export type CardFeedbackTone = 'error' | 'warning' | 'success' | 'info';
@@ -26,8 +26,11 @@ export function CardFeedback({
           {title && <strong>{title}</strong>}
           <p>{message}</p>
           {detail && (
-            <details className="card-feedback-detail">
-              <summary>Technical detail</summary>
+            <details className="disclosure card-feedback-detail">
+              <summary className="disclosure-trigger">
+                <span>Technical detail</span>
+                <ChevronDown size={14} className="disclosure-chevron" aria-hidden="true" />
+              </summary>
               <p>{detail}</p>
             </details>
           )}

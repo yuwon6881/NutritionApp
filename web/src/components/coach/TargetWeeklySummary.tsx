@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {ChevronDown} from 'lucide-react';
 import type {CoachResult,UnitPreferences} from '../../types';
 import {displayEnergy,energyLabel} from '../../lib/units';
 import {getWeeklyScheduleSubtitle} from './WeeklyScheduleReview';
@@ -53,10 +54,12 @@ export function TargetWeeklySummary({result,units}:{result:CoachResult;units:Uni
           <Button
             variant="tertiary"
             size="sm"
+            className="target-weekly-toggle"
             aria-expanded={showEachDay}
             onClick={()=>setShowEachDay(v=>!v)}
           >
-            {showEachDay?'Hide each day':'Show each day'}
+            <span>{showEachDay?'Hide each day':'Show each day'}</span>
+            <ChevronDown size={15} className="disclosure-chevron" aria-hidden="true"/>
           </Button>
         )}
       </div>

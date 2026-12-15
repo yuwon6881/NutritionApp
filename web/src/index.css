@@ -180,9 +180,12 @@ form>.button,.panel>.button{display:flex;margin-left:auto}.copy-day{justify-cont
 .card-feedback strong{color:var(--ink-strong);font-size:.84rem;font-weight:650}
 .card-feedback p{margin:0;color:var(--muted-foreground);font-size:.8rem;line-height:1.6}
 .card-feedback .button{justify-self:end;margin:0;white-space:normal;text-align:center}
-.card-feedback-detail summary{width:fit-content;min-height:24px;color:var(--muted-foreground);font-size:.78rem;font-weight:600;cursor:pointer}
-.card-feedback-detail summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
-.card-feedback-detail p{margin-top:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.74rem;white-space:pre-line;user-select:text}
+.card-feedback-detail{margin-top:4px}
+.card-feedback-detail summary{display:inline-flex;align-items:center;gap:6px;width:fit-content;min-height:44px;padding:6px 10px;margin-inline-start:-10px;border-radius:999px;color:var(--muted-foreground);font-size:.78rem;font-weight:600;cursor:pointer}
+@media(min-width:1024px){.card-feedback-detail summary{min-height:32px;padding:4px 10px}}
+@media (hover:hover) and (pointer:fine){.card-feedback-detail summary:hover{background:var(--muted);color:var(--ink-strong)}}
+.card-feedback-detail summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.card-feedback-detail p{margin-top:6px;padding-top:8px;border-top:1px solid var(--border);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.74rem;white-space:pre-line;user-select:text;animation:disclosureReveal var(--motion-control) var(--motion-ease)}
 @media(max-width:639px){.card-feedback-content{grid-template-columns:minmax(0,1fr);gap:12px}.card-feedback .button{justify-self:end;min-height:44px}}
 @container (max-width:560px){.card-feedback-content{grid-template-columns:minmax(0,1fr);gap:12px}.card-feedback .button{justify-self:end}}
 
@@ -1668,7 +1671,8 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .google-health-weight-sync,.google-health-weight-import{margin:0 0 16px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--muted)}
 .google-health-weight-sync>.source,.google-health-weight-import>.source{margin:8px 0 0}
 .google-health-options{margin:0 0 16px;border:1px solid var(--border);border-radius:14px;background:var(--muted)}
-.google-health-options-toggle{display:flex;width:100%;min-height:56px;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border:0;border-radius:14px;background:transparent;color:var(--foreground);text-align:left;cursor:pointer}
+.google-health-options-toggle{display:flex;width:100%;min-height:56px;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border:0;border-radius:14px;background:transparent;color:var(--foreground);text-align:left;cursor:pointer;transition:background-color var(--motion-control) ease}
+@media (hover:hover) and (pointer:fine){.google-health-options-toggle:hover{background:color-mix(in srgb,var(--foreground) 4%,transparent)}}
 .google-health-options-toggle>span{display:flex;min-width:0;flex-direction:column;gap:2px}
 .google-health-options-toggle strong{font-size:.86rem}
 .google-health-options-toggle small{line-height:1.45;overflow-wrap:anywhere}

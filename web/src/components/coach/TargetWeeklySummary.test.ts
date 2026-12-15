@@ -34,6 +34,7 @@ describe('TargetWeeklySummary', () => {
     expect(html).toContain('2,200 kcal every day');
     expect(html).toContain('Show each day');
     expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('disclosure-chevron');
     // Collapsed: seven chips should not be rendered
     expect(html).not.toContain('weekly-day-chip');
   });
