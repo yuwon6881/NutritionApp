@@ -55,6 +55,7 @@ public sealed class NutritionAi(HttpClient http,IConfiguration config,ILogger<Nu
                 if(part.TryGetProperty("type",out var type)&&type.GetString()=="output_text"&&part.TryGetProperty("text",out var text)) output.Append(text.GetString());
         Validation.Require(output.Length>0,"AI did not return a food estimate.",422);
         var estimate=NormalizePortionMetadata(Json.Read<AiEstimate>(output.ToString())); Validate(estimate);
+        estimate=RoundEstimate(estimate,mode);
         var usage=root.TryGetProperty("usage",out var usageElement)&&usageElement.ValueKind==JsonValueKind.Object?usageElement:default;
         var inputTokens=usage.ValueKind==JsonValueKind.Object&&usage.TryGetProperty("input_tokens",out var input)&&input.TryGetInt64(out var inputCount)?inputCount:0;
         var outputTokens=usage.ValueKind==JsonValueKind.Object&&usage.TryGetProperty("output_tokens",out var outputCountElement)&&outputCountElement.TryGetInt64(out var outputCount)?outputCount:0;
@@ -112,6 +113,32 @@ public sealed class NutritionAi(HttpClient http,IConfiguration config,ILogger<Nu
             return food with {PortionLabel=label};
         }).ToList();
         return estimate with {Foods=foods};
+    }
+
+    /// Trims noisy provider decimals (such as kJ-to-kcal divisions or mental scaling).
+    /// Meal estimates round calories to whole kcal and macros to 1 decimal; nutrition labels
+    /// keep up to 1 decimal for calories and 2 decimals for macros to preserve printed figures.
+    public static AiEstimate RoundEstimate(AiEstimate estimate,string mode)
+    {
+        if(estimate.Foods is null)return estimate;
+        var isLabel=mode=="label";
+        var calorieDigits=isLabel?1:0;
+        var macroDigits=isLabel?2:1;
+        static double Round(double value,int digits)=>double.IsFinite(value)?Math.Round(value,digits,MidpointRounding.AwayFromZero):value;
+        static double? RoundNullable(double? value,int digits)=>value is {} v?Round(v,digits):null;
+        return estimate with
+        {
+            Foods=estimate.Foods.Select(food=>food with
+            {
+                Quantity=Round(food.Quantity,3),
+                PortionGrams=RoundNullable(food.PortionGrams,1),
+                Calories=Round(food.Calories,calorieDigits),
+                Protein=RoundNullable(food.Protein,macroDigits),
+                Fat=RoundNullable(food.Fat,macroDigits),
+                Carbs=RoundNullable(food.Carbs,macroDigits),
+                Fiber=RoundNullable(food.Fiber,macroDigits),
+            }).ToList()
+        };
     }
 
     private static readonly JsonElement Schema=JsonDocument.Parse("""

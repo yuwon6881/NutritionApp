@@ -335,6 +335,7 @@ export function LogFoodAiForm({
               maxLength={3000}
               value={description}
               onChange={event => onDescriptionChange(event.target.value)}
+              placeholder={mode === 'photo' ? 'e.g. dish name, large bowl, extra oil/sauce, or half eaten' : 'e.g. per-serving column or 2 servings eaten'}
             />
           </div>
         ) : (

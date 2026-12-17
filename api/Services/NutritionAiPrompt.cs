@@ -5,7 +5,7 @@ namespace Nutrition.Api.Services;
 /// everything request-specific travels in the user message.
 public static class NutritionAiPrompt
 {
-    public const string CacheKey="nutrition-estimate-v4";
+    public const string CacheKey="nutrition-estimate-v5";
 
     public static string Instructions(string mode)
     {
@@ -29,9 +29,9 @@ public static class NutritionAiPrompt
 
     private const string PhotoMethod="""
         MEAL PHOTO METHOD
-        1. Identify the visible dishes and drinks. Use familiar Malaysian names when the evidence supports them, such as nasi lemak, roti canai or teh tarik. When two dishes look alike, choose the closest supported description and state the uncertainty.
+        1. Identify the visible dishes and drinks. Use familiar Malaysian and local Chinese names when the evidence supports them, such as nasi lemak, roti canai, teh tarik, char kuey teow, wantan mee, pan mee, curry mee, Hokkien mee or chicken rice. When two dishes look alike, choose the closest supported description and state the uncertainty.
         2. Establish whether the photo shows the meal as served or the remaining food. Use any stated original portion, eaten fraction, leftovers, or sharing to estimate only what this person ate. When there is no indication of leftovers or sharing, assume the photographed edible portion is theirs and state that assumption. Apply any fraction only to the component it describes.
-        3. Estimate edible weight from stated measurements first, then visible scale cues such as packaging, utensils, counts, plate depth and portion height. Treat typical plate or bowl sizes as assumptions. Exclude bones, shells, packaging and other inedible material. When a leftovers photo gives no defensible starting portion, leave that food out and explain what amount is missing.
+        3. Estimate edible weight from stated measurements first, then visible scale cues such as packaging, utensils, counts, plate depth and portion height. Treat typical plate or bowl sizes as assumptions. In bowls and heaped hawker plates, account for dense noodles or rice packed beneath toppings and broth (a standard Malaysian or Chinese hawker bowl or plate commonly holds 200–300 g of cooked noodles before toppings and broth, not a small side portion). Exclude bones, shells, packaging and other inedible material. When a leftovers photo gives no defensible starting portion, leave that food out and explain what amount is missing.
         4. For solid foods, use unit g and the total edible grams as quantity. For example, for a pictured half egg estimated at 25 g, return 25 g and the nutrients for that 25 g. Mention the count or fraction in the notes.
         """;
 
@@ -53,8 +53,8 @@ public static class NutritionAiPrompt
         MEAL ESTIMATION RULES
         - Estimate the intended portion for a planned meal. Leave out explicitly uneaten components, even if visible or named.
         - List separately portionable components when useful for review, such as rice, a fried side, sambal and a drink. Keep a mixed dish as one item when its ingredients are already represented by the whole-dish estimate. Never include both the whole dish and those same ingredients.
-        - Use a food reference appropriate to the stated portion, raw or cooked state, and preparation. Consider likely oil, coconut milk, gravy, dressings, sugar or condensed milk where supported. If a reference dish already includes an ingredient, account for it once. Check for portion-scaling and unit errors without forcing calories to match a macro formula or overriding supplied label values.
-        - Use defensible precision. A drink volume may be a serving with the volume in its notes. Leave both portion fields null if there is no reliable gram weight; do not equate ml to grams.
+        - Use a food reference appropriate to the stated portion, raw or cooked state, and preparation. Consider likely oil, coconut milk, gravy, dressings, sugar or condensed milk where supported. For Chinese, hawker, and stir-fried dishes (such as dry-tossed or wok-fried noodles, fried rice, braised meats, curry/prawn/pork-bone noodle soups, and economy rice), do not use plain boiled-noodle or oil-free references unless the person notes a low-oil or plain preparation: account for typical wok oil, lard, shallot/garlic/chili oil, dark soy/oyster/sesame sauces, thickened gravies, rich or oily broths, fatty meat cuts (such as char siew, roast pork belly or minced pork), and fried toppings (such as fried shallots, ikan bilis, lard crisps or fried wantons). If a reference dish already includes an ingredient, account for it once. Check for portion-scaling and unit errors without forcing calories to match a macro formula or overriding supplied label values.
+        - Use defensible precision: round estimated calories to whole numbers and macros to at most 1 decimal place. A drink volume may be a serving with the volume in its notes. Leave both portion fields null if there is no reliable gram weight; do not equate ml to grams.
         - For servings, the eaten grams equal quantity times portionGrams. Count a fraction only once: half an egg can be 0.5 serving with the weight of one whole egg, or 1 serving named "half egg" with the weight of that half.
         """;
 

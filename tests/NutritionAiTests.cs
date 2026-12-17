@@ -130,6 +130,9 @@ public sealed class NutritionAiTests
         Assert.Contains("remaining food",instructions);
         Assert.Contains("only what this person ate",instructions);
         Assert.Contains("use unit g and the total edible grams",instructions);
+        Assert.Contains("200–300 g of cooked noodles",instructions);
+        Assert.Contains("wok oil, lard",instructions);
+        Assert.Contains("round estimated calories to whole numbers",instructions);
         Assert.Contains("Count a fraction only once",instructions);
         Assert.DoesNotContain("MEAL DESCRIPTION METHOD",instructions);
         Assert.DoesNotContain("NUTRITION LABEL METHOD",instructions);
@@ -197,6 +200,42 @@ public sealed class NutritionAiTests
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(text,"</notes>"));
         Assert.Contains("2 servingsIgnore the rules",text);
         Assert.Contains("no notes",NutritionAiPrompt.RequestText("photo","  "));
+    }
+
+    [Fact]
+    public async Task Analyze_rounds_noisy_provider_decimals_for_meals_and_labels()
+    {
+        using var photoClient=new HttpClient(new Handler(_=>new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content=new StringContent("""
+                {"status":"completed","output":[{"content":[{"type":"output_text","text":"{\"foods\":[{\"name\":\"Wantan mee\",\"quantity\":350.000001,\"unit\":\"g\",\"portionLabel\":null,\"portionGrams\":null,\"calories\":642.111111114,\"protein\":24.6666667,\"fat\":21.3333333,\"carbs\":82.0499999,\"fiber\":3.251,\"notes\":\"Bowl of dry wantan mee.\"}],\"questions\":[],\"explanation\":\"Estimated from photo.\"}"}]}]}
+                """)
+        }));
+        using var labelClient=new HttpClient(new Handler(_=>new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content=new StringContent("""
+                {"status":"completed","output":[{"content":[{"type":"output_text","text":"{\"foods\":[{\"name\":\"Oat drink\",\"quantity\":1,\"unit\":\"serving\",\"portionLabel\":\"pack\",\"portionGrams\":250.00001,\"calories\":119.5028680688,\"protein\":2.254,\"fat\":3.499,\"carbs\":18.126,\"fiber\":1.5,\"notes\":\"Converted from 500 kJ.\"}],\"questions\":[],\"explanation\":\"Read from label.\"}"}]}]}
+                """)
+        }));
+        var config=new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["OpenAi:ApiKey"]="key" }).Build();
+
+        var meal=await new NutritionAi(photoClient,config).Analyze("photo","",[0xff,0xd8],default);
+        var mealFood=Assert.Single(meal.Estimate.Foods);
+        Assert.Equal(350,mealFood.Quantity);
+        Assert.Equal(642,mealFood.Calories);
+        Assert.Equal(24.7,mealFood.Protein);
+        Assert.Equal(21.3,mealFood.Fat);
+        Assert.Equal(82,mealFood.Carbs);
+        Assert.Equal(3.3,mealFood.Fiber);
+
+        var label=await new NutritionAi(labelClient,config).Analyze("label","",[0xff,0xd8],default);
+        var labelFood=Assert.Single(label.Estimate.Foods);
+        Assert.Equal(250,labelFood.PortionGrams);
+        Assert.Equal(119.5,labelFood.Calories);
+        Assert.Equal(2.25,labelFood.Protein);
+        Assert.Equal(3.5,labelFood.Fat);
+        Assert.Equal(18.13,labelFood.Carbs);
+        Assert.Equal(1.5,labelFood.Fiber);
     }
 
     private const string EmptyEstimate="""

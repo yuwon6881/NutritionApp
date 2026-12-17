@@ -9,7 +9,7 @@ import {Field,SelectField,TimePicker} from './ui/Field';
 
 import {describeServing,nutrientRescaleWarning,rescaleNutrients} from '../lib/nutrients';
 import {measureOf,parsePortions,serializePortions,validatePortions} from '../lib/portions';
-import {energyLabel,inputAmount,inputEnergy,parseEnergy} from '../lib/units';
+import {energyLabel,energyValue,inputAmount,inputEnergy,parseEnergy} from '../lib/units';
 import {number} from '../lib/format';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {foodAmountError} from '../lib/foodBasket';
@@ -198,7 +198,7 @@ export function FoodEditor({
           </div>
 
           <div className="form-grid">
-            <Field id="food-quantity" name="quantity" data-modal-autofocus={isBatchEdit?'':undefined} label="Quantity" type="number" min="0.001" max="100000" step="any" required validate={()=>foodAmountError(draft)} value={draft.quantity} onChange={event=>set('quantity',Number(event.target.value))}/>
+            <Field id="food-quantity" name="quantity" data-modal-autofocus={isBatchEdit?'':undefined} label="Quantity" type="number" min="0.001" max="100000" step="any" required validate={()=>foodAmountError(draft)} value={inputAmount(draft.quantity,3)} onChange={event=>set('quantity',Number(event.target.value))}/>
             <SelectField id="food-unit" name="unit" label="Unit" value={unitChoice} onChange={value=>{
               if(value==='g')setBasis({unit:'g',portionLabel:null,portionGrams:null});
               else if(value==='serving')setBasis({quantity:1,unit:'serving',portionLabel:null,portionGrams:null});
@@ -216,7 +216,7 @@ export function FoodEditor({
           {!isSaveFood&&!isBatchEdit&&<TimePicker id="food-time" name="time" label="Meal time" value={draft.time??''} onChange={val=>set('time',val||null)}/>}
           <div className={showBasisFields?'form-grid':'form-grid nutrient-grid'}>
             {showBasisFields&&<>
-              <Field id="food-quantity" name="quantity" readOnly={isSaveFood} label="Quantity" type="number" min="0.001" max="100000" step="any" required value={draft.quantity} onChange={event=>set('quantity',Number(event.target.value))}/>
+              <Field id="food-quantity" name="quantity" readOnly={isSaveFood} label="Quantity" type="number" min="0.001" max="100000" step="any" required value={inputAmount(draft.quantity,3)} onChange={event=>set('quantity',Number(event.target.value))}/>
               <SelectField id="food-unit" name="unit" disabled={isSaveFood} label="Unit" value={unitChoice} onChange={value=>{
                 if(value==='g')setBasis({unit:'g',portionLabel:null,portionGrams:null});
                 else if(value==='serving')setBasis({quantity:1,unit:'serving',portionLabel:null,portionGrams:null});
@@ -227,7 +227,7 @@ export function FoodEditor({
               }} options={unitOptions}/>
             </>}
             {isSaveFood&&<SelectField id="food-measure" name="measure" className="form-grid-span-all" label="Measured in" value={measure} onChange={value=>set('measure',value==='ml'?'ml':'g')} options={[{value:'g',label:'Grams (g)'},{value:'ml',label:'Millilitres (ml)'}]} hint={showBasisFields?"Match the food's label: drinks are usually per 100 ml.":`Nutrients below are per 100 ${measure}. Drinks are usually per 100 ml.`}/>}
-            <Field id="food-calories" name="calories" className={showBasisFields?undefined:'form-grid-span-all'} label={`Calories (${energyLabel(energyUnit)})`} type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={energyUnit==='kcal'&&Number.isFinite(draft.calories)?draft.calories:inputEnergy(draft.calories,energyUnit,6)} onChange={event=>set('calories',event.target.value===''?NaN:parseEnergy(event.target.value,energyUnit))}/>
+            <Field id="food-calories" name="calories" className={showBasisFields?undefined:'form-grid-span-all'} label={`Calories (${energyLabel(energyUnit)})`} type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={inputAmount(energyValue(draft.calories,energyUnit),1)} onChange={event=>set('calories',event.target.value===''?NaN:parseEnergy(event.target.value,energyUnit))}/>
             {(['protein','carbs','fat','fiber'] as const).map(key=><Field id={`food-${key}`} name={key} key={key} className={key==='fiber'&&showBasisFields?'form-grid-span-all':undefined} label={`${key[0].toUpperCase()+key.slice(1)} (g)`} type="number" min="0" max="3000" step="any" value={inputAmount(draft[key])} placeholder="Unknown" onChange={event=>set(key,event.target.value===''?null:Number(event.target.value))}/>)}
           </div>
         </>
@@ -235,7 +235,7 @@ export function FoodEditor({
       {labelNote&&<CardFeedback tone="info" title="Label note" message={labelNote}/>}
       {!isProviderFood && draft.unit==='serving'&&<div className="form-grid">
         <Field id="food-portion-label" name="portionLabel" label="Portion label (optional)" maxLength={24} validate={()=>draft.portionGrams!=null&&!draft.portionLabel?'Add a portion label or clear its weight.':undefined} value={draft.portionLabel??''} onChange={event=>{const portionLabel=event.target.value||null;setDraft(current=>describeServing(current,{portionLabel,portionGrams:current.portionGrams??null}));}}/>
-        <Field id="food-portion-grams" name="portionGrams" label={`Portion ${amountNoun} (${measure})`} type="number" min="0.1" max="10000" step="any" validate={()=>draft.portionLabel&&draft.portionGrams==null?'Add a portion weight or clear its label.':undefined} value={draft.portionGrams??''} onChange={event=>{const portionGrams=event.target.value===''?null:Number(event.target.value);setDraft(current=>describeServing(current,{portionLabel:current.portionLabel??null,portionGrams}));}} hint="The nutrients above are for this portion; its weight lets a later unit change rescale them."/>
+        <Field id="food-portion-grams" name="portionGrams" label={`Portion ${amountNoun} (${measure})`} type="number" min="0.1" max="10000" step="any" validate={()=>draft.portionLabel&&draft.portionGrams==null?'Add a portion weight or clear its label.':undefined} value={inputAmount(draft.portionGrams,1)} onChange={event=>{const portionGrams=event.target.value===''?null:Number(event.target.value);setDraft(current=>describeServing(current,{portionLabel:current.portionLabel??null,portionGrams}));}} hint="The nutrients above are for this portion; its weight lets a later unit change rescale them."/>
       </div>}
       {isSaveFood&&<Field
         id="food-barcode"
