@@ -31,8 +31,9 @@ test('the weigh-in list pages in older rows until the whole period is shown',asy
   const rows=page.locator('.weight-history-panel .weigh-in-list > li');
   const count=page.locator('.weigh-in-count');
   await expect(rows).toHaveCount(7);
-  const total=Number((await count.textContent())!.match(/of (\d+)/)![1]);
-  expect(total).toBe(7+OLDER_DAYS.filter(offset=>offset<=183).length);
+  // Until the server answers, the total covers only the weigh-ins already on the device.
+  const total=7+OLDER_DAYS.filter(offset=>offset<=183).length;
+  await expect(count).toHaveText(`Showing 7 of ${total}`);
   await page.locator('.weight-history-card').getByRole('button',{name:'Show more',exact:true}).click();
   // Past the summary's ten rows: the first page arrived from the history endpoint.
   await expect.poll(()=>rows.count()).toBeGreaterThan(10);
