@@ -42,6 +42,14 @@ describe('log food helpers',()=>{
     expect(draft).toMatchObject({quantity:1,unit:'serving',calories:120,protein:null,portionGrams:null,portionsJson:'[]'});
   });
 
+  it('scales trace amounts from a small serving without losing them',()=>{
+    const draft=labelFoodDraft({name:'Sweetener drops',calories:0.02,protein:0.004,carbs:0.0042,fat:0,fiber:null,quantity:1,unit:'serving',portionLabel:'drop',portionGrams:1.05} as never,'5000159407236');
+    expect(draft.protein).toBeCloseTo(0.381,3);
+    expect(draft.carbs).toBeCloseTo(0.4,10);
+    expect(draft.calories).toBeCloseTo(1.905,3);
+    expect(draft).toMatchObject({fat:0,fiber:null,portionGrams:1.05});
+  });
+
   it('scales a weighed label reading to 100 g',()=>{
     const draft=labelFoodDraft({name:'Crackers',calories:150,protein:3,carbs:20,fat:6,fiber:1,quantity:1,unit:'serving',portionLabel:'5 crackers',portionGrams:30} as never,'5000159407236');
     expect(draft).toMatchObject({quantity:100,unit:'g',calories:500,portionLabel:'5 crackers',portionGrams:30});

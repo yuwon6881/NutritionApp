@@ -116,27 +116,23 @@ public sealed class NutritionAi(HttpClient http,IConfiguration config,ILogger<Nu
     }
 
     /// Trims noisy provider decimals (such as kJ-to-kcal divisions or mental scaling).
-    /// Meal estimates round calories to whole kcal and macros to 1 decimal; nutrition labels
-    /// keep up to 1 decimal for calories and 2 decimals for macros to preserve printed figures.
+    /// Meal estimates round calories to whole kcal and macros to 1 decimal. A label is a transcription that
+    /// is later scaled to 100 g, so its figures stay exact, and no mode rounds a quantity or serving weight:
+    /// those were validated together and are the basis every later portion is scaled from.
     public static AiEstimate RoundEstimate(AiEstimate estimate,string mode)
     {
-        if(estimate.Foods is null)return estimate;
-        var isLabel=mode=="label";
-        var calorieDigits=isLabel?1:0;
-        var macroDigits=isLabel?2:1;
+        if(estimate.Foods is null||mode=="label")return estimate;
         static double Round(double value,int digits)=>double.IsFinite(value)?Math.Round(value,digits,MidpointRounding.AwayFromZero):value;
         static double? RoundNullable(double? value,int digits)=>value is {} v?Round(v,digits):null;
         return estimate with
         {
             Foods=estimate.Foods.Select(food=>food with
             {
-                Quantity=Round(food.Quantity,3),
-                PortionGrams=RoundNullable(food.PortionGrams,1),
-                Calories=Round(food.Calories,calorieDigits),
-                Protein=RoundNullable(food.Protein,macroDigits),
-                Fat=RoundNullable(food.Fat,macroDigits),
-                Carbs=RoundNullable(food.Carbs,macroDigits),
-                Fiber=RoundNullable(food.Fiber,macroDigits),
+                Calories=Round(food.Calories,0),
+                Protein=RoundNullable(food.Protein,1),
+                Fat=RoundNullable(food.Fat,1),
+                Carbs=RoundNullable(food.Carbs,1),
+                Fiber=RoundNullable(food.Fiber,1),
             }).ToList()
         };
     }

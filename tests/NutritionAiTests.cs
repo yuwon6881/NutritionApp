@@ -203,7 +203,7 @@ public sealed class NutritionAiTests
     }
 
     [Fact]
-    public async Task Analyze_rounds_noisy_provider_decimals_for_meals_and_labels()
+    public async Task Analyze_rounds_meal_nutrients_but_keeps_a_label_reading_exact()
     {
         using var photoClient=new HttpClient(new Handler(_=>new HttpResponseMessage(HttpStatusCode.OK)
         {
@@ -221,7 +221,7 @@ public sealed class NutritionAiTests
 
         var meal=await new NutritionAi(photoClient,config).Analyze("photo","",[0xff,0xd8],default);
         var mealFood=Assert.Single(meal.Estimate.Foods);
-        Assert.Equal(350,mealFood.Quantity);
+        Assert.Equal(350.000001,mealFood.Quantity);
         Assert.Equal(642,mealFood.Calories);
         Assert.Equal(24.7,mealFood.Protein);
         Assert.Equal(21.3,mealFood.Fat);
@@ -230,12 +230,33 @@ public sealed class NutritionAiTests
 
         var label=await new NutritionAi(labelClient,config).Analyze("label","",[0xff,0xd8],default);
         var labelFood=Assert.Single(label.Estimate.Foods);
-        Assert.Equal(250,labelFood.PortionGrams);
-        Assert.Equal(119.5,labelFood.Calories);
-        Assert.Equal(2.25,labelFood.Protein);
-        Assert.Equal(3.5,labelFood.Fat);
-        Assert.Equal(18.13,labelFood.Carbs);
+        Assert.Equal(250.00001,labelFood.PortionGrams);
+        Assert.Equal(119.5028680688,labelFood.Calories);
+        Assert.Equal(2.254,labelFood.Protein);
+        Assert.Equal(3.499,labelFood.Fat);
+        Assert.Equal(18.126,labelFood.Carbs);
         Assert.Equal(1.5,labelFood.Fiber);
+    }
+
+    [Theory]
+    [InlineData("photo",.0094,.107)] // Just above the 0.001 g total minimum.
+    [InlineData("label",.0094,.107)]
+    [InlineData("photo",9.9999,10000)] // Just below the 100,000 g total maximum.
+    [InlineData("photo",10.00004,9999.96)]
+    [InlineData("label",10.00004,9999.96)]
+    public void Rounding_never_moves_a_valid_serving_outside_its_limits(string mode,double quantity,double portionGrams)
+    {
+        var estimate=new AiEstimate([new("Trace serving",quantity,"serving",19999.6,2999.96,.004,null,0,"","drop",portionGrams)],[],"");
+        NutritionAi.Validate(estimate);
+
+        var rounded=NutritionAi.RoundEstimate(estimate,mode);
+
+        NutritionAi.Validate(rounded);
+        var food=Assert.Single(rounded.Foods);
+        Assert.Equal(quantity,food.Quantity);
+        Assert.Equal(portionGrams,food.PortionGrams);
+        Assert.Equal(mode=="label"?.004:0,food.Fat);
+        Assert.Null(food.Carbs);
     }
 
     private const string EmptyEstimate="""

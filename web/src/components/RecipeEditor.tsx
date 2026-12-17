@@ -6,7 +6,7 @@ import {ArrowLeft} from 'lucide-react';
 import {Button} from './ui/Button';
 import {Field,SelectField} from './ui/Field';
 import {useAsyncAction} from './ui/useAsyncAction';
-import {displayEnergy,energyLabel,unitsFor} from '../lib/units';
+import {displayEnergy,energyLabel,inputAmount,unitsFor} from '../lib/units';
 import {number} from '../lib/format';
 import {measureOf,serializePortions} from '../lib/portions';
 
@@ -182,7 +182,7 @@ export function RecipeEditor({
               const portion=selected.portions?.find(item=>item.label===value);
               onQuantityChange({...quantity,selectedPortionLabel:value,grams:portion?Math.round(quantity.portionMultiplier*portion.grams*10)/10:quantity.grams});
             }}
-            options={[{value:'g',label:`Custom ${unitWord} (${unit})`},...selected.portions.map(portion=>({value:portion.label,label:`${portion.label} (${portion.grams} ${unit})`}))]}
+            options={[{value:'g',label:`Custom ${unitWord} (${unit})`},...selected.portions.map(portion=>({value:portion.label,label:`${portion.label} (${inputAmount(portion.grams,3)} ${unit})`}))]}
           />
           {quantity.selectedPortionLabel!=='g'&&<Field
             id="recipe-portion-multiplier"
