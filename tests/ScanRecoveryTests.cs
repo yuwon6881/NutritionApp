@@ -1,5 +1,8 @@
 using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -21,7 +24,8 @@ public sealed class ScanRecoveryTests
     [InlineData("label", null)]
     [InlineData("description", true)]
     [InlineData("description", null)]
-    public async Task The_submit_path_returns_opted_in_text_directly_and_preserves_background_compatibility(string mode, bool? inline)
+    [InlineData("photo", null, true)]
+    public async Task The_submit_path_returns_opted_in_text_directly_and_preserves_background_compatibility(string mode, bool? inline, bool useFallback = false)
     {
         await using var database = new SqliteConnection("Data Source=:memory:");
         await database.OpenAsync();
@@ -63,7 +67,7 @@ public sealed class ScanRecoveryTests
             .AddScoped(services => Notifier(services.GetRequiredService<AppDb>()))
             .BuildServiceProvider();
         ScanReadyNotifier Notifier(AppDb db) => new(db, pushes, NullLogger<ScanReadyNotifier>.Instance);
-        var queue = new ScanQueue();
+        var queue = new ScanQueue { Available = !useFallback };
         var host = new RunningHost();
         var textOnly = mode == "description";
         var inlineDescription = textOnly && inline == true;
@@ -80,16 +84,34 @@ public sealed class ScanRecoveryTests
             var input = new ScanInput(scanId, mode, "One egg", textOnly ? null : Convert.ToBase64String(photo));
             var job = await FoodScanEndpoints.SubmitAsync(input, Service(client), queue, scopes.GetRequiredService<IServiceScopeFactory>(), host, inline, "this-phone");
             Assert.Equal(inlineDescription ? "complete" : "queued", job.Status);
-            Assert.Equal(!inlineDescription, job.Background);
+            Assert.Equal(!inlineDescription && !useFallback, job.Background);
             Assert.Equal(inlineDescription ? 1 : 0, calls);
             Assert.Equal(inlineDescription ? 0 : 1, queue.Submissions);
+        }
+
+        if (useFallback)
+        {
+            var builder = WebApplication.CreateBuilder();
+            builder.WebHost.UseTestServer();
+            builder.Services.AddScoped(_ => new AppDb(options) { CurrentUser = userId });
+            builder.Services.AddScoped(services => Service(services.GetRequiredService<AppDb>()));
+            builder.Services.AddScoped(services => Notifier(services.GetRequiredService<AppDb>()));
+            builder.Services.AddSingleton<IFoodScanQueue>(queue);
+            await using var app = builder.Build();
+            app.MapFoodScans();
+            await app.StartAsync();
+            using var client = app.GetTestClient();
+            using var response = await client.PostAsJsonAsync($"/api/scans/{scanId}/process", new { });
+            response.EnsureSuccessStatusCode();
+            Assert.Equal("complete", (await response.Content.ReadFromJsonAsync<FoodScanEndpoints.ScanView>())!.Status);
+            Assert.Equal("this-phone-token", Assert.Single(pushes.Sent).Token);
         }
 
         await using (var worker = new AppDb(options))
         {
             var wrongAccount = await FoodScanEndpoints.RunAsync(new(Guid.NewGuid(), scanId), worker, Service(worker), Notifier(worker), default);
             Assert.Equal(204, Assert.IsAssignableFrom<IStatusCodeHttpResult>(wrongAccount).StatusCode);
-            Assert.Equal(inlineDescription ? 1 : 0, calls);
+            Assert.Equal(inlineDescription || useFallback ? 1 : 0, calls);
             for (var delivery = 0; delivery < 2; delivery++)
             {
                 var response = await FoodScanEndpoints.RunAsync(new(userId, scanId), worker, Service(worker), Notifier(worker), default);
@@ -205,11 +227,12 @@ public sealed class ScanRecoveryTests
 
     private sealed class ScanQueue : IFoodScanQueue
     {
+        public bool Available { get; init; } = true;
         public int Submissions { get; private set; }
         public Task<bool> EnsureScanAsync(Guid userId, Guid scanId, DateTimeOffset? recoveryAt, CancellationToken ct)
         {
             Submissions++;
-            return Task.FromResult(true);
+            return Task.FromResult(Available);
         }
     }
 

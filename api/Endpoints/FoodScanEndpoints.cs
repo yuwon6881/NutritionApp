@@ -17,8 +17,7 @@ internal static class FoodScanEndpoints
     {
         app.MapPost("/api/scans", SubmitAsync).RequireRateLimiting("scans");
 
-        app.MapPost("/api/scans/{id:guid}/process", async (Guid id, ScanService scans, CancellationToken ct) =>
-            View(await scans.Process(id, ct))).RequireRateLimiting("scans");
+        app.MapPost("/api/scans/{id:guid}/process", ProcessFallbackAsync).RequireRateLimiting("scans");
 
         app.MapGet("/api/scans/{id:guid}", async (Guid id, AppDb db, CancellationToken ct) =>
             await db.Scans.AsNoTracking().SingleOrDefaultAsync(scan => scan.Id == id, ct) is { } scan
@@ -45,16 +44,20 @@ internal static class FoodScanEndpoints
             // Read the lease from a fresh context in case a retry or recovery worker claimed it after creation.
             await using var worker = scopes.CreateAsyncScope();
             worker.ServiceProvider.GetRequiredService<AppDb>().CurrentUser = scan.UserId;
-            var finished = await worker.ServiceProvider.GetRequiredService<ScanService>().Process(scan.Id, budget.Token);
-            // The person may have left while this answer was prepared; a visible app ignores the notice.
-            // Someone still waiting for the answer must not wait long for a slow push provider.
-            using var notice = CancellationTokenSource.CreateLinkedTokenSource(budget.Token);
-            notice.CancelAfter(TimeSpan.FromSeconds(3));
-            await worker.ServiceProvider.GetRequiredService<ScanReadyNotifier>().NotifyAsync(scan.UserId, scan.Id, notice.Token);
+            var finished = await ProcessAndNotifyAsync(scan.Id, worker.ServiceProvider.GetRequiredService<ScanService>(),
+                worker.ServiceProvider.GetRequiredService<ScanReadyNotifier>(), budget.Token);
             return View(finished);
         }
 
         return View(scan, await queue.EnsureScanAsync(scan.UserId, scan.Id, null, budget.Token));
+    }
+
+    private static async Task<ScanView> ProcessFallbackAsync(Guid id, ScanService scans, ScanReadyNotifier notifier, IHostApplicationLifetime host)
+    {
+        // Like an inline submission, this work can finish after the browser disconnects.
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(host.ApplicationStopping);
+        budget.CancelAfter(TimeSpan.FromSeconds(110));
+        return View(await ProcessAndNotifyAsync(id, scans, notifier, budget.Token));
     }
 
     internal static async Task<IResult> RunAsync(ScanWork work, AppDb db, ScanService scans, ScanReadyNotifier notifier, CancellationToken ct)
@@ -62,9 +65,8 @@ internal static class FoodScanEndpoints
         db.CurrentUser = work.UserId;
         try
         {
-            var scan = await scans.Process(work.ScanId, ct);
+            var scan = await ProcessAndNotifyAsync(work.ScanId, scans, notifier, ct);
             if (scan.Status is not ("complete" or "failed")) return Results.StatusCode(503);
-            await notifier.NotifyAsync(work.UserId, work.ScanId, ct);
             return Results.NoContent();
         }
         catch (Nutrition.Api.Domain.DomainException ex) when (ex.Status == 404)
@@ -72,6 +74,19 @@ internal static class FoodScanEndpoints
             // A task can outlive account deletion or the scan's retention window.
             return Results.NoContent();
         }
+    }
+
+    private static async Task<ScanJob> ProcessAndNotifyAsync(Guid id, ScanService scans, ScanReadyNotifier notifier, CancellationToken ct)
+    {
+        var scan = await scans.Process(id, ct);
+        if (scan.Status is "complete" or "failed")
+        {
+            // A slow push provider must not hold up a saved result or a completed task.
+            using var notice = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            notice.CancelAfter(TimeSpan.FromSeconds(3));
+            await notifier.NotifyAsync(scan.UserId, scan.Id, notice.Token);
+        }
+        return scan;
     }
 
     private static ScanView View(ScanJob job, bool background = false)
