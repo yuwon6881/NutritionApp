@@ -1,7 +1,7 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {
   database,foodBasketDraftKey,resetDatabaseConnectionForTests,
-  saveLocalAndRetireFoodBasketDraft,writeFoodScanDraft
+  saveLocalAndRetireFoodBatch,writeFoodScanDraft
 } from './local';
 import type {FoodScanDraft} from './foodScans';
 import type {LocalData} from '../types';
@@ -102,7 +102,7 @@ describe('durable local recovery',()=>{
       photoDrafts:[],bodyDrafts:[],foodsLoaded:true
     } as unknown as LocalData;
 
-    await saveLocalAndRetireFoodBasketDraft('account-a',data,'2026-09-21');
+    await saveLocalAndRetireFoodBatch('account-a',data,{date:'2026-09-21',keys:[]});
 
     expect(fake.transactions).toHaveLength(1);
     expect(fake.transactions[0].stores).toContain('mutations');

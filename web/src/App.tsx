@@ -43,6 +43,7 @@ import {useAfterLayersSettle} from './lib/useAfterLayersSettle';
 import {captureNutritionShortcut,clearPendingNutritionShortcut} from './lib/nutritionShortcuts';
 import {useReadyNutritionShortcut} from './components/useReadyNutritionShortcut';
 import type {QuickAddPrefill} from './components/QuickAdd';
+import type {FoodOpenStep} from './components/LogFoodProps';
 import {unitsFor} from './lib/units';
 
 const PWA_SHARE_READY='nutrition-pwa-share-ready';
@@ -50,6 +51,7 @@ const PWA_SHARE_READY='nutrition-pwa-share-ready';
 // Dashboard and Food Log stay in the first bundle; the other views load on first visit and are precached for offline use.
 const WeightEntryDialog=lazy(()=>import('./components/WeightEntryDialog').then(module=>({default:module.WeightEntryDialog})));
 const CopyDayDialog=lazy(()=>import('./components/CopyDayDialog').then(module=>({default:module.CopyDayDialog})));
+const FoodScanInbox=lazy(()=>import('./components/FoodScanInbox').then(module=>({default:module.FoodScanInbox})));
 const IncomingPhoto=lazy(()=>import('./components/IncomingPhoto').then(module=>({default:module.IncomingPhoto})));
 const Coach=lazy(()=>import('./components/Coach').then(module=>({default:module.Coach})));
 const BodyPhotos=lazy(()=>import('./components/PhysiquePhotos').then(module=>({default:module.PhysiquePhotos})));
@@ -68,15 +70,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   const firstUsable=useRef<(()=>void)|undefined>(undefined);
   if(!firstUsable.current)firstUsable.current=measurePerformance('dashboard.usable');
   const store=useNutritionStore(user,onSessionExpired,authReady);
-  useEffect(()=>{
-    if(!authReady)return;
-    let disposed=false;
-    let stopRecovery:(()=>void)|undefined;
-    void import('./lib/foodScanRecovery').then(({recoverFoodScansWhenActive})=>{
-      if(!disposed)stopRecovery=recoverFoodScansWhenActive(user);
-    }).catch(()=>{ /* Scan drafts can still be opened and recovered from the diary. */ });
-    return()=>{disposed=true;stopRecovery?.();};
-  },[user,authReady]);
+
   const dashboardMarked=useRef(false);
   useEffect(()=>{
     if(!store.state||dashboardMarked.current)return;
@@ -107,7 +101,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   const [foodInitialAiDescription,setFoodInitialAiDescription]=useState<string>();
   const [foodEditing,setFoodEditing]=useState<Entry>();
   const [foodInitialTab,setFoodInitialTab]=useState<'search'|'saved'|'barcode'|'ai'>('search');
-  const [foodInitialStep,setFoodInitialStep]=useState<'selection'|'quick'>('selection');
+  const [foodInitialStep,setFoodInitialStep]=useState<FoodOpenStep>('selection');
   const [foodReturnFocus,setFoodReturnFocus]=useState<HTMLElement|null>(null);
   const [foodOriginPage,setFoodOriginPage]=useState<Page>('today');
   const [weightOpen,setWeightOpen]=useState(false);
@@ -228,7 +222,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
     // Push taps route to Coach; App Links may also open the Dashboard or Settings.
     const openRoute=(event:Event)=>{
       const route=(event as CustomEvent<{route?:string}>).detail?.route;
-      const target=route==='/coach'?'coach':route==='/settings'?'settings':route==='/'?'today':null;
+      const target=route==='/coach'?'coach':route==='/settings'?'settings':route==='/food-log'?'food':route==='/'?'today':null;
       if(!target)return;
       setFoodOpen(false);setWeightOpen(false);setCopyOpen(false);setShowAddSheet(false);
       requestPage(target);
@@ -240,7 +234,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   // would change its key and remount it, discarding a photo captured there. Each opener sets its own date.
   useEffect(()=>{if(store.state?.profile){const current=today(store.state.profile.timeZone);if(!foodOpen)setFoodDate(current);if(!weightOpen)setWeightDate(current);if(!copyOpen)setCopyDate(current);}},[store.state?.profile?.timeZone]);
 
-  const openFood=(selectedDate:string,entry?:Entry,tab:'search'|'saved'|'barcode'|'ai'|boolean='search',restoreFocus?:HTMLElement|null,initialTime?:string,initialQuery?:string,initialStep?:'selection'|'quick',initialQuickAdd?:QuickAddPrefill,initialAiDescription?:string)=>{
+  const openFood=(selectedDate:string,entry?:Entry,tab:'search'|'saved'|'barcode'|'ai'|boolean='search',restoreFocus?:HTMLElement|null,initialTime?:string,initialQuery?:string,initialStep?:FoodOpenStep,initialQuickAdd?:QuickAddPrefill,initialAiDescription?:string)=>{
     foodOpening.current?.();
     foodOpening.current=measurePerformance('food.open');
     const initialSection=typeof tab==='string'?tab:tab?'barcode':'search';
@@ -372,6 +366,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
       <PwaUpdateNotice/>
       <ConnectionFeedback message={store.error} drain={store.drain} refresh={store.refresh}/>
       {store.state&&<ConflictReview key={store.state.id} store={store}/>}
+      {store.state&&authReady&&!needsProfile&&<Suspense fallback={null}><FoodScanInbox key={user} accountId={user} zone={store.state.profile?.timeZone} energyUnit={unitsFor(store.state.settings).energy} show={page==='today'||page==='food'} onOpen={(date,step)=>openFood(date,undefined,step==='scan'?'ai':'search',null,undefined,undefined,step)}/></Suspense>}
       {!store.state?<OpeningDiary page={navPage} online={online} onSignOut={()=>void onLogout()}/>:<Suspense fallback={<PageSkeleton page={needsProfile?'coach':navPage} label="Opening this page…"/>}><MotionScene sceneKey={needsProfile?'coach':page}>
         {pageContent}
       </MotionScene></Suspense>}

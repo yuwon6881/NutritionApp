@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
 import {describe,expect,it,vi} from 'vitest';
-import {parseNutritionReminderPayload} from './push/pushPayload';
+import {PUSH_NOTICES,parseNutritionReminderPayload,safePushRoute} from './push/pushPayload';
 
 const source=readFileSync(new URL('../sw.ts',import.meta.url),'utf8').replace(/^import .*;\r?\n?/gm,'');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
@@ -18,7 +18,7 @@ function worker(){
   const cache={match:vi.fn().mockResolvedValue(undefined),put:vi.fn().mockResolvedValue(undefined)};
   const caches={open:vi.fn().mockResolvedValue(cache)};
   // The worker scope owns fetch and Response; the vm sandbox does not inherit Node's globals.
-  runInNewContext(compiled,{exports:{},URL,Response,fetch:fetchMock,parseNutritionReminderPayload,drainOutboxInServiceWorker,caches,self:{
+  runInNewContext(compiled,{exports:{},URL,Response,fetch:fetchMock,PUSH_NOTICES,parseNutritionReminderPayload,safePushRoute,drainOutboxInServiceWorker,caches,self:{
     __WB_MANIFEST:[],location:{origin:'https://nutrition.test'},registration:{showNotification},
     clients:{matchAll,openWindow},addEventListener:(name:string,handler:(event:unknown)=>void)=>handlers.set(name,handler),
     caches
@@ -57,6 +57,20 @@ describe('service worker reminder lifecycle',()=>{
     await instance.dispatch('push',{data:{json:()=>payload}});
     expect(postMessage).toHaveBeenCalledWith({type:'NUTRITION_FOREGROUND_REMINDER',payload});
     expect(instance.showNotification).not.toHaveBeenCalled();
+  });
+  it('announces a finished food estimate only when no window is visible',async()=>{
+    const instance=worker();
+    const postMessage=vi.fn();
+    const push={data:{json:()=>({data:{kind:'food-estimate',route:'/food-log'}})}};
+    instance.matchAll.mockResolvedValueOnce([{visibilityState:'visible',postMessage}]);
+    await instance.dispatch('push',push);
+    expect(instance.showNotification).not.toHaveBeenCalled();
+    expect(postMessage).not.toHaveBeenCalled();
+    instance.matchAll.mockResolvedValueOnce([{visibilityState:'hidden',postMessage}]);
+    await instance.dispatch('push',push);
+    expect(instance.showNotification).toHaveBeenCalledWith('Food estimate finished',expect.objectContaining({tag:'nutrition-food-estimate',data:{route:'/food-log'}}));
+    await instance.dispatch('notificationclick',{notification:{close:vi.fn(),data:{route:'/food-log'}}});
+    expect(instance.openWindow).toHaveBeenCalledWith('https://nutrition.test/food-log');
   });
   it('asks open clients to refresh a changed subscription',async()=>{
     const instance=worker();

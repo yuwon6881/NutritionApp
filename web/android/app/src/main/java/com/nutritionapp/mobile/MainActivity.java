@@ -57,6 +57,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         initialPlugins.add(NutritionBarcodeScannerPlugin.class);
+        initialPlugins.add(NutritionPushNotificationsPlugin.class);
         registerPlugin(NutritionDevicePlugin.class);
         super.onCreate(savedInstanceState);
 

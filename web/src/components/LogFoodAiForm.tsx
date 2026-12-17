@@ -54,6 +54,7 @@ export function LogFoodAiForm({
   storageError,
   error='',
   onSubmit,
+  onStartAnother,
   onBackToBarcode,
   onQuickAdd,
   autoCapture=false,
@@ -78,6 +79,8 @@ export function LogFoodAiForm({
   storageError:string;
   error?:string;
   onSubmit:()=>void;
+  /** Offered while a scan runs: it carries on in the background and the form is free again. */
+  onStartAnother?:()=>void;
   onBackToBarcode:()=>void;
   onQuickAdd?:()=>void;
 }){
@@ -385,6 +388,11 @@ export function LogFoodAiForm({
           <Clock size={15} aria-hidden="true" />
           <span>You can leave and return later.</span>
         </p>
+      )}
+      {onStartAnother && !storageError && scanDraft?.status === 'submitted' && (
+        <Button type="button" variant="secondary" onClick={onStartAnother}>
+          {mode === 'description' ? 'Describe another' : 'Scan another'}
+        </Button>
       )}
       <Button variant="primary" disabled={actionPending || !!storageError} type="submit">
         {busy && <LoaderCircle size={18} className="spin-icon" aria-hidden="true" />}

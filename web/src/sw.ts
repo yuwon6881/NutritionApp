@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import {DATABASE_VERSION,upgradeLocalDatabase} from './lib/localSchema';
 import {acceptsShareTargetOrigin,savePwaIncomingImage,validateSharedImageBytes} from './lib/pwaIncomingImage';
-import {parseNutritionReminderPayload} from './lib/push/pushPayload';
+import {PUSH_NOTICES,parseNutritionReminderPayload,safePushRoute} from './lib/push/pushPayload';
 import {drainOutboxInServiceWorker} from './lib/swOutboxSync';
 export {};
 declare const self:ServiceWorkerGlobalScope&{__WB_MANIFEST:{url:string;revision:string|null}[]};
@@ -15,24 +15,26 @@ const precacheUrls=[...new Set([...manifest.map(e=>e.url),'/'])];
 const serverRoute=(url:URL)=>url.pathname.startsWith('/api/')||url.pathname.startsWith('/internal/')||url.pathname==='/health'
   ||url.pathname==='/open'||url.pathname.startsWith('/open/')||url.pathname.startsWith('/.well-known/');
 const cacheable=(request:Request,url:URL)=>request.method==='GET'&&url.origin===self.location.origin&&!serverRoute(url);
-function safeRoute(value:unknown):string{return value==='/coach'?'/coach':'/';}
 self.addEventListener('push',(event:PushEvent)=>{
   event.waitUntil((async()=>{
     let payload:unknown;
     try{payload=event.data?.json();}catch{return;}
-    const reminder=parseNutritionReminderPayload(payload,self.location.origin);
+    const reminder=parseNutritionReminderPayload(payload);
     if(!reminder)return;
     const windows=await self.clients.matchAll({type:'window',includeUncontrolled:false});
     const foreground=windows.find(client=>(client as WindowClient).visibilityState==='visible');
     if(foreground){
+      // An open app is already following its own scans and shows the result itself.
+      if(reminder.kind==='food-estimate')return;
       foreground.postMessage({type:'NUTRITION_FOREGROUND_REMINDER',payload});
       return;
     }
-    await self.registration.showNotification('Nutrition check-in',{
-      body:'Open Nutrition to review your check-in.',
+    const {title,body,tag}=PUSH_NOTICES[reminder.kind];
+    await self.registration.showNotification(title,{
+      body,
       icon:'/icon-192.png',
       badge:'/badge-96.png',
-      tag:'nutrition-check-in',
+      tag,
       data:{route:reminder.route}
     });
   })());
@@ -43,8 +45,7 @@ self.addEventListener('message',event=>{
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
   const route=event.notification.data?.route;
-  let destination=new URL('/',self.location.origin);
-  if(typeof route==='string')destination=new URL(safeRoute(route),self.location.origin);
+  const destination=new URL(safePushRoute(route),self.location.origin);
   event.waitUntil((async()=>{
     const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
     for(const client of windows){

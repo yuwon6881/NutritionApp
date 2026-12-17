@@ -318,6 +318,13 @@ public sealed partial class NutritionPushTests : IAsyncLifetime
         Assert.Equal("720s", androidMessage.GetProperty("android").GetProperty("ttl").GetString());
         Assert.Equal("nutrition-reminders", androidMessage.GetProperty("android").GetProperty("notification").GetProperty("channel_id").GetString());
         Assert.Equal("/coach", androidMessage.GetProperty("data").GetProperty("route").GetString());
+        Assert.Equal("check-in", androidMessage.GetProperty("data").GetProperty("kind").GetString());
+
+        using var estimate = JsonDocument.Parse(JsonSerializer.Serialize(NutritionFcmPushSender.BuildMessagePayload(
+            "android-token", content with { Platform = "android", Route = "/food-log", Kind = NutritionPushKinds.FoodEstimate })));
+        var estimateMessage = estimate.RootElement.GetProperty("message");
+        Assert.Equal("food-estimate", estimateMessage.GetProperty("data").GetProperty("kind").GetString());
+        Assert.Equal("nutrition-estimates", estimateMessage.GetProperty("android").GetProperty("notification").GetProperty("channel_id").GetString());
     }
 
     [Fact]

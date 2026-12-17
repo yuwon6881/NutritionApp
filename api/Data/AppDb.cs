@@ -162,6 +162,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         m.Entity<CheckInDecision>().Property(x => x.CheckInWeekday).HasDefaultValue(1);
         m.Entity<PhaseDecision>().HasIndex(x => new { x.UserId, x.ProfileRevision }).IsUnique();
         m.Entity<ScanJob>().HasIndex(x => x.Created);
+        m.Entity<ScanJob>().Property(x => x.NotifyDeviceId).HasMaxLength(200);
         m.Entity<DailyExpenditureEstimate>().HasIndex(x => new { x.UserId, x.Date });
         m.Entity<DailyExpenditureEstimate>().HasIndex(x => new { x.UserId, x.SourceRevision });
         m.Entity<DailyExpenditureEstimate>().ToTable("DailyExpenditureEstimates", table =>

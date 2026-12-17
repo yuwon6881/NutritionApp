@@ -31,14 +31,16 @@ describe('safe PWA update recovery',()=>{
     expect(summarizePwaPendingWork(0,0,0,0,-1)).toMatchObject({total:0,complete:false,scanCountFailed:true});
   });
 
-  it('recovers only generic check-in pushes routed to Coach',()=>{
-    expect(parseNutritionReminderPayload({data:{kind:'check-in',route:'/coach'}},'https://nutrition.example'))
-      .toEqual({route:'/coach'});
-    expect(parseNutritionReminderPayload({data:{kind:'check-in',route:'/diary?date=2026-09-21'}},'https://nutrition.example'))
+  it('recovers only known generic pushes, each routed to its own page',()=>{
+    expect(parseNutritionReminderPayload({data:{kind:'food-estimate',route:'/food-log'}})).toEqual({kind:'food-estimate',route:'/food-log'});
+    expect(parseNutritionReminderPayload({data:{kind:'food-estimate',route:'/coach'}})).toBeNull();
+    expect(parseNutritionReminderPayload({data:{kind:'check-in',route:'/coach'}}))
+      .toEqual({kind:'check-in',route:'/coach'});
+    expect(parseNutritionReminderPayload({data:{kind:'check-in',route:'/diary?date=2026-09-21'}}))
       .toBeNull();
-    expect(parseNutritionReminderPayload({kind:'check-in',route:'https://other.example/private'},'https://nutrition.example'))
+    expect(parseNutritionReminderPayload({kind:'check-in',route:'https://other.example/private'}))
       .toBeNull();
-    expect(parseNutritionReminderPayload({data:{kind:'transaction',route:'/'}},'https://nutrition.example')).toBeNull();
-    expect(parseNutritionReminderPayload({data:{kind:'check-in'}},'https://nutrition.example')).toBeNull();
+    expect(parseNutritionReminderPayload({data:{kind:'transaction',route:'/'}})).toBeNull();
+    expect(parseNutritionReminderPayload({data:{kind:'check-in'}})).toBeNull();
   });
 });

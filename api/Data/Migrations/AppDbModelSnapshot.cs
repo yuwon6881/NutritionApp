@@ -1535,6 +1535,10 @@ namespace Nutrition.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("NotifyDeviceId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("ObjectPath")
                         .HasColumnType("text");
 

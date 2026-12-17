@@ -22,6 +22,8 @@ interface UndoNotice {
   expiresAt: number;
   /** Absent for a plain notice, which offers nothing to undo. */
   onUndo?: () => Promise<boolean> | boolean;
+  /** Somewhere to go from a plain notice. */
+  action?: { label: string; run: () => void };
   /** Called once if this notice is dismissed or replaced without undoing. */
   onRelease?: () => void;
 }
@@ -58,6 +60,18 @@ export function showUndo(
 /** A brief non-blocking notice in the same slot, for outcomes that need no action. */
 export function showNotice(message: string, durationMs = 12000) {
   publish({ id: nextId++, message, expiresAt: Date.now() + durationMs });
+}
+
+/**
+ * A notice with one way to follow it up. It waits for an open Undo to finish: replacing that notice
+ * would take away the only chance to undo.
+ */
+export function showAction(message: string, action: { label: string; run: () => void }, durationMs = 12000) {
+  if (current?.onUndo) {
+    setTimeout(() => showAction(message, action, durationMs), Math.max(0, current.expiresAt - Date.now()) + 250);
+    return;
+  }
+  publish({ id: nextId++, message, expiresAt: Date.now() + durationMs, action });
 }
 
 /** Dismiss the current toast entirely, removing notice, result, and pending timers. */
@@ -352,6 +366,11 @@ export function UndoToastHost() {
       {notice?.onUndo && (
         <Button variant="secondary" size="sm" onClick={() => void undo()}>
           <Undo2 size={16} aria-hidden="true"/>Undo
+        </Button>
+      )}
+      {notice?.action && (
+        <Button variant="secondary" size="sm" onClick={() => { const { run } = notice.action!; dismiss(); run(); }}>
+          {notice.action.label}
         </Button>
       )}
       <Button

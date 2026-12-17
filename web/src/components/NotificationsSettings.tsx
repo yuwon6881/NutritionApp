@@ -11,6 +11,7 @@ import {retryPendingPushRevocations} from '../lib/push/revocations';
 import {waitForAppServiceWorker} from '../lib/registerAppServiceWorker';
 import {isFirebasePushConfigured} from '../lib/push/firebaseConfig';
 import {setDevicePushOptOut} from '../lib/push/deviceOptOut';
+import {estimateAlertsEnabled,setEstimateAlertsEnabled} from '../lib/push/estimateAlerts';
 import {Button} from './ui/Button';
 import {Checkbox} from './ui/Checkbox';
 import {SelectField,TimePicker} from './ui/Field';
@@ -81,6 +82,7 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
   const failedAction=useRef<'enable'|'disable'|'schedule'>('enable');
   const reminderWrites=useRef<Promise<unknown>>(Promise.resolve());
   const [loadError,setLoadError]=useState('');
+  const [estimateAlerts,setEstimateAlerts]=useState(()=>estimateAlertsEnabled(accountId));
 
   useEffect(()=>{
     const cancelImmediate=requestNow('/api/notifications');
@@ -271,6 +273,10 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
         {status.thisDeviceSubscribed
           ?<Button variant="secondary" disabled={busy} onClick={()=>void disableThisDevice()}><BellOff size={16} aria-hidden="true"/>Turn off on this device</Button>
           :<Button variant="secondary" disabled={busy||!!supportError} onClick={()=>void enableThisDevice()}><Bell size={16} aria-hidden="true"/>{busy?'Updating…':enableLabel}</Button>}
+      </SettingRow>}
+      {pushBuildConfigured&&<SettingRow label="Food estimate finished"
+        description={status.thisDeviceSubscribed?'When you leave the app while a photo, label or description is being analyzed on this device.':'Turn on notifications on this device to use this.'}>
+        <Checkbox id="nutrition-estimate-alerts" role="switch" aria-label="Notify me when a food estimate finishes" checked={estimateAlerts&&status.thisDeviceSubscribed} disabled={busy||!status.thisDeviceSubscribed} onChange={enabled=>{setEstimateAlertsEnabled(accountId,enabled);setEstimateAlerts(estimateAlertsEnabled(accountId));}}/>
       </SettingRow>}
       {!scheduleLoaded&&<SkeletonRegion label="Loading reminder settings…"><SkeletonSettingRows count={2}/></SkeletonRegion>}
       {scheduleLoaded&&<div className="setting-row-group">

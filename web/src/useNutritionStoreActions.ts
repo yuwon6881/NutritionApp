@@ -1,7 +1,8 @@
 import {validateFoodDestination} from './lib/foodDestination';
 import {useMemo} from 'react';
 import type {LocalData, BodyDraft} from './types';
-import {saveLocalAndRetireFoodBasketDraft} from './lib/local';
+import {saveLocalAndRetireFoodBatch} from './lib/local';
+import type {RetiredFoodBatch} from './lib/localSnapshot';
 import {queueEntries, type SyncKind} from './lib/nutritionDrafts';
 import {reapplyEntryConflict,resolveMutationConflicts} from './lib/mutationConflicts';
 
@@ -23,9 +24,10 @@ export function useNutritionStoreActions(
       markSyncQueued('entry');
       void drain();
     },
-    logEntries: async (entries: unknown[], options?: {retireFoodBasketDate?: string;holdMs?:number}) => {
-      const persist = options?.retireFoodBasketDate
-        ? (account: string, data: LocalData, previous: LocalData) => saveLocalAndRetireFoodBasketDraft(account, data, options.retireFoodBasketDate!, previous)
+    logEntries: async (entries: unknown[], options?: {retireFoodBatch?: RetiredFoodBatch;holdMs?:number}) => {
+      const retired = options?.retireFoodBatch;
+      const persist = retired
+        ? (account: string, data: LocalData, previous: LocalData) => saveLocalAndRetireFoodBatch(account, data, retired, previous)
         : undefined;
       let ids:string[]=[];
       await commit(current => {

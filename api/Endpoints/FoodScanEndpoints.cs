@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Nutrition.Api.Data;
 using Nutrition.Api.Services;
@@ -6,6 +7,9 @@ namespace Nutrition.Api.Endpoints;
 
 internal static class FoodScanEndpoints
 {
+    /// <summary>Sent only by a device whose owner wants to hear when an estimate finishes.</summary>
+    internal const string NotifyDeviceHeader = "X-Nutrition-Notify-Device";
+
     internal sealed record ScanWork(Guid UserId, Guid ScanId);
     internal sealed record ScanView(Guid Id, string Status, string? ResultJson, string? Error, bool Background);
 
@@ -25,14 +29,15 @@ internal static class FoodScanEndpoints
     }
 
     internal static async Task<ScanView> SubmitAsync(ScanInput input, ScanService scans, IFoodScanQueue queue,
-        IServiceScopeFactory scopes, IHostApplicationLifetime host, bool? inline = null)
+        IServiceScopeFactory scopes, IHostApplicationLifetime host, bool? inline = null,
+        [FromHeader(Name = NotifyDeviceHeader)] string? notifyDeviceId = null)
     {
         // The whole input has arrived. Closing the app must not interrupt storage, processing, or handoff.
         // Older clients expect a quick acknowledgement and poll the background job.
         var inlineDescription = inline == true && input.Mode == "description" && input.ImageBase64 is null;
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(host.ApplicationStopping);
         budget.CancelAfter(TimeSpan.FromSeconds(inlineDescription ? 110 : 60));
-        var scan = await scans.Create(input, budget.Token);
+        var scan = await scans.Create(input, budget.Token, string.IsNullOrWhiteSpace(notifyDeviceId) ? null : notifyDeviceId.Trim());
         if (scan.Status != "queued") return View(scan);
 
         if (inlineDescription)
@@ -40,19 +45,27 @@ internal static class FoodScanEndpoints
             // Read the lease from a fresh context in case a retry or recovery worker claimed it after creation.
             await using var worker = scopes.CreateAsyncScope();
             worker.ServiceProvider.GetRequiredService<AppDb>().CurrentUser = scan.UserId;
-            return View(await worker.ServiceProvider.GetRequiredService<ScanService>().Process(scan.Id, budget.Token));
+            var finished = await worker.ServiceProvider.GetRequiredService<ScanService>().Process(scan.Id, budget.Token);
+            // The person may have left while this answer was prepared; a visible app ignores the notice.
+            // Someone still waiting for the answer must not wait long for a slow push provider.
+            using var notice = CancellationTokenSource.CreateLinkedTokenSource(budget.Token);
+            notice.CancelAfter(TimeSpan.FromSeconds(3));
+            await worker.ServiceProvider.GetRequiredService<ScanReadyNotifier>().NotifyAsync(scan.UserId, scan.Id, notice.Token);
+            return View(finished);
         }
 
         return View(scan, await queue.EnsureScanAsync(scan.UserId, scan.Id, null, budget.Token));
     }
 
-    internal static async Task<IResult> RunAsync(ScanWork work, AppDb db, ScanService scans, CancellationToken ct)
+    internal static async Task<IResult> RunAsync(ScanWork work, AppDb db, ScanService scans, ScanReadyNotifier notifier, CancellationToken ct)
     {
         db.CurrentUser = work.UserId;
         try
         {
             var scan = await scans.Process(work.ScanId, ct);
-            return scan.Status is "complete" or "failed" ? Results.NoContent() : Results.StatusCode(503);
+            if (scan.Status is not ("complete" or "failed")) return Results.StatusCode(503);
+            await notifier.NotifyAsync(work.UserId, work.ScanId, ct);
+            return Results.NoContent();
         }
         catch (Nutrition.Api.Domain.DomainException ex) when (ex.Status == 404)
         {

@@ -87,6 +87,8 @@ dependencies {
     implementation project(':capacitor-android')
     implementation "androidx.webkit:webkit:$androidxWebkitVersion"
     implementation "androidx.work:work-runtime:2.10.0"
+    // The push plugin ships this; the app only needs its types to extend that plugin. Keep the plugin's version.
+    compileOnly "com.google.firebase:firebase-messaging:25.0.1"
     // The app adapter extends the existing scanner; runtime libraries remain owned by that plugin.
     compileOnly "androidx.camera:camera-view:$androidxCameraViewVersion"
     compileOnly "com.google.mlkit:barcode-scanning:$mlkitBarcodeScanningVersion"

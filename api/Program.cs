@@ -66,7 +66,7 @@ builder.Services.AddHttpClient<INutritionPushSender, NutritionFcmPushSender>(cli
 builder.Services.AddHttpClient<CloudTasksNutritionWakeQueue>(client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<INutritionWakeQueue>(sp => sp.GetRequiredService<CloudTasksNutritionWakeQueue>());
 builder.Services.AddScoped<IFoodScanQueue>(sp => sp.GetRequiredService<CloudTasksNutritionWakeQueue>());
-builder.Services.AddScoped<ScanService>();builder.Services.AddScoped<StorageService>();
+builder.Services.AddScoped<ScanService>();builder.Services.AddScoped<ScanReadyNotifier>();builder.Services.AddScoped<StorageService>();
 builder.Services.AddScoped<ExportService>();
 builder.Services.AddScoped<PhotoService>();builder.Services.AddScoped<ProgressSummaryService>();
 builder.Services.AddScoped<BootstrapReadService>();

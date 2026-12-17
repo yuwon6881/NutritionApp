@@ -39,7 +39,7 @@ test.beforeAll(async({request})=>{
   session=await request.storageState();
 });
 
-test('batch multi-food logging: checkboxes, live totals rescaling, removal, atomic commit, and dirty close protection',async({page,context})=>{
+test('batch multi-food logging: checkboxes, live totals rescaling, removal, atomic commit, and a batch kept on close',async({page,context})=>{
   await context.addCookies(session.cookies);
   await page.goto('/');
   await expect(page.getByRole('heading',{name:'Dashboard'})).toBeVisible();
@@ -58,12 +58,12 @@ test('batch multi-food logging: checkboxes, live totals rescaling, removal, atom
   await page.getByRole('button',{name:'Add to batch'}).click();
   await expect(page.getByRole('heading',{name:'Batch (1 food)'})).toBeVisible();
 
-  // Test dirty close protection with basket item
+  // Closing keeps the batch without asking, and the Dashboard card reopens it.
   await page.getByRole('button',{name:'Close dialog',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Discard changes?'})).toBeVisible();
-
-  // Keep editing keeps the dialog and basket intact
-  await page.getByRole('button',{name:'Keep editing'}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const batchCard=page.getByRole('region',{name:'Food estimates'});
+  await expect(batchCard).toContainText('1 food ready to log');
+  await batchCard.getByRole('button',{name:'Review batch'}).click();
   await expect(page.getByRole('heading',{name:'Batch (1 food)'})).toBeVisible();
 
   // Add more food to return to selection
@@ -153,7 +153,7 @@ test('unfinished food batch is restored after the app reloads',async({page,conte
 });
 
 
-test('dismissing the modal and confirming discard clears all unrecorded batch foods',async({page,context})=>{
+test('a closed dialog keeps the batch and only Clear batch empties it',async({page,context})=>{
   await context.addCookies(session.cookies);
   await page.goto('/');
   await expect(page.getByRole('heading',{name:'Dashboard'})).toBeVisible();
@@ -165,10 +165,16 @@ test('dismissing the modal and confirming discard clears all unrecorded batch fo
   await expect(page.getByRole('heading',{name:'Batch (1 food)'})).toBeVisible();
 
   await page.getByRole('button',{name:'Close dialog',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Discard changes?'})).toBeVisible();
-  await page.getByRole('button',{name:'Discard changes'}).click();
-  await expect(page.getByRole('heading',{name:'Discard changes?'})).toHaveCount(0);
-  await expect(page.getByRole('dialog',{name:'Log food'})).not.toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button',{name:'Add entry',exact:true}).first().click();
+  await page.getByRole('dialog',{name:'Add'}).getByRole('button',{name:'Log food'}).click();
+  await page.getByRole('button',{name:/View batch, 1 food/}).click();
+  await page.getByRole('button',{name:'Clear batch',exact:true}).click();
+  await page.getByRole('dialog',{name:'Clear this batch?'}).getByRole('button',{name:'Clear batch',exact:true}).click();
+  await expect(page.locator('.batch-food')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Dashboard'})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Food estimates'})).toHaveCount(0);
 
   await page.getByRole('button',{name:'Add entry',exact:true}).first().click();
   await page.getByRole('dialog',{name:'Add'}).getByRole('button',{name:'Log food'}).click();

@@ -239,6 +239,8 @@ public class ScanJob : OwnedRecord
     public string? ResultJson { get; set; }
     public string? Error { get; set; }
     public DateTime? LeaseUntil { get; set; }
+    /// <summary>The device to notify once this scan finishes; cleared when the notice is claimed.</summary>
+    public string? NotifyDeviceId { get; set; }
 }
 public class AiUsage
 {

@@ -1,9 +1,16 @@
 import type {LocalData} from '../types';
+import {parseFoodBatch,putFoodBatch} from './foodBatchStore';
 import {mergeRetained} from './retainedMerge';
+
+/** The foods being logged. Lines an estimate added to the batch meanwhile are not among them and stay. */
+export interface RetiredFoodBatch {
+  date: string;
+  keys: readonly string[];
+}
 
 /** Persist immutable partitions together, without cloning unchanged photo/food payloads. */
 export async function writeLocalSnapshot(
-  db: IDBDatabase, user: string, data: LocalData, previous?: LocalData, retireFoodBasketDate?: string
+  db: IDBDatabase, user: string, data: LocalData, previous?: LocalData, retired?: RetiredFoodBatch
 ): Promise<void> {
   const accountChanged = !previous || data.state !== previous.state || data.progress !== previous.progress || data.foodsLoaded !== previous.foodsLoaded;
   const retainedChanged = !previous || data.queue !== previous.queue || data.conflicts !== previous.conflicts;
@@ -15,7 +22,7 @@ export async function writeLocalSnapshot(
   if (retainedChanged) stores.push('mutations');
   if (draftsChanged) stores.push('drafts');
   if (foodsChanged) stores.push('saved_foods');
-  if (retireFoodBasketDate !== undefined) stores.push('food_drafts');
+  if (retired) stores.push('food_drafts');
   if (!stores.length) return;
   await new Promise<void>((resolve, reject) => {
     let tx: IDBTransaction | undefined;
@@ -63,7 +70,13 @@ export async function writeLocalSnapshot(
           store.put({foods:data.state.foods,revision,fetchedAt:Date.now(),loaded:true},user);
         });
       }
-      if (retireFoodBasketDate !== undefined) tx.objectStore('food_drafts').delete(`${user}:${retireFoodBasketDate}`);
+      if (retired) {
+        const store=tx.objectStore('food_drafts');const key=`${user}:${retired.date}`;const request=store.get(key);
+        request.onsuccess=()=>guard(()=>{
+          const batch=parseFoodBatch(request.result);
+          putFoodBatch(store,key,{...batch,lines:batch.lines.filter(line=>!retired.keys.includes(line.key))});
+        });
+      }
     } catch (error) {
       // A synchronous structured-clone/quota failure must not commit preceding puts.
       try { tx?.abort(); } catch { /* Already settled. */ }

@@ -7,6 +7,7 @@ import {basketTotals,basketEntries,foodAmountError} from '../lib/foodBasket';
 import type {FoodBasketHook} from '../useFoodBasket';
 import {BatchFoodRow} from './BatchFoodRow';
 import {Button} from './ui/Button';
+import {Modal} from './ui/Modal';
 import {TimePicker} from './ui/Field';
 import {Form,FieldFrame} from './ui/Form';
 import {displayEnergy,energyLabel,unitsFor} from '../lib/units';
@@ -46,6 +47,7 @@ export function FoodBasket({
   const [error,setError]=useState('');
   const [announcement,setAnnouncement]=useState('');
   const [editingKey,setEditingKey]=useState<string>();
+  const [confirmClear,setConfirmClear]=useState(false);
   const [actionsKey,setActionsKey]=useState<string>();
   const root=useRef<HTMLDivElement>(null);
   const previousEditing=useRef<string|undefined>(undefined);
@@ -71,7 +73,7 @@ export function FoodBasket({
       await run(async()=>{
         const entries=basketEntries(basket.lines,{date,time});
         await basket.flush();
-        const ids=await store.logEntries(entries,{retireFoodBasketDate:date,holdMs:UNDO_WINDOW_MS});
+        const ids=await store.logEntries(entries,{retireFoodBatch:{date,keys:basket.lines.map(line=>line.key)},holdMs:UNDO_WINDOW_MS});
         showUndo(`Logged ${entries.length} ${entries.length===1?'food':'foods'}`,()=>store.undo(ids),undefined,()=>void store.releaseHeld(ids));
         hapticTick('success');
         basket.clearAfterOutboxCommit();
@@ -112,9 +114,13 @@ export function FoodBasket({
           ?'You can log up to 20 foods in one batch. Remove a food before continuing.'
           :undefined}
       >
-        <p data-validation-focus tabIndex={-1} className="eyebrow food-basket-eyebrow">
-          BATCH FOODS ({basket.lines.length})
-        </p>
+        <div className="food-basket-heading">
+          <p data-validation-focus tabIndex={-1} className="eyebrow food-basket-eyebrow">
+            BATCH FOODS ({basket.lines.length})
+          </p>
+          {basket.lines.length>0&&<Button type="button" size="sm" variant="tertiary" onClick={()=>setConfirmClear(true)} disabled={busyPending}>Clear batch</Button>}
+        </div>
+        {basket.lines.some(line=>line.source==='AI estimate')&&<p className="muted food-basket-hint">Portions from a photo or description are estimates. Check them before logging.</p>}
 
         <div className="batch-food-list">
           {basket.lines.map(line=><BatchFoodRow key={line.key} line={line} energyUnit={units.energy} open={actionsKey===line.key} onOpen={open=>setActionsKey(open?line.key:undefined)} onEdit={()=>{setActionsKey(undefined);setEditingKey(line.key);}} onRemove={()=>{void basket.removeLine(line.key).then(()=>{setActionsKey(undefined);setAnnouncement('Removed '+line.name+' from batch.');}).catch(()=>setActionsKey(undefined));}}/>)}
@@ -131,5 +137,11 @@ export function FoodBasket({
         </Button>
       </div>
     </Form>
+    <Modal open={confirmClear} onClose={()=>setConfirmClear(false)} title="Clear this batch?" description={`${basket.lines.length===1?'1 food that has':`${basket.lines.length} foods that have`} not been logged will be removed.`} width="sm">
+      <div className="modal-actions">
+        <Button variant="secondary" onClick={()=>setConfirmClear(false)}>Keep foods</Button>
+        <Button variant="destructive" onClick={()=>{setConfirmClear(false);void basket.clear().then(onBack).catch(()=>{ /* The batch reports that it could not be saved. */ });}}>Clear batch</Button>
+      </div>
+    </Modal>
   </div>;
 }

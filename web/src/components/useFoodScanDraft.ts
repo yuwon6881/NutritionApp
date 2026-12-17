@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {createFoodScanDraft,type FoodScanDraft} from '../lib/foodScans';
 import {foodBasketDraftKey,readFoodScanDraft,writeFoodScanDraft} from '../lib/local';
-import {settleSubmittedFoodScan} from '../lib/foodScanRecovery';
+import {parkFoodScan,settleSubmittedFoodScan} from '../lib/foodScanQueue';
 
 export type AiMode='photo'|'label'|'description';
 export type PendingBarcode={code:string;purpose:'log'|'recipe'};
@@ -51,6 +51,24 @@ export function useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore}:
   const persist=(draft:FoodScanDraft,autosave=false)=>{if(!autosave)clearAutosave();return queueWrite({draft,autosave});};
   const remove=(targetDate=date,capturedId?:string)=>{clearAutosave();return queueWrite({date:targetDate,capturedId});};
 
+  const releaseSlot=()=>{
+    clearAutosave();
+    scanDraftRef.current=null;
+    setScanDraft(null);
+    setDescription('');
+    setPhoto(null);
+  };
+
+  /** Leaves the running scan to the background and empties the form for the next one. */
+  const park=async()=>{
+    const running=scanDraftRef.current;
+    if(running?.status!=='submitted')return;
+    const move=writes.current.catch(()=>undefined).then(async()=>{await parkFoodScan(accountId,running);});
+    writes.current=move;
+    await move;
+    if(scanDraftRef.current?.id===running.id)releaseSlot();
+  };
+
   const settle=async(next:FoodScanDraft)=>{
     clearAutosave();
     await settleSubmittedFoodScan(accountId,next);
@@ -92,10 +110,13 @@ export function useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore}:
     if(!open)return;
     let current=true;
     const changed=()=>{
-      const pending=scanDraftRef.current;
-      if(pending?.status!=='submitted')return;
+      const held=scanDraftRef.current;
+      if(!held||held.status==='captured')return;
       void readFoodScanDraft(accountId,date).then(saved=>{
-        if(!current||!saved||saved.id!==pending.id||scanDraftRef.current?.id!==pending.id||saved.status==='submitted')return;
+        if(!current||scanDraftRef.current?.id!==held.id)return;
+        // Its foods joined the batch, or it was dismissed or parked: the form is free again.
+        if(!saved){releaseSlot();return;}
+        if(saved.id!==held.id||held.status!=='submitted'||saved.status==='submitted')return;
         scanDraftRef.current=saved;
         setScanDraft(saved);
         if(saved.status==='review')setPhoto(null);
@@ -151,6 +172,6 @@ export function useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore}:
   return {
     description,setDescription,mode,setMode,photo,setPhoto,
     scanDraft,scanDraftRef,ready,hasSavedReview,storageError,setStorageError,
-    persist,settle,remove,attachPhoto,
+    persist,settle,remove,attachPhoto,park,
   };
 }

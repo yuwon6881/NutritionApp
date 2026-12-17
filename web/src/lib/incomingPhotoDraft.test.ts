@@ -39,11 +39,12 @@ describe('incoming image attachment', () => {
     expect(await writeIncomingPhotoDraft(storage.db, 'account', draft, undefined)).toBe(true);
     expect(storage.put).not.toHaveBeenCalled();
   });
-  it('protects a submitted scan even when a shared photo was about to replace it', async () => {
-    const submitted = { ...draft, id: 'running-scan', status: 'submitted' as const };
-    const storage = database(submitted);
-    expect(await writeIncomingPhotoDraft(storage.db, 'account', draft, submitted)).toBe(false);
-    expect(storage.put).not.toHaveBeenCalled();
+  it.each(['submitted', 'review'] as const)('parks a %s scan beside the shared photo instead of replacing it', async status => {
+    const current = { ...draft, id: 'running-scan', status };
+    const storage = database(current);
+    expect(await writeIncomingPhotoDraft(storage.db, 'account', draft, undefined)).toBe(true);
+    expect(storage.put).toHaveBeenCalledWith(current, 'account:2026-10-15:running-scan');
+    expect(storage.put).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'incoming' }), 'account:2026-10-15');
   });
   it('rejects failed persistence so the native source stays pending', async () => {
     const storage = database(undefined, true);

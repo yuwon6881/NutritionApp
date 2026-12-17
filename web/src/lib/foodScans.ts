@@ -1,6 +1,7 @@
 import {ApiError, api} from './api';
 import type {AiEstimate} from '../types';
 import {parseAiEstimate} from './logFood';
+import {estimateAlertHeaders} from './push/estimateAlerts';
 
 export type FoodScanMode='photo'|'label'|'description';
 export type FoodScanStatus='captured'|'submitted'|'review'|'failed';
@@ -20,6 +21,8 @@ export interface FoodScanDraft {
   /** When the photo/description was first captured, before any upload attempt. Logged
    * meal time is derived from this, not from whenever a delayed AI review completes. */
   capturedAt?:number;
+  /** The diary time slot the scan was started from; it outranks the moment of capture. */
+  mealTime?:string;
 }
 
 export interface FoodScanJob {
@@ -77,7 +80,10 @@ export function resumeAccountFoodScan(accountId:string,draft:FoodScanDraft,newSu
   const key=`${accountId}:${draft.id}`;
   const existing=activeScans.get(key);
   if(existing)return existing;
-  const request=resumeFoodScanJob(draft,(path,body,method)=>api(path,body,method,{headers:{'X-Nutrition-Account':accountId}}),undefined,newSubmission)
+  const request=resumeFoodScanJob(draft,(path,body,method)=>api(path,body,method,{headers:{
+    'X-Nutrition-Account':accountId,
+    ...(method==='POST'?estimateAlertHeaders(accountId):{}),
+  }}),undefined,newSubmission)
     .finally(()=>activeScans.delete(key));
   activeScans.set(key,request);
   return request;

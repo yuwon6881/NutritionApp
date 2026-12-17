@@ -1,6 +1,7 @@
 import type { AppState, BodyDraft, Food, LocalData, Mutation, MutationConflict, PhysiqueDraft } from '../types';
 import type { SavedFoodsCache } from './savedFoods';
 import type { BasketLine } from './foodBasket';
+import type { RetiredFoodBatch } from './localSnapshot';
 import type { FoodScanDraft } from './foodScans';
 import { idbDelete, idbGet, idbGetAllKeys, idbPut } from './idb';
 import { migrateV1ToV2 } from './localMigration';
@@ -149,12 +150,6 @@ export async function saveDrafts(user: string, drafts: StoredDrafts): Promise<vo
   return idbPut(db, 'drafts', drafts, user);
 }
 
-export async function readFoodBasketDraft(user: string, date: string): Promise<BasketLine[]> {
-  const db = await database();
-  const record = await idbGet<{ version: number; lines: unknown }>(db, 'food_drafts', foodBasketDraftKey(user, date));
-  if (record?.version !== 1 || !Array.isArray(record.lines)) return [];
-  return record.lines.filter(isBasketLine);
-}
 
 export function isBasketLine(value: unknown): value is BasketLine {
   if (!value || typeof value !== 'object') return false;
@@ -169,12 +164,6 @@ export function isBasketLine(value: unknown): value is BasketLine {
       typeof portion.grams === 'number' && Number.isFinite(portion.grams) && portion.grams > 0);
 }
 
-export async function saveFoodBasketDraft(user: string, date: string, lines: BasketLine[]): Promise<void> {
-  const db = await database();
-  const key = foodBasketDraftKey(user, date);
-  if (lines.length === 0) return idbDelete(db, 'food_drafts', key);
-  return idbPut(db, 'food_drafts', { version: 1, updatedAt: Date.now(), lines }, key);
-}
 
 export function foodBasketDraftKey(user: string, date: string): string {
   return `${user}:${date}`;
@@ -228,6 +217,8 @@ export async function writeFoodScanDraft(user: string, change: FoodScanDraftWrit
           const sameRequest=prior.id===draft.id&&sameFoodScanInput(prior,draft);
           if(!sameRequest||draft.status!=='submitted'){blocked=true;return;}
         }
+        // Starting another scan sets an unreviewed result aside (see foodScanQueue) instead of replacing it.
+        if(prior?.status==='review')store.put(prior,`${key}:${prior.id}`);
         store.put({...draft,version:1,updatedAt:Date.now()},key);
       }
       changed=true;
@@ -299,9 +290,11 @@ export async function saveLocal(user: string, data: LocalData, previous?: LocalD
   publishAccountWork(user);
 }
 
-export async function saveLocalAndRetireFoodBasketDraft(user: string, data: LocalData, date: string, previous?: LocalData): Promise<void> {
+export async function saveLocalAndRetireFoodBatch(user: string, data: LocalData, batch: RetiredFoodBatch, previous?: LocalData): Promise<void> {
   const db = await database();
   const {writeLocalSnapshot}=await import('./localSnapshot');
-  await writeLocalSnapshot(db,user,data,previous,date);
+  await writeLocalSnapshot(db,user,data,previous,batch);
   publishAccountWork(user);
+  const {notifyFoodBatchChanged}=await import('./foodBatchStore');
+  notifyFoodBatchChanged({account:user,date:batch.date});
 }

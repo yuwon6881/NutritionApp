@@ -180,6 +180,7 @@ form>.button,.panel>.button{display:flex;margin-left:auto}.copy-day{justify-cont
 .card-feedback strong{color:var(--ink-strong);font-size:.84rem;font-weight:650}
 .card-feedback p{margin:0;color:var(--muted-foreground);font-size:.8rem;line-height:1.6}
 .card-feedback .button{justify-self:end;margin:0;white-space:normal;text-align:center}
+.card-feedback-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;justify-self:end;gap:8px}
 .card-feedback-detail{margin-top:4px}
 .card-feedback-detail summary{display:inline-flex;align-items:center;gap:6px;width:fit-content;min-height:44px;padding:6px 10px;margin-inline-start:-10px;border-radius:999px;color:var(--muted-foreground);font-size:.78rem;font-weight:600;cursor:pointer}
 @media(min-width:1024px){.card-feedback-detail summary{min-height:32px;padding:4px 10px}}
@@ -1459,7 +1460,9 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .editor-back-nav{margin-bottom:12px}
 .review-food-heading{margin-bottom:14px}
 .review-food-heading h3{margin:0 0 4px;font-size:1.2rem;color:var(--foreground)}
-.food-basket-eyebrow{margin-bottom:12px!important}
+.food-basket-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.food-basket-eyebrow{margin:0!important}
+.food-basket-hint{margin:0 0 12px;font-size:.8rem;line-height:1.5}
 .batch-shortcut{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.8rem;color:var(--muted-foreground);border-bottom:1px solid var(--border);margin:4px 0 12px}
 .batch-food-description{flex:1;min-width:0;overflow-wrap:anywhere}
 .batch-food-description strong{display:block;font-size:.9rem}

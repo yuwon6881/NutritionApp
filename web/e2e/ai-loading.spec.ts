@@ -164,7 +164,7 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
   await expect(page.getByRole('heading', { name: 'Batch (2 foods)' })).toBeVisible();
 });
 
-test('a meal photo finishes after the page closes and opens as one saved review', async ({ page, context }) => {
+test('a meal photo finishes after the page closes and joins the batch once, without logging', async ({ page, context }) => {
   await context.addCookies(session.cookies);
   let scanId = '';
   let submitted = 0;
@@ -198,8 +198,12 @@ test('a meal photo finishes after the page closes and opens as one saved review'
 
   const reopened = await context.newPage();
   await reopened.goto('/');
-  await openAnalyze(reopened);
-  await reopened.getByRole('button', { name: 'Review saved analysis', exact: true }).click();
+  const card = reopened.getByRole('region', { name: 'Food estimates' });
+  await expect(card).toContainText('1 food ready to log');
+  await expect(card).toContainText('Recovered rice bowl');
+  await reopened.reload();
+  await expect(card).toContainText('1 food ready to log');
+  await card.getByRole('button', { name: 'Review batch' }).click();
   await expect(reopened.getByRole('heading', { name: 'Batch (1 food)' })).toBeVisible();
   await expect(reopened.getByText('Recovered rice bowl', { exact: true })).toBeVisible();
   expect(submitted).toBe(1);

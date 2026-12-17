@@ -1,62 +1,46 @@
 import { foodScanDraftAfterError, foodScanDraftFromJob, resumeAccountFoodScan, type FoodScanDraft } from './foodScans';
-import { database, foodBasketDraftKey, isFoodScanDraft, notifyFoodScanDraftsChanged } from './local';
-import { idbGet, idbGetAllKeys } from './idb';
+import { isFoodScanWatched, listFoodScans, settleSubmittedFoodScan } from './foodScanQueue';
 import { isNativeApp } from './nativeApp';
 
-/** Complete only the draft this request started. A late reply must not undo a discard or replace another photo. */
-export async function settleSubmittedFoodScan(accountId: string, draft: FoodScanDraft): Promise<boolean> {
-  const db = await database();
-  const saved = await new Promise<boolean>((resolve, reject) => {
-    const tx = db.transaction('food_scans', 'readwrite');
-    const store = tx.objectStore('food_scans');
-    const key = foodBasketDraftKey(accountId, draft.date);
-    const read = store.get(key);
-    let changed = false;
-    tx.oncomplete = () => resolve(changed);
-    tx.onabort = () => reject(tx.error ?? new Error('The scan result could not be saved.'));
-    read.onsuccess = () => {
-      const current: unknown = read.result;
-      if (!isFoodScanDraft(current) || current.id !== draft.id || current.status !== 'submitted') return;
-      store.put({ ...draft, updatedAt: Date.now() }, key);
-      changed = true;
-    };
-  });
-  if (saved) notifyFoodScanDraftsChanged();
-  return saved;
-}
+/** A scan the server has not finished is asked about again while the app stays open. */
+const RETRY_MS = 30_000;
 
 export function recoverFoodScansWhenActive(accountId: string): () => void {
   let stopped = false;
-  let running = false;
-  let checkAgain = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  const inFlight = new Set<string>();
   const canRecover = () => !stopped && navigator.onLine && document.visibilityState === 'visible';
+
+  const scheduleRetry = () => {
+    if (stopped || retry !== undefined) return;
+    retry = setTimeout(() => { retry = undefined; void recover(); }, RETRY_MS);
+  };
+
+  async function resume(draft: FoodScanDraft) {
+    inFlight.add(draft.id);
+    try {
+      let completed: FoodScanDraft;
+      try {
+        completed = foodScanDraftFromJob(draft, await resumeAccountFoodScan(accountId, draft));
+      } catch (error) {
+        completed = foodScanDraftAfterError(draft, error);
+      }
+      if (stopped) return;
+      if (completed.status === 'submitted') scheduleRetry();
+      else await settleSubmittedFoodScan(accountId, completed);
+    } catch { /* The saved scan stays submitted and is tried again on the next wake. */ }
+    finally { inFlight.delete(draft.id); }
+  }
 
   async function recover() {
     if (!canRecover()) return;
-    if (running) { checkAgain = true; return; }
-    running = true;
     try {
-      const db = await database();
-      const keys = await idbGetAllKeys(db, 'food_scans');
-      for (const key of keys) {
-        if (!canRecover()) break;
-        if (typeof key !== 'string' || !key.startsWith(`${accountId}:`)) continue;
-        const draft = await idbGet<unknown>(db, 'food_scans', key);
-        if (!isFoodScanDraft(draft) || draft.status !== 'submitted') continue;
-        let completed: FoodScanDraft;
-        try {
-          const job = await resumeAccountFoodScan(accountId, draft);
-          completed = foodScanDraftFromJob(draft, job);
-        } catch (error) {
-          completed = foodScanDraftAfterError(draft, error);
-        }
-        if (!stopped && completed.status !== 'submitted') await settleSubmittedFoodScan(accountId, completed);
+      for (const { draft } of await listFoodScans(accountId)) {
+        if (!canRecover()) return;
+        if (draft.status !== 'submitted' || inFlight.has(draft.id) || isFoodScanWatched(draft.id)) continue;
+        void resume(draft);
       }
-    } catch { /* The saved draft remains untouched if local storage cannot be read. */ }
-    finally {
-      running = false;
-      if (checkAgain) { checkAgain = false; void recover(); }
-    }
+    } catch { /* The saved drafts remain untouched if local storage cannot be read. */ }
   }
 
   const wake = () => void recover();
@@ -72,13 +56,16 @@ export function recoverFoodScansWhenActive(accountId: string): () => void {
   window.addEventListener('online', wake);
   window.addEventListener('pageshow', wake);
   window.addEventListener('focus', wake);
+  window.addEventListener('nutrition-scan-drafts-changed', wake);
   document.addEventListener('visibilitychange', wake);
   wake();
   return () => {
     stopped = true;
+    clearTimeout(retry);
     window.removeEventListener('online', wake);
     window.removeEventListener('pageshow', wake);
     window.removeEventListener('focus', wake);
+    window.removeEventListener('nutrition-scan-drafts-changed', wake);
     document.removeEventListener('visibilitychange', wake);
     void nativeListener?.remove().catch(() => {});
   };

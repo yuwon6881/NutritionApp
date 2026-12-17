@@ -10,7 +10,7 @@ import {reconcileNotificationDevice} from '../../lib/push/deviceLifecycle';
 import {IntegrationRecovery} from '../../lib/integrationRecovery';
 import {ApiError} from '../../lib/api';
 import {listenForNativePushActions,isNativeAndroid} from '../../lib/push/nativeNotifications';
-import {parseNutritionReminderPayload} from '../../lib/push/pushPayload';
+import {parseNutritionReminderPayload,safePushRoute} from '../../lib/push/pushPayload';
 import {listenForAppLinks} from '../../lib/appLinks';
 import {CardFeedback} from './CardFeedback';
 
@@ -237,14 +237,14 @@ export function ForegroundNotificationHandler({userId,authReady}:{userId:string|
     let stopListening:(()=>void)|undefined;
     const foregroundReminder=(event:MessageEvent)=>{
       if(disposed)return;
-      if(event.data?.type==='NUTRITION_REMINDER_OPEN'&&['/','/coach'].includes(event.data.route)){
-        pendingRoute.current=event.data.route;
+      if(event.data?.type==='NUTRITION_REMINDER_OPEN'&&typeof event.data.route==='string'){
+        pendingRoute.current=safePushRoute(event.data.route);
         openPendingRoute(true);
         return;
       }
       if(event.data?.type!=='NUTRITION_FOREGROUND_REMINDER')return;
-      const reminder=parseNutritionReminderPayload(event.data.payload,window.location.origin);
-      if(!reminder)return;
+      const reminder=parseNutritionReminderPayload(event.data.payload);
+      if(reminder?.kind!=='check-in')return;
       void waitForAppServiceWorker().then(registration=>registration.showNotification('Nutrition check-in',{
         body:'Open Nutrition to review your check-in.',icon:'/icon-192.png',badge:'/badge-96.png',
         tag:'nutrition-check-in',data:{route:reminder.route}
@@ -253,7 +253,7 @@ export function ForegroundNotificationHandler({userId,authReady}:{userId:string|
     navigator.serviceWorker?.addEventListener('message',foregroundReminder);
     if(isNativeAndroid()){
       void listenForNativePushActions(data=>{
-        const reminder=parseNutritionReminderPayload({data},window.location.origin);
+        const reminder=parseNutritionReminderPayload({data});
         if(!reminder)return;
         pendingRoute.current=reminder.route;
         openPendingRoute();
@@ -281,8 +281,8 @@ export function ForegroundNotificationHandler({userId,authReady}:{userId:string|
       try{
         const unsubscribe=await onForegroundMessage(payload=>{
           if(disposed||!navigator.serviceWorker)return;
-          const reminder=parseNutritionReminderPayload(payload,window.location.origin);
-          if(!reminder)return;
+          const reminder=parseNutritionReminderPayload(payload);
+          if(reminder?.kind!=='check-in')return;
           const route=reminder.route;
           void waitForAppServiceWorker().then(registration=>registration.showNotification(
             payload.notification?.title??'Nutrition check-in',

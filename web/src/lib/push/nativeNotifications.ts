@@ -2,6 +2,7 @@ import {Capacitor,type PermissionState,type PluginListenerHandle} from '@capacit
 import type {ActionPerformed} from '@capacitor/push-notifications';
 
 export const NUTRITION_PUSH_CHANNEL_ID='nutrition-reminders';
+export const NUTRITION_ESTIMATE_CHANNEL_ID='nutrition-estimates';
 
 export function isNativeAndroid(){
   return Capacitor.getPlatform()==='android';
@@ -40,6 +41,15 @@ async function ensureChannel(){
     name:'Nutrition reminders',
     description:'Weekly coaching check-in reminders',
     importance:4,
+    visibility:1,
+    sound:'default',
+    vibration:true
+  });
+  await push.plugin.createChannel({
+    id:NUTRITION_ESTIMATE_CHANNEL_ID,
+    name:'Food estimates',
+    description:'When a food photo, label or description you sent has finished',
+    importance:3,
     visibility:1,
     sound:'default',
     vibration:true

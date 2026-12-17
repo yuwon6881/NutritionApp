@@ -17,7 +17,7 @@ it('writes only the queue partition without cloning unchanged retained drafts',a
   expect(mock.transaction).toHaveBeenCalledWith(['mutations'],'readwrite');
 });
 it('retires the basket in the same transaction as the queued mutation',async()=>{
-  const mock=database();await writeLocalSnapshot(mock.db,'a',{...data,queue:[{id:'m',kind:'entry',recordId:'e',expectedRevision:0,delete:false,data:{}}]},data,'2026-01-01');
+  const mock=database();await writeLocalSnapshot(mock.db,'a',{...data,queue:[{id:'m',kind:'entry',recordId:'e',expectedRevision:0,delete:false,data:{}}]},data,{date:'2026-01-01',keys:[]});
   expect(mock.transaction).toHaveBeenCalledWith(['mutations','food_drafts'],'readwrite');
   expect(mock.remove).toHaveBeenCalledWith('a:2026-01-01');
 });

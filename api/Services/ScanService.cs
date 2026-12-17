@@ -8,8 +8,10 @@ public sealed class ScanService(AppDb db,TemporaryImageStore images,NutritionAi 
 {
     /// Every temporary scan image an account uploads lives under this prefix.
     public static string ObjectPrefix(Guid userId)=>$"nutrition-scans/{userId}/";
-    public async Task<ScanJob> Create(ScanInput input,CancellationToken ct)
+    /// The device to notify is delivery metadata, kept out of the input so a retry without it has the same identity.
+    public async Task<ScanJob> Create(ScanInput input,CancellationToken ct,string? notifyDeviceId=null)
     {
+        Validation.Require(notifyDeviceId is null or { Length: > 0 and <= 200 },"The device id is too long.");
         Validation.Require(input.Id!=Guid.Empty&&input.Mode is "photo" or "label" or "description","Invalid scan.");
         Validation.Require(input.Description is { Length: <= 3000 },"Description is too long.");
         Validation.Require(input.Mode!="description"||!string.IsNullOrWhiteSpace(input.Description),"Describe your meal.");
@@ -46,7 +48,7 @@ public sealed class ScanService(AppDb db,TemporaryImageStore images,NutritionAi 
             {
                 await storage.AllowOptional(ct);
                 Validation.Require(await db.Scans.CountAsync(s=>s.Created>DateTime.UtcNow.AddDays(-1),ct)<40,"Too many AI requests today.",429);
-                scan=new ScanJob { Id=input.Id,UserId=db.CurrentUser!.Value,RequestHash=hash,ImageBytes=bytes?.Length??0,Mode=input.Mode,Description=input.Description,Status=bytes==null?"queued":"uploading",ObjectPath=bytes==null?null:$"{ObjectPrefix(db.CurrentUser!.Value)}{input.Id}.jpg" };
+                scan=new ScanJob { Id=input.Id,UserId=db.CurrentUser!.Value,RequestHash=hash,ImageBytes=bytes?.Length??0,Mode=input.Mode,Description=input.Description,NotifyDeviceId=notifyDeviceId,Status=bytes==null?"queued":"uploading",ObjectPath=bytes==null?null:$"{ObjectPrefix(db.CurrentUser!.Value)}{input.Id}.jpg" };
                 db.Scans.Add(scan); await db.SaveChangesAsync(ct); await gate.Commit(ct);
                 uploadRequired=bytes!=null;
             }

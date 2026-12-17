@@ -4,7 +4,16 @@ using Google.Apis.Auth.OAuth2;
 
 namespace Nutrition.Api.Services;
 
-public sealed record NutritionPushContent(string Title, string Body, string Tag, string Route, TimeSpan TimeToLive, string Platform = "web");
+public sealed record NutritionPushContent(string Title, string Body, string Tag, string Route, TimeSpan TimeToLive, string Platform = "web", string Kind = NutritionPushKinds.CheckIn);
+
+/// <summary>What a push is about. Each kind has its own Android channel, so either can be silenced alone.</summary>
+public static class NutritionPushKinds
+{
+    public const string CheckIn = "check-in";
+    public const string FoodEstimate = "food-estimate";
+
+    public static string Channel(string kind) => kind == FoodEstimate ? "nutrition-estimates" : "nutrition-reminders";
+}
 
 public enum NutritionPushSendStatus
 {
@@ -117,7 +126,7 @@ public sealed class NutritionFcmPushSender(
             ["token"] = token,
             ["data"] = new Dictionary<string, string>
             {
-                ["kind"] = "check-in",
+                ["kind"] = content.Kind,
                 ["title"] = content.Title,
                 ["body"] = content.Body,
                 ["tag"] = content.Tag,
@@ -134,7 +143,7 @@ public sealed class NutritionFcmPushSender(
                 ttl = $"{Math.Max(1, (long)content.TimeToLive.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture)}s",
                 notification = new
                 {
-                    channel_id = "nutrition-reminders",
+                    channel_id = NutritionPushKinds.Channel(content.Kind),
                     tag = content.Tag
                 }
             };
