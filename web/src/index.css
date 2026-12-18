@@ -34,7 +34,7 @@
 .food-time-card-title>.button,.food-time-card-title>.button.size-md{justify-content:flex-start;padding:2px 0;padding-left:0;padding-right:0;text-align:left;overflow-wrap:anywhere;font-size:.93rem;font-weight:600;min-height:30px;line-height:1.3;color:var(--ink-strong)}
 @media (hover:hover) and (pointer:fine){
 .food-time-card-title>.button:hover{color:var(--primary-ink)}}
-.food-time-card-aside{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;flex-shrink:0}
+.food-time-card-aside{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;flex-shrink:0}
 .food-time-card-energy{font-variant-numeric:tabular-nums;font-size:.88rem;color:var(--ink-strong);white-space:nowrap;transition:color var(--motion-control) ease}
 .food-time-card-energy small{font-size:.72rem;font-weight:400;color:var(--muted-foreground)}
 .food-time-card-more{width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;border-radius:8px;color:var(--muted-foreground);transition:color var(--motion-control) ease,background var(--motion-control) ease,transform 100ms ease}
@@ -44,7 +44,7 @@
 .food-time-card-portion{font-variant-numeric:tabular-nums;color:var(--foreground);font-weight:500;white-space:nowrap}
 .food-time-card-dot{color:var(--border)}
 .food-time-card .food-macro-summary{margin:0;gap:4px 8px;font-size:.72rem}
-.food-time-card .sync-label{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;margin:0;font-size:.7rem;font-weight:550;line-height:1.2;color:var(--primary-ink)}
+.food-time-card .sync-label{display:inline-flex;align-items:center;justify-content:center;margin:0;line-height:1;color:var(--primary-ink);flex-shrink:0}
 .sync-label-spinner{animation:syncStatusSpin 900ms linear infinite}
 @media(prefers-reduced-motion:reduce){.sync-label-spinner{animation:none}}
 .food-card-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}.food-card-footer>.source{overflow-wrap:anywhere}

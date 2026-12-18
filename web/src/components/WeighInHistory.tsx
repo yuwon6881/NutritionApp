@@ -82,7 +82,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
         </li>;
       })}</ul>
       {showAll&&history.loading&&<div className="weigh-in-loading" role="status" aria-busy="true"><span className="sr-only">Loading older weigh-ins</span>
-        {[0,1].map(index=><div key={index} className="weigh-in-row" aria-hidden="true"><SkeletonBlock width={54} height={58} radius={10}/><div><SkeletonBlock width={88} height={18}/><SkeletonBlock width={120} height={12} className="weigh-in-skeleton-meta"/></div></div>)}
+        {[0,1].map(index=><div key={index} className="weigh-in-row" aria-hidden="true"><SkeletonBlock width={54} height={58} radius={10}/><div className="weigh-in-value"><SkeletonBlock width={72} height={20}/><SkeletonBlock width={68} height={22} radius={999}/></div></div>)}
       </div>}
       {showAll&&history.error&&<CardFeedback title="Older weigh-ins unavailable" message={history.error} action={{label:'Retry',onClick:loadMore,disabled:history.loading}}/>}
       {(hasHidden||showAll)&&editable.length>INITIAL_ROWS-1&&<div className="weigh-in-more" ref={moreRef}>

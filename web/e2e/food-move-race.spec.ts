@@ -56,8 +56,8 @@ test('bulk move issued while the batch that created those entries is still synci
   // The batch returns to the diary immediately; the four creates are held mid-flight.
   await expect(page.getByText('Food A',{exact:true})).toBeVisible();
   await expect(page.getByText('Food D',{exact:true})).toBeVisible();
-  await expect(page.getByText('Pending sync').first()).toBeVisible();
-  // Verify the pending sync indicator sits cleanly inside the trailing aside under energy at all tiers.
+  await expect(page.getByRole('status',{name:'Pending sync'}).first()).toBeVisible();
+  // Verify the icon-only pending sync indicator sits cleanly inside the trailing aside beside energy at all tiers.
   const row2224Preview=page.locator('[data-time-row="22:24"]');
   for(const [theme,width] of [['dark',1440],['light',768],['dark',390]] as const){
     await page.evaluate(value=>{document.documentElement.dataset.theme=value;},theme);
@@ -69,7 +69,8 @@ test('bulk move issued while the batch that created those entries is still synci
     expect(asideBox).not.toBeNull();
     expect(energyBox).not.toBeNull();
     expect(syncBox).not.toBeNull();
-    expect(syncBox!.y).toBeGreaterThanOrEqual(energyBox!.y+energyBox!.height-2);
+    expect(syncBox!.x+syncBox!.width).toBeLessThanOrEqual(energyBox!.x+1);
+    expect(syncBox!.y).toBeGreaterThanOrEqual(asideBox!.y-1);
     expect(syncBox!.y+syncBox!.height).toBeLessThanOrEqual(asideBox!.y+asideBox!.height+1);
     expect(syncBox!.x).toBeGreaterThanOrEqual(asideBox!.x-1);
     expect(syncBox!.x+syncBox!.width).toBeLessThanOrEqual(asideBox!.x+asideBox!.width+1);
@@ -108,6 +109,6 @@ test('bulk move issued while the batch that created those entries is still synci
   await expect(row17.getByText('Food C')).toBeVisible({timeout:15000});
   await expect(row17.getByText('Food D')).toBeVisible({timeout:15000});
 
-  // The pending badge must clear on its own - no reload.
-  await expect(page.getByText('Pending sync')).toHaveCount(0,{timeout:15000});
+  // The pending indicator must clear on its own - no reload.
+  await expect(page.getByRole('status',{name:'Pending sync'})).toHaveCount(0,{timeout:15000});
 });

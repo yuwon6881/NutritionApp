@@ -14,9 +14,10 @@ function render(overrides:Partial<FoodTimeCardProps>){
 }
 
 describe('FoodTimeCard sync indicator',()=>{
-  it('shows a still indicator inside the trailing aside for queued work that is not being sent',()=>{
+  it('shows an icon-only still indicator inside the trailing aside for queued work that is not being sent',()=>{
     const html=render({isPendingSync:true,isSending:false});
-    expect(html).toContain('Pending sync');
+    expect(html).toContain('aria-label="Pending sync"');
+    expect(html).not.toContain('<span>Pending sync</span>');
     expect(html).not.toContain('sync-label-spinner');
     expect(html).toMatch(/<div class="food-time-card-aside">[\s\S]*class="sync-label"[\s\S]*<\/div>/);
   });
@@ -24,7 +25,8 @@ describe('FoodTimeCard sync indicator',()=>{
   it('spins only while the queue is actively sending',()=>{
     const html=render({isPendingSync:true,isSending:true});
     expect(html).toContain('sync-label-spinner');
-    expect(html).toContain('Pending sync');
+    expect(html).toContain('aria-label="Pending sync"');
+    expect(html).not.toContain('<span>Pending sync</span>');
   });
 
   it('shows nothing once the entry is acknowledged',()=>{

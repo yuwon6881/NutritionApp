@@ -227,6 +227,15 @@ test('the maintenance chart shades the days the estimate held',async({page})=>{
   const card=page.locator('.energy-progress-card');
   await expect(card).toBeVisible();
   await showView(card,2);
+  // The 90-day note stays tucked behind a quiet info popover rather than taking card space.
+  await expect(page.getByText(/Estimates older than 90 days/)).toHaveCount(0);
+  const infoTrigger=card.getByRole('button',{name:'About maintenance estimates',exact:true});
+  await expect(infoTrigger).toBeVisible();
+  await infoTrigger.click();
+  await expect(page.getByRole('region',{name:'About maintenance estimates'})).toContainText('Estimates older than 90 days are historical.');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region',{name:'About maintenance estimates'})).toHaveCount(0);
+  await expect(infoTrigger).toBeFocused();
   const panel=card.locator('.maintenance-chart-panel');
   await expect(panel.getByRole('img',{name:/^Estimated maintenance across \d+ days; held on [1-9]\d* of them\.$/})).toBeVisible();
   // Eleven days of weigh-ins cannot span the 21 days adaptation needs, so the estimate is held.

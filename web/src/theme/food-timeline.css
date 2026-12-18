@@ -161,20 +161,18 @@
 }
 .food-time-card-aside {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
 }
 .food-time-card .sync-label {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
+  justify-content: center;
   margin: 0;
-  font-size: 0.7rem;
-  font-weight: 550;
-  line-height: 1.2;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .food-time-card-details {

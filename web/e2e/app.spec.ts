@@ -113,7 +113,7 @@ test('private app: create profile, accept targets, log food and weight, retain o
   await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBeTruthy();
   await context.setOffline(true);await page.getByRole('button',{name:'Add entry',exact:true}).first().click();await page.getByRole('dialog',{name:'Add'}).getByRole('button',{name:'Log food'}).click();await page.getByRole('button',{name:'Manual entry'}).click();
   await page.getByLabel('Food name',{exact:true}).fill('Offline banana');await page.getByLabel('Calories (kcal)',{exact:true}).fill('105');await page.getByRole('button',{name:'Add to batch',exact:true}).click();await page.getByRole('button',{name:'Log 1 food',exact:true}).click();await page.getByRole('button',{name:'Food Log',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Offline banana',exact:true})).toBeVisible();await expect(page.getByText('Pending sync',{exact:true}).first()).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Offline banana',exact:true})).toBeVisible();await expect(page.getByRole('status',{name:'Pending sync'}).first()).toBeVisible();
   await page.reload();await page.getByRole('button',{name:'Food Log',exact:true}).click();await expect(page.getByRole('heading',{name:'Offline banana',exact:true})).toBeVisible();
   await context.setOffline(false);
   await expect.poll(async()=>{const s=await context.request.get('/api/state');return (await s.json()).entries.some((e:{name:string})=>e.name==='Offline banana');}).toBeTruthy();

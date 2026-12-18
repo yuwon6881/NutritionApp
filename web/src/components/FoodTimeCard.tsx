@@ -80,16 +80,15 @@ export const FoodTimeCard=memo(function FoodTimeCard({
             give the energy its own column. The card grid places each piece per tier. */}
         <span className="food-time-card-mass">{displayMass(entry)}</span>
         <div className="food-time-card-aside">
+          {isPendingSync&&<span className="sync-label" role="status" aria-label="Pending sync" title={isSending?'Syncing':'Pending sync'} data-sending={isSending||undefined}>
+            {/* Only an active send spins; work waiting offline or between retries shows a still clock. */}
+            {isSending
+              ?<LoaderCircle size={14} className="sync-label-spinner" aria-hidden="true"/>
+              :<Clock size={14} aria-hidden="true"/>}
+          </span>}
           <strong className="food-time-card-energy">
             <Flame size={13} aria-hidden="true"/>{displayEnergy(entry.calories,energyUnit)} <small>{energyLabel(energyUnit)}</small>
           </strong>
-          {isPendingSync&&<small className="sync-label" role="status" data-sending={isSending||undefined}>
-            {/* Only an active send spins; work waiting offline or between retries shows a still clock. */}
-            {isSending
-              ?<LoaderCircle size={12} className="sync-label-spinner" aria-hidden="true"/>
-              :<Clock size={12} aria-hidden="true"/>}
-            <span>Pending sync</span>
-          </small>}
         </div>
       </div>
       <div className="food-time-card-details">

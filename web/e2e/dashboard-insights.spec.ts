@@ -135,7 +135,14 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     const history=page.locator('.weight-history-card');
     await history.scrollIntoViewIfNeeded();
     await expect(history.getByRole('heading',{name:'Latest weigh-ins'})).toBeInViewport();
-    await expect(history.locator('.weigh-in-list .weigh-in-row').first()).toBeVisible();
+    const firstRow=history.locator('.weigh-in-list .weigh-in-row').first();
+    await expect(firstRow).toBeVisible();
+    const kgBox=await firstRow.locator('.weigh-in-kg').boundingBox();
+    const metaBox=await firstRow.locator('.weigh-in-meta').boundingBox();
+    expect(kgBox).not.toBeNull();
+    expect(metaBox).not.toBeNull();
+    expect(metaBox!.x).toBeGreaterThanOrEqual(kgBox!.x+kgBox!.width-1);
+    expect(Math.abs((kgBox!.y+kgBox!.height/2)-(metaBox!.y+metaBox!.height/2))).toBeLessThanOrEqual(6);
   });
 }
 

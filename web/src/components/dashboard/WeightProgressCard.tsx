@@ -7,6 +7,7 @@ import {activeMaintenanceTarget} from '../../lib/maintenanceGoal';
 import {Button} from '../ui/Button';
 import {SkeletonBlock,SkeletonRegion,SkeletonStats} from '../ui/Skeleton';
 import {SelectField} from '../ui/Field';
+import {InfoHint} from '../ui/InfoHint';
 import {SwipeCarousel,type CarouselSlide} from '../ui/SwipeCarousel';
 import {useDelayedPending} from '../ui/useDelayedPending';
 import {DAY,MIN_DAY_WIDTH,WeightChart,type WeightChartView} from '../WeightChart';
@@ -97,12 +98,17 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
     {id:'scale',ariaLabel:'Scale weight',content:chart('scale')},
     {id:'both',ariaLabel:'Trend and scale',content:chart('both')},
   ];
+  const sampledNote=summary?.weight.statistics.count!=null&&summary.weight.statistics.count>series.length
+    ?`Showing ${series.length} of ${summary.weight.statistics.count} readings, including local highs and lows. Choose a shorter range for daily detail.`
+    :null;
   return <section className="panel dashboard-wide-card weight-progress-card" aria-labelledby="dashboard-weight-title" data-pending={pending||undefined}>
     <div className="dashboard-card-head">
-      <h3 id="dashboard-weight-title" className="dashboard-card-title">Weight</h3>
+      <div className="dashboard-card-title-row">
+        <h3 id="dashboard-weight-title" className="dashboard-card-title">Weight</h3>
+        {sampledNote&&<InfoHint label="About sampled weigh-ins" text={sampledNote}/>}
+      </div>
       {onLogWeight&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-card-action" onClick={event=>onLogWeight(event.currentTarget)}>Add weigh-in</Button>}
     </div>
-    {summary?.weight.statistics.count!=null&&summary.weight.statistics.count>series.length&&<p>Showing {series.length} of {summary.weight.statistics.count} readings, including local highs and lows. Choose a shorter range for daily detail.</p>}
     <SwipeCarousel label="Weight view" slides={slides} activeId={activeView} onChange={handleViewChange} toolbar={<SelectField className="select-compact" label="Weight history period" value={period} onChange={value=>onPeriod(value as ProgressPeriod)}>
       {progressPeriodOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
     </SelectField>}/>

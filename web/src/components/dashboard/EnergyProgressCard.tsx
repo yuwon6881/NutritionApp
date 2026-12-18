@@ -5,6 +5,7 @@ import {today} from '../../lib/format';
 import {unitsFor} from '../../lib/units';
 import {progressPeriodOptions,progressRange} from '../../lib/progress';
 import {SelectField} from '../ui/Field';
+import {InfoHint} from '../ui/InfoHint';
 import {SwipeCarousel,type CarouselSlide} from '../ui/SwipeCarousel';
 import {useDelayedPending} from '../ui/useDelayedPending';
 import {useBarViewport} from '../ui/useBarViewport';
@@ -52,9 +53,19 @@ export function EnergyProgressCard({store,period,onPeriod,progress:energy}:{stor
     {id:'maintenance',ariaLabel:'Maintenance',content:<MaintenanceChart key={rangeKey} points={estimates} energyUnit={units.energy} rangeStart={range.start} rangeEnd={range.end}/>},
     {id:'coaching',ariaLabel:'Coaching guidance',content:<CoachingProgress key={rangeKey} store={store} points={estimates} rangeStart={range.start} rangeEnd={range.end}/>},
   ];
+  const groupedEnergy=Boolean(energy.summary&&energy.summary.grouping.energy!=='daily');
+  const infoNote=activeView==='maintenance'
+    ?{label:'About maintenance estimates',text:'Estimates older than 90 days are historical. Later diary edits do not recalculate them.'}
+    :(activeView==='intake'||activeView==='balance')&&groupedEnergy
+      ?{label:'About grouped energy figures',text:'Intake uses logged days. Balance uses complete days with a maintenance estimate. Older estimates stay as recorded after 90 days.'}
+      :null;
   return <section className="panel dashboard-wide-card energy-progress-card" aria-labelledby="dashboard-energy-title" data-pending={pending||undefined}>
-    <div className="dashboard-card-head"><h3 id="dashboard-energy-title" className="dashboard-card-title">Energy</h3></div>
-    {activeView==='maintenance'&&<p>Estimates older than 90 days are historical. Later diary edits do not recalculate them.</p>}
+    <div className="dashboard-card-head">
+      <div className="dashboard-card-title-row">
+        <h3 id="dashboard-energy-title" className="dashboard-card-title">Energy</h3>
+        {infoNote&&<InfoHint label={infoNote.label} text={infoNote.text}/>}
+      </div>
+    </div>
     <SwipeCarousel label="Energy view" slides={slides} activeId={activeView} onChange={handleViewChange} toolbar={<SelectField className="select-compact" label="Energy history period" value={period} onChange={value=>onPeriod(value as ProgressPeriod)}>
       {progressPeriodOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
     </SelectField>}/>

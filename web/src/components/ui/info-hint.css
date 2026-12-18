@@ -1,0 +1,58 @@
+.info-hint-trigger.button {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+}
+
+@media (min-width: 1024px) {
+  .info-hint-trigger.button {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .info-hint-trigger.button:hover {
+    background: var(--muted);
+    color: var(--ink-strong);
+  }
+}
+
+.info-hint-trigger.button[aria-expanded='true'] {
+  background: var(--muted);
+  color: var(--ink-strong);
+}
+
+.info-hint-popover {
+  position: fixed;
+  z-index: 1000;
+  isolation: isolate;
+  width: min(300px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-raised, 0 14px 36px rgba(0, 0, 0, 0.22));
+  box-sizing: border-box;
+  animation: fadeIn var(--motion-control, 150ms) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info-hint-popover {
+    animation: none;
+  }
+}
+
+.info-hint-text {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--foreground);
+}

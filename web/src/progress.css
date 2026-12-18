@@ -80,9 +80,9 @@
 .weigh-in-month{font-size:.6875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--primary-ink)}
 .weigh-in-day{font-size:1.3rem;font-weight:700;color:var(--ink-strong)}
 .weigh-in-weekday{font-size:.72rem;color:var(--muted-foreground)}
-.weigh-in-value{min-width:0}
+.weigh-in-value{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
 .weigh-in-value p{margin:0}
-.weigh-in-kg{font-size:1.15rem;line-height:1.3;color:var(--ink-strong)}
+.weigh-in-kg{font-size:1.15rem;line-height:1.3;color:var(--ink-strong);white-space:nowrap}
 .weigh-in-kg .figure{font-weight:650}
 .weigh-in-meta{font-size:.8125rem;line-height:1.4;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .weigh-in-source{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:6px;border-radius:6px;background:var(--muted);color:var(--muted-foreground);vertical-align:2px}
@@ -105,7 +105,6 @@
 .weigh-in-count{margin:0;font-size:.78rem;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 .weigh-in-loading{display:grid}
 .weigh-in-loading .weigh-in-row{grid-template-columns:auto minmax(0,1fr)}
-.weigh-in-skeleton-meta{margin-top:6px}
 .weight-history-panel .card-feedback{margin-top:12px}
 @media(min-width:1024px){
   .button.bar-chart-edge{display:inline-flex;position:absolute;z-index:2;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:999px;background:var(--card);box-shadow:var(--shadow);transition:opacity var(--motion-control) ease,background-color var(--motion-control) ease}
