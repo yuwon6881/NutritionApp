@@ -336,6 +336,9 @@ test('hovering the edge of a chart dot keeps the cursor and dot size stable',asy
 test('daily averages work on a narrow screen',async({page})=>{
   await page.setViewportSize({width:360,height:800});
   const card=page.locator('.energy-progress-card');
+  const yearResponse=page.waitForResponse(r=>r.url().includes('period=year')&&r.ok());
+  await card.getByLabel('Energy history period',{exact:true}).selectOption('year');
+  await yearResponse;
   await activeSlide(card).getByText('Totals',{exact:true}).click();
   await activeSlide(card).getByText('Daily averages',{exact:true}).click();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
