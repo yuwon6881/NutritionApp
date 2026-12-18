@@ -163,5 +163,3 @@
   .energy-stats dd{grid-area:value;margin:0;font-size:1.25rem;text-align:right}
   .energy-stats small{grid-area:note}
 }
-
-}
