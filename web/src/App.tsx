@@ -31,6 +31,7 @@ import {SyncStatus} from './components/ui/SyncStatus';
 import {UndoToastHost} from './components/ui/UndoToast';
 import {PageSkeleton} from './components/ui/PageSkeletons';
 import {StartupScreen} from './components/StartupScreen';
+import {canOpenFromCache} from './lib/startupCache';
 import {ForegroundNotificationHandler,PwaUpdateNotice} from './components/ui/MobilePwa';
 import {readPushDeviceCredential,savePushRevocation} from './lib/local';
 import {getOrCreatePushDeviceId} from './lib/push/deviceId';
@@ -442,7 +443,7 @@ export default function App({onUsable}:{onUsable?:()=>void}={}){
       try{cached=!!previous&&!!await hydrateAccount(previous);}catch{/* Try the server if local storage is unavailable. */}
       finally{finishHydration();}
       const sameSessionAccount=previous!=null&&document.cookie.split(';').some(cookie=>cookie.trim()===`nutrition-account-hint=${previous}`);
-      const canOpenCache=cached&&(sameSessionAccount||!navigator.onLine);
+      const canOpenCache=canOpenFromCache({cached,sameSessionAccount,online:navigator.onLine,native:isNativeApp()});
       if(active&&canOpenCache)setUser(previous);
       try{
         const account=await validation;

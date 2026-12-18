@@ -126,48 +126,6 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
         // The weight plot scrolls inside its frame, so the frame (not the plot) must fit the window.
         const chart=page.locator('.weight-progress-card .bar-chart-scroller').first();
         await expect.poll(()=>chart.evaluate(element=>element.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
-        const weightDetails=page.locator('.weight-progress-card details.history-range-disclosure').first();
-        const triggerSummary=weightDetails.locator('summary.history-range-trigger');
-        const closedState=await triggerSummary.evaluate(el=>{
-          const box=el.getBoundingClientRect();
-          const parent=el.parentElement!.getBoundingClientRect();
-          const chevron=el.querySelector('.disclosure-chevron')!;
-          return {listStyle:getComputedStyle(el).listStyleType,height:box.height,width:box.width,parentWidth:parent.width,chevronTransform:getComputedStyle(chevron).transform};
-        });
-        expect(closedState.listStyle).toBe('none');
-        expect(closedState.chevronTransform).toBe('none');
-        if(width<1024)expect(closedState.height).toBeGreaterThanOrEqual(43);
-        if(width<640)expect(Math.abs(closedState.width-closedState.parentWidth)).toBeLessThanOrEqual(2);
-        await triggerSummary.click();
-        const range=weightDetails.locator('.history-range');
-        await expect(range).toBeVisible();
-        await contained(page);
-        await expect.poll(()=>triggerSummary.locator('.disclosure-chevron').evaluate(el=>getComputedStyle(el).transform)).not.toBe('none');
-        const layout=await range.evaluate(el=>{
-          const style=getComputedStyle(el);
-          const box=el.getBoundingClientRect();
-          const fields=[...el.querySelectorAll('.field')].map(f=>{
-            const fb=f.getBoundingClientRect();
-            const label=f.querySelector('label');
-            const lb=label?.getBoundingClientRect();
-            return {left:fb.left,width:fb.width,labelLeft:lb?.left??fb.left};
-          });
-          const apply=el.querySelector(':scope > .button')!.getBoundingClientRect();
-          return {display:style.display,boxLeft:box.left,boxWidth:box.width,fields,applyLeft:apply.left,applyWidth:apply.width};
-        });
-        if(width<640){
-          expect(layout.display).toBe('grid');
-          for(const f of layout.fields){
-            expect(Math.abs(f.width-layout.boxWidth)).toBeLessThanOrEqual(2);
-            expect(Math.abs(f.labelLeft-layout.boxLeft)).toBeLessThanOrEqual(2);
-          }
-          expect(Math.abs(layout.applyWidth-layout.boxWidth)).toBeLessThanOrEqual(2);
-          expect(Math.abs(layout.applyLeft-layout.boxLeft)).toBeLessThanOrEqual(2);
-        }else{
-          expect(layout.display).toBe('flex');
-        }
-        await triggerSummary.click();
-        await expect(range).toHaveCount(0);
       }
       if(name==='Food Log'&&width<640){
         const firstMeal=page.locator('[data-time-row="08:00"]');

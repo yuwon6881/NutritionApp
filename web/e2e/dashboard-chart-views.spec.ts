@@ -333,16 +333,9 @@ test('hovering the edge of a chart dot keeps the cursor and dot size stable',asy
   await verifyDotStability(activeSlide(energyCard).locator('.coaching-dot.is-maintenance'),5,'.energy-progress-card .swipe-carousel-slide:not([inert]) .coaching-dot.is-maintenance');
 });
 
-test('historical dates and daily averages work on a narrow screen',async({page})=>{
+test('daily averages work on a narrow screen',async({page})=>{
   await page.setViewportSize({width:360,height:800});
   const card=page.locator('.energy-progress-card');
-  await card.locator('summary').first().click();
-  await card.locator('input[type=date]').first().fill('2020-01-01');
-  await card.locator('input[type=date]').last().fill('2020-12-31');
-  const response=page.waitForResponse(r=>decodeURIComponent(r.url()).includes('period=range:2020-01-01:2020-12-31'));
-  await card.getByRole('button',{name:'Apply dates'}).click();
-  expect((await response).ok()).toBeTruthy();
-  await expect(card.locator('summary').first()).toContainText('2020-12-31');
   await activeSlide(card).getByText('Totals',{exact:true}).click();
   await activeSlide(card).getByText('Daily averages',{exact:true}).click();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();

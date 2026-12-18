@@ -39,10 +39,6 @@ function calendarShift(date:string,months:number){
 }
 
 export function progressRange(period:ProgressPeriod,today:string,earliest?:string){
-  if(period.startsWith('range:')){
-    const [,start,end]=period.split(':');
-    return {start,end};
-  }
   const start=period==='week'?shiftDate(today,-6)
     :period==='month'?shiftDate(calendarShift(today,-1),1)
     :period==='six-months'?shiftDate(calendarShift(today,-6),1)
@@ -52,7 +48,6 @@ export function progressRange(period:ProgressPeriod,today:string,earliest?:strin
 }
 
 export function progressPeriodLabel(period:ProgressPeriod){
-  if(period.startsWith('range:'))return period.slice(6).replace(':',' – ');
   return progressPeriodOptions.find(option=>option.value===period)?.label??'Last month';
 }
 

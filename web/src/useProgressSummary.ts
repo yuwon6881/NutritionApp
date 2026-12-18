@@ -11,9 +11,7 @@ export function useProgressSummary(store:NutritionStore,period:ProgressPeriod,en
   useEffect(()=>{
     if(cached)setRetained(cached);
   },[cached]);
-  // Never label retained data with a different historical range.
-  const switchingRange=period.startsWith('range:')||retained?.period.startsWith('range:');
-  const activeSummary=cached??(switchingRange&&retained?.period!==period?undefined:retained);
+  const activeSummary=cached??retained;
   const isFetching=!cached&&enabled;
   const [loading,setLoading]=useState(isFetching);
   const refreshProgress=store.refreshProgress;
