@@ -7,6 +7,7 @@ import {SwipeCarousel,type CarouselSlide} from '../ui/SwipeCarousel';
 import {GoogleHealthProgressChart} from '../GoogleHealthProgressChart';
 import {StepCalorieCalculator} from '../StepCalorieCalculator';
 import {TrainingSummaryCard} from '../TrainingSummaryCard';
+import {useCardView} from './useCardView';
 
 /**
  * Activity that did not come from the food diary: daily steps from Google Health, what they are
@@ -22,14 +23,7 @@ export function ActivityCard({store,onSettings}:{store:NutritionStore;onSettings
   const workoutConnected=Boolean(state.workoutConnected||(state.trainingSummaries&&state.trainingSummaries.length>0));
   const workoutSettled=Boolean(store.trainingResolved||state.trainingSyncedAt||(state.trainingSummaries&&state.trainingSummaries.length>0));
   const loading=healthLoading||(!workoutSettled&&state.workoutConnected!==false);
-  const activeView=state.settings?.activityView??'steps';
-  const changeView=(view:string)=>{
-    if(view===activeView||(view!=='steps'&&view!=='workouts'))return;
-    void store.mutate({
-      kind:'settings',recordId:state.id,expectedRevision:state.settings?.revision??0,
-      data:{activityView:view},delete:false
-    });
-  };
+  const [activeView,changeView]=useCardView<'steps'|'workouts'>(store,'activityView','steps');
   const slides:CarouselSlide[]=[
     {id:'steps',ariaLabel:'Daily steps',content:(
       <GoogleHealthProgressChart days={health.days??[]} status={health.status} freshness={health.freshness} todayDate={today(state.profile?.timeZone)} loading={healthLoading} onOpenSettings={onSettings}>

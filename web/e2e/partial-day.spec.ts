@@ -29,6 +29,12 @@ for(const width of [390,768,1440])test(`day decisions are limited to empty past 
   await expect(status).toHaveCount(0);
   await expect(page.locator('.food-day-summary').getByText('Complete',{exact:true})).toBeVisible();
   await expect(page.locator('.food-time-card').filter({hasText:'Breakfast only'})).toBeVisible();
+  const rejectNotLogged=await page.request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'day',recordId:randomUUID(),expectedRevision:0,delete:false,data:{date:yesterday,status:'not_logged'}}});
+  expect(rejectNotLogged.status()).toBe(400);
+  expect(await rejectNotLogged.text()).toContain('A day with logged food cannot be marked as not logged.');
+  const rejectFasting=await page.request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'day',recordId:randomUUID(),expectedRevision:0,delete:false,data:{date:yesterday,status:'fasting'}}});
+  expect(rejectFasting.status()).toBe(400);
+  expect(await rejectFasting.text()).toContain('A fasting day cannot contain calories.');
 
   const emptyDay=new Date(Date.parse(`${yesterday}T00:00:00Z`)-86400000).toISOString().slice(0,10);
   await page.getByRole('group',{name:'Choose a food day'}).locator(`[data-date="${emptyDay}"]`).click();

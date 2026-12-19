@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useId,useMemo,useRef,useState,type ReactNode} from 'react';
+import {useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
 import {Button} from './Button';
 import {useReducedMotion} from './Motion';
@@ -61,6 +61,7 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
   onChangeRef.current=onChange;
   const resizingUntil=useRef(0);
   const programmaticUntil=useRef(0);
+  const lastWidthRef=useRef(0);
   // The last index this carousel reported or was told about. A late echo of an older saved choice
   // (rapid swiping while settings sync) differs from it and must not pull the view back.
   const reportedRef=useRef(initialIndex);
@@ -79,13 +80,23 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
     pendingEmit.current=undefined;
     if(id!==undefined)onChangeRef.current?.(id);
   },[]);
-  const emit=useCallback((id:string)=>{
+  const emit=useCallback((id:string,immediate=false)=>{
     lastUserAt.current=performance.now();
     pendingEmit.current=id;
     window.clearTimeout(emitTimer.current);
+    if(immediate){flushEmit();return;}
     emitTimer.current=window.setTimeout(flushEmit,saveDelayMs);
   },[flushEmit]);
-  useEffect(()=>flushEmit,[flushEmit]);
+  useEffect(()=>{
+    const onHidden=()=>{if(document.visibilityState==='hidden')flushEmit();};
+    document.addEventListener('visibilitychange',onHidden);
+    window.addEventListener('pagehide',flushEmit);
+    return()=>{
+      document.removeEventListener('visibilitychange',onHidden);
+      window.removeEventListener('pagehide',flushEmit);
+      flushEmit();
+    };
+  },[flushEmit]);
 
   const clearNavigating=useCallback(()=>{
     window.clearTimeout(navTimer.current);
@@ -95,35 +106,53 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
     if(track)delete track.dataset.navigating;
   },[]);
 
-  const navigateTo=useCallback((index:number,smooth:boolean)=>{
+  const pinTrack=useCallback((index:number,holdMs=80)=>{
     const track=trackRef.current;
     if(!track||index<0||index>=slides.length)return;
     const width=track.clientWidth;
     if(!width)return;
     window.cancelAnimationFrame(frame.current);
     window.clearTimeout(navTimer.current);
-    const target=index*width;
     track.dataset.navigating='true';
-    if(!smooth){
-      track.scrollTo({left:target,behavior:'instant'});
-      programmaticUntil.current=performance.now()+60;
-      navTimer.current=window.setTimeout(clearNavigating,60);
-      return;
-    }
+    programmaticUntil.current=performance.now()+holdMs;
+    track.scrollTo({left:index*width,behavior:'instant'});
+    // Clear the guard once synthetic scroll events settle without re-snapping over a newer user scroll.
+    navTimer.current=window.setTimeout(()=>clearNavigating(),holdMs);
+  },[slides.length,clearNavigating]);
+
+  const navigateTo=useCallback((index:number,smooth:boolean)=>{
+    const track=trackRef.current;
+    if(!track||index<0||index>=slides.length)return;
+    const width=track.clientWidth;
+    if(!width)return;
+    if(!smooth){pinTrack(index,80);return;}
+    window.cancelAnimationFrame(frame.current);
+    window.clearTimeout(navTimer.current);
+    track.dataset.navigating='true';
     // A short eased tween: the browser's own smooth scroll is slow and its length is not ours to set.
     const from=track.scrollLeft;
+    const target=index*width;
     const duration=Math.min(260,140+Math.abs(target-from)/width*60);
     const start=performance.now();
-    programmaticUntil.current=start+duration+80;
-    const step=(now:number)=>{
+    programmaticUntil.current=start+duration+100;
+    const stepFrame=(now:number)=>{
+      const currentTrack=trackRef.current;
+      if(!currentTrack)return;
+      const liveTarget=index*currentTrack.clientWidth;
       const t=Math.min(1,(now-start)/duration);
-      track.scrollLeft=from+(target-from)*(1-Math.pow(1-t,3));
-      if(t<1)frame.current=window.requestAnimationFrame(step);
+      currentTrack.scrollLeft=from+(liveTarget-from)*(1-Math.pow(1-t,3));
+      if(t<1)frame.current=window.requestAnimationFrame(stepFrame);
     };
-    frame.current=window.requestAnimationFrame(step);
-    // Frames can be starved (a throttled or backgrounded page); the view still lands where it was sent.
-    navTimer.current=window.setTimeout(()=>{track.scrollLeft=target;clearNavigating();},duration+80);
-  },[slides.length,clearNavigating]);
+    frame.current=window.requestAnimationFrame(stepFrame);
+    // Frames can be starved (a throttled or backgrounded page); compute against live width so resizes stay aligned.
+    navTimer.current=window.setTimeout(()=>{
+      const currentTrack=trackRef.current;
+      if(currentTrack&&currentTrack.clientWidth>0){
+        currentTrack.scrollTo({left:index*currentTrack.clientWidth,behavior:'instant'});
+      }
+      clearNavigating();
+    },duration+100);
+  },[slides.length,pinTrack,clearNavigating]);
 
   useEffect(()=>{
     if(!activeId)return;
@@ -135,25 +164,40 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
     navigateTo(target,!reduced);
   },[activeId,slides,reduced,navigateTo]);
 
+  const guardWidth=useCallback((track:HTMLElement)=>{
+    const width=track.clientWidth;
+    if(!width||width===lastWidthRef.current)return false;
+    const resized=lastWidthRef.current>0;
+    lastWidthRef.current=width;
+    if(!resized)return false;
+    resizingUntil.current=performance.now()+120;
+    pinTrack(activeRef.current,120);
+    return true;
+  },[pinTrack]);
+
   // While a finger drags, the title, dots and height follow the page most in view.
   const follow=useCallback(()=>{
     const track=trackRef.current;
-    if(!track||!track.clientWidth||programmaticUntil.current>performance.now()||resizingUntil.current>performance.now())return;
+    if(!track||!track.clientWidth||guardWidth(track)||programmaticUntil.current>performance.now()||resizingUntil.current>performance.now())return;
     const next=Math.round(track.scrollLeft/track.clientWidth);
     if(next>=0&&next<slides.length&&next!==activeRef.current)setActive(next);
-  },[slides.length]);
+  },[slides.length,guardWidth]);
 
   const settle=useCallback(()=>{
     const track=trackRef.current;
-    if(!track||!track.clientWidth||touching.current)return;
-    // While the width is settling a scroll position is not a reading; look again once it has.
-    const wait=resizingUntil.current-performance.now();
-    if(wait>0){window.setTimeout(()=>settleRef.current(),wait+20);return;}
+    if(!track||!track.clientWidth||touching.current||guardWidth(track))return;
+    // While the width or a programmatic pin is settling, re-check once it finishes instead of saving a stray offset.
     const tolerance=Math.max(4,Math.round(track.clientWidth*0.02));
-    if(programmaticUntil.current>performance.now()){
+    const wait=Math.max(resizingUntil.current,programmaticUntil.current)-performance.now();
+    if(wait>0){
       const targetLeft=activeRef.current*track.clientWidth;
-      if(Math.abs(track.scrollLeft-targetLeft)>tolerance)return;
-      clearNavigating();
+      if(resizingUntil.current<=performance.now()&&Math.abs(track.scrollLeft-targetLeft)<=tolerance){
+        clearNavigating();
+      }else{
+        window.clearTimeout(settleTimer.current);
+        settleTimer.current=window.setTimeout(()=>settleRef.current(),wait+20);
+        return;
+      }
     }else if(programmaticUntil.current>0){
       clearNavigating();
     }
@@ -191,24 +235,18 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
     };
   },[settle,follow]);
 
-  // A resize or rotation changes the slide width: hold the view that was showing rather than let the
-  // browser's snap land on a neighbour while the layout settles.
-  useEffect(()=>{
+  // Only re-pin on mount or when slide count changes, not when `slides` gets a new array identity.
+  useLayoutEffect(()=>{
     const track=trackRef.current;
     if(!track||typeof ResizeObserver==='undefined')return;
-    let width=track.clientWidth;
-    if(width>0&&activeRef.current>0){
-      track.scrollTo({left:activeRef.current*width,behavior:'instant'});
+    lastWidthRef.current=track.clientWidth;
+    if(lastWidthRef.current>0&&activeRef.current>0){
+      pinTrack(activeRef.current,120);
     }
-    const observer=new ResizeObserver(()=>{
-      if(track.clientWidth===width)return;
-      width=track.clientWidth;
-      resizingUntil.current=performance.now()+200;
-      track.scrollTo({left:activeRef.current*width,behavior:'instant'});
-    });
+    const observer=new ResizeObserver(()=>{guardWidth(track);});
     observer.observe(track);
     return()=>observer.disconnect();
-  },[]);
+  },[pinTrack,guardWidth]);
 
   // The card follows the height of the slide in view, so a short view leaves no gap below it.
   useEffect(()=>{
@@ -229,27 +267,38 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
     setActive(index);
     if(index!==reportedRef.current){
       reportedRef.current=index;
-      emit(slides[index].id);
+      emit(slides[index].id,true);
     }
   };
 
-  // A finger on the track takes over from any running tween.
+  // Only a deliberate horizontal swipe cancels a running arrow tween; a plain tap inside the card must
+  // not drop the track mid-way and snap back to the previous view.
   const takeOver=()=>{if(programmaticUntil.current>0)clearNavigating();};
 
   // The track cannot scroll past its ends, so a swipe that pushes beyond one is read here and wraps.
   const edgeSwipe=useRef<{x:number;y:number;index:number;scrollLeft:number}|null>(null);
+  const swipeStart=useRef<{x:number;y:number}|null>(null);
   const startTouch=(event:React.TouchEvent<HTMLDivElement>)=>{
     touching.current=true;
     window.clearTimeout(settleTimer.current);
-    takeOver();
     const track=trackRef.current;
     const touch=event.touches[0];
+    swipeStart.current=touch&&event.touches.length===1?{x:touch.clientX,y:touch.clientY}:null;
     const atEnd=slides.length>1&&(current===0||current===slides.length-1);
     edgeSwipe.current=track&&touch&&event.touches.length===1&&atEnd&&!ownsSidewaysTouch(event.target,track)
       ?{x:touch.clientX,y:touch.clientY,index:current,scrollLeft:track.scrollLeft}:null;
   };
+  const moveTouch=(event:React.TouchEvent<HTMLDivElement>)=>{
+    const start=swipeStart.current;
+    const touch=event.touches[0];
+    if(!start||!touch)return;
+    const dx=Math.abs(touch.clientX-start.x);
+    const dy=Math.abs(touch.clientY-start.y);
+    if(dx>8&&dx>dy*1.2)takeOver();
+  };
   const endTouch=(event:React.TouchEvent<HTMLDivElement>)=>{
     touching.current=false;
+    swipeStart.current=null;
     const start=edgeSwipe.current;
     edgeSwipe.current=null;
     const track=trackRef.current;
@@ -278,7 +327,7 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
       {toolbar&&<div className="swipe-carousel-toolbar">{toolbar}</div>}
     </div>
     <div ref={trackRef} className="swipe-carousel-track" style={height?{height}:undefined} data-reduced={reduced||undefined}
-      onPointerDown={takeOver} onTouchStart={startTouch} onTouchEnd={endTouch} onTouchCancel={()=>{touching.current=false;edgeSwipe.current=null;window.clearTimeout(settleTimer.current);settleTimer.current=window.setTimeout(()=>settleRef.current(),80);}}>
+      onWheel={takeOver} onTouchStart={startTouch} onTouchMove={moveTouch} onTouchEnd={endTouch} onTouchCancel={()=>{touching.current=false;swipeStart.current=null;edgeSwipe.current=null;window.clearTimeout(settleTimer.current);settleTimer.current=window.setTimeout(()=>settleRef.current(),80);}}>
       {slides.map((slide,index)=><div key={slide.id} ref={element=>{slideRefs.current[index]=element;}}
         className="swipe-carousel-slide" role="group" aria-roledescription="slide" aria-label={`${slide.ariaLabel}, ${index+1} of ${slides.length}`}
         id={`${baseId}-${slide.id}`} inert={index!==current} aria-hidden={index!==current||undefined}>

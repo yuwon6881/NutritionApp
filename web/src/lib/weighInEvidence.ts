@@ -12,11 +12,11 @@ export function recentIntake(entries:readonly Entry[],days:readonly Day[],date:s
   const totals:number[]=[];
   for(let offset=1;offset<=7&&totals.length<count;offset++){
     const day=shift(date,-offset);
+    const logged=entries.filter(entry=>!entry.deleted&&entry.date===day);
+    if(logged.length){totals.push(logged.reduce((sum,entry)=>sum+entry.calories,0));continue;}
     const saved=days.find(item=>!item.deleted&&item.date===day);
     if(saved?.status==='not_logged')continue;
     if(saved?.status==='fasting'){totals.push(0);continue;}
-    const logged=entries.filter(entry=>!entry.deleted&&entry.date===day);
-    if(logged.length)totals.push(logged.reduce((sum,entry)=>sum+entry.calories,0));
   }
   if(totals.length<2)return null;
   return {averageKcal:totals.reduce((sum,value)=>sum+value,0)/totals.length,days:totals.length};
@@ -28,10 +28,11 @@ export function recentIntake(entries:readonly Entry[],days:readonly Day[],date:s
  */
 export function previousDayUnlogged(entries:readonly Entry[],days:readonly Day[],date:string):boolean{
   const day=shift(date,-1);
+  if(entries.some(entry=>!entry.deleted&&entry.date===day))return false;
   const saved=days.find(item=>!item.deleted&&item.date===day);
   if(saved?.status==='not_logged')return true;
   if(saved?.status==='fasting')return false;
-  return !entries.some(entry=>!entry.deleted&&entry.date===day);
+  return true;
 }
 
 const count=(value:number,noun:string)=>`${value} ${noun}${value===1?'':'s'}`;

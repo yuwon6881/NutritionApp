@@ -114,7 +114,8 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
         {series.map((point,index)=>point.date===selectedDate?dot(point,true):dots[index])}
       </>}
       {view!=='scale'&&<>
-        {trendPoints.length>0&&<polyline points={line(trendPoints,'trendKg')} className="trend-line"/>}
+        {trendPoints.length>1&&<polyline points={line(trendPoints,'trendKg')} className="trend-line"/>}
+        {trendPoints.length===1&&trendPoints[0].date!==selectedDate&&<circle cx={x(trendPoints[0].date)} cy={y(trendPoints[0].trendKg!)} r={2.75} className="trend-dot"/>}
         {selected?.trendKg!=null&&<circle cx={x(selected.date)} cy={y(selected.trendKg)} r={5.5} className="trend-dot is-selected"/>}
       </>}
       {labelDates.map(date=>{

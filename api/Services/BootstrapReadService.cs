@@ -31,7 +31,7 @@ public sealed class BootstrapReadService(AppDb db, ExpenditureTrajectoryService 
         var energySnapshots = snapshots.Where(s => s.Date >= start && s.Date <= today).ToList();
         var preceding = snapshots.Where(s => s.Date < start).OrderByDescending(s => s.Date).FirstOrDefault();
         if (preceding != null) energySnapshots.Insert(0, preceding);
-        var orderedPlans = await db.Plans.AsNoTracking().OrderBy(p => p.Date).ThenBy(p => p.Revision)
+        var orderedPlans = await db.Plans.AsNoTracking().Where(p => !p.Deleted).OrderBy(p => p.Date).ThenBy(p => p.Revision)
             .Select(p => new AcceptedPlan {Date = p.Date, Revision = p.Revision, ProfileRevision = p.ProfileRevision, ResultJson = p.ResultJson, Deleted = p.Deleted}).ToListAsync(ct);
         // This span includes reader iteration/materialization. SQL execution is measured independently.
         object payload;

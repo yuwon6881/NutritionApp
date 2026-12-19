@@ -5,6 +5,7 @@ import type {NutritionStore} from '../useNutritionStore';
 import type {Profile,ProfileDraft,CoachResult,UnitPreferences} from '../types';
 import {number,today} from '../lib/format';
 import {normalizeProfileSex,profilesEqual} from '../lib/profile';
+import {numericInputGuards} from '../lib/numericInput';
 import {ageOn} from '../lib/age';
 import {calculateLivePace,calculateDefaultPace,carbsBlockedMessage,storedSplit} from '../lib/coachCalc';
 import {macroKeys,macroLabels,macroPresets,normalise,splitFromGrams,type MacroSplit} from '../lib/macros';
@@ -418,6 +419,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
                     max="8"
                     step="1"
                     placeholder="ft"
+                    {...numericInputGuards({allowDecimal:false,allowNegative:false})}
                     value={profile.heightCm?heightPartsFromCm(profile.heightCm).feet:''}
                     onChange={e=>{
                       const parts=heightPartsFromCm(profile.heightCm||0);
@@ -440,6 +442,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
                     max="11.9"
                     step="0.1"
                     placeholder="in"
+                    {...numericInputGuards({allowDecimal:true,allowNegative:false})}
                     value={profile.heightCm?heightPartsFromCm(profile.heightCm).inches:''}
                     onChange={e=>{
                       const parts=heightPartsFromCm(profile.heightCm||0);

@@ -4,6 +4,7 @@ import {TimePicker} from './TimePicker';
 import {TimeInput} from './TimeInput';
 import {FieldFrame} from './Form';
 import {numericInputMode} from '../../lib/inputMode';
+import {numericInputGuards,numericInputOptions} from '../../lib/numericInput';
 import {numberFieldText} from '../../lib/numberFieldText';
 
 export function Field({
@@ -46,10 +47,12 @@ export function Field({
   useEffect(()=>{
     if(props.type==='number')setRaw(previous=>numberFieldText(previous,props.value,typing.current));
   },[props.value,props.type]);
+  const isNumber=props.type==='number';
+  const guards=isNumber?numericInputGuards(numericInputOptions(props),props):undefined;
   const inputEl = (
-    <input {...props} autoComplete={autoComplete} inputMode={props.inputMode??numericInputMode(props)} id={id} name={name} aria-describedby={[props['aria-describedby'],hint?`${id}-hint`:undefined].filter(Boolean).join(' ')||undefined}
-      value={props.type==='number'?raw:props.value}
-      onChange={event=>{if(props.type==='number'){typing.current=true;setRaw(event.target.value);}props.onChange?.(event);}}
+    <input {...props} {...guards} autoComplete={autoComplete} inputMode={props.inputMode??numericInputMode(props)} id={id} name={name} aria-describedby={[props['aria-describedby'],hint?`${id}-hint`:undefined].filter(Boolean).join(' ')||undefined}
+      value={isNumber?raw:props.value}
+      onChange={event=>{if(isNumber){typing.current=true;setRaw(event.target.value);}props.onChange?.(event);}}
       onBlur={event=>{
         if(typing.current){typing.current=false;setRaw(previous=>numberFieldText(previous,latestValue.current,false));}
         props.onBlur?.(event);

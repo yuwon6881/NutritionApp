@@ -110,14 +110,21 @@ for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light'
     await showView(energy,0);
     const energyStats=activeSlide(energy).locator('.energy-stats');
     await expect(energyStats.locator('dt')).toHaveText(['Complete days','Average intake','Recorded balance']);
-    // Ensure value and coverage note never overlap in the Recorded balance tile.
+    // Ensure value and coverage note never overlap, and >=640px puts the note inline beside the label.
     const balanceTile=energyStats.locator('> div').nth(2);
     const balanceNote=balanceTile.locator('> small');
     if(await balanceNote.count()>0){
+      const dtBox=(await balanceTile.locator('dt').boundingBox())!;
       const ddBox=(await balanceTile.locator('dd').boundingBox())!;
       const noteBox=(await balanceNote.boundingBox())!;
       const overlaps=ddBox.x<noteBox.x+noteBox.width&&ddBox.x+ddBox.width>noteBox.x&&ddBox.y<noteBox.y+noteBox.height&&ddBox.y+ddBox.height>noteBox.y;
       expect(overlaps,`Recorded balance value and note overlap at ${width}px`).toBe(false);
+      if(width>=640){
+        expect(noteBox.y,`Recorded balance note sits beside label at ${width}px`).toBeLessThan(ddBox.y);
+        expect(Math.abs(noteBox.y-dtBox.y),`Recorded balance note aligns to label top row at ${width}px`).toBeLessThanOrEqual(4);
+        const heights=await energyStats.locator('> div').evaluateAll(tiles=>tiles.map(t=>t.getBoundingClientRect().height));
+        expect(Math.max(...heights)-Math.min(...heights),`Energy stat tile heights match at ${width}px`).toBeLessThanOrEqual(2);
+      }
     }
 
     // 2. Check Goal summary, Weight, and Activity cards without horizontal overflow
@@ -163,6 +170,18 @@ for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light'
     }
     await connectionsSection.getByText('Sync options').click();
     await expect(connectionsSection.locator('.integration-submeta dt').first()).toBeVisible();
+    const optionsMetrics=await connectionsSection.locator('.google-health-options').evaluate(group=>{
+      const toggle=group.querySelector<HTMLElement>('.google-health-options-toggle')!;
+      const body=group.querySelector<HTMLElement>('.google-health-options-body')!;
+      const g=group.getBoundingClientRect();
+      const t=toggle.getBoundingClientRect();
+      const b=body.getBoundingClientRect();
+      return {left:t.left-g.left,right:g.right-t.right,top:t.top-g.top,gap:b.top-t.bottom};
+    });
+    expect(optionsMetrics.left).toBeGreaterThanOrEqual(6);
+    expect(optionsMetrics.right).toBeGreaterThanOrEqual(6);
+    expect(optionsMetrics.top).toBeGreaterThanOrEqual(6);
+    expect(optionsMetrics.gap).toBeGreaterThanOrEqual(6);
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
 
     // 5. Food Log -> Food timeline dot + single-line time alignment
@@ -194,5 +213,21 @@ for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light'
       expect(Math.abs(metrics.mainCenterY-metrics.dotCenterY)).toBeLessThanOrEqual(4);
       expect(Math.abs(metrics.mainCenterY-metrics.sumCenterY)).toBeLessThanOrEqual(4);
     }
+    const macroMetrics=await row1106.locator('.food-time-card').first().evaluate(card=>{
+      const macros=card.querySelector<HTMLElement>('.food-macro-summary')!;
+      const title=card.querySelector<HTMLElement>('.food-time-card-title')!;
+      const aside=card.querySelector<HTMLElement>('.food-time-card-aside')!;
+      const m=macros.getBoundingClientRect(),t=title.getBoundingClientRect(),a=aside.getBoundingClientRect();
+      const overlaps=(r1:DOMRect,r2:DOMRect)=>r1.left<r2.right-0.5&&r1.right>r2.left+0.5&&r1.top<r2.bottom-0.5&&r1.bottom>r2.top+0.5;
+      return {
+        fontSize:parseFloat(getComputedStyle(macros).fontSize),
+        titleOverlap:overlaps(t,m),
+        asideOverlap:overlaps(m,a),
+      };
+    });
+    const minMacroPx=width>=1024?13.9:width>=768?13.3:12.9;
+    expect(macroMetrics.fontSize,`Food macro font size at ${width}px`).toBeGreaterThanOrEqual(minMacroPx);
+    expect(macroMetrics.titleOverlap,`Food macro overlaps title at ${width}px`).toBe(false);
+    expect(macroMetrics.asideOverlap,`Food macro overlaps energy at ${width}px`).toBe(false);
   });
 }

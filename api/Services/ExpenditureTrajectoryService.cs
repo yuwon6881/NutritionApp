@@ -116,6 +116,15 @@ public sealed class ExpenditureTrajectoryService(AppDb db)
             .Select(weight => new WeightPoint(weight.Date, weight.Kg, weight.Context))
             .ToListAsync(ct);
         var previous = seed?.Expenditure ?? await StartingExpenditure(profile, start, weights, ct, resetSeed);
+        // Keep historical suggested calories aligned with the goal that was active on each past day
+        // when only goal/pace changed, instead of repainting past cuts as bulks (or vice versa).
+        var historicalPlans = await db.Plans.AsNoTracking()
+            .Where(plan => !plan.Deleted && plan.Date < today)
+            .OrderBy(plan => plan.Date).ThenBy(plan => plan.Revision)
+            .Select(plan => new { plan.Date, plan.Revision, plan.ProfileJson })
+            .ToListAsync(ct);
+        var planCursor = 0;
+        Profile? activePlanProfile = null;
 
         foreach (var tracked in db.ChangeTracker.Entries<DailyExpenditureEstimate>().ToList())
             tracked.State = EntityState.Detached;
@@ -126,7 +135,22 @@ public sealed class ExpenditureTrajectoryService(AppDb db)
         await db.ExpenditureEstimates.Where(item => item.Date >= start).ExecuteDeleteAsync(ct);
         for (var date = start; date <= today; date = date.AddDays(1))
         {
+            while (planCursor < historicalPlans.Count && historicalPlans[planCursor].Date <= date)
+            {
+                var planJson = historicalPlans[planCursor++].ProfileJson;
+                activePlanProfile = string.IsNullOrWhiteSpace(planJson) ? null : Json.Read<Profile>(planJson);
+            }
             var point = ExpenditureTrajectory.Calculate(profile, date, days, weights, previous);
+            if (date < today && activePlanProfile is { } historical && SameEquationInputs(historical, profile))
+            {
+                var historicalGuidance = ExpenditureTrajectory.Calculate(historical, date, days, weights, previous);
+                point = point with
+                {
+                    SuggestedCalories = historicalGuidance.SuggestedCalories,
+                    EffectiveGoal = historicalGuidance.EffectiveGoal,
+                    GoalRatePercent = historicalGuidance.GoalRatePercent
+                };
+            }
             db.ExpenditureEstimates.Add(new DailyExpenditureEstimate
             {
                 UserId = user.Id,
@@ -146,6 +170,16 @@ public sealed class ExpenditureTrajectoryService(AppDb db)
             previous = point.Expenditure;
         }
     }
+
+    private static bool SameEquationInputs(Profile before, Profile after)
+        => before.Maintenance == after.Maintenance
+        && before.HeightCm == after.HeightCm
+        && before.WeightKg == after.WeightKg
+        && before.Sex == after.Sex
+        && before.DateOfBirth == after.DateOfBirth
+        && (after.DateOfBirth is not null || before.Age == after.Age)
+        && before.Activity == after.Activity
+        && before.ActivityLevel == after.ActivityLevel;
 
     public async Task<DailyExpenditureEstimate?> Latest(CancellationToken ct)
     {

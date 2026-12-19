@@ -195,6 +195,7 @@ public sealed class UnloggedDayScenarioTests
         Assert.Equal(3, estimate.Evidence.LowLoggedDays);
         Assert.Equal(0, estimate.Evidence.UnloggedDays);
         Assert.Contains("3 logged days were under half your usual logged intake", estimate.Reason);
-        Assert.Contains("Not fully logged", estimate.Reason);
+        Assert.DoesNotContain("Not fully logged", estimate.Reason);
+        Assert.Contains("double-check those days", estimate.Reason);
     }
 }

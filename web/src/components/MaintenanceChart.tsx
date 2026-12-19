@@ -69,7 +69,9 @@ export function MaintenanceChart({points,energyUnit,rangeStart,rangeEnd}:{points
           {holds.map(run=><rect key={run.from} className="maintenance-hold-band" x={run.from*slot} y={TOP-6} width={(run.to-run.from+1)*slot} height={base-TOP+6}/>)}
           {ticks.map(value=><line key={value} x1={0} y1={y(value)} x2={contentWidth} y2={y(value)} className="chart-grid"/>)}
           <line x1={x(selectedIndex)} x2={x(selectedIndex)} y1={TOP-6} y2={base} className="chart-crosshair"/>
-          {lines.map(run=><polyline key={run.from} points={path(run.from,run.to)} className={run.held?'maintenance-trend-line is-held':'maintenance-trend-line'}/>)}
+          {lines.map(run=>run.from===run.to
+            ?<circle key={run.from} cx={x(run.from)} cy={y(days[run.from].kcal!)} r={3} className={run.held?'maintenance-single-dot is-held':'maintenance-single-dot'}/>
+            :<polyline key={run.from} points={path(run.from,run.to)} className={run.held?'maintenance-trend-line is-held':'maintenance-trend-line'}/>)}
           <circle cx={x(selectedIndex)} cy={y(selected.kcal!)} r={5.5} className={selected.hold?'maintenance-dot is-held':'maintenance-dot'}/>
           {labelIndices.map(index=>{
             const at=x(index);

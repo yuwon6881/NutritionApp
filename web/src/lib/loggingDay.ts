@@ -4,8 +4,9 @@ const shiftDate=(date:string,days:number)=>new Date(Date.parse(date)+days*864000
 
 export function dayStatus(date:string,current:string,status:string|undefined,hasFood:boolean){
   if(date>=current)return 'incomplete';
+  if(hasFood)return 'complete';
   if(status==='fasting'||status==='not_logged')return status;
-  return hasFood?'complete':'incomplete';
+  return 'incomplete';
 }
 /** The first saved (not deleted) day record for each date. */
 function savedDays(state:AppState){

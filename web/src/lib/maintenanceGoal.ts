@@ -5,9 +5,13 @@ export const maintenanceBandKg=1.5/2.2046226218;
 export function activeMaintenanceTarget(plans:readonly Plan[]):number|null{
   const active=plans.find(plan=>!plan.deleted);
   if(!active)return null;
-  const result:CoachResult=JSON.parse(active.resultJson);
-  const target=result.goalProgress?.targetWeight;
-  return result.effectiveGoal==='maintain'&&result.goalProgress?.goal==='maintain'&&target!=null&&Number.isFinite(target)?target:null;
+  try{
+    const result:CoachResult=JSON.parse(active.resultJson);
+    const target=result.goalProgress?.targetWeight;
+    return result.effectiveGoal==='maintain'&&result.goalProgress?.goal==='maintain'&&target!=null&&Number.isFinite(target)?target:null;
+  }catch{
+    return null;
+  }
 }
 
 export function recentMaintenanceTrend(points:readonly {date:string;kg:number}[],today:string):number|null{

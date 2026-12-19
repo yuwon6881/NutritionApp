@@ -4,7 +4,7 @@ import {dailyCalories} from './dailyTargets';
 export function calendarTarget(state:AppState,date:string):number|null{
   const interval=state.acceptedTargetIntervals?.find(item=>item.start<=date&&item.end>=date);
   if(interval)return dailyCalories(interval,date);
-  const plan=state.plans.filter(item=>!item.deleted&&item.date<=date).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const plan=state.plans.filter(item=>!item.deleted&&item.date<=date).sort((a,b)=>b.date.localeCompare(a.date)||b.revision-a.revision)[0];
   if(!plan)return null;
   try{return dailyCalories(JSON.parse(plan.resultJson) as CoachResult,date);}catch{return null;}
 }

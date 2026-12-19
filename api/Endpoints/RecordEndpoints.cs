@@ -30,12 +30,15 @@ public static class RecordEndpoints
     }
 
     internal static IReadOnlyList<AcceptedTargetInterval> BuildAcceptedTargetIntervals(IReadOnlyList<AcceptedPlan> plans,DateOnly today)
-        => plans.Select((plan,index)=>
+    {
+        var active=plans.Where(plan=>!plan.Deleted).ToList();
+        return active.Select((plan,index)=>
         {
             var result=Json.Read<CoachResult>(plan.ResultJson);
-            var next=index+1<plans.Count?plans[index+1].Date.AddDays(-1):today;
+            var next=index+1<active.Count?active[index+1].Date.AddDays(-1):today;
             return new AcceptedTargetInterval(plan.Date,next,result.Calories,result.WeeklyCalories,result.DailyCalories,result.Protein,result.Carbs,result.Fat,result.ProteinFixed);
         }).Where(interval=>interval.End>=interval.Start).ToList();
+    }
 
     public static void MapRecords(this WebApplication app)
     {
@@ -154,7 +157,7 @@ public static class RecordEndpoints
             var energySnapshots=snapshots.Where(snapshot=>snapshot.Date>=start&&snapshot.Date<=end).ToList();
             var precedingSnapshot=snapshots.Where(snapshot=>snapshot.Date<start).OrderByDescending(snapshot=>snapshot.Date).FirstOrDefault();
             if(precedingSnapshot!=null)energySnapshots.Insert(0,precedingSnapshot);
-            var orderedPlans=await db.Plans.AsNoTracking().OrderBy(plan=>plan.Date).ThenBy(plan=>plan.Revision).ToListAsync(ct);
+            var orderedPlans=await db.Plans.AsNoTracking().Where(plan=>!plan.Deleted).OrderBy(plan=>plan.Date).ThenBy(plan=>plan.Revision).ToListAsync(ct);
             var acceptedTargetIntervals=BuildAcceptedTargetIntervals(orderedPlans,today);
             var profileObj = user.ProfileJson.Length == 0 ? null : Json.Read<Profile>(user.ProfileJson);
             var timeZone = profileObj?.TimeZone;

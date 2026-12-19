@@ -1,4 +1,3 @@
-import {useRef,useState} from 'react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {Day,EnergyUnit,Entry,TodayNutritionView} from '../../types';
 import type {CheckInSchedule} from '../../lib/checkIn';
@@ -8,6 +7,7 @@ import {CheckInButton} from '../CheckInButton';
 import {GoalReachedOrb} from '../GoalReachedOrb';
 import {EnergyOverview} from '../EnergyOverview';
 import {TodayMacros} from './TodayMacros';
+import {useCardView} from './useCardView';
 
 type DayTargets={calories:number|null;protein:number|null;carbs:number|null;fat:number|null};
 
@@ -51,29 +51,7 @@ export function TodayNutritionCard({
   view?:TodayNutritionView;
   onView?:(view:TodayNutritionView)=>void;
 }){
-  const [pending,setPending]=useState<{view:TodayNutritionView;token:number}|null>(null);
-  const tokenRef=useRef(0);
-  const state=store.state!;
-  const savedView=state.settings?.todayNutritionView??'remaining';
-  const activeView=controlledView??pending?.view??savedView;
-
-  const handleViewChange=(next:string)=>{
-    const view=next as TodayNutritionView;
-    onControlledView?.(view);
-    if(!controlledView&&view!==activeView){
-      const token=++tokenRef.current;
-      setPending({view,token});
-      void Promise.resolve(store.mutate({
-        kind:'settings',
-        recordId:state.id,
-        expectedRevision:state.settings?.revision??0,
-        data:{todayNutritionView:view},
-        delete:false
-      })).finally(()=>{
-        setPending(current=>current?.token===token?null:current);
-      });
-    }
-  };
+  const [activeView,handleViewChange]=useCardView<TodayNutritionView>(store,'todayNutritionView','remaining',controlledView,onControlledView);
 
   const renderSlide=(view:TodayNutritionView)=><div className="daily-grid">
     {goalDecision

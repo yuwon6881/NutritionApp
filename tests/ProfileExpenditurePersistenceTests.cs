@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Nutrition.Api.Data;
 using Nutrition.Api.Domain;
+using Nutrition.Api.Endpoints;
 using Nutrition.Api.Services;
 using Xunit;
 
@@ -110,6 +111,78 @@ public sealed class ProfileExpenditurePersistenceTests
         var rows = await db.ExpenditureEstimates.AsNoTracking().ToListAsync();
         Assert.Equal(ExpenditureTrajectoryService.BackfillDays, rows.Count);
         Assert.All(rows, row => Assert.Equal(revision, row.SourceRevision));
+    }
+
+    [Fact]
+    public void BuildAcceptedTargetIntervals_ignores_deleted_plans()
+    {
+        var today = new DateOnly(2026, 12, 19);
+        var activeStart = today.AddDays(-10);
+        var deletedDate = today.AddDays(-5);
+        var active = new AcceptedPlan
+        {
+            Id = Guid.NewGuid(),
+            Date = activeStart,
+            ResultJson = JsonSerializer.Serialize(new CoachResult(true, false, 2000, 2500, 150, 65, 200, "cut") { WeeklyCalories = 14000, EffectiveGoal = "lose" }, Json.Options)
+        };
+        var deleted = new AcceptedPlan
+        {
+            Id = Guid.NewGuid(),
+            Date = deletedDate,
+            Deleted = true,
+            ResultJson = JsonSerializer.Serialize(new CoachResult(true, false, 2800, 2500, 150, 80, 350, "bulk") { WeeklyCalories = 19600, EffectiveGoal = "gain" }, Json.Options)
+        };
+        var intervals = RecordEndpoints.BuildAcceptedTargetIntervals([active, deleted], today);
+        var only = Assert.Single(intervals);
+        Assert.Equal(activeStart, only.Start);
+        Assert.Equal(today, only.End);
+        Assert.Equal(2000, only.Calories);
+    }
+
+    [Fact]
+    public async Task Goal_transition_keeps_historical_suggested_calories_on_the_earlier_plan()
+    {
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var user = await TestUsers.CreateAsync(db, "goal-transition-guidance");
+        db.CurrentUser = user.Id;
+        var trajectory = new ExpenditureTrajectoryService(db);
+        var sync = new SyncService(db, trajectory: trajectory);
+        var coach = new CoachingService(db, trajectory);
+        var cut = new Profile
+        {
+            Age = 30, HeightCm = 175, WeightKg = 80, Sex = "male", Activity = 1.4,
+            Goal = "lose", GoalRatePercent = -0.5, Maintenance = 2500, TimeZone = "UTC"
+        };
+        await sync.Apply(new(Guid.NewGuid(), "profile", user.Id, 0,
+            JsonSerializer.SerializeToElement(cut, Json.Options)), default);
+        var today = ProfileClock.Today(user.ProfileJson);
+        for (var i = 1; i <= 28; i++)
+        {
+            db.Entries.Add(new DiaryEntry { Id = Guid.NewGuid(), UserId = user.Id, Date = today.AddDays(-i), Name = "Meals", Calories = 2500 });
+            db.Weights.Add(new Weight { Id = Guid.NewGuid(), UserId = user.Id, Date = today.AddDays(-i), Kg = 80 });
+        }
+        await db.SaveChangesAsync();
+        var proposal = await coach.Preview(default);
+        await coach.Accept(Guid.NewGuid(), proposal.Revision, default);
+        var plan = await db.Plans.SingleAsync();
+        plan.Date = today.AddDays(-10);
+        await db.SaveChangesAsync();
+
+        var bulk = cut with { Goal = "gain", GoalRatePercent = 0.25 };
+        await sync.Apply(new(Guid.NewGuid(), "profile", user.Id, user.ProfileRevision,
+            JsonSerializer.SerializeToElement(bulk, Json.Options)), default);
+
+        var yesterdayRow = await db.ExpenditureEstimates.AsNoTracking().SingleAsync(item => item.Date == today.AddDays(-1));
+        var todayRow = await db.ExpenditureEstimates.AsNoTracking().SingleAsync(item => item.Date == today);
+        Assert.Equal("lose", yesterdayRow.EffectiveGoal);
+        Assert.NotNull(yesterdayRow.SuggestedCalories);
+        Assert.True(yesterdayRow.SuggestedCalories < 2500);
+        Assert.Equal("gain", todayRow.EffectiveGoal);
+        Assert.NotNull(todayRow.SuggestedCalories);
+        Assert.True(todayRow.SuggestedCalories > 2500);
     }
 
     private static async Task<double?> TodayExpenditure(AppDb db, DateOnly today)

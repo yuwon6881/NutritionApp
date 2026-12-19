@@ -14,7 +14,7 @@ public sealed record TrajectoryPoint(
 
 public static class ExpenditureTrajectory
 {
-    public const string AlgorithmVersion = "v12-maintenance-weight";
+    public const string AlgorithmVersion = "v13-plan-scoped-guidance";
 
     public static TrajectoryPoint Calculate(
         Profile profile,

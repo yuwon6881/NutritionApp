@@ -219,7 +219,7 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
     {state&&<>
       <FoodDaySummary
         title={dayTitle}
-        statusText={status==='complete'?'Complete':status==='fasting'?'Fasting':status==='not_logged'?(count?'Not fully logged':'Not logged'):date===current?'Still logging':date===latest?'Planning ahead':'No food logged'}
+        statusText={status==='complete'?'Complete':status==='fasting'?'Fasting':status==='not_logged'?'Not logged':date===current?'Still logging':date===latest?'Planning ahead':'No food logged'}
         entries={entries}
         day={day}
         count={count}

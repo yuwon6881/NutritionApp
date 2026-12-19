@@ -18,13 +18,13 @@ export function GoalHistoryPanel({plans,history,settings,latestKg}:{plans:readon
       <div><h2>Goal history</h2></div>
     </div>
     {entries.length===0?<EmptyState icon={Target} title="No goals yet"/>:<div className="goal-history-list">
-      {entries.map(entry=>{
+      {entries.map((entry,index)=>{
         const isCurrent=entry.status==='active';
         const endKg=currentEndKg(entry,latestKg);
         const change=signedWeight((entry.startKg!=null&&endKg!=null)?endKg-entry.startKg:null,unit);
         const GoalIcon=goalIcon(entry.goal);
         const endDate=isCurrent?'Present':(entry.endDate?mediumDate(entry.endDate):'—');
-        return <article key={`${entry.startDate}-${entry.goal}`} className={`goal-history-card ${isCurrent?'goal-history-card-active':''}`}>
+        return <article key={`${entry.startDate}-${entry.goal}-${index}`} className={`goal-history-card ${isCurrent?'goal-history-card-active':''}`}>
           <div className="goal-history-card-header">
             <div className="goal-history-heading">
               <span className="coach-icon-tile" aria-hidden="true"><GoalIcon size={18}/></span>

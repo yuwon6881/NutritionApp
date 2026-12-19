@@ -49,8 +49,13 @@ export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:Nutri
     <EmptyState icon={Compass} title="No guidance yet" description="Maintenance and targets appear here once the coach has an estimate or you accept a plan."/>
   </section>;
 
-  const series=(pick:(day:CoachingDay)=>number|null)=>knownRuns(days.map(pick))
-    .map(run=>days.slice(run.from,run.to+1).map((day,offset)=>`${x(run.from+offset)},${y(pick(day)!)}`).join(' '));
+  const series=(pick:(day:CoachingDay)=>number|null)=>knownRuns(days.map(pick)).map(run=>({
+    from:run.from,
+    to:run.to,
+    cx:x(run.from),
+    cy:y(pick(days[run.from])!),
+    points:days.slice(run.from,run.to+1).map((day,offset)=>`${x(run.from+offset)},${y(pick(day)!)}`).join(' '),
+  }));
   const maintenance=series(day=>day.maintenance);
   const goal=series(day=>day.goal);
   const target=steppedPath(days.map(day=>day.target),slot,y);
@@ -82,8 +87,12 @@ export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:Nutri
         {ticks.map(value=><line key={value} x1={0} y1={axisY(value)} x2={contentWidth} y2={axisY(value)} className="chart-grid"/>)}
         <line x1={x(selectedIndex)} x2={x(selectedIndex)} y1={TOP-6} y2={base} className="chart-crosshair"/>
         {target&&<path d={target} className="coaching-target-line"/>}
-        {maintenance.map(points=><polyline key={points} points={points} className="coaching-maintenance-line"/>)}
-        {goal.map(points=><polyline key={points} points={points} className="coaching-goal-line"/>)}
+        {maintenance.map(run=>run.from===run.to
+          ?<circle key={run.from} cx={run.cx} cy={run.cy} r={3} className="coaching-single-dot is-maintenance"/>
+          :<polyline key={run.from} points={run.points} className="coaching-maintenance-line"/>)}
+        {goal.map(run=>run.from===run.to
+          ?<circle key={run.from} cx={run.cx} cy={run.cy} r={3} className="coaching-single-dot is-goal"/>
+          :<polyline key={run.from} points={run.points} className="coaching-goal-line"/>)}
         {dots.map(([value,className])=>value==null?null:<circle key={className} cx={x(selectedIndex)} cy={y(value)} r={5} className={className}/>)}
         {labelIndices.map(index=>{
           const at=x(index);

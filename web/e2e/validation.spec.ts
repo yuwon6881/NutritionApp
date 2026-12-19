@@ -115,8 +115,50 @@ test('custom date controls receive first-invalid focus without opening their pop
   for(const width of [390,768,1440])for(const theme of ['light','dark']){
     await page.setViewportSize({width,height:900});await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    const weightBox=(await page.locator('#weight-entry-kg').boundingBox())!;
+    const dateBox=(await page.getByRole('button',{name:'Choose weigh-in date',exact:true}).boundingBox())!;
+    if(width>=640){
+      expect(weightBox.width,`Weight input width at ${width}px`).toBeLessThanOrEqual(150);
+      expect(Math.abs(weightBox.y-dateBox.y),`Weight aligns beside date at ${width}px`).toBeLessThanOrEqual(2);
+    }else{
+      expect(weightBox.width,`Compact weight input width at ${width}px`).toBeLessThanOrEqual(180);
+    }
+    expect(await page.locator('#weight-entry-kg').evaluate(el=>getComputedStyle(el).appearance)).toBe('textfield');
     await page.screenshot({path:`artifacts/validation-dialog-${width}-${theme}.png`,fullPage:true});
   }
+});
+
+test('numeric inputs block letters, scientific notation, and hide spinner arrows',async({page,context})=>{
+  await context.addCookies(session.cookies);
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  await food(page);
+  await page.getByRole('button',{name:'Manual entry',exact:true}).click();
+  const quantity=page.getByLabel('Quantity',{exact:true});
+  await quantity.click();
+  await quantity.press('Control+a');
+  await quantity.pressSequentially('abc1e+2-3.4g');
+  await expect(quantity).toHaveValue('123.4');
+  expect(await quantity.evaluate(el=>getComputedStyle(el).appearance)).toBe('textfield');
+  const hidesWebkitSpin=await page.evaluate(()=>{
+    for(const sheet of Array.from(document.styleSheets)){
+      try{
+        for(const rule of Array.from(sheet.cssRules)){
+          if(rule instanceof CSSStyleRule&&rule.selectorText.includes('::-webkit-inner-spin-button')&&rule.style.display==='none'&&rule.style.appearance==='none')return true;
+        }
+      }catch{}
+    }
+    return false;
+  });
+  expect(hidesWebkitSpin).toBe(true);
+  const blockedPaste=await quantity.evaluate(el=>{
+    const dt=new DataTransfer();
+    dt.setData('text/plain','12g');
+    const event=new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true});
+    el.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(blockedPaste).toBe(true);
 });
 
 test('reopening a diary entry keeps its saved fractional calories editable',async({page,context})=>{

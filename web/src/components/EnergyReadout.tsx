@@ -5,17 +5,20 @@ import {bucketReadoutLabel} from '../lib/chartLabels';
 
 export type EnergyView='intake'|'balance';
 
-const singular={daily:'day',weekly:'week',monthly:'month'} as const;
-
 function status(row:ProgressEnergyBucket){
   if(row.intake==null)return {tone:'none',text:'Not logged'};
-  return row.complete?{tone:'complete',text:'Fully logged'}:{tone:'partial',text:'Partly logged'};
+  if(row.complete)return {tone:'complete',text:'Fully logged'};
+  return row.days>1
+    ?{tone:'none',text:`${row.loggedDays}/${row.days} days logged`}
+    :{tone:'open',text:'Still logging'};
 }
 
 /** Why a balance cannot be drawn, in plain words; unknown stays unknown instead of becoming zero. */
-function balanceNote(row:ProgressEnergyBucket,grouping:BucketGrouping){
-  if(row.balance==null)return row.intake==null?'Nothing logged':!row.complete?`${singular[grouping][0].toUpperCase()}${singular[grouping].slice(1)} not fully logged`:'No maintenance estimate';
-  return row.balance>0?'Surplus':row.balance<0?'Deficit':'Even';
+function balanceNote(row:ProgressEnergyBucket){
+  if(row.balance!=null)return row.balance>0?'Surplus':row.balance<0?'Deficit':'Even';
+  if(row.intake==null)return 'Nothing logged';
+  if(row.maintenance==null)return 'No maintenance estimate';
+  return row.days>1?'Some days unlogged':'Still logging';
 }
 
 /**
@@ -31,7 +34,7 @@ export function EnergyReadout({id,row,grouping,energyUnit,view}:{id:string;row?:
   return <div id={id} className="chart-readout energy-readout" aria-live="polite">
     <div className="energy-readout-head">
       <strong className="chart-readout-date">{row?bucketReadoutLabel(row.date,row.end,grouping):'—'}</strong>
-      {state&&<span className={`energy-readout-status is-${state.tone}`}>{state.text}{row&&row.days>1?' · '+row.loggedDays+'/'+row.days+' logged':''}</span>}
+      {state&&<span className={`energy-readout-status is-${state.tone}`}>{state.text}{row&&row.days>1&&row.complete?' · '+row.loggedDays+'/'+row.days+' logged':''}</span>}
     </div>
     <dl className="energy-readout-cells">
       <div className={view==='intake'?'is-active':''}>
@@ -45,7 +48,7 @@ export function EnergyReadout({id,row,grouping,energyUnit,view}:{id:string;row?:
       <div className={`${view==='balance'?'is-active ':''}${tone}`.trim()}>
         <dt><span className={`legend-swatch ${row?.balance!=null&&row.balance<0?'swatch-deficit':row?.balance!=null&&row.balance>0?'swatch-surplus':'swatch-missing'}`} aria-hidden="true"/>Balance</dt>
         <dd>{figure(row?.balance,true)}</dd>
-        <small>{row&&row.days>1?row.balanceDays+'/'+row.days+' days':row?balanceNote(row,grouping):'—'}</small>
+        <small>{row&&row.days>1?row.balanceDays+'/'+row.days+' days':row?balanceNote(row):'—'}</small>
       </div>
     </dl>
   </div>;

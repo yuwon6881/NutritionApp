@@ -134,7 +134,7 @@ public static class Expenditure
         if (unlogged.RecurringWeekdays.Count > 0 && unlogged.TrendGapKcal is null)
             prefix += $" Most unlogged days fell on {string.Join(" and ", unlogged.RecurringWeekdays.Select(day => $"{day}s"))}. If you eat differently on those days, log them, even as a rough calorie total, because the weight trend can only partly account for them.";
         if (lowLogged > 0)
-            prefix += $" {Plural(lowLogged, "logged day")} {(lowLogged == 1 ? "was" : "were")} under half your usual logged intake; if a day was only partly logged, mark it Not fully logged so it counts as unlogged.";
+            prefix += $" {Plural(lowLogged, "logged day")} {(lowLogged == 1 ? "was" : "were")} under half your usual logged intake; double-check those days if any meals were missed.";
 
         if (!allowAdaptation)
             return new(false, expenditure, null, 0, evidence, prefix + HoldAccepted);

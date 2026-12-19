@@ -162,7 +162,14 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                     Validation.Require(savedDay==null || savedDay.Date==d.Date,"A day decision cannot be moved to another date.",409);
                     Validation.Require(d.Date < ProfileClock.Today(user.ProfileJson) || d.Status == "incomplete","Today is still open for logging.");
                     Validation.Require(d.Status is "complete" or "incomplete" or "fasting" or "not_logged","Unknown day status.");
-                },ct);break;
+                },ct,async d=>
+                {
+                    if(d.Status is not ("fasting" or "not_logged"))return;
+                    var hasEntries=await db.Entries.AnyAsync(e=>e.Date==d.Date&&!e.Deleted&&(d.Status=="not_logged"||e.Calories>0),ct);
+                    Validation.Require(!hasEntries,d.Status=="fasting"
+                        ?"A fasting day cannot contain calories."
+                        :"A day with logged food cannot be marked as not logged.");
+                });break;
             default: throw new DomainException("Unknown record type.");
         }
 
@@ -180,11 +187,6 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                 var day = await db.Days.SingleOrDefaultAsync(d => d.Date == date, ct);
                 if (day != null) { day.Status = "incomplete"; day.Revision = revision; }
             }
-        }
-        if (op.Kind == "day" && !op.Delete && !keptSavedDay)
-        {
-            var day = db.ChangeTracker.Entries<DayStatus>().Single(d => d.Entity.Id == op.RecordId).Entity;
-            if (day.Status == "fasting") Validation.Require(!await db.Entries.AnyAsync(e => e.Date == day.Date && !e.Deleted && e.Calories > 0, ct), "A fasting day cannot contain calories.");
         }
         user.Revision = revision;
         if (op.Kind == "food") user.FoodRevision = revision;

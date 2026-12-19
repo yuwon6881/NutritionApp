@@ -9,7 +9,7 @@ namespace Nutrition.Tests;
 
 public class LoggingPersistenceTests
 {
-    [Fact] public async Task An_old_day_with_food_accepts_not_logged_but_rejects_false_fasting()
+    [Fact] public async Task An_old_day_with_food_rejects_fasting_and_not_logged()
     {
         await using var connection=new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");await connection.OpenAsync();
         await using var db=new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options);await db.Database.EnsureCreatedAsync();
@@ -19,9 +19,9 @@ public class LoggingPersistenceTests
         var day=new DayStatus{Id=Guid.NewGuid(),UserId=user.Id,Date=date,Status="complete"};
         db.Days.Add(day);await db.SaveChangesAsync();
         var sync=new SyncService(db);
-        var revision=await sync.Apply(new(Guid.NewGuid(),"day",day.Id,0,JsonSerializer.SerializeToElement(new{date,status="not_logged"})),default);
-        Assert.Equal("not_logged",day.Status);
-        await Assert.ThrowsAsync<DomainException>(()=>sync.Apply(new(Guid.NewGuid(),"day",day.Id,revision,JsonSerializer.SerializeToElement(new{date,status="fasting"})),default));
+        await Assert.ThrowsAsync<DomainException>(()=>sync.Apply(new(Guid.NewGuid(),"day",day.Id,0,JsonSerializer.SerializeToElement(new{date,status="not_logged"})),default));
+        await Assert.ThrowsAsync<DomainException>(()=>sync.Apply(new(Guid.NewGuid(),"day",day.Id,0,JsonSerializer.SerializeToElement(new{date,status="fasting"})),default));
+        Assert.Equal("complete",day.Status);
     }
 
     [Fact] public async Task Coaching_uses_elapsed_food_days_without_manual_completion()

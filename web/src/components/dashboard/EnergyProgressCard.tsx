@@ -13,6 +13,7 @@ import {EnergyBalance} from '../EnergyBalance';
 import {MaintenanceChart} from '../MaintenanceChart';
 import {CoachingProgress} from '../CoachingProgress';
 import type {useProgressSummary} from '../../useProgressSummary';
+import {useCardView} from './useCardView';
 
 /**
  * Energy over a chosen period: swipe between logged intake against maintenance, the surplus or
@@ -25,19 +26,7 @@ export function EnergyProgressCard({store,period,onPeriod,progress:energy}:{stor
   const range=energy.summary??progressRange(energy.displayedPeriod,today(state.profile?.timeZone),state.start);
   const estimates=energy.summary?.energy.estimates??state.energyEstimates??[];
 
-  const activeView=state.settings?.energyChartView??'intake';
-
-  const handleViewChange=(newView:string)=>{
-    if(newView!==activeView){
-      void store.mutate({
-        kind:'settings',
-        recordId:state.id,
-        expectedRevision:state.settings?.revision??0,
-        data:{energyChartView:newView as EnergyChartView},
-        delete:false
-      });
-    }
-  };
+  const [activeView,handleViewChange]=useCardView<EnergyChartView>(store,'energyChartView','intake');
 
   const rows=energy.summary?.energy.series??[];
   const rangeKey=`${energy.displayedPeriod}:${range.start}:${range.end}`;

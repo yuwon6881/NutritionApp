@@ -75,17 +75,16 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
           <IntakeChart {...chartProps}/>
           <ul className="chart-legend" aria-label="Intake chart key">
             <li><span className="legend-swatch swatch-intake" aria-hidden="true"/>Logged intake</li>
-            <li><span className="legend-swatch swatch-partial" aria-hidden="true"/>Partly logged</li>
             <li><span className="legend-line swatch-maintenance" aria-hidden="true"/>Maintenance</li>
             <li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Nothing logged</li>
           </ul>
         </div>:<div className="chart-block">
-          <p className="sr-only">Logged intake minus estimated maintenance. Above zero you ate more than you burned; below zero, less. Partial bars include only days with a known balance.</p>
+          <p className="sr-only">Logged intake minus estimated maintenance. Above zero you ate more than you burned; below zero, less.{grouped?' Faded bars cover only days with a known balance.':''}</p>
           <BalanceChart {...chartProps}/>
           <ul className="chart-legend" aria-label="Surplus or deficit chart key">
             <li><span className="legend-swatch swatch-surplus" aria-hidden="true"/>Surplus</li>
             <li><span className="legend-swatch swatch-deficit" aria-hidden="true"/>Deficit</li>
-            <li>Faded bars cover part of the period</li>
+            {grouped&&<li>Faded bars cover part of the period</li>}
             <li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Not known</li>
           </ul>
         </div>}

@@ -5,6 +5,9 @@
 .coaching-dot{fill:var(--card);stroke-width:2.5;transition:stroke var(--motion-control) ease,fill var(--motion-control) ease}
 .coaching-dot.is-maintenance{stroke:var(--energy)}
 .coaching-dot.is-target{stroke:var(--ink-strong)}
+.coaching-single-dot{animation:chartTrendReveal var(--motion-layout) var(--motion-ease) both;transition:fill var(--motion-control) ease}
+.coaching-single-dot.is-maintenance{fill:var(--energy)}
+.coaching-single-dot.is-goal{fill:var(--muted-foreground)}
 .swatch-coaching-maintenance{border-top:3px solid var(--energy)}
 .swatch-coaching-target{border-top:2px solid var(--ink-strong)}
 .swatch-coaching-goal{border-top:2px dashed var(--muted-foreground)}

@@ -6,13 +6,14 @@ const entry=(date:string,calories:number):Entry=>({id:`${date}-${calories}`,revi
 const day=(date:string,status:Day['status']):Day=>({id:date,revision:1,deleted:false,date,status});
 
 describe('the day before a weigh-in',()=>{
-  it('is unlogged without food or with a not-logging decision, even when food exists',()=>{
+  it('is unlogged without food and no fasting decision',()=>{
     expect(previousDayUnlogged([],[],'2026-09-11')).toBe(true);
-    expect(previousDayUnlogged([entry('2026-09-10',400)],[day('2026-09-10','not_logged')],'2026-09-11')).toBe(true);
+    expect(previousDayUnlogged([],[day('2026-09-10','not_logged')],'2026-09-11')).toBe(true);
   });
 
-  it('is logged with food or a fasting decision',()=>{
+  it('is logged with food or a fasting decision, even with a stale not_logged record',()=>{
     expect(previousDayUnlogged([entry('2026-09-10',2000)],[],'2026-09-11')).toBe(false);
+    expect(previousDayUnlogged([entry('2026-09-10',400)],[day('2026-09-10','not_logged')],'2026-09-11')).toBe(false);
     expect(previousDayUnlogged([],[day('2026-09-10','fasting')],'2026-09-11')).toBe(false);
   });
 });

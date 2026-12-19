@@ -52,7 +52,8 @@ const KIB = 1024;
 // Weigh-in change and note badges and the workout date pill add a small precache allowance.
 // Unified disclosure triggers, rotating chevron indicators, and DatePicker range controls add a small precache allowance.
 // Collecting finished food estimates in the background (parked scans, batch delivery, the estimates card and its alert setting) adds 13 KiB to the offline allowance.
-const budgets = { firstLoad: 520 * KIB, precache: 1438 * KIB };
+// Numeric input keystroke/paste guards and the responsive Log weight layout add 2 KiB to the offline allowance.
+const budgets = { firstLoad: 520 * KIB, precache: 1440 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

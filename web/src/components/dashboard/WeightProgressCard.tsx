@@ -14,6 +14,7 @@ import {DAY,MIN_DAY_WIDTH,WeightChart,type WeightChartView} from '../WeightChart
 import {useBarViewport} from '../ui/useBarViewport';
 import {useWindowTier} from '../ui/useWindowTier';
 import type {WeightProgress} from './useWeightProgress';
+import {useCardView} from './useCardView';
 
 type Units=ReturnType<typeof unitsFor>;
 
@@ -43,8 +44,7 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
   const pending=useDelayedPending(loading&&Boolean(summary));
   const state=store.state!;
   const units=unitsFor(state.settings);
-  const savedView=state.settings?.weightChartView??'trend';
-  const activeView=controlledView??savedView;
+  const [activeView,handleViewChange]=useCardView<WeightChartView>(store,'weightChartView','trend',controlledView,onControlledView);
   const maintenanceTarget=activeMaintenanceTarget(state.plans);
 
   const series=summary?.weight.series??[];
@@ -58,19 +58,6 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
   const viewport=useBarViewport(totalDays+1,MIN_DAY_WIDTH[tier],rangeKey);
   const [selection,setSelection]=useState<{rangeKey:string;index:number}>();
   const scrubIndex=selection?.rangeKey===rangeKey?selection.index:last?Math.round((Date.parse(last)-start)/DAY):0;
-
-  const handleViewChange=(newView:string)=>{
-    onControlledView?.(newView as WeightChartView);
-    if(!controlledView&&newView!==savedView){
-      void store.mutate({
-        kind:'settings',
-        recordId:state.id,
-        expectedRevision:state.settings?.revision??0,
-        data:{weightChartView:newView as WeightChartView},
-        delete:false
-      });
-    }
-  };
 
   const chart=(view:WeightChartView)=>summary
     ?<><WeightStats view={view} summary={summary} units={units}/>
