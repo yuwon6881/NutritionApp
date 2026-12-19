@@ -8,6 +8,9 @@ namespace Nutrition.Api.Services.FoodLookup;
 
 public record FoodPortion(string Label,double Grams);
 
+/// <summary>The most recent measurable logged serving choice for a food in this account.</summary>
+public record FoodLastPortion(double Quantity,string Unit,string? PortionLabel,double? PortionGrams,string Measure=Measures.Grams);
+
 /// <summary>
 /// The one provider-neutral result contract the web client reads. Nutrients are per 100 of the
 /// result's <see cref="Measure"/> (grams, or millilitres for liquids a provider publishes per 100 ml),
@@ -15,8 +18,9 @@ public record FoodPortion(string Label,double Grams);
 /// a nutrient the provider did not report stays null rather than zero. No density converts between the two.
 /// <see cref="IsGeneric"/> marks an unbranded catalogue food for ranking and never leaves the server.
 /// <see cref="Logged"/> is set only on an account-ranked list, for a food this account has logged before.
+/// <see cref="LastPortion"/> carries the account's latest measurable serving when <see cref="Logged"/> is true.
 /// </summary>
-public record FoodResult(string Name,double Calories,double? Protein,double? Fat,double? Carbs,double? Fiber,string Source,double ServingGrams=100,IReadOnlyList<FoodPortion>? Portions=null,string? Code=null,double? ServingCalories=null,string Basis="per100g",string Measure=Measures.Grams,[property:JsonIgnore] bool IsGeneric=false,bool Logged=false);
+public record FoodResult(string Name,double Calories,double? Protein,double? Fat,double? Carbs,double? Fiber,string Source,double ServingGrams=100,IReadOnlyList<FoodPortion>? Portions=null,string? Code=null,double? ServingCalories=null,string Basis="per100g",string Measure=Measures.Grams,[property:JsonIgnore] bool IsGeneric=false,bool Logged=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] FoodLastPortion? LastPortion=null);
 
 /// <summary>Shared shaping rules every provider applies to the result it builds.</summary>
 public static class FoodResults

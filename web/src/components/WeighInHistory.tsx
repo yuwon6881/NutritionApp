@@ -24,6 +24,14 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
   const unit=weightLabel(units.weight);
   const history=useWeighInHistory(summary.start,summary.end,summary.revision);
   const editable=useMemo(()=>mergeWeighInRows(summary.weight.editableWeighIns,history.items,pendingDeletes),[summary.weight.editableWeighIns,history.items,pendingDeletes]);
+  // Include the closest weigh-in before the period so the earliest row shown still compares with it.
+  const comparisonSeries=useMemo(()=>{
+    const previous=summary.weight.previous;
+    const series=summary.weight.series;
+    return previous&&previous.date<summary.start&&(!series.length||previous.date<series[0].date)
+      ?[previous,...series]
+      :series;
+  },[summary.weight.previous,summary.weight.series,summary.start]);
   const [showAll,setShowAll]=useState(false);
   // The period's weigh-in count says whether older rows exist before any page has been read.
   const canLoad=history.hasMore&&(stats.count==null||editable.length<stats.count);
@@ -55,7 +63,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
     <section id="dashboard-weight-history" className="weight-history-panel" aria-labelledby="latest-weigh-ins-title">
       <div className="section-heading"><div><h2 id="latest-weigh-ins-title">Latest weigh-ins</h2></div></div>
       {editable.length?<><ul className="weigh-in-list">{shown.map(weight=>{
-        const change=changeSincePrevious(summary.weight.series,weight.date,weight.kg,units.weight);
+        const change=changeSincePrevious(comparisonSeries,weight.date,weight.kg,units.weight);
         const context=weightContextLabel(weight.context);
         const spoken=readoutDate(weight.date);
         return <li className="weigh-in-row" key={weight.id}>
@@ -70,7 +78,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
               {/* The source rides beside the value as an icon so every row keeps the same one-line change text. */}
               {weight.source==='google_health'&&<span className="weigh-in-source" title="From Google Health"><CloudDownload size={13} aria-hidden="true"/><span className="sr-only">, from Google Health</span></span>}
             </p>
-            {/* The first weigh-in of a period has nothing to compare with, so it shows no change badge at all. */}
+            {/* Only the earliest weigh-in ever recorded has nothing to compare with, so it shows no change badge. */}
             {(change!=null||context)&&<p className="weigh-in-meta">
               {change!=null&&<WeighInChange change={change} unit={unit}/>}
               {context&&<WeighInContext context={weight.context} label={context}/>}

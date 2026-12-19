@@ -124,17 +124,25 @@ export function projectProgressWeightSummary(
       scaleKg: w.kg,
       trendKg: null
     }));
+    const priorWeight = [...localWeights.values()]
+      .filter(w => !w.deleted && w.date < range.start)
+      .sort((a, b) => b.date.localeCompare(a.date))[0];
+    const previous: ProgressWeightPoint | null = priorWeight ? { date: priorWeight.date, scaleKg: priorWeight.kg, trendKg: null } : null;
     const editableWeighIns = [...periodWeights].reverse().slice(0, 50);
     return {
       statistics: weightStatistics(series,true,true),
       series,
       editableWeighIns,
+      previous,
       historyUnavailable: true
     };
   }
 
   const editableMap = new Map<string, Weight>(base.editableWeighIns.map(w => [w.id, { ...w }]));
   const seriesMap = new Map<string, { scaleKg: number; trendKg: number|null }>(base.series.map(p => [p.date, { scaleKg: p.scaleKg, trendKg: p.trendKg }]));
+  if (base.previous && !seriesMap.has(base.previous.date)) {
+    seriesMap.set(base.previous.date, { scaleKg: base.previous.scaleKg, trendKg: base.previous.trendKg });
+  }
   const complete=base.statistics.count===base.series.length&&!base.historyUnavailable;
   const inRange=(date:string)=>date>=range.start&&date<=range.end;
   let affectedFrom: string | undefined;
@@ -203,13 +211,22 @@ export function projectProgressWeightSummary(
     const series=base.series.filter(point=>inRange(point.date));
     const statistics=weightStatistics(series,complete,base.statistics.trendPending);
     if(!complete&&series.at(-1)!==base.series.at(-1))statistics.latestTrendKg=null;
-    return {...base,series,statistics,editableWeighIns:base.editableWeighIns.filter(weight=>inRange(weight.date))};
+    const previous=base.series.filter(point=>point.date<range.start).at(-1)
+      ??(base.previous&&base.previous.date<range.start?base.previous:null);
+    return {...base,series,statistics,editableWeighIns:base.editableWeighIns.filter(weight=>inRange(weight.date)),previous};
   }
 
   const series: ProgressWeightPoint[] = Array.from(seriesMap.entries())
     .filter(([date]) => date >= range.start && date <= range.end)
     .sort(([d1], [d2]) => d1.localeCompare(d2))
     .map(([date, val]) => ({ date, scaleKg: val.scaleKg, trendKg: affectedFrom && date >= affectedFrom ? null : val.trendKg }));
+  const priorEntry = Array.from(seriesMap.entries())
+    .filter(([date]) => date < range.start)
+    .sort(([d1], [d2]) => d1.localeCompare(d2))
+    .at(-1);
+  const previous: ProgressWeightPoint | null = priorEntry
+    ? { date: priorEntry[0], scaleKg: priorEntry[1].scaleKg, trendKg: affectedFrom && priorEntry[0] >= affectedFrom ? null : priorEntry[1].trendKg }
+    : null;
 
   const editableWeighIns = Array.from(editableMap.values())
     .filter(w => !w.deleted && w.date >= range.start && w.date <= range.end)
@@ -220,6 +237,7 @@ export function projectProgressWeightSummary(
     statistics: weightStatistics(series,complete,true),
     series,
     editableWeighIns,
+    previous,
     historyUnavailable: base.historyUnavailable
   };
 }

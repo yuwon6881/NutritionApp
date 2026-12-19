@@ -75,6 +75,18 @@ test('search results show declared serving calories and reuse them in review',as
   const row=page.locator('.food-row').first();await expect(row.locator('.food-description > small')).toContainText('120 kcal / scoop (30 g)');
   await row.click();await expect(page.getByLabel('Quantity',{exact:true})).toHaveValue('1');await expect(page.locator('.live-calorie-value')).toContainText('120');expect(lookups).toBe(0);
 });
+test('previously logged search result opens review with its remembered amount and measure',async({page,context})=>{
+  await context.addCookies(session.cookies);await page.setViewportSize({width:1440,height:900});
+  const milk={name:'Fresh Milk',source:'Open Food Facts / ODbL / 9550000000001',code:'9550000000001',servingGrams:100,calories:60,protein:3.4,carbs:5,fat:2.8,fiber:null,basis:'per100g' as const,measure:'ml' as const,portions:[{label:'serving',grams:200}],servingCalories:120,logged:true,lastPortion:{quantity:250,unit:'g' as const,portionLabel:null,portionGrams:null,measure:'ml' as const}};
+  await page.route('**/api/foods/search?*',route=>route.fulfill({json:[milk]}));
+  await openLog(page);await page.getByLabel('Search term',{exact:true}).fill('fresh milk');await page.getByLabel('Search term',{exact:true}).press('Enter');
+  const row=page.locator('.food-row').first();
+  await expect(row.locator('.food-row-logged')).toBeVisible();
+  await row.click();
+  await expect(page.getByLabel('Quantity',{exact:true})).toHaveValue('250');
+  await expect(page.getByRole('button',{name:'Choose unit',exact:true})).toContainText('Millilitres');
+  await expect(page.locator('.live-calorie-value')).toContainText('150');
+});
 for(const width of [390,768,1440])for(const theme of ['light','dark'])test(`${theme} ${width}: serving review, batch header and actions`,async({page,context})=>{
   await context.addCookies(session.cookies);await page.setViewportSize({width,height:900});
   await page.addInitScript(theme=>localStorage.setItem('nutrition-theme',theme),theme);

@@ -98,9 +98,15 @@ public static class FoodRanking
     public static async Task<IReadOnlyList<FoodResult>> RankForUser(IReadOnlyList<FoodResult> results,string query,AppDb db,CancellationToken ct)
     {
         if(results.Count==0)return results;
-        var frequency=await UsageCounts(results,db,ct);
-        return PrioritizeResults(results,query,frequency)
-            .Select(result=>Frequency(result,frequency)>0?result with {Logged=true}:result)
+        var usage=await UsageHistory(results,db,ct);
+        return PrioritizeResults(results,query,usage.Counts)
+            .Select(result=>{
+                var key=UsageKey(result);
+                if(usage.Counts.GetValueOrDefault(key)<=0)return result;
+                var measureKey=LastPortionKey(key,result.Measure);
+                usage.LastPortions.TryGetValue(measureKey,out var lastPortion);
+                return result with {Logged=true,LastPortion=lastPortion};
+            })
             .ToArray();
     }
 
@@ -174,10 +180,14 @@ public static class FoodRanking
     private static string NameUsageKey(string source,string name)
         =>"name:"+source+"\u001f"+NormalizeSearchText(name);
 
-    private static async Task<IReadOnlyDictionary<string,int>> UsageCounts(IReadOnlyList<FoodResult> results,AppDb db,CancellationToken ct)
+    private static string LastPortionKey(string usageKey,string measure)=>usageKey+"\u001e"+measure;
+
+    private sealed record UsageSummary(IReadOnlyDictionary<string,int> Counts,IReadOnlyDictionary<string,FoodLastPortion> LastPortions);
+
+    private static async Task<UsageSummary> UsageHistory(IReadOnlyList<FoodResult> results,AppDb db,CancellationToken ct)
     {
         var sources=results.Select(result=>result.Source).Distinct(StringComparer.Ordinal).ToArray();
-        if(sources.Length==0)return new Dictionary<string,int>(StringComparer.Ordinal);
+        if(sources.Length==0)return new UsageSummary(new Dictionary<string,int>(StringComparer.Ordinal),new Dictionary<string,FoodLastPortion>(StringComparer.Ordinal));
 
         // Group in SQL first, then normalize the relatively small set of distinct
         // names. This avoids materializing every historical diary row for ranking.
@@ -193,11 +203,47 @@ public static class FoodRanking
             nameCounts[key]=nameCounts.GetValueOrDefault(key)+entry.Count;
         }
         var resultCounts=new Dictionary<string,int>(StringComparer.Ordinal);
+        var loggedKeys=new HashSet<string>(StringComparer.Ordinal);
         foreach(var result in results)
         {
             var key=UsageKey(result);
-            resultCounts[key]=nameCounts.GetValueOrDefault(key);
+            var count=nameCounts.GetValueOrDefault(key);
+            resultCounts[key]=count;
+            if(count>0)loggedKeys.Add(key);
         }
-        return resultCounts;
+        var lastPortions=new Dictionary<string,FoodLastPortion>(StringComparer.Ordinal);
+        if(loggedKeys.Count==0)return new UsageSummary(resultCounts,lastPortions);
+
+        var matchedEntries=distinctNames.Where(entry=>loggedKeys.Contains(NameUsageKey(entry.Source,entry.Name))).ToArray();
+        var matchedSources=matchedEntries.Select(entry=>entry.Source).Distinct(StringComparer.Ordinal).ToArray();
+        var matchedNames=matchedEntries.Select(entry=>entry.Name).Distinct(StringComparer.Ordinal).ToArray();
+        // Narrow to each logged food's newest measurable date first so multi-year logs stay bounded.
+        var latestDates=await db.Entries.AsNoTracking()
+            .Where(entry=>!entry.Deleted&&matchedSources.Contains(entry.Source)&&matchedNames.Contains(entry.Name)
+                &&entry.Quantity>0&&(entry.Unit=="g"||(entry.Unit=="serving"&&entry.PortionGrams!=null&&entry.PortionGrams>0)))
+            .GroupBy(entry=>new {entry.Source,entry.Name,entry.Measure})
+            .Select(group=>new {group.Key.Source,group.Key.Name,group.Key.Measure,MaxDate=group.Max(entry=>entry.Date)})
+            .ToListAsync(ct);
+        if(latestDates.Count==0)return new UsageSummary(resultCounts,lastPortions);
+
+        var targetDates=latestDates.Select(item=>(item.Source,item.Name,item.Measure,item.MaxDate)).ToHashSet();
+        var dates=latestDates.Select(item=>item.MaxDate).Distinct().ToArray();
+        var candidates=await db.Entries.AsNoTracking()
+            .Where(entry=>!entry.Deleted&&matchedSources.Contains(entry.Source)&&matchedNames.Contains(entry.Name)&&dates.Contains(entry.Date)
+                &&entry.Quantity>0&&(entry.Unit=="g"||(entry.Unit=="serving"&&entry.PortionGrams!=null&&entry.PortionGrams>0)))
+            .Select(entry=>new {entry.Source,entry.Name,entry.Measure,entry.Date,entry.Time,entry.Revision,entry.Quantity,entry.Unit,entry.PortionLabel,entry.PortionGrams})
+            .ToListAsync(ct);
+        foreach(var group in candidates
+            .Where(entry=>targetDates.Contains((entry.Source,entry.Name,entry.Measure,entry.Date)))
+            .GroupBy(entry=>LastPortionKey(NameUsageKey(entry.Source,entry.Name),entry.Measure)))
+        {
+            var latest=group
+                .OrderByDescending(entry=>entry.Date)
+                .ThenByDescending(entry=>entry.Time??string.Empty,StringComparer.Ordinal)
+                .ThenByDescending(entry=>entry.Revision)
+                .First();
+            lastPortions[group.Key]=new FoodLastPortion(latest.Quantity,latest.Unit,latest.PortionLabel,latest.PortionGrams,latest.Measure);
+        }
+        return new UsageSummary(resultCounts,lastPortions);
     }
 }

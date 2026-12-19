@@ -234,3 +234,25 @@ it('projects an occupied-date atomic move into one retained weigh-in',()=>{
   const result=projectProgressWeightSummary({start:'2026-03-01',end:'2026-03-31'},undefined,[op],weights);
   expect(result?.editableWeighIns).toHaveLength(1);expect(result?.editableWeighIns[0]).toMatchObject({id:'b',kg:82});expect(result?.statistics.trendPending).toBe(true);
 });
+
+it('carries the closest earlier weigh-in across range narrowing, offline synthesis, and edits',()=>{
+  const range={start:'2026-03-10',end:'2026-03-20'};
+  const base:ProgressWeightSummary={
+    statistics:{count:2,averageKg:80,minimumKg:79.5,maximumKg:80.5,firstKg:79.5,latestKg:80.5,latestTrendKg:80.2,trendChangeKg:0.4},
+    series:[{date:'2026-03-10',scaleKg:79.5,trendKg:80.0},{date:'2026-03-20',scaleKg:80.5,trendKg:80.2}],
+    editableWeighIns:[{id:'w2',date:'2026-03-20',kg:80.5,revision:1,deleted:false},{id:'w1',date:'2026-03-10',kg:79.5,revision:1,deleted:false}],
+    previous:{date:'2026-03-08',scaleKg:79.2,trendKg:null},
+  };
+  const narrowed=projectProgressWeightSummary({start:'2026-03-15',end:'2026-03-20'},base,[])!;
+  expect(narrowed.previous).toEqual({date:'2026-03-10',scaleKg:79.5,trendKg:80.0});
+  const edited=projectProgressWeightSummary(range,base,[{id:'m1',kind:'weight',recordId:'w2',expectedRevision:1,delete:false,data:{date:'2026-03-20',kg:80.8}}])!;
+  expect(edited.previous).toEqual({date:'2026-03-08',scaleKg:79.2,trendKg:null});
+  const deletedPrior=projectProgressWeightSummary(range,base,[{id:'m2',kind:'weight',recordId:'w0',expectedRevision:1,delete:true,data:{date:'2026-03-08'}}])!;
+  expect(deletedPrior.previous).toBeNull();
+  const offline=projectProgressWeightSummary(range,undefined,[],[
+    {id:'p1',date:'2026-03-05',kg:78.9,revision:1,deleted:false},
+    {id:'p2',date:'2026-03-09',kg:79.4,revision:1,deleted:false},
+    {id:'p3',date:'2026-03-10',kg:79.5,revision:1,deleted:false},
+  ])!;
+  expect(offline.previous).toEqual({date:'2026-03-09',scaleKg:79.4,trendKg:null});
+});

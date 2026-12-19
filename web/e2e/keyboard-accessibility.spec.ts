@@ -98,10 +98,12 @@ test('batch rows, pickers, action sheets, and segmented controls preserve keyboa
   await page.goto('/');
   await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
 
-  // ActionSheet links item descriptions via aria-describedby while keeping concise exact labels.
+  // ActionSheet keeps concise exact labels when no description is provided.
   await page.getByRole('button',{name:'Add entry',exact:true}).click();
   const addSheet=page.getByRole('dialog',{name:'Add',exact:true});
-  await expect(addSheet.getByRole('button',{name:'Quick add',exact:true})).toHaveAttribute('aria-describedby',/.+/);
+  const quickOption=addSheet.getByRole('button',{name:'Quick add',exact:true});
+  await expect(quickOption).not.toHaveAttribute('aria-describedby',/.+/);
+  await expect(addSheet).not.toContainText('Log calories without searching');
   await addSheet.getByRole('button',{name:'Log food',exact:true}).click();
 
   // Multiple SegmentedControls without explicit id keep unique button IDs and scope arrow-key focus to their own group.

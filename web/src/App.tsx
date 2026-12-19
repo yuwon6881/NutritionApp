@@ -294,7 +294,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
     {id:'food',label:'Log food',icon:<Utensils size={20}/>,onClick:()=>openFood(selectedEntryDate,undefined,'search',addReturnFocus)},
     {id:'weight',label:'Log weight',icon:<Scale size={20}/>,onClick:()=>openWeight(selectedEntryDate,undefined,addReturnFocus)},
     {id:'scan',label:'Scan food or label',icon:<Camera size={20}/>,onClick:()=>openFood(selectedEntryDate,undefined,'barcode',addReturnFocus)},
-    {id:'quick',label:'Quick add',description:'Log calories without searching.',icon:<Zap size={20}/>,onClick:()=>openFood(selectedEntryDate,undefined,'search',addReturnFocus,undefined,undefined,'quick')},
+    {id:'quick',label:'Quick add',icon:<Zap size={20}/>,onClick:()=>openFood(selectedEntryDate,undefined,'search',addReturnFocus,undefined,undefined,'quick')},
   ];
   const openBody=(root:BodyRoot)=>{setBodyRoot(root);requestPage('body');};
   // Back to the Dashboard by unwinding the entry the page pushed, so the Dashboard keeps its scroll.

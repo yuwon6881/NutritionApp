@@ -48,9 +48,11 @@ describe('saved foods in food search',()=>{
     expect(merged.map(result=>result.saved)).toEqual(['custom','custom','recipe',undefined]);
   });
 
-  it('drops a diary-logged copy of a saved food whose source reads Saved food',()=>{
-    const merged=withSavedFoods([row('Homemade Protein Bar','Saved food / AI label estimate')],[custom],'protein',true);
-    expect(merged.map(result=>result.name)).toEqual(['Homemade Protein Bar']);
+  it('drops a diary-logged copy of a saved food whose source reads Saved food and keeps its last portion',()=>{
+    const lastPortion={quantity:250,unit:'g' as const,portionLabel:null,portionGrams:null,measure:'g' as const};
+    const merged=withSavedFoods([{...row('Homemade Protein Bar','Saved food / AI label estimate'),logged:true,lastPortion}],[custom],'protein',true);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({name:'Homemade Protein Bar',saved:'custom',logged:true,lastPortion});
   });
 
   it('returns the catalogue rows untouched when nothing saved matches',()=>{

@@ -1,4 +1,4 @@
-/* One column at every width: the date, then the weight with its steppers. */
+/* One column at every width: the date, then the weight. */
 .weight-entry-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -8,13 +8,4 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.weight-entry-group .field-input-row > .button {
-  flex-shrink: 0;
-  width: 44px;
-  padding: 0;
-  /* Match the input's height at every window size instead of the shared 44 px row height. */
-  height: auto;
-  align-self: stretch;
 }

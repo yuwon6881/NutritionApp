@@ -37,8 +37,8 @@ test.beforeEach(async({context})=>{
   const response=await request.get('/api/state');
   expect(response.ok(),await response.text()).toBeTruthy();
   const state=await response.json();
-  if(state.settings?.weightChartView&&state.settings.weightChartView!=='trend'){
-    await request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'settings',recordId:state.id,expectedRevision:state.settings.revision,delete:false,data:{weightChartView:'trend'}}});
+  if((state.settings?.weightChartView&&state.settings.weightChartView!=='trend')||(state.settings?.weightPeriod&&state.settings.weightPeriod!=='month')){
+    await request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'settings',recordId:state.id,expectedRevision:state.settings.revision,delete:false,data:{weightChartView:'trend',weightPeriod:'month'}}});
   }
 });
 
@@ -143,6 +143,15 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     expect(metaBox).not.toBeNull();
     expect(metaBox!.x).toBeGreaterThanOrEqual(kgBox!.x+kgBox!.width-1);
     expect(Math.abs((kgBox!.y+kgBox!.height/2)-(metaBox!.y+metaBox!.height/2))).toBeLessThanOrEqual(6);
+
+    // Selecting Last week still shows a change badge on the earliest row because the prior weigh-in precedes the period.
+    const periodSelect=weight.getByRole('button',{name:/Weight history period/i}).or(weight.getByLabel('Weight history period'));
+    await weight.scrollIntoViewIfNeeded();
+    await periodSelect.first().click();
+    await page.getByRole('option',{name:'Last week',exact:true}).click();
+    await history.scrollIntoViewIfNeeded();
+    await expect(history.locator('.weigh-in-list .weigh-in-row')).toHaveCount(7);
+    await expect(history.locator('.weigh-in-list .weigh-in-row').last().locator('.weigh-in-change')).toBeVisible();
   });
 }
 

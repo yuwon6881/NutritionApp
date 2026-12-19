@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import type {Entry} from '../types';
-import {lineFromEntry,rankRecentFoods} from './recentFoods';
+import type {Entry,FoodSearchResult} from '../types';
+import {lineForSearchResult,lineFromEntry,rankRecentFoods} from './recentFoods';
 
 let id=0;
 function entry(name:string,date:string,time:string|null,extra:Partial<Entry>={}):Entry{
@@ -53,5 +53,53 @@ describe('recent foods',()=>{
     const line=lineFromEntry(entry('Rice','2026-09-25','13:00',{quantity:1.5,unit:'serving',portionLabel:'cup',portionGrams:158,fiber:null}));
     expect(line).toMatchObject({name:'Rice',quantity:1.5,unit:'serving',portionLabel:'cup',portionGrams:158,fiber:null,portions:[{label:'cup',grams:158}]});
     expect(line.key.startsWith('Manual|rice_')).toBe(true);
+  });
+});
+
+describe('remembered portion for search results',()=>{
+  const milk:FoodSearchResult={
+    name:'Fresh Milk',
+    calories:60,
+    protein:3.4,
+    carbs:5,
+    fat:2.8,
+    fiber:null,
+    source:'Open Food Facts / ODbL / 9550000000001',
+    servingGrams:100,
+    portions:[{label:'serving',grams:200}],
+    basis:'per100g',
+    measure:'ml',
+    logged:true,
+    lastPortion:{quantity:250,unit:'g',portionLabel:null,portionGrams:null,measure:'ml'},
+  };
+
+  it('prefills the API lastPortion in one rescale step from per-100 nutrients and keeps declared portions',()=>{
+    const line=lineForSearchResult(milk,[]);
+    expect(line).toMatchObject({quantity:250,unit:'g',portionLabel:null,portionGrams:null,measure:'ml',calories:150,protein:8.5,carbs:12.5,fat:7,fiber:null});
+    expect(line.portions).toEqual([{label:'serving',grams:200}]);
+  });
+
+  it('prefers a newer local entry (including offline ones) over the API lastPortion',()=>{
+    const local=entry('fresh milk','2026-12-19','09:00',{source:milk.source,quantity:300,unit:'g',measure:'ml',calories:999});
+    const line=lineForSearchResult(milk,[local]);
+    expect(line).toMatchObject({quantity:300,unit:'g',measure:'ml',calories:180});
+  });
+
+  it('preserves a matching declared serving and a custom portion label',()=>{
+    const declared=lineForSearchResult({...milk,lastPortion:{quantity:2,unit:'serving',portionLabel:'Serving',portionGrams:200,measure:'ml'}},[]);
+    expect(declared).toMatchObject({quantity:2,unit:'serving',portionLabel:'serving',portionGrams:200,calories:240});
+    const custom=lineForSearchResult({...milk,lastPortion:{quantity:1.5,unit:'serving',portionLabel:'glass',portionGrams:250,measure:'ml'}},[]);
+    expect(custom).toMatchObject({quantity:1.5,unit:'serving',portionLabel:'glass',portionGrams:250,calories:225});
+  });
+
+  it('falls back to total measure when the same portion label has a different weight',()=>{
+    const line=lineForSearchResult({...milk,lastPortion:{quantity:1,unit:'serving',portionLabel:'serving',portionGrams:250,measure:'ml'}},[]);
+    expect(line).toMatchObject({quantity:250,unit:'g',portionLabel:null,portionGrams:null,measure:'ml',calories:150});
+  });
+
+  it('ignores measure mismatches, weightless servings, and unlogged foods',()=>{
+    expect(lineForSearchResult({...milk,lastPortion:{quantity:250,unit:'g',portionLabel:null,portionGrams:null,measure:'g'}},[])).toMatchObject({quantity:1,unit:'serving',portionGrams:200,calories:120});
+    expect(lineForSearchResult({...milk,lastPortion:{quantity:2,unit:'serving',portionLabel:'cup',portionGrams:null,measure:'ml'}},[])).toMatchObject({quantity:1,unit:'serving',portionGrams:200,calories:120});
+    expect(lineForSearchResult({...milk,logged:false,lastPortion:null},[])).toMatchObject({quantity:1,unit:'serving',portionGrams:200,calories:120});
   });
 });

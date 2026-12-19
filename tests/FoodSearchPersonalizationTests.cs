@@ -198,4 +198,45 @@ public sealed class FoodSearchPersonalizationTests
 
         Assert.Equal(["White Rice","Rice, white, long-grain, cooked","White rice flour"],ranked.Select(result=>result.Name));
     }
+
+    [Fact]
+    public async Task RankForUser_returns_latest_measurable_portion_matching_measure_and_skips_weightless_entries()
+    {
+        await using var connection=new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db=new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var alice=await TestUsers.CreateAsync(db,"portion-alice");
+        var bob=await TestUsers.CreateAsync(db,"portion-bob");
+        db.MaintenanceAccess=true;
+        db.Entries.AddRange(
+            new DiaryEntry {Id=Guid.NewGuid(),UserId=alice.Id,Name="Fresh Milk",Source="Open Food Facts / ODbL",Measure="ml",Calories=120,Quantity=200,Unit="g",Date=new DateOnly(2026,12,10),Time="08:00",Revision=1},
+            new DiaryEntry {Id=Guid.NewGuid(),UserId=alice.Id,Name="Fresh Milk",Source="Open Food Facts / ODbL",Measure="ml",Calories=150,Quantity=250,Unit="g",Date=new DateOnly(2026,12,15),Time="09:00",Revision=2},
+            new DiaryEntry {Id=Guid.NewGuid(),UserId=alice.Id,Name="Fresh Milk",Source="Open Food Facts / ODbL",Measure="ml",Calories=180,Quantity=1,Unit="serving",PortionLabel="glass",PortionGrams=null,Date=new DateOnly(2026,12,18),Time="10:00",Revision=3},
+            new DiaryEntry {Id=Guid.NewGuid(),UserId=alice.Id,Name="Fresh Milk",Source="Open Food Facts / ODbL",Measure="g",Calories=180,Quantity=300,Unit="g",Date=new DateOnly(2026,12,19),Time="08:00",Revision=4},
+            new DiaryEntry {Id=Guid.NewGuid(),UserId=alice.Id,Name="Greek Yogurt",Source="Open Food Facts / ODbL",Measure="g",Calories=180,Quantity=1.5,Unit="serving",PortionLabel="cup",PortionGrams=120,Date=new DateOnly(2026,12,16),Time="07:30",Revision=1},
+            new DiaryEntry {Id=Guid.NewGuid(),UserId=alice.Id,Name="Greek Yogurt",Source="Open Food Facts / ODbL",Measure="g",Calories=200,Quantity=2,Unit="serving",PortionLabel="cup",PortionGrams=120,Date=new DateOnly(2026,12,16),Time="14:00",Revision=2},
+            new DiaryEntry {Id=Guid.NewGuid(),UserId=bob.Id,Name="Fresh Milk",Source="Open Food Facts / ODbL",Measure="ml",Calories=300,Quantity=500,Unit="g",Date=new DateOnly(2026,12,19),Time="12:00",Revision=1});
+        await db.SaveChangesAsync();
+        db.MaintenanceAccess=false;
+
+        IReadOnlyList<FoodResult> results=[
+            new("Fresh Milk",60,3.4,2.8,5,null,"Open Food Facts / ODbL",Measure:"ml"),
+            new("Greek Yogurt",100,10,4,6,null,"Open Food Facts / ODbL",Measure:"g"),
+            new("Oat Milk",50,1,2,7,null,"Open Food Facts / ODbL",Measure:"ml")
+        ];
+
+        db.CurrentUser=alice.Id;
+        var milkRanked=await FoodRanking.RankForUser(results,"milk",db,default);
+        var yogurtRanked=await FoodRanking.RankForUser(results,"yogurt",db,default);
+
+        var milk=Assert.Single(milkRanked,r=>r.Name=="Fresh Milk");
+        Assert.True(milk.Logged);
+        Assert.Equal(new FoodLastPortion(250,"g",null,null,"ml"),milk.LastPortion);
+        var yogurt=Assert.Single(yogurtRanked,r=>r.Name=="Greek Yogurt");
+        Assert.Equal(new FoodLastPortion(2,"serving","cup",120,"g"),yogurt.LastPortion);
+        var oatMilk=Assert.Single(milkRanked,r=>r.Name=="Oat Milk");
+        Assert.False(oatMilk.Logged);
+        Assert.Null(oatMilk.LastPortion);
+    }
 }

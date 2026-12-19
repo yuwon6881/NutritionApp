@@ -8,7 +8,7 @@ namespace Nutrition.Api.Services;
 public sealed record ProgressGrouping(string Weight, string Energy);
 public sealed record ProgressWeightPoint(DateOnly Date, double ScaleKg, double? TrendKg);
 public sealed record ProgressWeightStatistics(int Count, double? AverageKg, double? MinimumKg, double? MaximumKg, double? FirstKg, double? LatestKg, double? LatestTrendKg, double? TrendChangeKg);
-public sealed record ProgressWeightSummary(ProgressWeightStatistics Statistics, IReadOnlyList<ProgressWeightPoint> Series, IReadOnlyList<Weight> EditableWeighIns);
+public sealed record ProgressWeightSummary(ProgressWeightStatistics Statistics, IReadOnlyList<ProgressWeightPoint> Series, IReadOnlyList<Weight> EditableWeighIns, ProgressWeightPoint? Previous = null);
 public sealed record ProgressEnergyBucket(DateOnly Date, DateOnly End, double? Intake, double? Maintenance, double? Balance, bool Complete, int Days, int LoggedDays, int BalanceDays = 0, double? RecordedBalance = null);
 public sealed record ProgressEnergyStatistics(int Days, int LoggedDays, int CompleteDays, double? TotalIntake, double? AverageIntake, double? AverageMaintenance, double? TotalBalance, int SurplusDays, int DeficitDays, int BalanceDays = 0);
 public sealed record ProgressEstimatePoint(DateOnly Date, long Revision, double? Expenditure, int? SuggestedCalories, string? HoldReason);
@@ -158,8 +158,20 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         // Confirmation and local outlier neighbours look up to one week after a weigh-in.
         var lookaheadDays = Math.Max(WeightSignal.WideHalfWindowDays, WeightContextPolicy.ConfirmationDays);
         var readEnd = end < current ? DateOnly.FromDayNumber(Math.Min(current.DayNumber, end.DayNumber + lookaheadDays)) : current;
-        var points = await WeightHistory.Compute(db, start, readEnd, history =>
-            (WeightPoints(history, start).Where(point => point.Date <= end).ToList(), (DateOnly?)start), ct);
+        var (points, previous) = await WeightHistory.Compute(db, start, readEnd, history =>
+        {
+            var prior = history.LastOrDefault(point => point.Date < start);
+            var inRange = WeightPoints(history, start).Where(point => point.Date <= end).ToList();
+            return ((inRange, prior is null ? null : new ProgressWeightPoint(prior.Date, prior.Kg, null)), (DateOnly?)start);
+        }, ct);
+        if (previous is null)
+        {
+            previous = await db.Weights.AsNoTracking()
+                .Where(item => !item.Deleted && item.Date < start)
+                .OrderByDescending(item => item.Date)
+                .Select(item => new ProgressWeightPoint(item.Date, item.Kg, null))
+                .FirstOrDefaultAsync(ct);
+        }
         var values = points.Select(item => item.ScaleKg).ToArray();
         var statistics = new ProgressWeightStatistics(
             values.Length,
@@ -175,7 +187,7 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
             .OrderByDescending(item => item.Date)
             .Take(10)
             .ToListAsync(ct);
-        return new ProgressWeightSummary(statistics, ReduceWeightSeries(points), editable);
+        return new ProgressWeightSummary(statistics, ReduceWeightSeries(points), editable, previous);
     }
 
     private async Task<ProgressEnergySummary> BuildEnergySummary(

@@ -108,7 +108,17 @@ for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light'
     await expect(guidance.locator('.coaching-gap-badge')).toContainText(/surplus|deficit|At maintenance/);
     await expect(guidance.locator('.chart-legend')).toHaveCount(0);
     await showView(energy,0);
-    await expect(activeSlide(energy).locator('.energy-stats dt')).toHaveText(['Complete days','Average intake','Recorded balance']);
+    const energyStats=activeSlide(energy).locator('.energy-stats');
+    await expect(energyStats.locator('dt')).toHaveText(['Complete days','Average intake','Recorded balance']);
+    // Ensure value and coverage note never overlap in the Recorded balance tile.
+    const balanceTile=energyStats.locator('> div').nth(2);
+    const balanceNote=balanceTile.locator('> small');
+    if(await balanceNote.count()>0){
+      const ddBox=(await balanceTile.locator('dd').boundingBox())!;
+      const noteBox=(await balanceNote.boundingBox())!;
+      const overlaps=ddBox.x<noteBox.x+noteBox.width&&ddBox.x+ddBox.width>noteBox.x&&ddBox.y<noteBox.y+noteBox.height&&ddBox.y+ddBox.height>noteBox.y;
+      expect(overlaps,`Recorded balance value and note overlap at ${width}px`).toBe(false);
+    }
 
     // 2. Check Goal summary, Weight, and Activity cards without horizontal overflow
     const goal=page.locator('.dashboard-goal-panel');

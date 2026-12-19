@@ -51,13 +51,22 @@ export function savedFoodsMatching(foods:readonly Food[],query:string,includeRec
 export function withSavedFoods(results:readonly FoodSearchResult[],foods:readonly Food[],query:string,includeRecipes:boolean):FoodSearchResult[]{
   const matches=savedFoodsMatching(foods,query,includeRecipes);
   if(!matches.length)return [...results];
-  const sameFood=(row:FoodSearchResult)=>matches.some(food=>{
+  const matchFor=(food:Food,row:FoodSearchResult)=>{
     const barcode=barcodeValue(food.barcode);
     if(barcode&&barcode===barcodeValue(row.code))return true;
     const sameName=food.name.trim().toLowerCase()===row.name.trim().toLowerCase();
     // A diary entry logged from a saved food carries the "Saved food / …" source, not the food's own.
     return sameName&&(food.source===row.source||row.source.startsWith('Saved food'));
+  };
+  const sameFood=(row:FoodSearchResult)=>matches.some(food=>matchFor(food,row));
+  const own=matches.map(food=>{
+    const superseded=results.find(row=>matchFor(food,row));
+    return {
+      ...foodToSearchResult(food),
+      saved:savedFoodKind(food)==='recipe'?'recipe' as const:'custom' as const,
+      ...(superseded?.logged?{logged:true}:{}),
+      ...(superseded?.lastPortion?{lastPortion:superseded.lastPortion}:{}),
+    };
   });
-  const own=matches.map(food=>({...foodToSearchResult(food),saved:savedFoodKind(food)==='recipe'?'recipe' as const:'custom' as const}));
   return [...own,...results.filter(row=>!sameFood(row))];
 }

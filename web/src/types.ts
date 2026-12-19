@@ -3,7 +3,8 @@ export type Nutrients={name:string;calories:number;protein:number|null;fat:numbe
 /** What a food's per-100 nutrients, servings and portions are measured in; liquids published per 100 ml use 'ml'. */
 export type Measure='g'|'ml';
 export type Portion={label:string;grams:number};
-export type FoodSearchResult=Nutrients&{servingGrams:number;servingCalories?:number|null;portions?:Portion[];code?:string|null;basis?:'per100g'|'unverified';measure?:Measure;logged?:boolean;
+export type FoodLastPortion={quantity:number;unit:'g'|'serving';portionLabel:string|null;portionGrams:number|null;measure?:Measure};
+export type FoodSearchResult=Nutrients&{servingGrams:number;servingCalories?:number|null;portions?:Portion[];code?:string|null;basis?:'per100g'|'unverified';measure?:Measure;logged?:boolean;lastPortion?:FoodLastPortion|null;
   /** Set on a row that is one of the person's own saved foods, merged into search on the device. */
   saved?:'custom'|'recipe'};
 export type PortionBasis={quantity:number;unit:'g'|'serving';portionLabel:string|null;portionGrams:number|null;measure?:Measure};
@@ -68,7 +69,7 @@ export type ProgressPeriod='week'|'month'|'six-months'|'year'|'all';
 export type ProgressGrouping={weight:'daily';energy:'daily'|'weekly'|'monthly'};
 export type ProgressWeightPoint={date:string;scaleKg:number;trendKg:number|null};
 export type ProgressWeightStatistics={count:number|null;averageKg:number|null;minimumKg:number|null;maximumKg:number|null;firstKg:number|null;latestKg:number|null;latestTrendKg:number|null;trendChangeKg:number|null;trendPending?:boolean};
-export type ProgressWeightSummary={statistics:ProgressWeightStatistics;series:ProgressWeightPoint[];editableWeighIns:Weight[];historyUnavailable?:boolean};
+export type ProgressWeightSummary={statistics:ProgressWeightStatistics;series:ProgressWeightPoint[];editableWeighIns:Weight[];previous?:ProgressWeightPoint|null;historyUnavailable?:boolean};
 export type ProgressEnergyBucket={balanceDays?:number;recordedBalance?:number|null;date:string;end:string;intake:number|null;maintenance:number|null;balance:number|null;complete:boolean;days:number;loggedDays:number};
 export type ProgressEnergyStatistics={balanceDays?:number;days:number;loggedDays:number;completeDays:number;totalIntake:number|null;averageIntake:number|null;averageMaintenance:number|null;totalBalance:number|null;surplusDays:number;deficitDays:number};
 export type ProgressEstimatePoint=Pick<TrajectoryPoint,'date'|'revision'|'expenditure'|'suggestedCalories'|'holdReason'>;

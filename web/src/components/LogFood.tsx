@@ -33,7 +33,7 @@ import {unitsFor} from '../lib/units';
 import {LogFoodSavedFoods,type SavedFilter} from './LogFoodSavedFoods';
 import {LogFoodAiForm} from './LogFoodAiForm';
 import {LogFoodRecents} from './LogFoodRecents';
-import {lineFromEntry,rankRecentFoods} from '../lib/recentFoods';
+import {lineForSearchResult,lineFromEntry,rankRecentFoods} from '../lib/recentFoods';
 import {recentFoodSections} from '../lib/recentFoodSections';
 import {longDate,today} from '../lib/format';
 import {hapticTick} from '../lib/haptics';
@@ -91,6 +91,7 @@ export function LogFood({
   const [camera,setCamera]=useState(false);
   const selectionRef=useRef<HTMLDivElement>(null);
   const selectionFocus=useRef<HTMLElement|null>(null);
+  const pendingSearchFood=useRef<SearchResult|null>(null);
   // Leaving a review returns to the same query, answers, and scroll position.
   const searchCache=useRef(new Map<string,SearchResult[]>());
   const selectionScroll=useRef<number|null>(null);
@@ -324,7 +325,7 @@ export function LogFood({
     if(step==='selection')selectionScroll.current=selectionRef.current?.closest<HTMLElement>('.modal-body')?.scrollTop??0;
     setSaveFood(false);setDraft({...line,time:newTime()});go('editor');
   };
-  const choose=(food:SearchResult)=>openReview(lineFromPer100(food));
+  const choose=(food:SearchResult)=>openReview(lineForSearchResult(food,store.state!.entries));
   // A recent food opens the same portion review a search result does, at its last portion; it joins the batch only from there.
   const reviewRecent=(entry:Entry)=>{
     selectionFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
@@ -337,18 +338,21 @@ export function LogFood({
   };
   const chooseForPurpose=(food:SearchResult)=>selectionPurpose==='recipe'?chooseRecipe(food):choose(food);
   const detailLookup=useFoodDetail({enabled:open&&step==='detail',resolve:resolveBarcode,onResolved:food=>{
+    const previous=pendingSearchFood.current;
+    pendingSearchFood.current=null;
     // A successful opening also repairs this dialog's unconfirmed rows, so returning shows them filled in.
     for(const [key,rows] of searchCache.current){
       searchCache.current.set(key,applyConfirmedFood(rows,food));
     }
     setResults(rows=>applyConfirmedFood(rows,food));
-    chooseForPurpose(food);
+    chooseForPurpose(previous?.lastPortion&&!food.lastPortion?{...food,lastPortion:previous.lastPortion}:food);
   }});
-  const leaveDetail=()=>{detailLookup.cancel();go('selection',true);};
+  const leaveDetail=()=>{pendingSearchFood.current=null;detailLookup.cancel();go('selection',true);};
   const chooseSearch=(food:SearchResult)=>{
     selectionFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     // A confirmed 100 g result is ready even when the provider declares no serving.
     if(food.basis==='per100g'){chooseForPurpose(food);return;}
+    pendingSearchFood.current=food;
     selectionScroll.current=selectionRef.current?.closest<HTMLElement>('.modal-body')?.scrollTop??0;
     go('detail');
     void detailLookup.load(food);

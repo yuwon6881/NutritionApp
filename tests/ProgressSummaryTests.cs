@@ -115,7 +115,8 @@ public sealed class ProgressSummaryTests
         AcceptedPlan Plan(int daysAgo,long revision,double expenditure,bool deleted=false)=>new(){Id=Guid.NewGuid(),UserId=user.Id,Date=current.AddDays(-daysAgo),
             Revision=revision,Deleted=deleted,ResultJson=Json.Write(new CoachResult(true,false,expenditure,expenditure,150,80,300,"accepted")),ProfileJson=user.ProfileJson};
         // The same-date later revision wins, and a deleted plan never applies.
-        db.Plans.AddRange(Plan(500,1,1900),Plan(400,2,2000),Plan(400,3,2050),Plan(390,4,9999,deleted:true),Plan(200,5,2400));
+        // Place the 2400 plan at least two full months before historicalDate so one whole calendar month always reflects it.
+        db.Plans.AddRange(Plan(500,1,1900),Plan(400,2,2000),Plan(400,3,2050),Plan(390,4,9999,deleted:true),Plan(215,5,2400));
         var historicalDate=current.AddDays(-150);
         db.ExpenditureEstimates.AddRange(new DailyExpenditureEstimate{
             UserId=user.Id,Date=historicalDate,SourceRevision=6,AlgorithmVersion=ExpenditureTrajectory.AlgorithmVersion,
@@ -223,5 +224,31 @@ public sealed class ProgressSummaryTests
         Assert.Equal(80,historical.Weight.Series.Single(p=>p.Date==earlyStart.AddDays(29)).TrendKg!.Value,9);
         Assert.Equal(historical.Weight.Series.Single(p=>p.Date==earlyStart.AddDays(29)).TrendKg!.Value,
             all.Weight.Series.Single(p=>p.Date==earlyStart.AddDays(29)).TrendKg!.Value,9);
+    }
+
+    [Fact]
+    public async Task Summary_returns_closest_weigh_in_before_the_period_including_beyond_warmup()
+    {
+        await using var connection=new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db=new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var user=await TestUsers.CreateAsync(db,"prior-weight-user");
+        user.ProfileJson=Json.Write(new Profile{Age=30,HeightCm=175,WeightKg=80,Sex="male",Activity=1.4,Goal="maintain",Maintenance=2400,TimeZone="Asia/Kuala_Lumpur"});
+        user.Revision=1;db.CurrentUser=user.Id;
+        var current=ProfileClock.Today(user.ProfileJson);
+        var distant=current.AddDays(-500);
+        db.Weights.AddRange(
+            new Weight{Id=Guid.NewGuid(),UserId=user.Id,Date=distant,Kg=72.4,Revision=1},
+            new Weight{Id=Guid.NewGuid(),UserId=user.Id,Date=current.AddDays(-3),Kg=68.1,Revision=1},
+            new Weight{Id=Guid.NewGuid(),UserId=user.Id,Date=current,Kg=68.0,Revision=1});
+        await db.SaveChangesAsync();
+        using var cache=new MemoryCache(new MemoryCacheOptions{SizeLimit=32});
+        var service=new ProgressSummaryService(db,new ExpenditureTrajectoryService(db),cache);
+
+        var week=await service.Get("week",default);
+        Assert.Equal(new ProgressWeightPoint(distant,72.4,null),week.Weight.Previous);
+        var all=await service.Get("all",default);
+        Assert.Null(all.Weight.Previous);
     }
 }

@@ -1,6 +1,5 @@
 import {Form} from './ui/Form';
-import {useEffect,useMemo,useState,type FormEvent} from 'react';
-import {Minus,Plus} from 'lucide-react';
+import {useEffect,useState,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {CoachResult,Weight} from '../types';
 import {today} from '../lib/format';
@@ -14,8 +13,7 @@ import {weightEntryDirty,weightEntryValues} from '../lib/weightEntry';
 import {unusualWeighIn} from '../lib/weightSignal';
 import {previousDayUnlogged,recentIntake} from '../lib/weighInEvidence';
 import {targetsForDate} from '../lib/dailyTargets';
-import {latestWeighIns} from '../lib/weighInList';
-import {stepWeight,weightBounds} from '../lib/weightStepper';
+import {weightBounds} from '../lib/weightStepper';
 import {useAsyncAction} from './ui/useAsyncAction';
 import './weightEntry.css';
 
@@ -58,12 +56,7 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
   const accepted=state.plans.find(plan=>!plan.deleted);
   const target=accepted?targetsForDate(JSON.parse(accepted.resultJson) as CoachResult,values.date).calories:null;
   const dirty=weightEntryDirty(values,baseline);
-  const lastWeighIn=useMemo(()=>latestWeighIns(state.weights,current,1)[0],[state.weights,current]);
   const bounds=weightBounds(units.weight);
-  const handleStep=(direction:'up'|'down')=>{
-    const next=stepWeight(values.kg,direction,units.weight,lastWeighIn?.kg);
-    if(next&&next!==values.kg)setValues(previous=>({...previous,kg:next,context:''}));
-  };
   const save=async(event:FormEvent)=>{
     event.preventDefault();if(busyPending)return;
     setError('');
@@ -101,12 +94,7 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
         <DatePicker id="weight-entry-date" name="date" min="2000-01-01" label="Weigh-in date" value={values.date} max={current} required
           hint={replacesAnotherWeighIn?'Replaces the weigh-in on this date.':undefined} onChange={next=>setValues(previous=>({...previous,date:next,context:''}))}/>
         <div className="weight-entry-group">
-          {/* The steppers ride in the field's own input row, so they stay level with the input when a validation message appears beneath it. */}
-          <Field id="weight-entry-kg" name="kg" enterKeyHint="done" label={`Weight (${weightLabel(units.weight)})`} type="number" min={bounds.min} max={bounds.max} step="0.01" required value={values.kg} onChange={event=>setValues(previous=>({...previous,kg:event.target.value,context:''}))}
-            action={<>
-              <Button type="button" variant="secondary" size="icon" aria-label="Decrease weight by 0.1" onClick={()=>handleStep('down')}><Minus size={16} aria-hidden="true"/></Button>
-              <Button type="button" variant="secondary" size="icon" aria-label="Increase weight by 0.1" onClick={()=>handleStep('up')}><Plus size={16} aria-hidden="true"/></Button>
-            </>}/>
+          <Field id="weight-entry-kg" name="kg" enterKeyHint="done" label={`Weight (${weightLabel(units.weight)})`} type="number" min={bounds.min} max={bounds.max} step="0.01" required value={values.kg} onChange={event=>setValues(previous=>({...previous,kg:event.target.value,context:''}))}/>
         </div>
       </div>
       {unusual&&<UnusualWeighInNote unusual={unusual} weightUnit={units.weight} energyUnit={units.energy} intake={intake} target={target} unloggedBefore={unloggedBefore}

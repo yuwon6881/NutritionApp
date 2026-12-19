@@ -13,7 +13,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-row: auto;
     grid-template-rows: auto;
-    grid-template-areas: "label value";
+    grid-template-areas: "label value" "note value";
     align-items: center !important;
     align-content: center;
     column-gap: 12px;
@@ -47,6 +47,7 @@
   }
   .energy-stats dd {
     grid-area: value;
+    margin: 0;
     justify-content: flex-end !important;
     flex-wrap: nowrap;
     white-space: nowrap;
@@ -55,6 +56,12 @@
   }
   .energy-stats dd .unit {
     font-size: 0.8rem !important;
+  }
+  .energy-stats > div > small {
+    grid-area: note;
+    margin-top: 0;
+    font-size: 0.78rem !important;
+    line-height: 1.3;
   }
   .energy-stats small {
     grid-area: note;

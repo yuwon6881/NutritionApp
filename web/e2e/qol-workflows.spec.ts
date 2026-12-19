@@ -22,6 +22,7 @@ test.describe('quality of life workflows', () => {
     await page.getByRole('button', { name: 'Add weigh-in', exact: true }).first().click();
     const weightDialog = page.getByRole('dialog');
     await expect(weightDialog.getByRole('heading', { name: /Log weight|Edit weigh-in/ })).toBeVisible();
+    await expect(weightDialog.getByRole('button', { name: /Decrease weight|Increase weight/ })).toHaveCount(0);
     await weightDialog.getByRole('button', { name: 'Close' }).click();
 
     await page.getByRole('button', { name: 'Log food from Dashboard', exact: true }).click();
