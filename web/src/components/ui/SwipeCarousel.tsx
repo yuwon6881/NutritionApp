@@ -166,10 +166,11 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
 
   const guardWidth=useCallback((track:HTMLElement)=>{
     const width=track.clientWidth;
-    if(!width||width===lastWidthRef.current)return false;
-    const resized=lastWidthRef.current>0;
+    if(width===lastWidthRef.current)return false;
+    // A window that shrinks to nothing and comes back at its old size has lost its scroll position
+    // on the way, so zero counts as a width: the view is put back, never read as a swipe.
     lastWidthRef.current=width;
-    if(!resized)return false;
+    if(!width)return false;
     resizingUntil.current=performance.now()+120;
     pinTrack(activeRef.current,120);
     return true;

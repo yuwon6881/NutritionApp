@@ -51,7 +51,7 @@
 .stats-grid .eyebrow,
 .stat-card .eyebrow {
   margin: 0 0 6px !important;
-  font-size: 0.8125rem !important;
+  font-size: var(--text-sm) !important;
   font-weight: 620 !important;
   letter-spacing: -0.005em !important;
   text-transform: none !important;
@@ -79,7 +79,7 @@
 
 .stats-grid h2 .unit,
 .stat-card h2 .unit {
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--muted-foreground);
@@ -88,7 +88,7 @@
 .stats-grid p:not(.eyebrow),
 .stat-card p:not(.eyebrow),
 .stat-card .source {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--muted-foreground);
   margin: 4px 0 0;
   line-height: 1.35;
@@ -124,7 +124,7 @@
   }
   .stats-grid .eyebrow,
   .stat-card .eyebrow {
-    font-size: 0.68rem !important;
+    font-size: var(--text-2xs) !important;
     line-height: 1.2 !important;
     min-height: 2.3em;
     margin-bottom: 2px !important;
@@ -132,115 +132,25 @@
   }
   .stats-grid h2,
   .stat-card h2 {
-    font-size: 1.25rem !important;
+    font-size: var(--text-xl) !important;
     letter-spacing: -0.03em;
     text-align: left !important;
     justify-content: flex-start !important;
   }
   .stats-grid h2 .unit,
   .stat-card h2 .unit {
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
   }
   .stats-grid p:not(.eyebrow),
   .stat-card p:not(.eyebrow),
   .stat-card .source {
-    font-size: 0.68rem;
+    font-size: var(--text-2xs);
     line-height: 1.25;
     text-align: left !important;
   }
 }
 
 /* Energy tab stats tiles */
-.energy-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0 0 24px;
-  border-block: 0;
-}
-
-.energy-stats > div {
-  background: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 16px 18px;
-  display: grid;
-  grid-row: span 2;
-  grid-template-rows: subgrid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: start;
-  align-items: start;
-  text-align: left;
-  row-gap: 0;
-  column-gap: 8px;
-  min-width: 0;
-}
-
-:root[data-theme=dark] .energy-stats > div {
-  background: var(--raised);
-  border-color: var(--border);
-}
-
-.energy-stats dt {
-  font-size: 0.72rem;
-  font-weight: 680;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-  text-align: left;
-}
-
-.energy-stats dd {
-  margin: 6px 0 0;
-  font-size: 1.45rem;
-  font-weight: 760;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  color: var(--ink-strong);
-  font-variant-numeric: tabular-nums;
-  display: flex;
-  align-items: baseline;
-  justify-content: flex-start;
-  text-align: left;
-  gap: 3px;
-}
-
-.energy-stats dd .unit {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--muted-foreground);
-}
-
-.energy-stats > div > small {
-  margin-top: 0;
-  line-height: 1.2;
-  text-align: right;
-  white-space: nowrap;
-}
-
-@media (min-width: 640px) {
-  .energy-stats dt { grid-row: 1; grid-column: 1 / -1; align-self: start; }
-  .energy-stats > div:has(> small) dt { grid-column: 1; }
-  .energy-stats > div > small { grid-row: 1; grid-column: 2; align-self: start; }
-  .energy-stats dd { grid-row: 2; grid-column: 1 / -1; }
-}
-@media (min-width: 640px) and (max-width: 1023px) {
-  .energy-stats > div { padding: 14px 12px; column-gap: 6px; }
-  .energy-stats dt { font-size: 0.69rem; letter-spacing: 0.03em; }
-  .energy-stats > div > small { font-size: 0.72rem; }
-}
-
-.energy-stats small {
-  font-weight: 500;
-  letter-spacing: normal;
-  text-transform: none;
-  font-size: 0.78rem;
-  color: var(--muted-foreground);
-  text-align: left;
-}
-
-.energy-stats .is-surplus dd { color: var(--energy); }
-.energy-stats .is-deficit dd { color: var(--muted-foreground); }
 
 /* Charts: subtle gridlines, muted axis text, smooth trend line with gradient area */
 .chart-grid {
@@ -274,7 +184,6 @@
 
 .bar-chart-axis text,
 .bar-chart-plot text,
-.weight-chart text,
 .bar-axis-label {
   fill: var(--muted-foreground) !important;
   font-size: 11px !important;
@@ -283,7 +192,7 @@
 }
 
 .bar-chart-plot .bar-axis-label.is-selected { fill: var(--ink-strong) !important; font-weight: 700 !important; }
-.bar-chart-nav { color: var(--muted-foreground); font-size: 0.8125rem; font-weight: 550; }
+.bar-chart-nav { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; }
 
 /* Coaching guidance maintenance line: the energy colour, matching its legend swatch. */
 .coaching-progress .coaching-maintenance-line,
@@ -313,12 +222,6 @@
 .scale-dot { fill: var(--card) !important; stroke: var(--muted-foreground) !important; stroke-width: 2px !important; }
 .trend-dot { fill: var(--weight) !important; stroke: var(--card) !important; stroke-width: 2px !important; }
 .scale-dot.is-selected, .trend-dot.is-selected { stroke: var(--ink-strong) !important; stroke-width: 2.5px !important; }
-@media (max-width: 639px) {
-  .weight-chart-panel .chart-readout-grid dl { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .weight-chart-panel .chart-readout-grid dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
-  .weight-chart-panel .chart-readout-grid dl > div + div { border-top: 1px solid var(--border); }
-  .weight-chart-panel .chart-readout-grid dd { margin: 0; min-height: 0; font-size: 1rem; text-align: right; white-space: nowrap; }
-}
 
 .maintenance-line, .average-line { stroke: var(--ink-strong) !important; stroke-width: 2px !important; }
 .maintenance-line { stroke-dasharray: 6 4 !important; stroke-linejoin: round !important; opacity: 0.9 !important; fill: none !important; }
@@ -328,8 +231,7 @@
 .energy-intake,
 .energy-surplus,
 .energy-deficit,
-.bar-rect,
-.gh-bar {
+.bar-rect {
   rx: 6px;
 }
 
@@ -345,7 +247,7 @@
   padding: 4px 12px;
   border-radius: 999px;
   background: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--muted-foreground);
 }
@@ -371,103 +273,6 @@
   padding: 24px;
 }
 
-.weigh-in-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.weigh-in-row:last-child {
-  border-bottom: 0;
-}
-
-.weigh-in-date {
-  width: 52px;
-  height: 54px;
-  min-height: 54px;
-  border-radius: 14px;
-  background: var(--muted);
-  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-}
-
-:root[data-theme=dark] .weigh-in-date {
-  background: var(--raised);
-  border-color: var(--border);
-}
-
-.weigh-in-month {
-  font-size: 0.65rem;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--primary-ink);
-  line-height: 1;
-}
-
-:root[data-theme=dark] .weigh-in-month {
-  color: var(--primary);
-}
-
-.weigh-in-day {
-  font-size: 1.25rem;
-  font-weight: 780;
-  line-height: 1.1;
-  color: var(--ink-strong);
-  font-variant-numeric: tabular-nums;
-}
-
-.weigh-in-weekday {
-  font-size: 0.68rem;
-  font-weight: 550;
-  line-height: 1;
-  color: var(--muted-foreground);
-}
-
-.weigh-in-value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  min-width: 0;
-}
-
-.weigh-in-kg {
-  font-size: 1.2rem;
-  font-weight: 760;
-  letter-spacing: -0.025em;
-  color: var(--ink-strong);
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  white-space: nowrap;
-}
-
-.weigh-in-kg .unit {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--muted-foreground);
-}
-
-.weigh-in-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  min-width: 0;
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
-  margin: 0;
-}
-
 .weigh-in-actions { display: flex; gap: 6px; align-items: center; }
 .weigh-in-actions .button {
   width: 44px; height: 44px; min-height: 44px; border-radius: 999px;
@@ -476,6 +281,35 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .weigh-in-actions .button:hover { background: var(--muted); color: var(--ink-strong); }
-  .weigh-in-actions .weigh-in-delete:hover { background: color-mix(in srgb, var(--destructive) 12%, transparent); color: var(--destructive); }
 }
 .weigh-in-actions .button:focus-visible { outline: 2px solid var(--ring); }
+
+/* Latest weigh-ins: one line each, date then weight then change. */
+.weigh-in-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 52px; border-top: 1px solid var(--border); }
+.weigh-in-date { color: var(--muted-foreground); font-size: var(--text-md); white-space: nowrap; }
+.weigh-in-date strong { font-weight: 600; }
+.weigh-in-value { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-width: 0; padding-block: 6px; }
+.weigh-in-kg { display: flex; align-items: baseline; gap: 4px; margin: 0; color: var(--ink-strong); font-size: var(--text-lg); line-height: 1.3; white-space: nowrap; }
+.weigh-in-kg .unit { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; }
+.weigh-in-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
+/* A chart's readout is one line: the day on the left, its figures on the right. */
+.weight-chart-panel .chart-readout.chart-readout-grid { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 48px; padding: 8px 0; border-top: 0; }
+.weight-chart-panel .chart-readout-grid dl { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; margin-inline-start: auto; }
+.weight-chart-panel .chart-readout-grid dl > div { display: flex; align-items: baseline; gap: 6px; }
+.weight-chart-panel .chart-readout-grid dd { margin: 0; min-height: 0; font-size: var(--text-body); line-height: 1.5rem; white-space: nowrap; }
+.weight-chart-panel .chart-readout-grid dd.is-absent { color: var(--muted-foreground); font-size: var(--text-md); font-weight: 500; }
+.weight-chart-panel .chart-readout-grid dt { white-space: nowrap; }
+/* Trend and scale give three figures whose labels grow on an estimated day. Each keeps its own line, or its
+   own column from 768 px, so reading another day never moves the chart. */
+@media (max-width: 767px) {
+  .weight-chart-panel .chart-readout-grid[data-view=both] dl { display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 2px; width: 100%; }
+  .weight-chart-panel .chart-readout-grid[data-view=both] dl > div { justify-content: space-between; }
+}
+@media (min-width: 768px) {
+  .weight-chart-panel .chart-readout.chart-readout-grid[data-view=both] { flex-wrap: nowrap; }
+  .weight-chart-panel .chart-readout-grid[data-view=both] dl { flex-wrap: nowrap; gap: 24px; }
+  .weight-chart-panel .chart-readout-grid[data-view=both] dl > div { display: block; }
+}
+@media (min-width: 1024px) {
+  .weigh-in-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
+}

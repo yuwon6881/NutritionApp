@@ -2,7 +2,7 @@
 .ai-capture{margin:0 0 16px}
 .ai-capture-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ai-capture-action{min-width:0;white-space:nowrap}
-.ai-capture-drop{display:flex;align-items:center;justify-content:center;gap:8px;min-height:96px;padding:16px;border-radius:16px;border:1px dashed var(--border);font-size:.875rem;font-weight:600;color:var(--ink-strong);text-align:center;cursor:pointer;outline-offset:3px;transition:border-color var(--motion-control) ease,background-color var(--motion-control) ease}
+.ai-capture-drop{display:flex;align-items:center;justify-content:center;gap:8px;min-height:96px;padding:16px;border-radius:16px;border:1px dashed var(--border);font-size:var(--text-md);font-weight:600;color:var(--ink-strong);text-align:center;cursor:pointer;outline-offset:3px;transition:border-color var(--motion-control) ease,background-color var(--motion-control) ease}
 .ai-capture-drop:focus-visible{outline:2px solid var(--ring)}
 .ai-capture-drop.dragging{border-color:var(--primary);background:var(--primary-tint)}
 .ai-capture-drop.disabled{cursor:not-allowed;opacity:.6}

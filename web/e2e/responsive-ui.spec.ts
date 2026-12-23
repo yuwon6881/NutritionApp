@@ -175,9 +175,9 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
       await capture(page,`${theme}-${width}-Dashboard-${section}`);
     }
     await page.getByRole('button',{name:'Add photo set',exact:true}).click();
-    const photoDialog=page.getByRole('dialog',{name:'Upload physique photo set',exact:true});
+    const photoDialog=page.getByRole('dialog',{name:'Add photo set',exact:true});
     await expect(photoDialog).toBeVisible();
-    await expect(photoDialog.getByRole('heading',{name:'Upload physique photo set',exact:true})).toBeVisible();
+    await expect(photoDialog.getByRole('heading',{name:'Add photo set',exact:true})).toBeVisible();
     await capture(page,`${theme}-${width}-Photo-dialog`);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);

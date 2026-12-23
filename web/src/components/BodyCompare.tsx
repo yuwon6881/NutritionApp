@@ -1,9 +1,10 @@
-import {Fragment,useState} from 'react';
+import {Fragment,useState,type ReactNode} from 'react';
 import {ArrowLeft,ArrowLeftRight,Calendar,Scale} from 'lucide-react';
 import type {BodyMeasurementKey,BodyRecord,PhysiqueAngle} from '../types';
 import {Button} from './ui/Button';
 import {EmptyState} from './ui/EmptyState';
 import {SegmentedControl} from './ui/SegmentedControl';
+import {SkeletonBlock,SkeletonRegion} from './ui/Skeleton';
 import {displayWeight,weightLabel} from '../lib/units';
 import {number,readableDate} from '../lib/format';
 import {angleLabel,angles,bodyFatMethods,circumferenceUnitFor,measurementGroups,measurementLabel,photoContentUrl} from '../lib/bodyMeasurements';
@@ -25,6 +26,26 @@ export interface BodyCompareProps{
 
 const signed=(value:number,digits:number)=>(value>0?'+':'')+number(value,digits);
 
+function CompareHeading({backLabel,onBack,children}:{backLabel:string;onBack:()=>void;children?:ReactNode}){
+  return <header className="page-heading photo-view-heading body-compare-heading">
+    <div className="subpage-header-title"><Button variant="tertiary" size="sm" className="subpage-back-button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true"/>{backLabel}</Button><h2>Compare</h2></div>
+    {children&&<div className="body-compare-header-actions">{children}</div>}
+  </header>;
+}
+
+/** Placeholder shaped like the pickers, the summary strip and the photos, under the real heading. */
+export function BodyCompareSkeleton({backLabel,onBack}:{backLabel:string;onBack:()=>void}){
+  return <>
+    <CompareHeading backLabel={backLabel} onBack={onBack}/>
+    <SkeletonRegion label="Loading your records…" className="panel body-compare-panel body-compare-skeleton">
+      <SkeletonBlock height={76} radius={18}/>
+      <SkeletonBlock height={56} radius={18}/>
+      <SkeletonBlock width="60%" height={44} radius={14}/>
+      <SkeletonBlock height={360} radius={20}/>
+    </SkeletonRegion>
+  </>;
+}
+
 export function BodyCompare({records,initialPastIndex,initialPresentIndex,weightUnit,backLabel,onBack,onEditRecord}:BodyCompareProps){
   // Sorted descending (newest first).
   const sorted=records;
@@ -41,13 +62,12 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
 
   const presentRecord=sorted.find(r=>r.id===presentId)??sorted[0];
   const pastRecord=sorted.find(r=>r.id===pastId)??(sorted.length>1?sorted[sorted.length-1]:sorted[0]);
-  const backButton=<Button variant="tertiary" size="sm" className="subpage-back-button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true"/>{backLabel}</Button>;
 
   if(sorted.length<2){
-    return <section className="panel body-compare-panel">
-      <header className="page-heading photo-view-heading"><div className="subpage-header-title">{backButton}<h2>Compare records</h2></div></header>
+    return <>
+      <CompareHeading backLabel={backLabel} onBack={onBack}/>
       <EmptyState size="card" icon={Scale} title="At least 2 records required" description="Add another record to compare." action={<Button variant="secondary" onClick={onBack}>Return to records</Button>}/>
-    </section>;
+    </>;
   }
 
   const swapDates=()=>{setPresentId(pastId);setPastId(presentId);};
@@ -98,13 +118,11 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
     <td data-label="Change">{delta?<span className={`compare-delta-badge ${Math.abs(delta.value)<0.05?'neutral':delta.value<0?'negative':'positive'}`}>{delta.text}</span>:'—'}</td>
   </tr>;
 
-  return <section className="panel body-compare-panel">
-    <header className="page-heading photo-view-heading">
-      <div className="subpage-header-title">{backButton}<h2>Side-by-side comparison</h2></div>
-      <div className="body-compare-header-actions">
-        <SegmentedControl<'cm'|'in'> id="compare-unit-toggle" label="Measurement unit" value={unit} onChange={setUnit} options={[{value:'cm',label:'cm'},{value:'in',label:'in'}]}/>
-      </div>
-    </header>
+  return <>
+    <CompareHeading backLabel={backLabel} onBack={onBack}>
+      <SegmentedControl<'cm'|'in'> id="compare-unit-toggle" label="Measurement unit" value={unit} onChange={setUnit} options={[{value:'cm',label:'cm'},{value:'in',label:'in'}]}/>
+    </CompareHeading>
+    <section className="panel body-compare-panel">
 
     <div className="body-compare-selectors-bar">
       <CompareRecordPicker role="Past" records={sorted} value={pastRecord.id} onChange={setPastId}/>
@@ -159,5 +177,6 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
         </table>
       </div>
     </div>}
-  </section>;
+    </section>
+  </>;
 }

@@ -1,9 +1,16 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,LoaderCircle} from 'lucide-react';
+import {ArrowRight,BookOpen,Compass,LoaderCircle,TrendingUp} from 'lucide-react';
 import {Button} from './ui/Button';
 import {Brand} from './ui/Brand';
 import {CardFeedback} from './ui/CardFeedback';
 import {centralAuthError} from '../lib/centralAuthError';
+import './auth.css';
+
+const FEATURES=[
+  {icon:BookOpen,name:'Food diary',detail:'Log meals and see what is left today'},
+  {icon:Compass,name:'Targets',detail:'Calories and macros that follow your weight'},
+  {icon:TrendingUp,name:'Progress',detail:'Weight, energy and body history'},
+] as const;
 
 export function Auth({onLogin:_onLogin,sessionExpired=false}:{onLogin?:(id:string)=>void;sessionExpired?:boolean}){
   const [errorCode]=useState(()=>new URLSearchParams(window.location.search).get('central_error'));
@@ -23,9 +30,11 @@ export function Auth({onLogin:_onLogin,sessionExpired=false}:{onLogin?:(id:strin
           <div className="brand"><Brand size={32}/> Nutrition</div>
         </header>
         <section className="panel auth-card" aria-labelledby="auth-heading">
-          <p className="eyebrow">Your food diary</p>
           <h1 id="auth-heading">Sign in to Nutrition</h1>
-          <p className="auth-description">Use your Fitness Account to access your diary, nutrition targets, and progress.</p>
+          <p className="auth-description">Use your Fitness Account to open your diary.</p>
+          <ul className="auth-features" aria-label="Nutrition features">
+            {FEATURES.map(({icon:Icon,name,detail})=><li key={name}><Icon size={20} aria-hidden="true"/><div><strong>{name}</strong><span>{detail}</span></div></li>)}
+          </ul>
           {sessionExpired&&!errorCode&&<CardFeedback
             tone="info"
             title="Session expired"
@@ -44,11 +53,10 @@ export function Auth({onLogin:_onLogin,sessionExpired=false}:{onLogin?:(id:strin
             window.setTimeout(()=>window.location.assign('/api/auth/central/start'),120);
           }}>
             <span>{starting?'Opening Fitness Account…':'Sign in with Fitness Account'}</span>
-            {starting?<LoaderCircle size={18} className="spin" aria-hidden="true"/>:<ArrowRight size={18}/>}
+            {starting?<LoaderCircle size={18} className="spin" aria-hidden="true"/>:<ArrowRight size={18} aria-hidden="true"/>}
           </Button>
           <p className="auth-registration">New to Nutrition? You can create an account on the next screen.</p>
         </section>
-        <footer className="auth-footer">Food diary <span aria-hidden="true">·</span> Nutrition targets <span aria-hidden="true">·</span> Progress</footer>
       </div>
     </main>
   );

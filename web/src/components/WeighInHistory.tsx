@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {ChevronDown,CloudDownload,MoreHorizontal,Pencil,Scale,Trash2} from 'lucide-react';
 import type {ProgressSummary,Weight} from '../types';
 import {displayWeight,weightLabel,type unitsFor} from '../lib/units';
-import {monthShort,readoutDate,weekdayShort} from '../lib/format';
+import {readoutDate,shortDate,weekdayShort} from '../lib/format';
 import {changeSincePrevious,mergeWeighInRows} from '../lib/weighInList';
 import {weightContextLabel} from '../lib/weightContext';
 import {WeighInChange,WeighInContext} from './WeighInBadges';
@@ -67,11 +67,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
         const context=weightContextLabel(weight.context);
         const spoken=readoutDate(weight.date);
         return <li className="weigh-in-row" key={weight.id}>
-          <time className="weigh-in-date" dateTime={weight.date}>
-            <span className="weigh-in-month">{monthShort(weight.date)}</span>
-            <strong className="weigh-in-day">{Number(weight.date.slice(8,10))}</strong>
-            <span className="weigh-in-weekday">{weekdayShort(weight.date)}</span>
-          </time>
+          <time className="weigh-in-date" dateTime={weight.date}><strong>{shortDate(weight.date)}</strong> <span>{weekdayShort(weight.date)}</span></time>
           <div className="weigh-in-value">
             <p className="weigh-in-kg">
               <span className="figure">{displayWeight(weight.kg,units.weight,1)}</span> <span className="unit">{unit}</span>
@@ -90,7 +86,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
         </li>;
       })}</ul>
       {showAll&&history.loading&&<div className="weigh-in-loading" role="status" aria-busy="true"><span className="sr-only">Loading older weigh-ins</span>
-        {[0,1].map(index=><div key={index} className="weigh-in-row" aria-hidden="true"><SkeletonBlock width={54} height={58} radius={10}/><div className="weigh-in-value"><SkeletonBlock width={72} height={20}/><SkeletonBlock width={68} height={22} radius={999}/></div></div>)}
+        {[0,1].map(index=><div key={index} className="weigh-in-row" aria-hidden="true"><SkeletonBlock width={76} height={16}/><div className="weigh-in-value"><SkeletonBlock width={72} height={20}/><SkeletonBlock width={56} height={14}/></div></div>)}
       </div>}
       {showAll&&history.error&&<CardFeedback title="Older weigh-ins unavailable" message={history.error} action={{label:'Retry',onClick:loadMore,disabled:history.loading}}/>}
       {(hasHidden||showAll)&&editable.length>INITIAL_ROWS-1&&<div className="weigh-in-more" ref={moreRef}>

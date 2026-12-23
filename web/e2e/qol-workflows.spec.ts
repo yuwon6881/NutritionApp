@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockNativeDevice } from './helpers/nativeDevice';
 import { seedMobileUser, todayInTestZone } from './helpers/seed';
+import {openSettingsSection} from './helpers/settings';
 
 const SAMPLE_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -45,7 +46,7 @@ test.describe('quality of life workflows', () => {
     await expect(page.locator('.food-day-summary')).toBeVisible();
     await expect(page.getByText('Afternoon shake')).toBeVisible();
     await expect(page.locator('.food-day-nutrients')).toContainText(/\d+\s+g\s+(?:left|over)|On target/);
-    await expect(page.locator('.food-day-fiber')).toContainText('8 g');
+    await expect(page.locator('.food-day-status-text')).toContainText(/Fiber\s*8 g/);
   });
 
   test('coach plan step jumps stay outside progress chrome and body copy stays explicit', async ({ page, request, context }) => {
@@ -58,7 +59,7 @@ test.describe('quality of life workflows', () => {
     await page.getByRole('button', { name: 'Coach', exact: true }).last().click();
     await expect(page.getByRole('heading', { name: 'Coach', exact: true })).toBeVisible();
 
-    await expect(page.getByRole('group', { name: 'Edit part of your plan' })).toBeVisible();
+    for (const name of ['Edit goal', 'Edit macros', 'Edit body']) await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Edit plan', exact: true }).click();
 
     await expect(page.locator('.coach-step-progress button')).toHaveCount(0);
@@ -75,7 +76,7 @@ test.describe('quality of life workflows', () => {
     let dialog = page.getByRole('dialog', { name: 'Add body record' });
     await dialog.getByLabel('Waist (cm)').fill('82');
     await dialog.getByLabel('Chest (cm)').fill('98');
-    await dialog.getByRole('button', { name: 'Save Body record', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Save body record', exact: true }).click();
     await expect(dialog).toBeHidden();
 
     // Opening another record leaves inputs empty until Copy previous measurements is clicked.
@@ -95,8 +96,7 @@ test.describe('quality of life workflows', () => {
 
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({ timeout: 30000 });
-    await page.getByRole('button', { name: 'Settings', exact: true }).last().click();
-    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible({ timeout: 30000 });
+    await openSettingsSection(page, 'This device');
 
     const [jsonDownload] = await Promise.all([
       page.waitForEvent('download'),

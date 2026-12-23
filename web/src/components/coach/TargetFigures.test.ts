@@ -33,6 +33,7 @@ describe('TargetFigures',()=>{
     const html=render(result,66.3);
     expect(html.match(/<strong>/g)?.length).toBeGreaterThanOrEqual(4);
     expect(html).toContain('132 <span class="unit">g</span>');
-    expect(html).toContain('of energy');
+    // One bar splits the day's energy between the three; the figures under it carry the grams.
+    expect(html.match(/class="[^"]*target-macro-bar/g)?.length).toBe(1);
   });
 });

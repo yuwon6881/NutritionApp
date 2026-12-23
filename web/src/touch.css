@@ -12,7 +12,6 @@
 }
 
 @media (max-width:1023px){
-  .food-row-star{width:var(--touch-target);height:var(--touch-target);min-height:var(--touch-target)!important}
   .custom-time-option{min-height:var(--touch-target)}
   .custom-time-now-btn{min-height:var(--touch-target);padding:4px 14px}
   /* The 22px box stays visual; the card toggles too, but the box itself must be hittable. */
@@ -34,7 +33,7 @@
   width:min(460px,calc(100vw - 32px));min-height:var(--touch-target);
   padding:10px 12px;border:1px solid var(--border);border-radius:14px;
   background:var(--card);color:var(--foreground);box-shadow:var(--shadow);
-  font-size:.875rem;line-height:1.5;
+  font-size:var(--text-md);line-height:1.5;
   touch-action:pan-y;
   user-select:none;-webkit-user-select:none;
 }

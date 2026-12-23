@@ -1,6 +1,6 @@
 import type {Mutation,MutationConflict} from '../types';
 import {idbGet} from './idb';
-import {extractLegacyMutationConflicts} from './mutationConflicts';
+import {extractLegacyMutationConflicts,hasOutdatedConflicts} from './mutationConflicts';
 
 export type RetainedMutations={queue:Mutation[];conflicts:MutationConflict[]};
 type StoredMutations={queue?:Mutation[];conflicts?:MutationConflict[]};
@@ -33,7 +33,5 @@ export async function readRetainedMutations(db:IDBDatabase,user:string):Promise<
   const record=await idbGet<StoredMutations>(db,'mutations',user);
   const queue=record?.queue??[];
   const conflicts=record?.conflicts??[];
-  const hasLegacyConflict=queue.some(mutation=>typeof (mutation as Mutation&{error?:unknown}).error==='string'&&
-    ((mutation as Mutation&{error:string}).error).toLowerCase().includes('conflict'));
-  return hasLegacyConflict?migrateLegacyMutationConflicts(db,user):{queue,conflicts};
+  return hasOutdatedConflicts(queue,conflicts)?migrateLegacyMutationConflicts(db,user):{queue,conflicts};
 }

@@ -8,73 +8,27 @@
 @keyframes logFoodRise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes logFoodPop{0%{transform:scale(.94);opacity:.6}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
 /* Quick add and manual entry are fallbacks, so they read as quiet text actions beside the method tabs, not as a second row of primary choices. */
-.food-modal .dialog-toolbar.food-entry-shortcuts{display:flex;flex-direction:row;justify-content:flex-end;gap:4px;width:auto;margin-bottom:8px}
-.food-modal .dialog-toolbar.food-entry-shortcuts>.button{width:auto;min-height:44px;gap:6px;font-size:.875rem;font-weight:550;color:var(--primary-ink);border-radius:12px}
-.food-modal .food-entry-shortcuts>.button svg{color:var(--primary-ink)}
-@media (min-width:1024px){.food-modal .food-entry-shortcuts>.button{min-height:36px}}
 
 /* Method choices sit in a sunken track; the raised card slides between them. */
-.food-selection .segmented-control.food-methods,
-.ai-logging-form .segmented-control.ai-mode-choice{gap:3px;margin:0 0 20px;padding:4px;border-radius:14px;background:var(--muted);border:1px solid var(--border)}
-.food-methods .selection-indicator-marker,
-.ai-mode-choice .selection-indicator-marker{border-radius:10px;background:var(--raised);box-shadow:0 0 0 1px var(--border),var(--shadow)}
-.food-methods .selection-indicator-marker::after,
-.ai-mode-choice .selection-indicator-marker::after{display:none}
-.food-selection .segmented-control.food-methods>.button,
-.ai-logging-form .segmented-control.ai-mode-choice>.button{border-radius:10px;color:var(--muted-foreground);font-weight:550}
-.food-selection .segmented-control.food-methods>.button.segment-active,
-.ai-logging-form .segmented-control.ai-mode-choice>.button.segment-active{color:var(--ink-strong);font-weight:600}
-.food-methods>.button.segment-active svg,
-.ai-mode-choice>.button.segment-active svg{color:var(--primary-ink)}
 @media (max-width:1023px){
   /* Icon over label reads like Android navigation and keeps each label whole at 360 px. */
   .food-selection .segmented-control.food-methods>.button,
-  .ai-logging-form .segmented-control.ai-mode-choice>.button{flex-direction:column;gap:3px;height:54px;min-height:54px;padding:6px 2px;font-size:.75rem;line-height:1.15;font-weight:600}
+  .ai-logging-form .segmented-control.ai-mode-choice>.button{flex-direction:column;gap:3px;height:54px;min-height:54px;padding:6px 2px;font-size:var(--text-xs);line-height:1.15;font-weight:600}
 }
 
 /* Search and barcode panels. */
 .food-method-panel{min-width:0}
-.food-modal .search-line .field>label{font-size:.8125rem}
+.food-modal .search-line .field>label{font-size:var(--text-sm)}
 .food-modal .food-search-results{gap:8px;margin-top:14px}
-.food-modal .food-row.interactive{padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--card);animation:logFoodRise var(--motion-panel) var(--motion-ease) both;animation-delay:calc(var(--i,0) * 28ms);transition:border-color var(--motion-control) ease,background var(--motion-control) ease,transform 100ms ease}
-.food-modal .food-row.interactive .food-description strong{display:block;font-size:.9375rem;font-weight:600;line-height:1.35;color:var(--ink-strong)}
-.food-modal .food-row.interactive .food-description small{margin-top:3px;font-size:.8125rem;line-height:1.45;color:var(--muted-foreground)}
-.food-modal .food-row.interactive:active{transform:scale(.985);background:var(--muted)}
-@media (hover:hover) and (pointer:fine){
-  .food-modal .food-row.interactive:hover{border-color:color-mix(in srgb,var(--primary) 30%,var(--border))}
-}
 
 /* Barcode: the camera is the main path on phones, so it gets the thumb-sized action. */
-.barcode-scan-hero{display:none}
 @media (max-width:1023px){
-  .barcode-scan-hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 14px;margin:0 0 18px;padding:16px;border-radius:16px;background:var(--primary-tint);border:1px solid color-mix(in srgb,var(--primary) 24%,var(--border))}
-  .barcode-scan-hero-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--card);color:var(--primary-ink);box-shadow:var(--shadow)}
-  .barcode-scan-hero-text{display:grid;gap:2px;min-width:0}
-  .barcode-scan-hero-text strong{font-size:.95rem;font-weight:650;color:var(--ink-strong)}
-  .barcode-scan-hero-text small{font-size:.8125rem;color:var(--muted-foreground)}
-  .barcode-scan-hero-action{grid-column:1/-1;width:100%;min-height:48px;font-weight:600}
   /* The hero replaces the in-field camera icon at these widths; one control, one name. */
   .food-modal .search-line .field-inside-action:has(.barcode-camera-btn){display:none}
 }
 
-.food-modal .recent-foods-heading{flex-direction:column;align-items:flex-start;gap:2px}
-.food-modal .recent-foods-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;align-items:stretch}
-.food-modal .recent-food-card{min-height:60px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--card);animation:logFoodRise var(--motion-panel) var(--motion-ease) both;animation-delay:calc(var(--i,0) * 28ms);transition:border-color var(--motion-control) ease,background var(--motion-control) ease,transform 100ms ease}
-.food-modal .recent-food-name{font-size:.9375rem;font-weight:600;line-height:1.25;color:var(--ink-strong);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;word-break:normal;overflow-wrap:break-word}
-.food-modal .recent-food-portion{font-size:.8125rem;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.food-modal .recent-food-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;text-align:right}.food-modal .recent-food-energy{font-size:.9375rem;font-weight:600;color:var(--ink-strong);font-variant-numeric:tabular-nums}.food-modal .recent-food-macros{margin:0;gap:2px 6px;justify-content:flex-end;font-size:.72rem}
-.food-modal .recent-food-card:active{transform:scale(.985);background:var(--muted)}
-@media (hover:hover) and (pointer:fine){
-  .food-modal .recent-food-card:hover{border-color:color-mix(in srgb,var(--primary) 30%,var(--border))}
-}
-@media (max-width:639px){
-  .food-modal .recent-foods-grid{grid-template-columns:1fr}
-  .food-modal .recent-food-card{padding:10px 12px}
-}
-
 /* Your foods. */
 @media (max-width:639px){
-  .food-modal .saved-foods-header p{display:none}
   .food-modal .saved-filter-segments{margin-bottom:12px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
 }
 
@@ -111,7 +65,7 @@
 :root[data-theme=dark] .ai-photo-preview-bar{background:var(--raised)}
 .ai-photo-actions-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;width:100%}
 .ai-photo-action-group{display:flex;align-items:center;gap:8px}
-:root .button.ai-photo-action-btn{min-height:34px!important;padding:4px 12px!important;font-size:.8125rem!important;font-weight:600!important;gap:6px!important;border-radius:8px!important;background:var(--muted)!important;border:1px solid var(--border)!important;color:var(--foreground)!important}
+:root .button.ai-photo-action-btn{min-height:34px!important;padding:4px 12px!important;font-size:var(--text-sm)!important;font-weight:600!important;gap:6px!important;border-radius:8px!important;background:var(--muted)!important;border:1px solid var(--border)!important;color:var(--foreground)!important}
 :root[data-theme=dark] .button.ai-photo-action-btn{background:color-mix(in srgb,var(--primary) 10%,var(--raised))!important;border-color:var(--border)!important;color:var(--ink-strong)!important}
 @media (hover:hover) and (pointer:fine){
   :root .button.ai-photo-action-btn:hover:not(:disabled){background:var(--primary-tint)!important;border-color:color-mix(in srgb,var(--primary) 35%,var(--border))!important;color:var(--primary-ink)!important}
@@ -124,7 +78,7 @@
 }
 .ai-logging-form .card-feedback{margin:4px 0 12px}
 .ai-logging-form .modal-actions{align-items:center;gap:10px 16px}
-.ai-form-hint{display:inline-flex;align-items:center;gap:7px;margin:0 auto 0 0;font-size:.8125rem;line-height:1.4;color:var(--muted-foreground)}
+.ai-form-hint{display:inline-flex;align-items:center;gap:7px;margin:0 auto 0 0;font-size:var(--text-sm);line-height:1.4;color:var(--muted-foreground)}
 .ai-form-hint svg{flex-shrink:0;color:var(--muted-foreground)}
 @media (max-width:1023px){
   .ai-logging-form .modal-actions{gap:10px}
@@ -135,8 +89,6 @@
 .spin-icon{animation:spin 900ms linear infinite}
 
 /* Quick add: one number, read at a glance. */
-.quick-add-calories input{min-height:54px;font-size:1.6rem;font-weight:700;letter-spacing:-.02em;text-align:center;color:var(--ink-strong)}
-.quick-add-calories input::placeholder{color:var(--border)}
 .quick-add-macros-section{display:grid;gap:10px;margin:2px 0 6px}
 .quick-add-macros-toggle{justify-self:start;min-height:44px;gap:6px;color:var(--primary-ink);font-weight:600}
 :root[data-theme=dark] .quick-add-macros-toggle{color:var(--primary)}
@@ -162,7 +114,7 @@
   /* Secondary actions share a row; the commit action takes the full bottom row, nearest the thumb. */
   .food-modal .modal-actions{display:flex;flex-wrap:wrap;gap:8px}
   .food-modal .modal-actions>.button{flex:1 1 0;min-width:0;padding-inline:12px;gap:6px;white-space:nowrap}
-  .food-modal .modal-actions>.button.primary{flex:1 1 100%;order:1;min-height:50px;font-size:.9375rem;font-weight:600}
+  .food-modal .modal-actions>.button.primary{flex:1 1 100%;order:1;min-height:50px;font-size:var(--text-base);font-weight:600}
   .food-modal .quick-add .modal-actions{border-top:0}
 }
 @media (min-width:640px) and (max-width:1023px){
@@ -251,7 +203,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 1.125rem;
+    font-size: var(--text-lg);
     line-height: 1.25;
   }
 
@@ -261,7 +213,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     line-height: 1.2;
     color: var(--muted-foreground);
   }
@@ -297,13 +249,13 @@
   }
 
   .review-food-pinned .live-calorie-value strong {
-    font-size: 1.45rem;
+    font-size: var(--text-2xl);
     line-height: 1;
     color: var(--primary-ink);
   }
 
   .review-food-pinned .live-calorie-value .unit {
-    font-size: 0.8125rem;
+    font-size: var(--text-sm);
     color: var(--muted-foreground);
   }
 
@@ -314,29 +266,22 @@
 
 /* Batch review: the day as it would stand once the batch is logged. Logged food keeps the
    Dashboard ring colour; the batch is a lighter arc after it so the two read apart. */
-.day-energy-preview{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid var(--border);border-radius:16px;padding:16px 20px;margin-bottom:18px;background:var(--card)}
-.day-energy-preview-figures{flex:1;min-width:0}
-.day-energy-preview .eyebrow{margin-bottom:10px!important}
-.day-energy-preview-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 6px;font-variant-numeric:tabular-nums}
-.day-energy-preview-total strong{font-size:1.45rem;font-weight:700;letter-spacing:-.03em;white-space:nowrap;color:var(--ink-strong)}
-.day-energy-preview-total span{font-size:.875rem;color:var(--muted-foreground);white-space:nowrap}
-.day-energy-preview-detail{display:flex;align-items:center;gap:8px;margin:0;font-size:.8125rem;font-variant-numeric:tabular-nums;color:var(--foreground)}
-.day-energy-preview-note{font-size:.8125rem;margin:0;color:var(--muted-foreground)}
-.day-energy-swatch{width:10px;height:10px;border-radius:50%;flex-shrink:0}
-.day-energy-swatch.logged{background:var(--energy)}
-.day-energy-preview .energy-ring{width:108px;max-width:36%}
 /* The preview ring is small, so its centre reads larger than the Dashboard ring's; going over the target retains the normal energy semantic colour. */
-.day-energy-preview .energy-ring .ring-value{font-size:24px}
-.day-energy-preview .energy-ring .ring-label{font-size:14px;font-weight:550}
-.day-energy-preview .energy-ring .ring-over{fill:var(--energy)}
 .ring-pending{stroke:color-mix(in srgb,var(--energy) 40%,var(--track));stroke-linecap:round;transition:stroke-dasharray var(--motion-layout) var(--motion-ease),stroke-dashoffset var(--motion-layout) var(--motion-ease)}
-@media (max-width:639px){.day-energy-preview{padding:14px 16px;gap:12px}.day-energy-preview .energy-ring{width:92px}}
 .food-search-spinner{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;color:var(--muted-foreground)}
 .food-search-spinner>svg{animation:spin 900ms linear infinite}
 @media (prefers-reduced-motion:reduce){.food-search-spinner>svg{animation:none}}
 /* Picker placeholder while the diary date or an unfinished batch opens; rows share the real row card's outline. */
-.log-food-skeleton{gap:14px}
-.log-food-skeleton-shortcuts{display:flex;gap:8px;justify-content:flex-end}
-.log-food-skeleton-list{display:grid;gap:8px;margin-top:6px}
-.log-food-skeleton-row{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 14px;border:1px solid var(--border);border-radius:14px}
-.log-food-skeleton-copy{flex:1;display:grid;gap:8px;min-width:0}
+
+/* Quick add: the calorie figure is the form. */
+.food-modal .quick-add .quick-add-calories>label{display:block;text-align:center}
+.food-modal .quick-add .quick-add-calories input{height:auto;min-height:76px;padding:4px 0;border-width:0 0 1px;border-radius:0;background:transparent;color:var(--ink-strong);font-size:var(--text-6xl);font-weight:760;letter-spacing:-.045em;line-height:1.2;text-align:center}
+.food-modal .quick-add .quick-add-calories input:is(:focus,:focus-visible){border-color:var(--primary);background:transparent;outline:none;box-shadow:0 1px 0 var(--primary)}
+.food-modal .quick-add .quick-add-calories input::placeholder{color:var(--border)}
+.food-modal .quick-add .quick-add-calories>small{text-align:center}
+.log-food-skeleton{gap:16px}
+.log-food-skeleton-shortcuts{display:flex;gap:24px;padding-block:6px}
+.log-food-skeleton-list{display:grid}
+.log-food-skeleton-row{display:flex;align-items:center;gap:14px;min-height:68px;border-top:1px solid var(--border)}
+.log-food-skeleton-row:first-of-type{margin-top:12px;border-top:0}
+.log-food-skeleton-copy{display:grid;flex:1;gap:8px;min-width:0}

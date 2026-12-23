@@ -1,5 +1,6 @@
 import type {AppState,Mutation} from '../types';
 import {project} from './projection';
+import {isViewChoice} from './viewChoice';
 
 /** Acknowledges one queued operation against a state, never regressing a newer saved revision. */
 export function acknowledgeState(state:AppState,op:Mutation,revision:number):AppState{
@@ -16,7 +17,7 @@ export function acknowledgeState(state:AppState,op:Mutation,revision:number):App
   if(op.kind==='entry'||op.kind==='day')next.diaryRevision=Math.max(state.diaryRevision??0,revision);
   if(['profile','entry','weight','weight_move','day'].includes(op.kind))next.trajectoryRevision=Math.max(state.trajectoryRevision??0,revision);
   if(op.kind==='settings'){
-    if(next.settings)next.settings={...next.settings,revision};
+    if(next.settings&&!isViewChoice(op))next.settings={...next.settings,revision};
   }else if(op.kind==='weight_move'){
     next.weights=next.weights.map(row=>row.id===op.recordId||row.date===(op.data as {date:string}).date?{...row,revision}:row);
   }else if(op.kind!=='profile'){

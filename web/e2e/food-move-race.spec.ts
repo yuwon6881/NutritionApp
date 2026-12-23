@@ -50,7 +50,7 @@ test('bulk move issued while the batch that created those entries is still synci
     await page.getByLabel('Meal time',{exact:true}).fill('22:24');
     await page.getByRole('button',{name:'Add to batch',exact:true}).click();
   }
-  await page.getByRole('button',{name:/^Log all 4 foods$/,exact:true}).click();
+  await page.getByRole('button',{name:/^Log 4 foods$/,exact:true}).click();
   await page.getByRole('button',{name:'Food Log',exact:true}).click();
 
   // The batch returns to the diary immediately; the four creates are held mid-flight.

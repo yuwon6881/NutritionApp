@@ -2,8 +2,9 @@ import {test,expect,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signIn} from './signIn';
 import {ensureAcceptedPlan} from './helpers/acceptedPlan';
+import {openSettingsSection,type SettingsSectionName} from './helpers/settings';
 
-async function openSettings(page:Page){
+async function openSettings(page:Page,section:SettingsSectionName='General'){
   await page.route('**/api/notifications/status*',route=>route.fulfill({json:{
     configured:true,thisDeviceSubscribed:true,reminderEnabled:true,weekday:1,localTime:'08:00',timeZoneId:'Asia/Kuala_Lumpur'
   }}));
@@ -24,8 +25,7 @@ async function openSettings(page:Page){
   }
   await ensureAcceptedPlan(page.request);
   await page.reload();
-  await page.getByRole('button',{name:'Settings',exact:true}).first().click();
-  await expect(page.locator('#settings-weight-unit-lb')).toBeVisible();
+  await openSettingsSection(page,section);
 }
 
 test('rapid offline preferences survive reload and sync without overwriting each other',async({page,context})=>{
@@ -46,19 +46,20 @@ test('rapid offline preferences survive reload and sync without overwriting each
     for(const id of ['settings-weight-unit-lb','settings-energy-unit-kj','settings-height-unit-ft-in']){
       document.getElementById(id)!.click();
     }
-    const weekday=document.getElementById('coaching-check-in-weekday') as HTMLSelectElement;
-    weekday.value='5';
-    weekday.dispatchEvent(new Event('change',{bubbles:true}));
   });
+  // The check-in day lives in another section; it is changed while the unit writes may still be saving.
+  await openSettingsSection(page,'Diary & coaching');
+  await page.locator('#coaching-check-in-weekday').selectOption('5');
   const assertPreferences=async()=>{
+    await openSettingsSection(page,'Diary & coaching');
     await expect(page.locator('#coaching-check-in-weekday')).toHaveValue('5');
+    await openSettingsSection(page,'General');
     for(const id of ['settings-weight-unit-lb','settings-energy-unit-kj','settings-height-unit-ft-in']){
       await expect(page.locator(`#${id}`)).toHaveAttribute('aria-pressed','true');
     }
   };
   await assertPreferences();
   await page.reload();
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
   await assertPreferences();
   await context.setOffline(false);
   await expect.poll(async()=>{
@@ -73,7 +74,7 @@ test('rapid offline preferences survive reload and sync without overwriting each
 for(const theme of ['light','dark'])test(`${theme} 1440: reminder day and time share a row and open the app time picker`,async({page})=>{
   await page.setViewportSize({width:1440,height:1000});
   await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
-  await openSettings(page);
+  await openSettings(page,'Notifications');
   const day=page.locator('.notification-schedule-fields .field').first();
   const time=page.locator('.notification-schedule-fields .time-picker-field');
   await time.scrollIntoViewIfNeeded();
@@ -104,7 +105,7 @@ for(const theme of ['light','dark'])test(`${theme} 1440: reminder day and time s
 
 test('390: reminder fields stack and stay inside the page',async({page})=>{
   await page.setViewportSize({width:390,height:900});
-  await openSettings(page);
+  await openSettings(page,'Notifications');
   const day=page.locator('.notification-schedule-fields .field').first();
   const time=page.locator('.notification-schedule-fields .time-picker-field');
   await time.scrollIntoViewIfNeeded();
@@ -115,7 +116,7 @@ test('390: reminder fields stack and stay inside the page',async({page})=>{
 
 test('1440: coaching setting controls share one width',async({page})=>{
   await page.setViewportSize({width:1440,height:1000});
-  await openSettings(page);
+  await openSettings(page,'Diary & coaching');
   const basis=page.locator('#settings-weight-goal-metric');
   const checkIn=page.locator('.setting-row-control .field').filter({has:page.locator('#coaching-check-in-weekday')});
   await checkIn.scrollIntoViewIfNeeded();
@@ -126,7 +127,7 @@ test('1440: coaching setting controls share one width',async({page})=>{
 
 test('personal API tokens can be created and revoked in Settings', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await openSettings(page);
+  await openSettings(page,'Connected apps');
   await page.getByRole('button', { name: 'Manage tokens' }).click();
   const name = 'Muse browser test';
   const details = page.getByRole('textbox', { name: 'Token name' });

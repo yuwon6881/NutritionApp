@@ -6,6 +6,7 @@ import {longDate,today} from '../lib/format';
 import {unitsFor} from '../lib/units';
 import type {Theme} from '../lib/theme';
 import type {CoachingSettings,EnergyUnit,HeightUnit,MissingDayAction,WeightGoalMetric,WeightUnit} from '../types';
+import {Checkbox} from './ui/Checkbox';
 import {SelectField} from './ui/Field';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {SettingRow} from './ui/SettingRow';
@@ -17,15 +18,17 @@ const weekdays=[
   ['1','Monday'],['2','Tuesday'],['3','Wednesday'],['4','Thursday'],['5','Friday'],['6','Saturday'],['0','Sunday']
 ] as const;
 
+export const weekdayLabel=(day:number|undefined)=>weekdays.find(([value])=>value===String(day??1))![1];
+
 /** Vibration on touch gestures and completed logs, remembered per device. */
 function TouchFeedbackSetting(){
   const [enabled,setEnabled]=useState(hapticsEnabled);
   return <SettingRow label="Touch feedback" description="Vibrates when you select, move, or log food.">
-    <SegmentedControl<'on'|'off'> id="settings-haptics" label="Touch feedback" className="settings-choice" value={enabled?'on':'off'} onChange={value=>{
-      setHapticsEnabled(value==='on');
-      setEnabled(value==='on');
-      if(value==='on')hapticTick();
-    }} options={[{value:'on',label:'On'},{value:'off',label:'Off'}]}/>
+    <Checkbox id="settings-haptics" role="switch" aria-label="Touch feedback" checked={enabled} onChange={on=>{
+      setHapticsEnabled(on);
+      setEnabled(on);
+      if(on)hapticTick();
+    }}/>
   </SettingRow>;
 }
 
@@ -50,24 +53,24 @@ export function GeneralSettings({store,theme,onTheme}:{store:NutritionStore;them
   const {current,save}=useSettingsSave(store);
   return <>
     <SettingRow label="Appearance">
-      <SegmentedControl id="settings-theme" label="Appearance" className="settings-choice" value={theme} onChange={onTheme} options={[
+      <SegmentedControl id="settings-theme" label="Appearance" value={theme} onChange={onTheme} options={[
         {value:'light',label:<><Sun size={15} aria-hidden="true"/>Light</>},
         {value:'dark',label:<><Moon size={15} aria-hidden="true"/>Dark</>}
       ]}/>
     </SettingRow>
     <TouchFeedbackSetting/>
     <SettingRow label="Weight">
-      <SegmentedControl<WeightUnit> id="settings-weight-unit" label="Weight unit" className="settings-choice" value={current.weightUnit} onChange={weightUnit=>void save({weightUnit})} options={[
+      <SegmentedControl<WeightUnit> id="settings-weight-unit" label="Weight unit" value={current.weightUnit} onChange={weightUnit=>void save({weightUnit})} options={[
         {value:'kg',label:'kg',ariaLabel:'Kilograms (kg)'},{value:'lb',label:'lb',ariaLabel:'Pounds (lb)'}
       ]}/>
     </SettingRow>
     <SettingRow label="Energy">
-      <SegmentedControl<EnergyUnit> id="settings-energy-unit" label="Energy unit" className="settings-choice" value={current.energyUnit} onChange={energyUnit=>void save({energyUnit})} options={[
+      <SegmentedControl<EnergyUnit> id="settings-energy-unit" label="Energy unit" value={current.energyUnit} onChange={energyUnit=>void save({energyUnit})} options={[
         {value:'kcal',label:'kcal',ariaLabel:'Kilocalories (kcal)'},{value:'kj',label:'kJ',ariaLabel:'Kilojoules (kJ)'}
       ]}/>
     </SettingRow>
     <SettingRow label="Height">
-      <SegmentedControl<HeightUnit> id="settings-height-unit" label="Height unit" className="settings-choice" value={current.heightUnit} onChange={heightUnit=>void save({heightUnit})} options={[
+      <SegmentedControl<HeightUnit> id="settings-height-unit" label="Height unit" value={current.heightUnit} onChange={heightUnit=>void save({heightUnit})} options={[
         {value:'cm',label:'cm',ariaLabel:'Centimetres (cm)'},{value:'ft-in',label:'ft · in',ariaLabel:'Feet and inches'}
       ]}/>
     </SettingRow>
@@ -87,12 +90,12 @@ export function DiarySettings({store}:{store:NutritionStore}){
   const schedule=state.plans.some(plan=>!plan.deleted)?checkInSchedule(state,date):null;
   return <>
     <SettingRow label="Unlogged days" description={missingDayDescriptions[current.missingDayAction]}>
-      <SegmentedControl<MissingDayAction> id="settings-missing-day-action" label="Unlogged days" className="settings-choice" value={current.missingDayAction} onChange={missingDayAction=>void save({missingDayAction})} options={[
+      <SegmentedControl<MissingDayAction> id="settings-missing-day-action" label="Unlogged days" value={current.missingDayAction} onChange={missingDayAction=>void save({missingDayAction})} options={[
         {value:'ask',label:'Ask'},{value:'fasting',label:'Fasting'},{value:'not_logged',label:'Not logging',ariaLabel:'Not logging'}
       ]}/>
     </SettingRow>
     <SettingRow label="Weight goal basis" description={current.weightGoalMetric==='trend'?'Progress follows your smoothed trend weight.':'Progress follows your latest scale entry.'}>
-      <SegmentedControl<WeightGoalMetric> id="settings-weight-goal-metric" label="Weight goal basis" className="settings-choice" value={current.weightGoalMetric} onChange={weightGoalMetric=>void save({weightGoalMetric})} options={[
+      <SegmentedControl<WeightGoalMetric> id="settings-weight-goal-metric" label="Weight goal basis" value={current.weightGoalMetric} onChange={weightGoalMetric=>void save({weightGoalMetric})} options={[
         {value:'scale',label:'Scale'},{value:'trend',label:'Trend'}
       ]}/>
     </SettingRow>

@@ -17,7 +17,7 @@ function gapLabel(gap:ReturnType<typeof energyGap>,units:UnitPreferences):string
   return `${displayEnergy(gap.kcal,units.energy)} ${energyLabel(units.energy)} ${gap.direction} maintenance`;
 }
 
-/** Daily energy against maintenance, the macro split as labelled rows, and the weekly budget. */
+/** Daily energy against maintenance, the macro split as one bar over its figures, and the weekly budget. */
 export function TargetFigures({result,units,weightKg}:{result:CoachResult;units:UnitPreferences;weightKg?:number|null}){
   const split=splitFromGrams(result.calories,{protein:result.protein,carbs:result.carbs,fat:result.fat});
   const gap=energyGap(result.calories,result.expenditure);
@@ -35,12 +35,12 @@ export function TargetFigures({result,units,weightKg}:{result:CoachResult;units:
       </div>}
     </div>
     <div className="target-macros-section">
+      {split&&<div className="target-macro-bar" aria-hidden="true">{MACRO_ROWS.map(({key})=><span key={key} className={key} style={{flexGrow:split[key]}}/>)}</div>}
       <div className="target-macros-figures target-macro-rows">
-        {MACRO_ROWS.map(({key,label:name})=><div key={key}>
-          <p><span className={`macro-dot ${key}`} aria-hidden="true"/>{name}</p>
+        {MACRO_ROWS.map(({key,label:name})=><div key={key} className={key}>
+          <p>{name}</p>
           <strong>{number(result[key])} <span className="unit">g</span></strong>
-          {split&&<span className="target-macro-meta"><span className="target-macro-pct">{split[key]}%</span><span className="target-macro-note"> of energy{key==='protein'&&perKg!=null?` · ${perKg} g/kg`:''}</span></span>}
-          {split&&<span className="target-macro-track" aria-hidden="true"><span className={key} style={{width:`${split[key]}%`}}/></span>}
+          {split&&<span className="target-macro-meta">{split[key]}%{key==='protein'&&perKg!=null?` · ${perKg} g/kg`:''}</span>}
         </div>)}
       </div>
     </div>

@@ -40,26 +40,27 @@ function dayName(day:WeekDay,current:string,energyUnit:EnergyUnit){
 
 /**
  * Nutrition against targets for each day of this Monday-based week, after the
- * MacroFactor dashboard: four bars per day, today boxed. Selecting a day shows its
- * figures; selecting it again shows the average of the week's past logged days.
+ * MacroFactor dashboard: four bars per day, today boxed. It opens on the average of the
+ * week's past logged days, because the card above already gives today's figures; selecting
+ * a day shows that day, and selecting it again returns to the average.
  * Unknown and unlogged days keep empty tracks and say so; nothing reads as zero.
  */
 export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{state:AppState;current:string;energyUnit:EnergyUnit;checkInDue?:boolean}){
   const week=useMemo(()=>weekNutrition(state,current,checkInDue?current:undefined),[state,current,checkInDue]);
-  // null follows today; the resolved value never names a day outside this week.
-  const [choice,setChoice]=useState<string|null>(null);
-  const selected=resolveWeekSelection(choice,week,current);
-  const day=week.find(item=>item.date===selected);
   const average=useMemo(()=>weekAverage(week,current),[week,current]);
+  // null follows the default: the week so far, or today while no earlier day has been logged.
+  const [choice,setChoice]=useState<string|null>(null);
+  const selected=resolveWeekSelection(choice??(average.days?WEEK_AVERAGE:null),week,current);
+  const day=week.find(item=>item.date===selected);
   const readout=day??{intake:average.intake,target:average.target,status:average.days?'known':'missing'};
   const caption=day
     ?`${day.date===current?'Today · ':''}${longDate(day.date)}`
-    :average.days?`Daily average · ${average.days} logged ${average.days===1?'day':'days'} before today`:'Daily average · no logged days yet';
+    :average.days?`Daily average · ${average.days} logged ${average.days===1?'day':'days'} before today`:'Daily average';
   const note=day?dayStatusText(day)||(checkInDue&&day.date>=current?'calorie targets appear after your check-in':''):average.days?'':'logged days before today appear here';
   return <article className="panel week-nutrition" aria-labelledby="week-nutrition-title">
     <div className="week-nutrition-heading">
       <p id="week-nutrition-title" className="eyebrow">This week</p>
-      <p className="week-nutrition-caption" aria-live="polite">{caption}</p>
+      <p className="week-nutrition-caption" aria-live="polite">{caption}{note&&` · ${note}`}</p>
     </div>
     <SelectionIndicator active={selected} className="week-nutrition-days" role="group" ariaLabel="Days this week">
       {week.map(item=>{
@@ -73,7 +74,7 @@ export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{s
           className="week-day"
           aria-pressed={pressed}
           aria-label={dayName(item,current,energyUnit)}
-          onClick={()=>setChoice(pressed?WEEK_AVERAGE:item.date===current?null:item.date)}
+          onClick={()=>setChoice(pressed?WEEK_AVERAGE:item.date)}
         >
           <span className="week-day-bars" aria-hidden="true">
             {WEEK_NUTRIENTS.map(key=>{
@@ -95,10 +96,9 @@ export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{s
         <dt>{LABELS[key]}</dt>
         <dd>
           <strong>{readout.status==='future'?'—':amount(key,readout.intake[key],energyUnit)}</strong>
-          <small> / {amount(key,readout.target[key],energyUnit)} {unit(key,energyUnit)}</small>
+          <small>{readout.target[key]==null?` ${unit(key,energyUnit)}`:` / ${amount(key,readout.target[key],energyUnit)} ${unit(key,energyUnit)}`}</small>
         </dd>
       </div>)}
     </dl>
-    <p className="week-nutrition-note">{note&&`${note[0].toUpperCase()}${note.slice(1)}.`}</p>
   </article>;
 }

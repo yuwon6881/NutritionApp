@@ -81,7 +81,7 @@ test('batch multi-food logging: checkboxes, live totals rescaling, removal, atom
   const calorieCard=page.locator('.live-calorie-card');
   await expect(calorieCard).toBeVisible();
   await expect(calorieCard.getByText('116')).toBeVisible();
-  await expect(page.getByRole('button',{name:'Log all 2 foods'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Log 2 foods'})).toBeVisible();
 
   // Completed setup supplies the accepted target while the preview adds the batch to the empty day.
   const dayPreview=page.getByRole('region',{name:'Day total after logging'});
@@ -244,9 +244,9 @@ test('quick add logs directly when batch is empty and joins the batch when foods
   await expect(page.locator('.live-calorie-card').getByText('299')).toBeVisible();
   await expect(page.getByLabel('Meal time',{exact:true})).toHaveValue('14:00');
   await expect(page.locator('.batch-food').filter({hasText:'Protein coffee'})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Log all 2 foods',exact:true})).toBeFocused();
+  await expect(page.getByRole('button',{name:'Log 2 foods',exact:true})).toBeFocused();
 
-  await page.getByRole('button',{name:'Log all 2 foods',exact:true}).click();
+  await page.getByRole('button',{name:'Log 2 foods',exact:true}).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const row1400=page.locator('[data-time-row="14:00"]');

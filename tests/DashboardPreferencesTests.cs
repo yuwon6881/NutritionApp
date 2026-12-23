@@ -72,7 +72,7 @@ public sealed class DashboardPreferencesTests
         }), default);
 
         var saved = await db.Users.SingleAsync(u => u.Id == user.Id);
-        Assert.Equal(r1, saved.CoachingSettingsRevision);
+        Assert.Equal(r1, saved.Revision);
         Assert.Equal("energy", saved.ProgressTab);
         Assert.Equal("trend", saved.WeightChartView);
         Assert.Equal("workouts", saved.ActivityView);
@@ -88,7 +88,7 @@ public sealed class DashboardPreferencesTests
         }), default);
 
         saved = await db.Users.SingleAsync(u => u.Id == user.Id);
-        Assert.Equal(r2, saved.CoachingSettingsRevision);
+        Assert.Equal(r2, saved.Revision);
         Assert.Equal("energy", saved.ProgressTab);
         Assert.Equal("scale", saved.WeightChartView);
         Assert.Equal("workouts", saved.ActivityView);
@@ -106,7 +106,7 @@ public sealed class DashboardPreferencesTests
         }), default);
 
         saved = await db.Users.SingleAsync(u => u.Id == user.Id);
-        Assert.Equal(r3, saved.CoachingSettingsRevision);
+        Assert.Equal(r3, saved.Revision);
         Assert.Equal("both", saved.WeightChartView);
         Assert.Equal("maintenance", saved.EnergyChartView);
         Assert.Equal("remaining", saved.TodayNutritionView);
@@ -117,8 +117,75 @@ public sealed class DashboardPreferencesTests
         }), default);
 
         saved = await db.Users.SingleAsync(u => u.Id == user.Id);
-        Assert.Equal(r4, saved.CoachingSettingsRevision);
+        Assert.Equal(r4, saved.Revision);
         Assert.Equal("coaching", saved.EnergyChartView);
+    }
+
+    [Fact]
+    public async Task A_view_choice_from_a_device_with_old_settings_keeps_the_latest_choice()
+    {
+        await using var db = await Open();
+        var user = await db.Users.SingleAsync();
+        var sync = new SyncService(db);
+        var seen = await sync.Apply(Op("settings", user.Id, 0, new { checkInWeekday = 3 }), default);
+
+        // Two devices that loaded the same settings each change the same card.
+        await sync.Apply(Op("settings", user.Id, seen, new { todayNutritionView = "current" }), default);
+        await sync.Apply(Op("settings", user.Id, seen, new { todayNutritionView = "remaining", weightPeriod = "year" }), default);
+
+        var saved = await db.Users.SingleAsync(u => u.Id == user.Id);
+        Assert.Equal("remaining", saved.TodayNutritionView);
+        Assert.Equal("year", saved.WeightPeriod);
+        Assert.Equal(3, saved.CheckInWeekday);
+    }
+
+    [Fact]
+    public async Task A_view_choice_never_moves_the_revision_that_guards_coaching_settings()
+    {
+        await using var db = await Open();
+        var user = await db.Users.SingleAsync();
+        var sync = new SyncService(db);
+        var seen = await sync.Apply(Op("settings", user.Id, 0, new { checkInWeekday = 3 }), default);
+        user.CoachingSettingsChangedDate = new DateOnly(2026, 1, 5);
+        await db.SaveChangesAsync();
+
+        var revision = await sync.Apply(Op("settings", user.Id, seen, new { energyChartView = "balance" }), default);
+        var saved = await db.Users.SingleAsync(u => u.Id == user.Id);
+        Assert.True(revision > seen);
+        Assert.Equal(revision, saved.Revision);
+        Assert.Equal(seen, saved.CoachingSettingsRevision);
+        Assert.Equal(new DateOnly(2026, 1, 5), saved.CoachingSettingsChangedDate);
+
+        // The other device's settings edit is still based on the current settings, so it is accepted.
+        await sync.Apply(Op("settings", user.Id, seen, new { weightUnit = "lb" }), default);
+        Assert.Equal("lb", (await db.Users.SingleAsync(u => u.Id == user.Id)).WeightUnit);
+    }
+
+    [Theory]
+    [InlineData("checkInWeekday", 5)]
+    [InlineData("missingDayAction", "not_logged")]
+    [InlineData("weightGoalMetric", "trend")]
+    [InlineData("weightUnit", "lb")]
+    public async Task Settings_that_change_more_than_a_view_still_need_the_current_revision(string field, object value)
+    {
+        await using var db = await Open();
+        var user = await db.Users.SingleAsync();
+        var sync = new SyncService(db);
+        var seen = await sync.Apply(Op("settings", user.Id, 0, new { checkInWeekday = 3 }), default);
+        await sync.Apply(Op("settings", user.Id, seen, new { energyUnit = "kj" }), default);
+
+        foreach (var patch in new[]
+        {
+            new Dictionary<string, object> { [field] = value },
+            new Dictionary<string, object> { [field] = value, ["todayNutritionView"] = "current" }
+        })
+        {
+            var ex = await Assert.ThrowsAsync<DomainException>(() => sync.Apply(Op("settings", user.Id, seen, patch), default));
+            Assert.Equal(409, ex.Status);
+        }
+        var saved = await db.Users.SingleAsync(u => u.Id == user.Id);
+        Assert.Equal(3, saved.CheckInWeekday);
+        Assert.Null(saved.TodayNutritionView);
     }
 
     [Theory]

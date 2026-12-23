@@ -13,6 +13,9 @@ export interface BasketLine extends Nutrients {
   portions:Portion[];
 }
 
+/** Foods one batch can be logged with. */
+export const MAX_BATCH_FOODS=20;
+
 export function lineKey(name:string,source:string):string{
   return `${source}|${name.trim().toLowerCase()}`;
 }

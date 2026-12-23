@@ -65,6 +65,62 @@ test('Energy card Coaching guidance choice survives mid-tween tap, resize, navig
   await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching guidance');
 });
 
+async function openDashboardAccount(request:APIRequestContext,username:string){
+  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
+  const session=await signInApi(request,username);
+  expect(session.ok(),await session.text()).toBeTruthy();
+  const state=await (await request.get('/api/state')).json();
+  await saveProfileAndAccept(request,state.id,state.profileRevision,{
+    dateOfBirth:'1996-05-10',age:30,heightCm:175,weightKg:80,sex:'male',activity:1.4,goal:'lose',
+    goalRatePercent:-0.5,targetWeightKg:75,phaseStartWeightKg:80,maintenance:2500,timeZone:'Asia/Kuala_Lumpur',phaseMode:'weight',
+  });
+}
+
+test('a card keeps its view when the window shrinks to nothing and comes back',async({page,request,context})=>{
+  await openDashboardAccount(request,'card-window');
+  await context.addCookies((await request.storageState()).cookies);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  const today=page.getByRole('group',{name:'Today nutrition view'});
+  await today.getByRole('button',{name:'Next view: Current'}).click();
+  await expect.poll(async()=>(await (await request.get('/api/state')).json()).settings?.todayNutritionView).toBe('current');
+
+  // Split screen, a minimised window or a resuming app can pass through a zero-width layout.
+  for(const pause of [40,400]){
+    await page.setViewportSize({width:4,height:4});
+    await page.waitForTimeout(pause);
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForTimeout(900);
+    await expect(today.locator('.swipe-carousel-title')).toHaveText('Current');
+    expect(await today.locator('.swipe-carousel-track').evaluate(track=>Math.round(track.scrollLeft/track.clientWidth))).toBe(1);
+  }
+  expect((await (await request.get('/api/state')).json()).settings.todayNutritionView).toBe('current');
+});
+
+test('two devices picking card views never ask for a review',async({page,request,context,browser})=>{
+  await openDashboardAccount(request,'card-devices');
+  const cookies=(await request.storageState()).cookies;
+  await context.addCookies(cookies);
+  const other=await browser.newContext({baseURL:origin,storageState:{cookies,origins:[]}});
+  const second=await other.newPage();
+  // The second device never hears about the first one's change, as if it had been asleep.
+  await second.route('**/api/revisions',route=>route.abort());
+  const card=(device:typeof page)=>device.getByRole('group',{name:'Today nutrition view'});
+  const saved=async()=>(await (await request.get('/api/state')).json()).settings;
+  await Promise.all([page.goto('/'),second.goto('/')]);
+  await expect(card(second)).toBeVisible();
+
+  await card(page).getByRole('button',{name:'Next view: Current'}).click();
+  await expect.poll(async()=>(await saved())?.todayNutritionView).toBe('current');
+  const sync=second.waitForResponse(response=>response.url().endsWith('/api/sync'));
+  await second.getByRole('group',{name:'Weight view'}).getByRole('button',{name:/^Next view/}).click();
+  expect((await sync).status()).toBe(200);
+  await expect(card(second).locator('.swipe-carousel-title')).toHaveText('Current');
+  await expect(second.getByRole('region',{name:'Changes to review'})).toHaveCount(0);
+  expect((await saved()).todayNutritionView).toBe('current');
+  await other.close();
+});
+
 test('all charts and goal history stay intact across cut, bulk, and maintenance transitions',async({page,request,context})=>{
   const errors:string[]=[];
   page.on('pageerror',err=>errors.push(err.message));

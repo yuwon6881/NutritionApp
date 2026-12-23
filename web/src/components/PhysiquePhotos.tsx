@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,Camera,Scale,ArrowLeftRight,Images,Ruler} from 'lucide-react';
+import {ArrowLeft,ArrowLeftRight,ChevronRight,Images,Plus,Ruler} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {BodyRecord,PhysiqueAngle} from '../types';
 import {backCoordinator} from '../lib/appHistory';
@@ -11,7 +11,7 @@ import {EmptyState} from './ui/EmptyState';
 import {unitsFor} from '../lib/units';
 import {CardFeedback} from './ui/CardFeedback';
 import {MotionPanel} from './ui/Motion';
-import {BodyCompare} from './BodyCompare';
+import {BodyCompare,BodyCompareSkeleton} from './BodyCompare';
 import {BodyRecordDialog} from './BodyRecordDialog';
 import {BodyRecordViewer} from './body/BodyRecordViewer';
 import {BodyDraftNotice,BodyHistoryRow,BodyListSkeleton,PhotoDraftNotice,PhotoSetRow} from './body/BodyListRows';
@@ -27,7 +27,7 @@ const firstPhotoAngle=(record:BodyRecord)=>angles.find(angle=>record.photos.some
 const measurementTotal=(record:BodyRecord)=>allMeasurementKeys.filter(key=>record.measurements[key]!=null).length;
 
 type BodyView='home'|'history'|'body-viewer'|'gallery'|'viewer'|'compare';
-export type BodyRoot='history'|'gallery';
+export type BodyRoot='history'|'gallery'|'compare';
 
 interface PhysiquePhotosProps {
   store:NutritionStore;
@@ -39,7 +39,7 @@ interface PhysiquePhotosProps {
   onExit?:()=>void;
 }
 
-// Where Back goes from each inner view; the two roots leave the page instead.
+// Where Back goes from each inner view; the view the page opened on leaves the page instead.
 const PARENT_VIEW:Partial<Record<BodyView,BodyView>>={'body-viewer':'history',compare:'history',viewer:'gallery'};
 
 export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProps){
@@ -71,12 +71,12 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
   // Hardware and browser Back step out of an inner view before leaving the page.
   const pageRef=useRef(page);
   pageRef.current=page;
-  const backTarget=page==='compare'&&!root?'home':PARENT_VIEW[page];
-  const inInnerView=Boolean(backTarget);
+  const parentView=page===root?undefined:PARENT_VIEW[page];
+  const inInnerView=Boolean(parentView);
   useEffect(()=>{
     if(!inInnerView)return;
-    return backCoordinator().register(()=>{const parent=pageRef.current==='compare'&&!root?'home':PARENT_VIEW[pageRef.current];if(parent)setPage(parent);});
-  },[inInnerView,root]);
+    return backCoordinator().register(()=>{const parent=PARENT_VIEW[pageRef.current];if(parent)setPage(parent);});
+  },[inInnerView]);
 
   const bodyIndex=selectionIndex(bodyRecords,bodySelection);
   const viewerIndex=selectionIndex(sets,photoSelection);
@@ -126,22 +126,24 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
   // The hub says what is already on file, so it reads as a summary rather than a menu.
   const latestMeasurements=bodyRecords[0]?measurementTotal(bodyRecords[0]):0;
   const latestViews=sets[0]?.photos.filter(photo=>photo.status==='complete').length??0;
-  const bodyStatus=bodyError?'Records are unavailable right now.':!bodyLoaded?<><span className="sr-only">Checking your records…</span><SkeletonBlock width="70%" height={11} className="body-hub-status-skeleton"/></>:bodyRecords.length?`Latest record ${readableDate(bodyRecords[0].date)} · ${latestMeasurements} measurement${latestMeasurements===1?'':'s'}`:'No records yet. Measurements, body fat and photos live here.';
-  const photoStatus=error?'The gallery is unavailable right now.':!loaded?<><span className="sr-only">Checking your photos…</span><SkeletonBlock width="70%" height={11} className="body-hub-status-skeleton"/></>:sets.length?`Latest set ${readableDate(sets[0].date)} · ${latestViews} of 3 views`:'No photo sets yet. Front, side and back photos stay private.';
+  const bodyStatus=bodyError?'Records are unavailable right now.':!bodyLoaded?<><span className="sr-only">Checking your records…</span><SkeletonBlock width="70%" height={11} className="body-hub-status-skeleton"/></>:bodyRecords.length?`${readableDate(bodyRecords[0].date)} · ${latestMeasurements} measurement${latestMeasurements===1?'':'s'}`:'No records yet. Measurements, body fat and photos live here.';
+  const photoStatus=error?'The gallery is unavailable right now.':!loaded?<><span className="sr-only">Checking your photos…</span><SkeletonBlock width="70%" height={11} className="body-hub-status-skeleton"/></>:sets.length?`${readableDate(sets[0].date)} · ${latestViews} of 3 views`:'No photo sets yet. Front, side and back photos stay private.';
 
   let view: React.ReactNode;
+  const leaveCompare=()=>parentView?setPage(parentView):onExit?.();
+  const compareBack=parentView?'Back to Body history':'Back to Dashboard';
   if(page==='compare'){
     view=<>
-      <BodyCompare backLabel={backTarget==='home'?'Back to Dashboard':'Back to Body history'} records={bodyRecords} initialPresentIndex={bodyIndex===bodyRecords.length-1?0:bodyIndex} initialPastIndex={bodyRecords.length-1} weightUnit={weightUnit} onBack={()=>setPage(backTarget??'history')} onEditRecord={rec=>openBodyEditor(rec)}/>
+      {!bodyLoaded&&!bodyRecords.length?!bodyError&&<BodyCompareSkeleton backLabel={compareBack} onBack={leaveCompare}/>:<BodyCompare backLabel={compareBack} records={bodyRecords} initialPresentIndex={bodyIndex===bodyRecords.length-1?0:bodyIndex} initialPastIndex={bodyRecords.length-1} weightUnit={weightUnit} onBack={leaveCompare} onEditRecord={rec=>openBodyEditor(rec)}/>}
       {bodyError&&<CardFeedback title="Some records could not be loaded" message={bodyError} action={{label:'Retry history',onClick:()=>void loadBodyPage(true),disabled:bodyLoading}}/>}
     </>;
   }else if(page==='history'){
     view=<>
-      <header className="page-heading photo-view-heading"><div className="subpage-header-title">{back('Back to Dashboard',()=>onExit?.())}<h2>Body history</h2></div><Button variant="primary" onClick={event=>openBodyEditor(undefined,event.currentTarget)}>Add body record</Button></header>
+      <header className="page-heading photo-view-heading"><div className="subpage-header-title">{back('Back to Dashboard',()=>onExit?.())}<h2>Body history</h2></div>{(bodyRecords.length>0||!bodyLoaded||bodyError)&&<Button variant="primary" onClick={event=>openBodyEditor(undefined,event.currentTarget)}>Add body record</Button>}</header>
       {bodyError&&<CardFeedback title="Body history unavailable" message={bodyError} action={{label:'Retry history',onClick:()=>void loadBodyPage(true),disabled:bodyLoading}}/>}
       <section className="panel body-history-panel">
-        <div className="section-heading"><div><h2>Measurements and photos</h2><p>Newest first.</p></div><Button variant="secondary" disabled={bodyRecords.length<2} onClick={()=>openCompare(0)}><ArrowLeftRight size={16} aria-hidden="true"/>Compare</Button></div>
-        {!bodyRecords.length&&!bodyError&&(bodyLoaded?<EmptyState size="card" icon={Ruler} title="No Body records yet" description="Add a record to track measurements, body fat and progress photos over time." action={<Button variant="secondary" onClick={event=>openBodyEditor(undefined,event.currentTarget)}>Add body record</Button>}/>:<BodyListSkeleton kind="history" label="Loading Body history…"/>)}
+        <div className="section-heading"><div><h2>Measurements and photos</h2><p>Newest first.</p></div>{bodyRecords.length>1&&<Button variant="secondary" onClick={()=>openCompare(0)}><ArrowLeftRight size={16} aria-hidden="true"/>Compare</Button>}</div>
+        {!bodyRecords.length&&!bodyError&&(bodyLoaded?<EmptyState size="card" icon={Ruler} title="No body records yet" description="Add a record to track measurements, body fat and progress photos over time." action={<Button variant="secondary" onClick={event=>openBodyEditor(undefined,event.currentTarget)}>Add body record</Button>}/>:<BodyListSkeleton kind="history" label="Loading Body history…"/>)}
         <div className="body-history-list">{bodyRecords.map((record,index)=><BodyHistoryRow key={record.id} record={record} weightUnit={weightUnit} onOpen={()=>openBodyViewer(index)} onEdit={trigger=>openBodyEditor(record,trigger)}/>)}</div>
         {bodyHasMore&&<div className="modal-actions"><Button variant="secondary" disabled={bodyLoading} onClick={()=>void loadBodyPage(false)}>{bodyLoading?'Loading…':'Load more'}</Button></div>}
       </section>
@@ -152,15 +154,15 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
     view=<>
       <header className="page-heading photo-view-heading"><div className="subpage-header-title">{back('Back to Body history',()=>setPage('history'))}<h2>Body record</h2></div><div className="physique-hub-actions"><Button variant="secondary" disabled={bodyRecords.length<2} onClick={()=>openCompare(bodyIndex)}><ArrowLeftRight size={16} aria-hidden="true"/>Compare</Button><Button variant="secondary" disabled={!current} onClick={event=>openBodyEditor(current,event.currentTarget)}>Edit record</Button></div></header>
       {bodyError&&<CardFeedback title="Body history unavailable" message={bodyError} action={{label:'Retry history',onClick:()=>void loadBodyPage(true),disabled:bodyLoading}}/>}
-      {current?<BodyRecordViewer records={bodyRecords} index={bodyIndex} angle={bodyViewerAngle} weightUnit={weightUnit} onAngle={setBodyViewerAngle} onNewer={()=>setBodyIndex(bodyIndex-1)} onOlder={()=>void goOlder(false)} hasMore={bodyHasMore} busy={bodyLoading}/>:<EmptyState size="card" icon={Ruler} title="No Body records yet" description="Add a record to track measurements, body fat and progress photos over time."/>}
+      {current?<BodyRecordViewer records={bodyRecords} index={bodyIndex} angle={bodyViewerAngle} weightUnit={weightUnit} onAngle={setBodyViewerAngle} onNewer={()=>setBodyIndex(bodyIndex-1)} onOlder={()=>void goOlder(false)} hasMore={bodyHasMore} busy={bodyLoading}/>:<EmptyState size="card" icon={Ruler} title="No body records yet" description="Add a record to track measurements, body fat and progress photos over time."/>}
       {bodyDrafts.filter(draft=>draft.id===current?.id).map(draft=><BodyDraftNotice key={draft.mutationId} draft={draft} store={store}/>)}
     </>;
   }else if(page==='gallery'){
     view=<>
-      <header className="page-heading photo-view-heading"><div className="subpage-header-title">{back('Back to Dashboard',()=>onExit?.())}<h2>Gallery</h2></div><Button variant="primary" onClick={event=>openUpload(undefined,event.currentTarget)}>Add photo set</Button></header>
+      <header className="page-heading photo-view-heading"><div className="subpage-header-title">{back('Back to Dashboard',()=>onExit?.())}<h2>Gallery</h2></div>{(sets.length>0||!loaded||error)&&<Button variant="primary" onClick={event=>openUpload(undefined,event.currentTarget)}>Add photo set</Button>}</header>
       {error&&<CardFeedback title="Photo gallery unavailable" message={error} action={{label:'Retry gallery',onClick:()=>void loadPage(true),disabled:photoLoading}}/>}
       <section className="panel physique-gallery-panel">
-        <div className="section-heading"><div><h2>Photo sets</h2><p>Newest first.</p></div><Button variant="secondary" disabled={!sets.length} onClick={()=>openViewer()}><ArrowLeftRight size={16} aria-hidden="true"/>Step through sets</Button></div>
+        <div className="section-heading"><div><h2>Photo sets</h2><p>Newest first.</p></div>{sets.length>0&&<Button variant="secondary" onClick={()=>openViewer()}><ArrowLeftRight size={16} aria-hidden="true"/>Step through sets</Button>}</div>
         {!sets.length&&!error&&(loaded?<EmptyState size="card" icon={Images} title="No photo sets yet" description="Front, side and back photos stay private to you." action={<Button variant="secondary" onClick={event=>openUpload(undefined,event.currentTarget)}>Add photo set</Button>}/>:<BodyListSkeleton kind="gallery" label="Loading gallery…"/>)}
         <div className="photo-gallery-list">{sets.map((set,index)=><PhotoSetRow key={set.id} set={set} onEdit={openUpload} onOpen={()=>openViewer(index)}/>)}</div>
         {hasMore&&<div className="modal-actions"><Button variant="secondary" disabled={photoLoading} onClick={()=>void loadPage(false)}>{photoLoading?'Loading…':'Load more'}</Button></div>}
@@ -178,28 +180,26 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
   }else{
     view=<>
       <section className="panel physique physique-photo-home">
-        <div className="section-heading"><div><h2>Body</h2></div><Button variant="secondary" size="md" disabled={bodyRecords.length<2} title={bodyRecords.length<2?"Comparing needs two body records":undefined} onClick={()=>openCompare(0)}><ArrowLeftRight size={16} aria-hidden="true"/><span className="tab-label-full">Compare past & present</span><span className="tab-label-short">Compare</span></Button></div>
+        <div className="section-heading"><div><h2>Body</h2></div><Button variant="secondary" size="md" disabled={bodyRecords.length<2} title={bodyRecords.length<2?"Comparing needs two body records":undefined} onClick={()=>onOpenPage?.('compare')}><ArrowLeftRight size={16} aria-hidden="true"/><span className="tab-label-full">Compare past & present</span><span className="tab-label-short">Compare</span></Button></div>
         <div className="body-hub-list">
           <section className="body-hub-row" aria-labelledby="body-hub-records">
-            <div className="body-hub-icon-wrap" aria-hidden="true"><Scale size={20}/></div>
             <div className="body-hub-text">
               <h3 id="body-hub-records">Measurements & records</h3>
               <p aria-busy={!bodyLoaded&&!bodyError||undefined}>{bodyStatus}</p>
             </div>
             <div className="body-hub-actions">
-              <Button variant="primary" aria-label="Add body record" onClick={event=>openBodyEditor(undefined,event.currentTarget)}><span className="tab-label-full">Add body record</span><span className="tab-label-short">Add record</span></Button>
-              <Button variant="secondary" onClick={()=>onOpenPage?.('history')}>Open history</Button>
+              <Button variant="secondary" aria-label="Add body record" onClick={event=>openBodyEditor(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/><span>Add record</span></Button>
+              <Button variant="secondary" aria-label="Open history" onClick={()=>onOpenPage?.('history')}><span>Open history</span><ChevronRight size={18} aria-hidden="true"/></Button>
             </div>
           </section>
           <section className="body-hub-row" aria-labelledby="body-hub-photos">
-            <div className="body-hub-icon-wrap" aria-hidden="true"><Camera size={20}/></div>
             <div className="body-hub-text">
               <h3 id="body-hub-photos">Photo gallery</h3>
               <p aria-busy={!loaded&&!error||undefined}>{photoStatus}</p>
             </div>
             <div className="body-hub-actions">
-              <Button variant="secondary" onClick={event=>openUpload(undefined,event.currentTarget)}>Add photo set</Button>
-              <Button variant="secondary" onClick={()=>onOpenPage?.('gallery')}>Open gallery</Button>
+              <Button variant="secondary" aria-label="Add photo set" onClick={event=>openUpload(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/><span>Add photo set</span></Button>
+              <Button variant="secondary" aria-label="Open gallery" onClick={()=>onOpenPage?.('gallery')}><span>Open gallery</span><ChevronRight size={18} aria-hidden="true"/></Button>
             </div>
           </section>
         </div>

@@ -41,7 +41,7 @@ test('tab switching preserves consistent button locations and modal coordinates'
   const tabs=['Search','Your foods','Barcode','Analyze'] as const;
   const segmentedControl=foodDialog.locator('.segmented-control');
 
-  const measurements:Array<{tab:string;surfaceY:number;surfaceH:number;quickAddX:number;quickAddY:number;tabBtnY:number}>=[];
+  const measurements:Array<{tab:string;surfaceY:number;surfaceH:number;tabBtnY:number}>=[];
 
   for(const tabName of tabs){
     const tabBtn=segmentedControl.getByRole('button',{name:tabName,exact:true});
@@ -49,26 +49,23 @@ test('tab switching preserves consistent button locations and modal coordinates'
     await page.waitForTimeout(100);
 
     const surfaceBox=(await surface.boundingBox())!;
-    const quickAddBox=(await foodDialog.getByRole('button',{name:'Quick add',exact:true}).boundingBox())!;
+    // Quick add and Manual entry belong to Search; the other methods open straight on their own content.
+    await expect(foodDialog.getByRole('button',{name:'Quick add',exact:true})).toHaveCount(tabName==='Search'?1:0);
     const tabBtnBox=(await tabBtn.boundingBox())!;
 
     measurements.push({
       tab:tabName,
       surfaceY:surfaceBox.y,
       surfaceH:surfaceBox.height,
-      quickAddX:quickAddBox.x,
-      quickAddY:quickAddBox.y,
       tabBtnY:tabBtnBox.y,
     });
   }
 
-  // Verify that across all 4 tabs, modal position, height, and toolbar/tab button Y stay completely consistent
+  // Verify that across all 4 tabs, modal position, height, and tab button Y stay completely consistent
   const initial=measurements[0];
   for(const m of measurements){
     expect(Math.abs(m.surfaceY-initial.surfaceY)).toBeLessThanOrEqual(1);
     expect(Math.abs(m.surfaceH-initial.surfaceH)).toBeLessThanOrEqual(1);
-    expect(Math.abs(m.quickAddY-initial.quickAddY)).toBeLessThanOrEqual(1);
-    expect(Math.abs(m.quickAddX-initial.quickAddX)).toBeLessThanOrEqual(1);
     expect(Math.abs(m.tabBtnY-initial.tabBtnY)).toBeLessThanOrEqual(1);
   }
 

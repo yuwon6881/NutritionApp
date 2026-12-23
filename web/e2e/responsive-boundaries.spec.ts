@@ -79,7 +79,7 @@ for(const width of BOUNDARY_WIDTHS)for(const theme of ['light','dark'] as const)
       }
       if(name==='Coach'){
         await expect(page.locator('.target-figures')).toBeVisible();
-        await expect(page.locator('.strategy-figures')).toBeVisible();
+        await expect(page.locator('.plan-rows')).toBeVisible();
       }
       if(name==='Settings'){
         await expect(page.locator('.settings-account-name')).toBeVisible();

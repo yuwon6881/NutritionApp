@@ -137,11 +137,11 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'])test(`${th
   await page.getByRole('button',{name:'Save changes',exact:true}).click();
   await page.getByRole('button',{name:'Add more food'}).click();
   const header=page.locator('.food-modal .modal-header');
-  await expect(header.getByRole('button',{name:'View batch, 1 foods'})).toBeVisible();
-  const title=(await header.getByRole('heading').boundingBox())!,batch=(await header.getByRole('button',{name:'View batch, 1 foods'}).boundingBox())!;
+  await expect(header.getByRole('button',{name:'View batch, 1 food'})).toBeVisible();
+  const title=(await header.getByRole('heading').boundingBox())!,batch=(await header.getByRole('button',{name:'View batch, 1 food'}).boundingBox())!;
   expect(batch.x).toBeGreaterThan(title.x+title.width);expect(batch.height).toBeGreaterThanOrEqual(44);
   await page.screenshot({animations:'disabled',path:`artifacts/food-review/${theme}-${width}-header.png`});
-  await header.getByRole('button',{name:'View batch, 1 foods'}).click();
+  await header.getByRole('button',{name:'View batch, 1 food'}).click();
   await page.screenshot({animations:'disabled',path:`artifacts/food-review/${theme}-${width}-batch.png`});
   expect(lookups).toBe(1);
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -267,7 +267,7 @@ test('a row without a confirmed basis shows no figures and resolves its serving 
   await openLog(page);await page.getByLabel('Search term',{exact:true}).fill('Optimum nutrition');await page.getByLabel('Search term',{exact:true}).press('Enter');
   const row=page.locator('.food-row').first();
   await expect(row.locator('.food-description strong')).toContainText('Optimum nutrition whey protein');
-  await expect(row.locator('.food-description > small')).toContainText('Nutrition loads when opened · Open Food Facts / ODbL / 0748927065725');
+  await expect(row.locator('.food-description > small')).toContainText('Nutrition loads when opened · Open Food Facts');
   await expect(row.locator('.food-description > small')).not.toContainText('/ 100 g');
   await expect(row.locator('.food-description > small')).not.toContainText('117 kcal');
   const detailResponse=page.waitForResponse('**/api/foods/barcode/*');

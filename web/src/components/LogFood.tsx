@@ -26,6 +26,7 @@ import {SegmentedControl} from './ui/SegmentedControl';
 import {MotionPanel} from './ui/Motion';
 import {useOpeningFrame} from './ui/useOpeningFrame';
 import {useFoodStepFocus} from './useFoodStepFocus';
+import {useAddToBatch} from './useAddToBatch';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {showUndo} from './ui/UndoToast';
 import {UNDO_WINDOW_MS} from '../lib/heldMutations';
@@ -35,10 +36,11 @@ import {LogFoodAiForm} from './LogFoodAiForm';
 import {LogFoodRecents} from './LogFoodRecents';
 import {lineForSearchResult,lineFromEntry,rankRecentFoods} from '../lib/recentFoods';
 import {recentFoodSections} from '../lib/recentFoodSections';
-import {longDate,today} from '../lib/format';
+import {longDate,shortDate,today} from '../lib/format';
 import {hapticTick} from '../lib/haptics';
 import {useFoodScanAnalysis} from './useFoodScanAnalysis';
 import './logfood.css';
+import './food-list.css';
 import {findSavedFood} from '../lib/savedFoods';
 import {withSavedFoods} from '../lib/savedFoodSearch';
 import {useFoodScanDraft,type PendingBarcode} from './useFoodScanDraft';
@@ -326,12 +328,13 @@ export function LogFood({
     setSaveFood(false);setDraft({...line,time:newTime()});go('editor');
   };
   const choose=(food:SearchResult)=>openReview(lineForSearchResult(food,store.state!.entries));
-  // A recent food opens the same portion review a search result does, at its last portion; it joins the batch only from there.
+  // A tap on a food opens its portion review; the "+" beside it adds that same portion straight away.
   const reviewRecent=(entry:Entry)=>{
     selectionFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     hapticTick('selection');
     openReview(lineFromEntry(entry));
   };
+  const quickBatch=useAddToBatch({basket,active:open&&step==='selection',mealTime:newTime,onError:setError});
   const chooseRecipe=(food:SearchResult)=>{
     recipe.pickIngredient(food);
     setStep('recipe');
@@ -373,16 +376,15 @@ export function LogFood({
   const chooseSaved=(food:Food)=>chooseForPurpose(foodToSearchResult(food));
 
   const title=step==='batch'?`Batch (${basket.lines.length} ${basket.lines.length===1?'food':'foods'})`:step==='selection'?(selectionPurpose==='recipe'?'Choose ingredient':initialAi?'Scan food or label':'Log food'):step==='quick'?'Quick add':step==='recipe'?'New recipe':editing?'Edit food':saveFood?'Save custom food':'Review food';
-  const descriptionText=step==='selection'?(date===today(zone)?`Today · ${longDate(date)}`:longDate(date)):undefined;
+  const descriptionText=step==='selection'?(date===today(zone)?`Today · ${shortDate(date)}`:longDate(date)):undefined;
   const hasSavedScanReview=scan.hasSavedReview;
 
   const selection=<div ref={selectionRef} className="dialog-step food-selection">
     {selectionPurpose==='recipe'&&<div className="editor-back-nav"><Button type="button" variant="tertiary" size="sm" className="subpage-back-button" onClick={cancelRecipeIngredient}><ArrowLeft size={16} aria-hidden="true"/>Back to recipe</Button></div>}
-    {selectionPurpose==='log'&&!editing&&<div className="dialog-toolbar food-entry-shortcuts"><Button variant="tertiary" size="sm" onClick={()=>go('quick')}><Zap size={16} aria-hidden="true"/>Quick add</Button><Button variant="tertiary" size="sm" onClick={()=>{setSaveFood(false);setDraft({quantity:1,unit:'serving',time:newTime()});go('editor');}}><PencilLine size={16} aria-hidden="true"/>Manual entry</Button></div>}
     <SegmentedControl<'search'|'saved'|'barcode'|'ai'> layout="equal" className="section-segments food-methods" label="Food logging method" value={tab} options={[
       {value:'search',label:<><Search size={16}/><span>Search</span></>,ariaLabel:'Search'},
-      {value:'saved',label:<><Star size={16}/><span className="tab-label-full">Your foods</span><span className="tab-label-short">Saved</span></>,ariaLabel:'Your foods'},
-      {value:'barcode',label:<><ScanBarcode size={16}/><span className="tab-label-full">Barcode</span><span className="tab-label-short">Scan</span></>,ariaLabel:'Barcode'},
+      {value:'saved',label:<><Star size={16}/><span>Your foods</span></>,ariaLabel:'Your foods'},
+      {value:'barcode',label:<><ScanBarcode size={16}/><span>Barcode</span></>,ariaLabel:'Barcode'},
       ...(selectionPurpose==='log'?[{value:'ai' as const,label:<><Microscope size={16}/><span>Analyze</span></>,ariaLabel:'Analyze'}]:[]),
     ]} onChange={selectTab}/>
     {basket.arrivals.length>0&&<CardFeedback tone="success" title="Estimate added to your batch" message={openBatchLabel(basket.arrivals)} action={{label:'View batch',onClick:()=>go('batch')}}/>}
@@ -397,6 +399,8 @@ export function LogFood({
       recentEntries={recentEntries}
       energyUnit={energyUnit}
       onPickRecent={reviewRecent}
+      onAddRecent={entry=>quickBatch.add(lineFromEntry(entry))}
+      onAdd={food=>quickBatch.add(lineForSearchResult(foodToSearchResult(food),store.state!.entries))}
       onChoose={chooseSaved}
       onToggleFavourite={food=>toggleFavourite(foodToSearchResult(food))}
       onEdit={food=>{setSaveFood(food);setDraft({...food,quantity:100,unit:'g'});go('editor');}}
@@ -411,9 +415,10 @@ export function LogFood({
       lookup={async(kind,value)=>kind==='barcode'?resolveBarcode(value,undefined,true):api<SearchResult[]>('/foods/search?q='+encodeURIComponent(value))}
       onBarcodeError={barcodeFailed}
       isSaved={food=>findSavedFood(store.state!.foods,food)?.favourite===true}
-      onToggleSave={toggleFavourite} run={run} open={open} step={step} energyUnit={energyUnit} searchCache={searchCache}
+      onToggleSave={toggleFavourite} onAdd={selectionPurpose==='log'?food=>quickBatch.add(lineForSearchResult(food,store.state!.entries)):undefined} run={run} open={open} step={step} energyUnit={energyUnit} searchCache={searchCache}
     />}
-    {tab==='search'&&selectionPurpose==='log'&&!pendingBarcode&&!query.trim()&&!searchRows.length&&<LogFoodRecents sections={recentSections} minutes={nowHours*60+nowMinutes} energyUnit={energyUnit} onPick={reviewRecent}/>}
+    {tab==='search'&&selectionPurpose==='log'&&!editing&&<div className="dialog-toolbar food-entry-shortcuts"><Button variant="tertiary" size="sm" onClick={()=>go('quick')}><Zap size={16} aria-hidden="true"/>Quick add</Button><Button variant="tertiary" size="sm" onClick={()=>{setSaveFood(false);setDraft({quantity:1,unit:'serving',time:newTime()});go('editor');}}><PencilLine size={16} aria-hidden="true"/>Manual entry</Button></div>}
+    {tab==='search'&&selectionPurpose==='log'&&!pendingBarcode&&!query.trim()&&!searchRows.length&&<LogFoodRecents sections={recentSections} minutes={nowHours*60+nowMinutes} energyUnit={energyUnit} onPick={reviewRecent} onAdd={entry=>quickBatch.add(lineFromEntry(entry))}/>}
     {(tab==='ai'||pendingBarcode)&&<LogFoodAiForm
       date={date} busy={busy&&analysis.action==='analyze'} preparingPhoto={busy&&analysis.action==='prepare'} pending={busyPending} pendingBarcode={pendingBarcode} mode={mode}
       onModeChange={value=>{setError('');setMode(value);setPhoto(null);}}
@@ -429,6 +434,7 @@ export function LogFood({
     />}
     {!(tab==='ai'||pendingBarcode)&&error&&<CardFeedback title={tab==='barcode'?'Barcode lookup failed':'Food lookup failed'} message={error}/>}
     </MotionPanel>
+    {quickBatch.added&&<div className="batch-added" role="status"><span>Added {quickBatch.added.name}</span><Button variant="tertiary" size="sm" onClick={()=>void quickBatch.undo()}>Undo</Button></div>}
   </div>;
 
   const child=step==='batch'
@@ -466,6 +472,6 @@ export function LogFood({
   const readyContent=!basket.ready?<LogFoodSkeleton label="Restoring your unfinished food batch…"/>:basket.storageError?<div className="dialog-step"><CardFeedback title="Could not save batch on this device" message={basket.storageError} action={{label:'Retry saving this batch',onClick:()=>void basket.retrySave().catch(()=>{})}}/>{animatedChild}</div>:animatedChild;
   const resolvedContent=history.state?readyContent:historyUnavailable;
   return <>
-    <Modal open={open} onClose={onClose} onCancel={cancel} onDiscard={discard} restoreFocus={restoreFocus} title={title} description={descriptionText} headerActions={step==='selection'&&basket.lines.length>0?<Button className="batch-header-button" variant="secondary" aria-label={`View batch, ${basket.lines.length} foods`} onClick={()=>go('batch')}><ListChecks size={16} aria-hidden="true"/><span>Batch</span><span className="batch-header-separator" aria-hidden="true">·</span><span className="batch-header-count">{basket.lines.length}</span></Button>:undefined} dirty={stepDirty||recipeDirty} width="lg" className="food-modal">{resolvedContent}</Modal>
+    <Modal open={open} onClose={onClose} onCancel={cancel} onDiscard={discard} restoreFocus={restoreFocus} title={title} description={descriptionText} headerActions={step==='selection'&&basket.lines.length>0?<Button className="batch-header-button" variant="secondary" aria-label={`View batch, ${basket.lines.length} ${basket.lines.length===1?'food':'foods'}`} onClick={()=>go('batch')}><ListChecks size={16} aria-hidden="true"/><span>Batch</span><span className="batch-header-separator" aria-hidden="true">·</span><span className="batch-header-count">{basket.lines.length}</span></Button>:undefined} dirty={stepDirty||recipeDirty} width="lg" className="food-modal">{resolvedContent}</Modal>
   </>;
 }

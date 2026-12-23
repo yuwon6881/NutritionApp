@@ -19,7 +19,7 @@ export function BodyHistoryRow({record,weightUnit,onOpen,onEdit}:{record:BodyRec
       <span className="body-history-date">{readableDate(record.date)}</span>
       <span className="body-history-meta">{count} measurement{count===1?'':'s'}{record.photos.length?' · '+record.photos.length+' photo'+(record.photos.length===1?'':'s'):''}</span>
       {summary&&<span className="body-history-meta">{summary}</span>}
-      {record.weightContext.provenance!=='legacy-unavailable'&&<span className="body-history-meta">Weight snapshot {record.weightContext.scaleKg==null&&record.weightContext.trendKg==null?'unavailable':'attached'}</span>}
+      {record.weightContext.provenance!=='legacy-unavailable'&&<span className="body-history-meta body-history-snapshot">Weight snapshot {record.weightContext.scaleKg==null&&record.weightContext.trendKg==null?'unavailable':'attached'}</span>}
     </Button>
     {preview?<img className="body-history-thumb" loading="lazy" decoding="async" src={photoContentUrl(preview)} alt={'Body record '+readableDate(record.date)}/>:<div className="body-history-thumb body-history-thumb-empty" aria-hidden="true">{record.photos.length?'Upload pending':'No photo'}</div>}
     <Button variant="tertiary" size="md" onClick={event=>onEdit(event.currentTarget)}>Edit</Button>

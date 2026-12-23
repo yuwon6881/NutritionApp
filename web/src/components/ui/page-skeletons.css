@@ -1,0 +1,31 @@
+/* Page outlines at the real pages' sizes: the title is real text, everything still loading is a block. */
+.page-skeleton-date { margin-bottom: 18px; }
+.page-skeleton-strip { display: flex; gap: 8px; margin: 0 0 24px; overflow: hidden; }
+.page-skeleton-strip > .skeleton-block { flex: none; }
+.page-skeleton .page-skeleton-tabs { max-width: 158px; margin-bottom: 24px; }
+.page-skeleton-card { display: grid; gap: 18px; }
+.page-skeleton-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
+.page-skeleton-copy { display: grid; flex: 1 1 auto; gap: 8px; min-width: 0; }
+.page-skeleton-figures { display: grid; padding-top: 16px; border-top: 1px solid var(--border); }
+.page-skeleton-figures > div { display: grid; gap: 8px; }
+.page-skeleton-rows > .page-skeleton-line { min-height: 56px; border-top: 1px solid var(--border); }
+.page-skeleton-rows > .page-skeleton-line:first-child { border-top: 0; }
+.page-skeleton-account.panel { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 14px 16px 14px 20px; }
+.page-skeleton-settings { display: grid; gap: 28px; }
+.page-skeleton-menu { padding: 0 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.page-skeleton-menu > .page-skeleton-line { min-height: 68px; gap: 14px; justify-content: flex-start; border-top: 1px solid var(--border); }
+.page-skeleton-menu > .page-skeleton-line:first-child { border-top: 0; }
+.page-skeleton-section { display: none; }
+
+@media (max-width: 639px) {
+  .page-skeleton .page-skeleton-tabs { max-width: none; }
+  .page-skeleton-menu { padding-inline: 16px; }
+}
+@media (min-width: 1024px) {
+  .page-skeleton-settings { grid-template-columns: 264px minmax(0, 1fr); align-items: start; }
+  .page-skeleton-menu { padding: 0; border: 0; background: transparent; }
+  .page-skeleton-menu > .page-skeleton-line { min-height: 58px; padding-inline: 12px; border: 0; }
+  .page-skeleton-section { display: grid; gap: 16px; }
+  .page-skeleton-section > .panel { margin: 0; }
+  .page-skeleton-section .page-skeleton-line { min-height: 76px; }
+}

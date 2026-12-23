@@ -93,7 +93,7 @@ test('two meals analyzed at once both reach the batch while the person is elsewh
   expect((await (await request.get('/api/state')).json()).entries).toHaveLength(0);
   await card(page).getByRole('button', { name: 'Review batch' }).click();
   await expect(page.getByRole('heading', { name: 'Batch (2 foods)' })).toBeVisible();
-  await page.getByRole('button', { name: 'Log all 2 foods', exact: true }).click();
+  await page.getByRole('button', { name: 'Log 2 foods', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.food-time-card').getByText('Laksa')).toBeVisible();
   await expect(card(page)).toHaveCount(0);

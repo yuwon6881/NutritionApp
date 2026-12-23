@@ -68,7 +68,7 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
     :error?null:<SkeletonRegion label="Loading weight…">
       <SkeletonStats count={view==='trend'?2:3}/>
       <div className="weight-chart-panel" aria-hidden="true">
-        <div className="chart-readout chart-readout-grid">
+        <div className="chart-readout chart-readout-grid" data-view={view}>
           <div className="chart-readout-date"><SkeletonBlock width={116}/></div>
           <dl>
             {Array.from({length:view==='both'?3:1},(_,index)=><div key={index}>

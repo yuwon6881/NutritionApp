@@ -6,7 +6,16 @@ using Nutrition.Api.Domain;
 namespace Nutrition.Api.Services;
 
 public record Mutation(Guid Id, string Kind, Guid RecordId, long ExpectedRevision, JsonElement Data, bool Delete = false);
-public record CoachingSettingsInput(int? CheckInWeekday = null, string? WeightUnit = null, string? EnergyUnit = null, string? HeightUnit = null, string? MissingDayAction = null, string? WeightGoalMetric = null, string? ProgressTab = null, string? WeightChartView = null, string? EnergyChartView = null, string? TodayNutritionView = null, string? WeightPeriod = null, string? EnergyPeriod = null, string? ActivityView = null);
+public record CoachingSettingsInput(int? CheckInWeekday = null, string? WeightUnit = null, string? EnergyUnit = null, string? HeightUnit = null, string? MissingDayAction = null, string? WeightGoalMetric = null, string? ProgressTab = null, string? WeightChartView = null, string? EnergyChartView = null, string? TodayNutritionView = null, string? WeightPeriod = null, string? EnergyPeriod = null, string? ActivityView = null)
+{
+    /// <summary>
+    /// Which view of a card is open is not a coaching setting. The latest choice wins, so it needs no
+    /// review and leaves the revision that guards the real settings alone.
+    /// </summary>
+    public bool ChangesOnlyViews =>
+        CheckInWeekday is null && (WeightUnit ?? EnergyUnit ?? HeightUnit ?? MissingDayAction ?? WeightGoalMetric) is null &&
+        (ProgressTab ?? WeightChartView ?? EnergyChartView ?? TodayNutritionView ?? WeightPeriod ?? EnergyPeriod ?? ActivityView) is not null;
+}
 public sealed partial class SyncService(AppDb db,StorageService? storage=null,ExpenditureTrajectoryService? trajectory=null,GoogleHealthWeightSyncService? weightSync=null,GoogleHealthNutritionSyncService? nutritionSync=null)
 {
     public async Task<long> Apply(Mutation op, CancellationToken ct)
@@ -66,8 +75,8 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                 trajectoryFrom = ProfileClock.Today(user.ProfileJson).AddDays(-(ExpenditureTrajectoryService.BackfillDays - 1));
                 break;
             case "settings":
-                Validation.Require(!op.Delete && op.ExpectedRevision == user.CoachingSettingsRevision, "Coaching settings changed on another device. Review before retrying.", 409);
                 var settings = op.Data.Deserialize<CoachingSettingsInput>(Json.Options) ?? throw new DomainException("Coaching settings are required.");
+                Validation.Require(!op.Delete && (settings.ChangesOnlyViews || op.ExpectedRevision == user.CoachingSettingsRevision), "Coaching settings changed on another device. Review before retrying.", 409);
                 var weekday = settings.CheckInWeekday ?? user.CheckInWeekday;
                 var weightUnit = settings.WeightUnit ?? user.WeightUnit;
                 var energyUnit = settings.EnergyUnit ?? user.EnergyUnit;
@@ -107,6 +116,7 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                 user.TodayNutritionView = todayNutritionView;
                 user.WeightPeriod = weightPeriod;
                 user.EnergyPeriod = energyPeriod;
+                if(settings.ChangesOnlyViews)break;
                 user.CoachingSettingsRevision = revision;
                 user.CoachingSettingsChangedDate = ProfileClock.Today(user.ProfileJson);
                 break;

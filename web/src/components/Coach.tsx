@@ -370,7 +370,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
           <h2>Plan details</h2>
         </div>
       </div>
-      <PlanDetails profile={profile} weightKg={previewProfile.weightKg??profile.weightKg} macroLabel={presetLabel(storedSplit(profile)?profile.macroPreset??'custom':'auto')} age={derivedAge??profile.age} units={units} disabled={busy||!!acceptance.current} onEditStep={target=>openPlan(target)}/>
+      <PlanDetails profile={profile} weightKg={previewProfile.weightKg??profile.weightKg} macroLabel={presetLabel(storedSplit(profile)?profile.macroPreset??'custom':'auto')} age={derivedAge??profile.age} units={units} dailyCalories={acceptedPlan?.dailyCalories} disabled={busy||!!acceptance.current} onEditStep={target=>openPlan(target)}/>
     </section>
   </>;
 

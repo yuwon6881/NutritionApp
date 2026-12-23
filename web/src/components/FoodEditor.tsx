@@ -284,7 +284,6 @@ export function FoodEditor({
       {!isProviderFood&&!isFatSecretSource(draft.source)&&<p className="source">Source: {draft.source}</p>}
       {error&&<p role="alert" className="error">{error}</p>}
       <div className="modal-actions">
-        <Button variant="secondary" type="button" onClick={onClose}>Back</Button>
         <Button variant="primary" disabled={busyPending} type="submit">{submitLabel}</Button>
       </div>
     </Form>

@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signIn} from './signIn';
 import {ensureAcceptedPlan} from './helpers/acceptedPlan';
+import {openSettingsSection} from './helpers/settings';
 
 async function signInWithProfile(page:import('@playwright/test').Page){
   await signIn(page);
@@ -44,7 +45,7 @@ async function savePushCredential(page:import('@playwright/test').Page,userId:st
 
 test('Settings renders without mobile app and offline data area',async({page})=>{
   await signInWithProfile(page);
-  await page.getByRole('button',{name:'Settings',exact:true}).first().click();
+  await openSettingsSection(page,'This device');
 
   const readiness=page.getByRole('region',{name:'Mobile app and offline data'});
   await expect(readiness).toHaveCount(0);
@@ -52,19 +53,38 @@ test('Settings renders without mobile app and offline data area',async({page})=>
   await expect(page.getByRole('heading',{name:'Local Nutrition data'})).toBeVisible();
 });
 
-test('Settings section links keep the chosen section current, even one near the page end',async({page})=>{
+test('Settings shows one section beside its menu on a wide window',async({page})=>{
   await page.setViewportSize({width:1440,height:1000});
   await signInWithProfile(page);
   await page.getByRole('button',{name:'Settings',exact:true}).first().click();
   const nav=page.getByRole('navigation',{name:'Settings sections'});
   for(const label of ['Connected apps','Notifications','This device','General']){
     await nav.getByRole('button',{name:label,exact:true}).click();
-    // Sample through the smooth scroll: the highlight must never pass through another section.
-    for(let sample=0;sample<12;sample++){
-      await expect(nav.locator('[aria-current="true"]')).toHaveText(label);
-      await page.waitForTimeout(80);
-    }
+    await expect(nav.locator('[aria-current="true"]')).toHaveCount(1);
+    await expect(nav.getByRole('button',{name:label,exact:true})).toHaveAttribute('aria-current','true');
+    await expect(page.locator('.settings-section')).toHaveCount(1);
+    await expect(page.locator('.settings-section').getByRole('heading',{level:2,name:label,exact:true})).toBeFocused();
   }
+});
+
+test('Settings opens each section as its own page on a phone, and Back returns to its row',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await signInWithProfile(page);
+  await page.getByRole('button',{name:'Settings',exact:true}).first().click();
+  const nav=page.getByRole('navigation',{name:'Settings sections'});
+  await expect(page.locator('.settings-section')).toHaveCount(0);
+  const row=nav.getByRole('button',{name:'This device',exact:true});
+  expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await row.click();
+  await expect(page.getByRole('heading',{level:1,name:'This device',exact:true})).toBeFocused();
+  await expect(nav).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByRole('heading',{level:1,name:'Settings',exact:true})).toBeVisible();
+  await expect(row).toBeFocused();
+  await row.click();
+  await page.locator('.subpage-back-button').click();
+  await expect(row).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
 });
 
 test('push permission is requested only from Enable and a denial does not register a token',async({page})=>{
@@ -98,8 +118,7 @@ test('push permission is requested only from Enable and a denial does not regist
   });
 
   await signInWithProfile(page);
-  await page.getByRole('button',{name:'Settings',exact:true}).first().click();
-  await expect(page.getByRole('heading',{name:'Notifications'})).toBeVisible();
+  await openSettingsSection(page,'Notifications');
   await expect(page.getByText('Browser permission: Blocked')).toBeVisible();
   await expect(page.getByRole('button',{name:'Enable notifications on this device'})).toBeVisible();
   expect(await page.evaluate(()=>((window as typeof window&{pushPermissionRequests:number}).pushPermissionRequests))).toBe(0);

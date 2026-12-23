@@ -1,6 +1,7 @@
 import {expect,test} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {seedMobileUser,testOrigin,todayInTestZone} from './helpers/seed';
+import {openSettingsSection} from './helpers/settings';
 
 test.beforeEach(async({request,context})=>{
   const session=await seedMobileUser(request,'nutrition-polish',[]);
@@ -32,7 +33,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
     const widths=await methods.getByRole('button').evaluateAll(elements=>elements.map(element=>element.getBoundingClientRect().width));
     expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(2);
     await methods.getByRole('button',{name:'Your foods',exact:true}).click();
-    const actions=page.locator('.saved-foods-actions');
+    const actions=page.locator('.food-entry-shortcuts');
     for(const name of ['Custom food','New recipe']){
       const action=actions.getByRole('button',{name,exact:true});
       await expect(action).toBeVisible();
@@ -93,7 +94,7 @@ test('reminder toggle saves once and time edits save only after pressing Done wi
     await route.fulfill({json:reminder});
   });
   await page.goto('/');
-  await page.getByRole('button',{name:'Settings',exact:true}).first().click();
+  await openSettingsSection(page,'Notifications');
   await expect(page.getByLabel('Time zone',{exact:true})).toHaveCount(0);
   await expect(page.locator('.settings-account')).not.toContainText('Time zone');
   const toggle=page.getByRole('switch',{name:'Send a reminder on my check-in day'});
@@ -201,7 +202,7 @@ test('the combined reminder toggle requests permission and leaves the schedule o
     return route.fulfill({json:reminder});
   });
   await page.goto('/');
-  await page.getByRole('button',{name:'Settings',exact:true}).first().click();
+  await openSettingsSection(page,'Notifications');
   const toggle=page.getByRole('switch',{name:'Send a reminder on my check-in day'});
   await toggle.click();
   await expect(page.getByText('Notifications are blocked. Allow them for this app in your device settings.')).toBeVisible();
@@ -216,7 +217,7 @@ test('an enabled account reminder offers one device registration action when per
   await page.route('**/api/notifications/check-in-reminder',route=>route.fulfill({json:reminder}));
   await page.setViewportSize({width:390,height:950});
   await page.goto('/');
-  await page.getByRole('button',{name:'Settings',exact:true}).first().click();
+  await openSettingsSection(page,'Notifications');
   const settings=page.locator('.notification-settings');
   await expect(settings.getByText('Browser permission: Allowed')).toBeVisible();
   await expect(settings.getByText('Notifications are off here. Your weekly reminder is on for your account.',{exact:false})).toBeVisible();

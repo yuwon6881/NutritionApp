@@ -203,7 +203,7 @@ test('reviewed food action opens search with the verified name rather than its b
   await expect(page.locator('.batch-food')).toHaveCount(0);
 });
 
-test('Ask AI chat composer expands vertically for lengthy text, maintains 24px radius, and preserves 44x44 circular button', async ({ page, context }, testInfo) => {
+test('Ask AI chat composer expands vertically for lengthy text, keeps the card radius, and preserves 44x44 circular button', async ({ page, context }, testInfo) => {
   await context.addCookies(session.cookies);
   await page.route('**/api/ai/conversation', route => route.fulfill({ json: snapshot }));
   await page.goto('/');
@@ -219,7 +219,7 @@ test('Ask AI chat composer expands vertically for lengthy text, maintains 24px r
   const textarea = dialog.getByLabel('Message', { exact: true });
   const sendButton = dialog.getByRole('button', { name: 'Send message', exact: true });
 
-  // 1. Empty state: compact ~56px height (within 54-60px), 24px border radius, disabled 44x44 circular send button
+  // 1. Empty state: compact ~56px height (within 54-60px), the card's border radius, disabled 44x44 circular send button
   await expect(textarea).toHaveValue('');
   const emptyBoxRect = (await composerBox.boundingBox())!;
   expect(emptyBoxRect.height).toBeGreaterThanOrEqual(54);
@@ -232,7 +232,8 @@ test('Ask AI chat composer expands vertically for lengthy text, maintains 24px r
   expect(emptySendRect.width).toBe(44);
   expect(emptySendRect.height).toBe(44);
   const emptyBoxRadius = await composerBox.evaluate(el => getComputedStyle(el).borderTopLeftRadius);
-  expect(emptyBoxRadius).toBe('24px');
+  const cardRadius = await composerBox.evaluate(el => getComputedStyle(el).getPropertyValue('--radius').trim());
+  expect(emptyBoxRadius).toBe(cardRadius);
 
   // 2. Short text state: retains compact ~56px height, enables send button
   await textarea.fill('Show my recent history');
@@ -247,9 +248,9 @@ test('Ask AI chat composer expands vertically for lengthy text, maintains 24px r
   expect(shortSendRect.width).toBe(44);
   expect(shortSendRect.height).toBe(44);
   const shortBoxRadius = await composerBox.evaluate(el => getComputedStyle(el).borderTopLeftRadius);
-  expect(shortBoxRadius).toBe('24px');
+  expect(shortBoxRadius).toBe(cardRadius);
 
-  // 3. Lengthy multi-line text state: expands vertically up to max-height (<= 144px), radius stays 24px, send button pinned 44x44
+  // 3. Lengthy multi-line text state: expands vertically up to max-height (<= 144px), radius stays put, send button pinned 44x44
   await textarea.fill(lengthyText);
   await expect(async () => {
     const height = await textarea.evaluate(el => el.getBoundingClientRect().height);
@@ -260,7 +261,7 @@ test('Ask AI chat composer expands vertically for lengthy text, maintains 24px r
   const lengthyBoxRect = (await composerBox.boundingBox())!;
   expect(lengthyBoxRect.height).toBeGreaterThan(90);
 
-  // Border-radius stays 24px (does NOT balloon into 999px / half-height ellipse)
+  // The card radius stays (does NOT balloon into 999px / half-height ellipse)
   const lengthyBoxRadii = await composerBox.evaluate(el => {
     const cs = getComputedStyle(el);
     return {
@@ -270,10 +271,10 @@ test('Ask AI chat composer expands vertically for lengthy text, maintains 24px r
       br: cs.borderBottomRightRadius,
     };
   });
-  expect(lengthyBoxRadii.tl).toBe('24px');
-  expect(lengthyBoxRadii.tr).toBe('24px');
-  expect(lengthyBoxRadii.bl).toBe('24px');
-  expect(lengthyBoxRadii.br).toBe('24px');
+  expect(lengthyBoxRadii.tl).toBe(cardRadius);
+  expect(lengthyBoxRadii.tr).toBe(cardRadius);
+  expect(lengthyBoxRadii.bl).toBe(cardRadius);
+  expect(lengthyBoxRadii.br).toBe(cardRadius);
 
   // Send button strictly 44x44px circular and pinned to bottom-right
   const lengthySendRect = (await sendButton.boundingBox())!;

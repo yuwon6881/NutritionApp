@@ -1,6 +1,7 @@
 import {expect,test,type APIRequestContext,type Locator} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signInApi} from './signIn';
+import {openSettingsSection} from './helpers/settings';
 
 const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
 const headers={Origin:origin,'X-Nutrition-Request':'1'};
@@ -110,7 +111,7 @@ for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light'
     await showView(energy,0);
     const energyStats=activeSlide(energy).locator('.energy-stats');
     await expect(energyStats.locator('dt')).toHaveText(['Complete days','Average intake','Recorded balance']);
-    // Ensure value and coverage note never overlap, and >=640px puts the note inline beside the label.
+    // The value leads, its label sits under it and the coverage note under that, without overlap.
     const balanceTile=energyStats.locator('> div').nth(2);
     const balanceNote=balanceTile.locator('> small');
     if(await balanceNote.count()>0){
@@ -120,8 +121,8 @@ for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light'
       const overlaps=ddBox.x<noteBox.x+noteBox.width&&ddBox.x+ddBox.width>noteBox.x&&ddBox.y<noteBox.y+noteBox.height&&ddBox.y+ddBox.height>noteBox.y;
       expect(overlaps,`Recorded balance value and note overlap at ${width}px`).toBe(false);
       if(width>=640){
-        expect(noteBox.y,`Recorded balance note sits beside label at ${width}px`).toBeLessThan(ddBox.y);
-        expect(Math.abs(noteBox.y-dtBox.y),`Recorded balance note aligns to label top row at ${width}px`).toBeLessThanOrEqual(4);
+        expect(dtBox.y,`Recorded balance label sits under its value at ${width}px`).toBeGreaterThan(ddBox.y);
+        expect(noteBox.y,`Recorded balance note sits under its label at ${width}px`).toBeGreaterThanOrEqual(dtBox.y+dtBox.height-1);
         const heights=await energyStats.locator('> div').evaluateAll(tiles=>tiles.map(t=>t.getBoundingClientRect().height));
         expect(Math.max(...heights)-Math.min(...heights),`Energy stat tile heights match at ${width}px`).toBeLessThanOrEqual(2);
       }
@@ -129,7 +130,9 @@ for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light'
 
     // 2. Check Goal summary, Weight, and Activity cards without horizontal overflow
     const goal=page.locator('.dashboard-goal-panel');
-    await expect(goal.locator('.goal-figures > div')).toHaveCount(5);
+    await expect(goal.locator('.goal-ends dt')).toHaveText(['Start','Target']);
+    await expect(goal.locator('.goal-figures dt').filter({hasText:/^(Now|Remaining)$/})).toHaveCount(2);
+    await expect(goal.locator('.goal-facts dt')).toHaveText([/finish$/]);
     const weight=page.locator('.weight-progress-card');
     await showView(weight,2);
     await expect(weight.locator('.swipe-carousel-title')).toHaveText('Trend and scale');
@@ -145,20 +148,23 @@ for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light'
     await expect(planDetails).toBeVisible();
     await planDetails.scrollIntoViewIfNeeded();
     const rowMetrics=await planDetails.evaluate(panel=>{
-      const rows=Array.from(panel.querySelectorAll<HTMLElement>('.strategy-figures > div'));
-      const quickEdit=panel.querySelector<HTMLElement>('.plan-quick-edit')!;
-      return {
-        rowHeights:rows.map(r=>r.getBoundingClientRect().height),
-        gapAboveQuickEdit:quickEdit.getBoundingClientRect().top-rows.at(-1)!.getBoundingClientRect().bottom,
-      };
+      const rows=Array.from(panel.querySelectorAll<HTMLElement>('.plan-row'));
+      return rows.map(row=>{
+        const box=row.getBoundingClientRect();
+        // The whole row opens its step, not only the chevron at its end.
+        const hits=[box.left+8,box.left+box.width/2,box.right-8].map(x=>document.elementFromPoint(x,box.top+box.height/2)?.closest('.plan-row-edit')?.getAttribute('aria-label')??null);
+        return {height:box.height,bottom:box.bottom,top:box.top,action:row.querySelector('.plan-row-edit')?.getAttribute('aria-label'),hits};
+      });
     });
-    expect(Math.abs(rowMetrics.gapAboveQuickEdit)).toBeLessThanOrEqual(1);
-    if(width>=1024){
-      expect(Math.max(...rowMetrics.rowHeights)-Math.min(...rowMetrics.rowHeights)).toBeLessThanOrEqual(2);
+    expect(rowMetrics.map(row=>row.action)).toEqual(expect.arrayContaining(['Edit goal','Edit macros','Edit body']));
+    for(const [index,row] of rowMetrics.entries()){
+      expect(row.height).toBeGreaterThanOrEqual(44);
+      expect(row.hits).toEqual([row.action,row.action,row.action]);
+      if(index)expect(Math.abs(row.top-rowMetrics[index-1].bottom)).toBeLessThanOrEqual(1);
     }
 
     // 4. Settings -> Connected apps uplift and note removal (including Sync options expanded)
-    await page.getByRole('button',{name:'Settings',exact:true}).first().click();
+    await openSettingsSection(page,'Connected apps');
     const connectionsSection=page.locator('#settings-connections');
     await expect(connectionsSection).toBeVisible();
     await connectionsSection.scrollIntoViewIfNeeded();

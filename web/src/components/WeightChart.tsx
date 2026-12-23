@@ -89,12 +89,12 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
       {value:'trend',label:<><span className="tab-label-full">Trend weight</span><span className="tab-label-short">Trend</span></>,ariaLabel:'Trend weight'}
     ]}/></div>}
     {series.length?<>
-    <div id={readoutId} className="chart-readout chart-readout-grid" aria-live="polite">
+    <div id={readoutId} className="chart-readout chart-readout-grid" data-view={view} aria-live="polite">
       <strong className="chart-readout-date"><time dateTime={selectedDate}>{readoutDate(selectedDate)}</time></strong>
       <dl>
-        {view!=='trend'&&<div><dt className={view==='both'?undefined:'sr-only'}><span className="legend-dot swatch-scale" aria-hidden="true"/>Scale</dt><dd>{selected?`${displayWeight(selected.scaleKg,weightUnit,1)} ${unit}`:noWeighIn}</dd></div>}
-        {view!=='scale'&&<div><dt className={view==='both'?undefined:'sr-only'}><span className="legend-line swatch-trend" aria-hidden="true"/>{interpolated?'Trend (interpolated)':'Trend'}</dt><dd>{selected?.trendKg==null?(selected?'Trend unavailable':view==='trend'?noWeighIn:'—'):`${interpolated?'≈ ':''}${displayWeight(selected.trendKg,weightUnit,1)} ${unit}`}</dd></div>}
-        {view==='both'&&<div><dt>Scale vs trend{interpolated?' (estimated)':''}</dt><dd>{selected?.trendKg==null?'—':`${selected.scaleKg-selected.trendKg>=0?'+':'−'}${displayWeight(Math.abs(selected.scaleKg-selected.trendKg),weightUnit,1)} ${unit}`}</dd></div>}
+        {view!=='trend'&&<div><dt className={view==='both'?undefined:'sr-only'}><span className="legend-dot swatch-scale" aria-hidden="true"/>Scale</dt><dd className={selected?undefined:'is-absent'}>{selected?`${displayWeight(selected.scaleKg,weightUnit,1)} ${unit}`:noWeighIn}</dd></div>}
+        {view!=='scale'&&<div><dt className={view==='both'?undefined:'sr-only'}><span className="legend-line swatch-trend" aria-hidden="true"/>{interpolated?'Trend (interpolated)':'Trend'}</dt><dd className={selected?.trendKg==null?'is-absent':undefined}>{selected?.trendKg==null?(selected?'Trend unavailable':view==='trend'?noWeighIn:'—'):`${interpolated?'≈ ':''}${displayWeight(selected.trendKg,weightUnit,1)} ${unit}`}</dd></div>}
+        {view==='both'&&<div><dt>Scale vs trend{interpolated?' (estimated)':''}</dt><dd className={selected?.trendKg==null?'is-absent':undefined}>{selected?.trendKg==null?'—':`${selected.scaleKg-selected.trendKg>=0?'+':'−'}${displayWeight(Math.abs(selected.scaleKg-selected.trendKg),weightUnit,1)} ${unit}`}</dd></div>}
       </dl>
     </div>
     <div className="chart-scrub" role="group" aria-label="Weight chart. Touch the chart or use the left and right arrow keys to read a date." aria-describedby={readoutId} {...scrub.groupProps}>

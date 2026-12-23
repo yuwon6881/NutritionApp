@@ -1,4 +1,5 @@
 import type { AppState, CoachingSettings, LocalData, Mutation, Profile } from '../types';
+import { isViewChoice } from './viewChoice';
 const collection={entry:'entries',food:'foods',weight:'weights',day:'days'} as const;
 function knownRecordRevision(current:LocalData,kind:Mutation['kind'],recordId:string):number|undefined{
   if(kind==='settings')return current.state.settings?.revision;
@@ -10,7 +11,8 @@ export function enqueueMutation(current:LocalData,op:Mutation):LocalData{
   if(op.kind==='settings'){
     // A settings operation that already failed after dispatch (retryAt) may have reached the server
     // under its idempotency key; merging new data into it would replay that key with a different body.
-    const queued=[...current.queue].reverse().find(item=>item.kind==='settings');
+    // A view choice stays apart from real settings, so one can never hold the other back for review.
+    const queued=[...current.queue].reverse().find(item=>item.kind==='settings'&&isViewChoice(item)===isViewChoice(op));
     if(queued&&queued.retryAt===undefined)return {...current,queue:current.queue.map(item=>item.id===queued.id?{...item,data:{...(item.data as object),...(op.data as object)}}:item)};
     // A control can change again before React receives the preceding acknowledgement.
     const expectedRevision=current.state.settings?.revision??op.expectedRevision;
@@ -101,6 +103,8 @@ export function rebaseAfterOwnWrite(queue:Mutation[],completed:Mutation,revision
   });
   const weightWrite=completed.kind==='weight'||completed.kind==='weight_move';
   const completedDestination=completed.kind==='weight_move'?(completed.data as {destinationId?:string}).destinationId:undefined;
+  // A view choice is accepted from any revision, so it cannot vouch for a later settings edit.
+  if(isViewChoice(completed))return remaining;
   return remaining.map(q=>{
     if(!weightWrite||(q.kind!=='weight'&&q.kind!=='weight_move'))
       return q.kind===completed.kind&&q.recordId===completed.recordId?{...q,expectedRevision:revision}:q;

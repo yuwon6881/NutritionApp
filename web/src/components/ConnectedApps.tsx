@@ -6,6 +6,7 @@ import {Button} from './ui/Button';
 import {Modal} from './ui/Modal';
 import {CardFeedback} from './ui/CardFeedback';
 import {SkeletonRegion,SkeletonSettingRows} from './ui/Skeleton';
+import {forgetConnectionReturn, rememberConnectionReturn} from '../lib/settingsSections';
 import {activeTheme} from '../lib/theme';
 
 type Grant = {
@@ -42,6 +43,7 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
 
   useEffect(() => {
     void load();
+    forgetConnectionReturn();
     const url = new URL(window.location.href);
     const canceled = url.searchParams.get('central_error') === 'access_denied'
       || url.searchParams.get('error') === 'access_denied';
@@ -64,6 +66,7 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
     setError('');
     // The backend performs the authorization-code exchange and stores the durable consent
     // reference. Access tokens remain server-side and short-lived.
+    rememberConnectionReturn();
     window.location.href = `/api/auth/central/connect?theme=${activeTheme()}`;
   };
 

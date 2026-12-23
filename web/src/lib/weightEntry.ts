@@ -25,3 +25,13 @@ export function weightEntryValues(
 export function weightEntryDirty(values:WeightEntryValues,baseline:WeightEntryValues){
   return values.date!==baseline.date||values.kg!==baseline.kg||values.context!==baseline.context;
 }
+
+/** The weigh-in recorded most recently before a date, leaving out the one being edited. */
+export function previousWeighIn(weights:readonly Weight[],date:string,editingId?:string):Weight|undefined{
+  let latest:Weight|undefined;
+  for(const weight of weights){
+    if(weight.deleted||weight.id===editingId||weight.date>=date)continue;
+    if(!latest||weight.date>latest.date)latest=weight;
+  }
+  return latest;
+}

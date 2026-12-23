@@ -1,6 +1,6 @@
 /* Dashboard sections and habit calendars. */
 .dashboard-section{margin-bottom:12px}
-.dashboard-section-title{margin:8px 0 14px;font-size:.8125rem;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.dashboard-section-title{margin:8px 0 14px;font-size:var(--text-sm);font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
 .dashboard-section+.dashboard-section .dashboard-section-title{margin-top:20px}
 
 .dashboard-section-habits{container-type:inline-size}
@@ -19,9 +19,9 @@
 .habit-calendar-trigger:focus-visible{outline:2px solid var(--ring);outline-offset:-3px}
 .habit-calendar-trigger:focus-visible .habit-calendar-expand{opacity:1}
 .habit-calendar-heading{grid-area:head;display:flex;align-items:center;gap:8px}
-.habit-calendar-title{margin:0;font-size:1.45rem;font-weight:700;letter-spacing:-.025em;color:var(--ink-strong);line-height:1.2}
+.habit-calendar-title{margin:0;font-size:var(--text-2xl);font-weight:700;letter-spacing:-.025em;color:var(--ink-strong);line-height:1.2}
 .habit-calendar-expand{color:var(--muted-foreground);opacity:.6;transition:opacity var(--motion-control) ease;flex-shrink:0}
-.habit-calendar-subtitle{grid-area:sub;margin:4px 0 0;font-size:.85rem;color:var(--muted-foreground);line-height:1.4}
+.habit-calendar-subtitle{grid-area:sub;margin:4px 0 0;font-size:var(--text-md);color:var(--muted-foreground);line-height:1.4}
 
 .habit-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 /* Thirty days read oldest to newest in three rows of ten; the dialog keeps the weekday calendar. */
@@ -35,21 +35,21 @@
 .habit-cell[data-today]{box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--ink-strong)}
 
 /* Full calendar in the dialog. */
-.habit-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 20px;padding:0;list-style:none;font-size:.8125rem;color:var(--muted-foreground)}
+.habit-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 20px;padding:0;list-style:none;font-size:var(--text-sm);color:var(--muted-foreground)}
 .habit-legend li{display:inline-flex;align-items:center;gap:7px}
 .habit-legend .habit-cell{width:14px;height:14px;flex-shrink:0}
 .habit-months{min-width:0}
 .habit-month-nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:0 0 14px}
-.habit-month-nav h3{margin:0;text-align:center;font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums}
+.habit-month-nav h3{margin:0;text-align:center;font-size:var(--text-body);font-weight:600;font-variant-numeric:tabular-nums}
 /* No column gap, so neighbouring days of a streak meet; each day draws its own circle inside the cell. */
 .habit-grid-full{gap:2px 0}
-.habit-weekday{padding-bottom:4px;text-align:center;font-size:.75rem;font-weight:600;color:var(--muted-foreground)}
+.habit-weekday{padding-bottom:4px;text-align:center;font-size:var(--text-xs);font-weight:600;color:var(--muted-foreground)}
 /* Doubled class so the reset outranks the per-status `.habit-cell` fills; the circle is drawn by ::before. */
 .habit-cell.habit-day{
   --day-pad:max(3px,calc(50% - 21px));
   position:relative;isolation:isolate;display:grid;place-items:center;
   border:0;border-radius:0;background:none;box-shadow:none;
-  font-size:.8125rem;font-variant-numeric:tabular-nums;color:var(--foreground);
+  font-size:var(--text-sm);font-variant-numeric:tabular-nums;color:var(--foreground);
 }
 .habit-day::before{content:"";position:absolute;inset:var(--day-pad);z-index:-1;border-radius:999px;background:var(--track);border:1px solid transparent}
 .habit-day[data-join-prev]::before{left:0;border-top-left-radius:0;border-bottom-left-radius:0}
@@ -78,8 +78,8 @@
 @media(max-width:639px){
   .habit-calendars{gap:0 12px;margin-bottom:18px}
   .habit-calendar-trigger{padding:16px}
-  .habit-calendar-title{font-size:1.25rem}
-  .habit-calendar-subtitle{font-size:.8125rem}
+  .habit-calendar-title{font-size:var(--text-xl)}
+  .habit-calendar-subtitle{font-size:var(--text-sm)}
   .habit-grid-compact{max-width:190px;margin-top:12px;gap:3px}
 }
 @media(prefers-reduced-motion:reduce){

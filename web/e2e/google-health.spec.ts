@@ -3,6 +3,7 @@ import {test,expect,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signIn} from './signIn';
 import {todayInTestZone} from './helpers/seed';
+import {openSettingsSection} from './helpers/settings';
 
 const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
 const headers={Origin:origin,'X-Nutrition-Request':'1'};
@@ -88,7 +89,7 @@ test('Google Health disclosure cancels cleanly and empty history stays readable'
     })});
   });
   await page.reload();
-  await expect(page.getByRole('heading',{name:'Settings',exact:true})).toBeVisible();
+  await openSettingsSection(page,'Connected apps');
 
   const syncNow = page.getByRole('button',{name:'Sync now',exact:true});
   await syncNow.click();
@@ -295,7 +296,7 @@ test('a failed manual step refresh keeps the previous step total visible',async(
   });
   await signIn(page,'test-alice');
   await expect(page.locator('.steps-chip')).toContainText('5,300');
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await openSettingsSection(page,'Connected apps');
   failing=true;
   await page.getByRole('button',{name:'Sync now',exact:true}).click();
   await expect(page.getByText('Step sync unavailable',{exact:true})).toBeVisible();
@@ -351,7 +352,7 @@ test('Retry sync immediately dispatches requeued health uploads',async({page})=>
   await signIn(page,'test-alice');
   await ensureOnboardedUser(page);
   await page.goto('/');
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await openSettingsSection(page,'Connected apps');
   const feedback=page.locator('.card-feedback').filter({hasText:'Weight upload was interrupted.'});
   await expect(feedback).toBeVisible();
   await feedback.getByRole('button',{name:'Retry upload',exact:true}).click();
@@ -377,7 +378,7 @@ test('weigh-in import is offered at connect and turning it off keeps imported we
   await signIn(page,'test-alice');
   await ensureOnboardedUser(page);
   await page.goto('/');
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await openSettingsSection(page,'Connected apps');
 
   await page.getByRole('button',{name:'Connect Google Health',exact:true}).click();
   const disclosure=page.getByRole('dialog',{name:'Connect Google Health',exact:true});
@@ -386,7 +387,7 @@ test('weigh-in import is offered at connect and turning it off keeps imported we
 
   status='connected';
   await page.reload();
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await openSettingsSection(page,'Connected apps');
   await page.getByRole('button',{name:/Sync options/}).click();
   const section=page.locator('.google-health-weight-import');
   const importSwitch=section.getByRole('switch',{name:'Import weigh-ins from Google Health'});

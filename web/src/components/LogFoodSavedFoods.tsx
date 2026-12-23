@@ -1,5 +1,5 @@
 import {useMemo,type CSSProperties} from 'react';
-import {BookOpen,Clock,Plus,Search,Star,Utensils,UtensilsCrossed} from 'lucide-react';
+import {BookOpen,Clock,PencilLine,Plus,Search,Star,Utensils,UtensilsCrossed} from 'lucide-react';
 import type {EnergyUnit,Entry,Food} from '../types';
 import {savedFoodKind} from '../lib/savedFoodSearch';
 import {displayEnergy,energyLabel} from '../lib/units';
@@ -10,6 +10,7 @@ import {Field} from './ui/Field';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {FoodMacroSummary} from './FoodMacroSummary';
 import {RecentFoodCard} from './RecentFoodCard';
+import {AddFoodButton} from './AddFoodButton';
 
 export type SavedFilter='all'|'favourites'|'custom'|'recipes'|'recent';
 
@@ -24,7 +25,9 @@ export function LogFoodSavedFoods({
   recentEntries,
   energyUnit,
   onPickRecent,
+  onAddRecent,
   onChoose,
+  onAdd,
   onToggleFavourite,
   onEdit,
   onCustomFood,
@@ -39,7 +42,10 @@ export function LogFoodSavedFoods({
   recentEntries:Entry[];
   energyUnit:EnergyUnit;
   onPickRecent:(entry:Entry)=>void;
+  onAddRecent:(entry:Entry)=>Promise<boolean>;
   onChoose:(food:Food)=>void;
+  /** Adds a saved food to the batch at its usual portion, without a review. */
+  onAdd:(food:Food)=>Promise<boolean>;
   onToggleFavourite:(food:Food)=>void;
   onEdit:(food:Food)=>void;
   onCustomFood:()=>void;
@@ -61,7 +67,7 @@ export function LogFoodSavedFoods({
     return true;
   }).sort((a,b)=>Number(b.favourite)-Number(a.favourite));
   const recentGrid=(entries:Entry[])=><div className="recent-foods-grid">
-    {entries.map((entry,index)=><RecentFoodCard key={entry.id} index={index} entry={entry} energyUnit={energyUnit} onSelect={onPickRecent}/>)}
+    {entries.map((entry,index)=><RecentFoodCard key={entry.id} index={index} entry={entry} energyUnit={energyUnit} onSelect={onPickRecent} onAdd={onAddRecent}/>)}
   </div>;
   const foodRow=(food:Food,index:number)=><div
     className="food-row interactive"
@@ -94,11 +100,13 @@ export function LogFoodSavedFoods({
       </Button>
       {logging&&<Button
         variant="tertiary"
+        size="icon"
         aria-label={`Edit ${food.name}`}
         onClick={()=>onEdit(food)}
       >
-        Edit
+        <PencilLine size={18} aria-hidden="true"/>
       </Button>}
+      {logging&&<AddFoodButton name={food.name} onAdd={()=>onAdd(food)}/>}
     </div>
   </div>;
   // The overview is split into labelled groups, favourites first, so a starred food is not buried in one long
@@ -115,16 +123,14 @@ export function LogFoodSavedFoods({
   </section>;
 
   return <>
-    <div className="saved-foods-header section-heading">
-      <div><h3>Your foods</h3><p>{logging?'Saved custom foods, recipes, and recent diary items.':'Choose a saved food for this ingredient.'}</p></div>
-      {logging&&<div className="actions saved-foods-actions">
-        <Button variant="secondary" onClick={onCustomFood}><Plus size={16}/>Custom food</Button>
-        <Button variant="secondary" onClick={onNewRecipe}><Plus size={16}/>New recipe</Button>
-      </div>}
+    <h3 className="sr-only">Your foods</h3>
+    <div className="search-line">
+      <Field id="log-food-search" name="query" className="field-search" leading={<Search size={18}/>} autoComplete="off" autoCorrect="off" spellCheck={false} label="Find your food" placeholder="Search your foods and recipes" value={query} onChange={event=>onQueryChange(event.target.value)}/>
     </div>
-    <div className="saved-foods-search">
-      <Field id="log-food-search" name="query" autoComplete="off" autoCorrect="off" spellCheck={false} label="Find your food" placeholder="Filter by food or recipe name…" value={query} onChange={event=>onQueryChange(event.target.value)}/>
-    </div>
+    {logging&&<div className="dialog-toolbar food-entry-shortcuts">
+      <Button variant="tertiary" size="sm" onClick={onCustomFood}><Plus size={16} aria-hidden="true"/>Custom food</Button>
+      <Button variant="tertiary" size="sm" onClick={onNewRecipe}><Plus size={16} aria-hidden="true"/>New recipe</Button>
+    </div>}
     <SegmentedControl<SavedFilter>
       layout="scroll"
       className="saved-filter-segments"

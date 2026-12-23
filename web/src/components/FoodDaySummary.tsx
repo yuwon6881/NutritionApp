@@ -78,7 +78,7 @@ export function FoodDaySummary({
     <div className="section-heading">
       <div className="food-day-title-group">
         <h2>{title}</h2>
-        <p className="food-day-status-text">{statusText}</p>
+        <p className="food-day-status-text">{statusText}{fiber!=null&&<> · Fiber <strong>{number(fiber)} g</strong></>}</p>
       </div>
       <div className="food-day-energy">
         <strong className="figure-inline">{energyKnown?displayEnergy(total,energyUnit):'—'} <span className="unit">{energyLabel(energyUnit)}</span></strong>
@@ -101,18 +101,12 @@ export function FoodDaySummary({
       return <div key={key} className={`food-day-nutrient ${key}`}>
         <dt>{label}</dt>
         <dd>
-          <span className="food-day-value">{number(value)} g</span>
+          <span className="food-day-value">{number(value)}{target==null&&' g'}</span>
           {target!=null&&<small className="food-day-target">/ {number(target)} g</small>}
         </dd>
         {remaining&&<small className={`food-day-remaining${over?' is-over':''}`}>{remaining}</small>}
         {target!=null&&<progress className="food-day-progress-bar" aria-label={`${label} logged against target`} value={value??0} max={Math.max(target,1)}/>}
       </div>;
     })}</dl>
-    {fiber!=null&&<div className="food-day-footer">
-      <p className="food-day-fiber">
-        <span>Fiber</span>
-        <strong>{number(fiber)} g</strong>
-      </p>
-    </div>}
   </section>;
 }

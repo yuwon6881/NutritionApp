@@ -6,6 +6,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
@@ -15,6 +16,9 @@ import org.json.JSONObject;
 
 /** Durable atomic store for pending outbox mutations synced by WorkManager in the background. */
 final class PendingOutboxStore {
+    private static final Set<String> VIEW_KEYS = new HashSet<>(Arrays.asList(
+            "progressTab", "weightChartView", "activityView", "energyChartView",
+            "todayNutritionView", "weightPeriod", "energyPeriod"));
     private final AtomicFile file;
     private static PendingOutboxStore instance;
 
@@ -271,7 +275,8 @@ final class PendingOutboxStore {
             String kind = item.optString("kind");
             String recordId = item.optString("recordId");
             if ("settings".equals(completedKind) && "settings".equals(kind)) {
-                advanceRevision(item, "expectedRevision", revision);
+                // The server accepts a view choice from any revision, so it cannot vouch for a later settings edit.
+                if (!isViewChoice(completed)) advanceRevision(item, "expectedRevision", revision);
                 return;
             }
             boolean weightWrite = "weight".equals(completedKind) || "weight_move".equals(completedKind);
@@ -326,6 +331,21 @@ final class PendingOutboxStore {
                 }
             }
         } catch (JSONException ignored) { /* Best-effort rebase; server receipt remains authoritative. */ }
+    }
+
+    /** Mirrors web/src/lib/viewChoice.ts: a change that only picks which view of a card is open. */
+    static boolean isViewChoice(JSONObject op) {
+        JSONObject data = op.optJSONObject("data");
+        if (!"settings".equals(op.optString("kind")) || data == null) return false;
+        boolean changed = false;
+        Iterator<String> keys = data.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            if (data.isNull(key)) continue;
+            if (!VIEW_KEYS.contains(key)) return false;
+            changed = true;
+        }
+        return changed;
     }
 
     private static void advanceRevision(JSONObject value, String key, long revision) throws JSONException {

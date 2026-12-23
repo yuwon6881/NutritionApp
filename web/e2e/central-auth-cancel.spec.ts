@@ -2,6 +2,7 @@ import {ensureAcceptedPlan} from './helpers/acceptedPlan';
 import {expect,test} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signIn} from './signIn';
+import {openSettingsSection} from './helpers/settings';
 
 const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
 const headers={Origin:origin,'X-Nutrition-Request':'1'};
@@ -34,8 +35,7 @@ test('canceling Workout consent returns to Settings and a retry starts cleanly',
   }
   await ensureAcceptedPlan(page.request);
   await page.goto('/');
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Settings',exact:true})).toBeVisible();
+  await openSettingsSection(page,'Connected apps');
 
   await page.getByRole('button',{name:'Connect Workout',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Fitness Account consent',exact:true})).toBeVisible();

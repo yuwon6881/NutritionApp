@@ -22,16 +22,17 @@ export function CoachGoalCard({state,units,acceptedPlan,current,disabled,onEdit}
     [state.profile,state.weightTrendSeed,state.weights,current,phaseDecision,metric]
   );
   const progress=mergeGoalProgress(acceptedPlan?.goalProgress,live,phaseDecision);
+  const [headline,finish]=planHeadline(progress,state.profile?.goal??'',units).split(' · ');
   return <section className="panel coach-goal-card" aria-labelledby="coach-plan-title">
     <div className="section-heading">
       <div>
-        <p className="eyebrow">Your plan</p>
-        <h2 id="coach-plan-title">{planHeadline(progress,state.profile?.goal??'',units)}</h2>
+        <h2 id="coach-plan-title">{headline}</h2>
+        {finish&&<p className="coach-goal-finish">{finish}</p>}
       </div>
       <div className="actions">
-        <Button variant="secondary" size="md" disabled={disabled} onClick={onEdit}><Sliders size={16}/>Edit plan</Button>
+        <Button variant="secondary" size="md" disabled={disabled} onClick={onEdit}><Sliders size={16} aria-hidden="true"/>Edit plan</Button>
       </div>
     </div>
-    {progress&&<GoalSummary progress={progress} units={units} weightGoalMetric={metric} titleId="coach-goal-progress-title"/>}
+    {progress&&<GoalSummary progress={progress} units={units} weightGoalMetric={metric} titleId="coach-goal-progress-title" headlined/>}
   </section>;
 }

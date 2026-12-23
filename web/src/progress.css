@@ -21,18 +21,18 @@
 .maintenance-line{fill:none;stroke:var(--ink-strong);stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round;opacity:.75;animation:chartTrendReveal var(--motion-layout) var(--motion-ease) both;transition:stroke var(--motion-control) ease,opacity var(--motion-control) ease}
 .average-line{stroke:var(--ink-strong);stroke-width:1.5;stroke-dasharray:5 4;opacity:.55;animation:chartTrendReveal var(--motion-layout) var(--motion-ease) both;transition:stroke var(--motion-control) ease,opacity var(--motion-control) ease,y1 var(--motion-layout) var(--motion-ease),y2 var(--motion-layout) var(--motion-ease)}
 .bar-chart-nav{display:flex;align-items:center;justify-content:center;min-height:32px;margin:6px 0}
-.bar-chart-range{flex:1;margin:0;text-align:center;font-size:.8125rem;line-height:1.4;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.bar-chart-range{flex:1;margin:0;text-align:center;font-size:var(--text-sm);line-height:1.4;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 /* Mouse users page earlier and later from buttons over the plot edges; touch windows scroll by finger. */
 .bar-chart-frame{position:relative}
 .button.bar-chart-edge{display:none}
 
 /* Readout: the selected date's values in fixed cells, so a new selection never moves the chart. */
 .chart-readout.chart-readout-grid{display:grid;gap:8px;align-items:start;padding:12px 0;margin-bottom:6px;border-block:1px solid var(--border)}
-.chart-readout-date{font-size:.9375rem;font-weight:600;color:var(--ink-strong)}
+.chart-readout-date{font-size:var(--text-base);font-weight:600;color:var(--ink-strong)}
 .chart-readout-grid dl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;margin:0}
 .chart-readout-grid dl>div{min-width:0}
-.chart-readout-grid dt{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-foreground)}
-.chart-readout-grid dd{margin:3px 0 0;font-size:1.1rem;font-weight:700;color:var(--ink-strong)}
+.chart-readout-grid dt{display:flex;align-items:center;gap:6px;font-size:var(--text-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-foreground)}
+.chart-readout-grid dd{margin:3px 0 0;font-size:var(--text-lg);font-weight:700;color:var(--ink-strong)}
 .chart-readout-grid dd small{font-weight:400;color:var(--muted-foreground)}
 .step-chart .chart-readout-grid dd small{display:block}
 .step-readout-note-placeholder{visibility:hidden}
@@ -40,26 +40,25 @@
 .chart-readout-grid dd.is-deficit{color:var(--energy)}
 
 /* Legends show the mark itself next to its meaning. */
-.chart-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;list-style:none;margin:12px 0 0;padding:0;font-size:.8125rem;line-height:1.45;color:var(--muted-foreground)}
+.chart-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;list-style:none;margin:12px 0 0;padding:0;font-size:var(--text-sm);line-height:1.45;color:var(--muted-foreground)}
 .chart-legend li{display:inline-flex;align-items:center;gap:6px}
 .legend-swatch{display:inline-block;width:10px;height:10px;border-radius:3px;flex-shrink:0}
 .legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .legend-line{display:inline-block;width:16px;height:0;border-top:2px solid;flex-shrink:0}
 .swatch-intake,.swatch-steps{background:var(--energy)}
-.swatch-partial,.swatch-steps-partial{background:var(--energy);opacity:.45}
+.swatch-steps-partial{background:var(--energy);opacity:.45}
 .swatch-missing{background:var(--border)}
 .swatch-maintenance,.swatch-average{border-top-style:dashed;border-color:var(--ink-strong)}
 .swatch-surplus{background:var(--energy)}
 .swatch-deficit{background:var(--muted-foreground)}
 .swatch-scale{background:var(--muted-foreground)}
 .swatch-trend{border-color:var(--weight);border-top-width:3px}
-.legend-hint{font-size:.72rem;color:var(--muted-foreground);margin-left:2px}
 
 /* Energy: two charts of one period, one scroll position. */
 .chart-block{margin-top:6px}
 .chart-block+.chart-block{margin-top:28px;padding-top:24px;border-top:1px solid var(--border)}
-.chart-block>h3{margin:0 0 6px;font-size:1.05rem;font-weight:650;color:var(--ink-strong)}
-.chart-description{margin:0 0 14px;font-size:.875rem;line-height:1.5;max-width:62ch;color:var(--muted-foreground)}
+.chart-block>h3{margin:0 0 6px;font-size:var(--text-body);font-weight:650;color:var(--ink-strong)}
+.chart-description{margin:0 0 14px;font-size:var(--text-md);line-height:1.5;max-width:62ch;color:var(--muted-foreground)}
 
 /* Weight chart. */
 .weight-chart-panel .section-heading>div>p{max-width:52ch}
@@ -74,35 +73,21 @@
 
 /* Latest weigh-ins: a date badge, the value with its change, and icon actions. */
 .weigh-in-list{list-style:none;margin:0;padding:0;display:grid}
-.weigh-in-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border)}
-.weigh-in-row:last-child{border-bottom:0}
-.weigh-in-date{display:grid;justify-items:center;align-content:center;gap:1px;width:54px;min-height:58px;border-radius:10px;background:var(--muted);line-height:1.15}
-.weigh-in-month{font-size:.6875rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--primary-ink)}
-.weigh-in-day{font-size:1.3rem;font-weight:700;color:var(--ink-strong)}
-.weigh-in-weekday{font-size:.72rem;color:var(--muted-foreground)}
-.weigh-in-value{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
-.weigh-in-value p{margin:0}
-.weigh-in-kg{font-size:1.15rem;line-height:1.3;color:var(--ink-strong);white-space:nowrap}
-.weigh-in-kg .figure{font-weight:650}
-.weigh-in-meta{font-size:.8125rem;line-height:1.4;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .weigh-in-source{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:6px;border-radius:6px;background:var(--muted);color:var(--muted-foreground);vertical-align:2px}
 .weigh-in-actions{display:flex;gap:4px}
 .weigh-in-actions .button{color:var(--muted-foreground)}
 /* Deletion already asks for date-and-weight confirmation, so the resting icon stays quiet and only reads destructive when it is about to be used. */
-@media (hover:hover) and (pointer:fine){.weigh-in-actions .weigh-in-delete:hover{color:var(--destructive)}}
-.weigh-in-actions .weigh-in-delete:focus-visible{color:var(--destructive)}
 
 @media(max-width:639px){
   .chart-readout-grid dl{gap:8px}
   /* Two lines are reserved for every value, so a longer one never pushes the chart down. */
-  .chart-readout-grid dd{min-height:2.6em;font-size:.875rem;line-height:1.3}
+  .chart-readout-grid dd{min-height:2.6em;font-size:var(--text-md);line-height:1.3}
   .chart-readout-grid dd small{display:block}
   .chart-legend{justify-content:center;gap:6px 14px;text-align:center}
   .chart-block+.chart-block{margin-top:24px;padding-top:20px}
-  .weigh-in-row{gap:12px}
 }
 .weigh-in-more{display:grid;justify-items:center;gap:8px;margin-top:14px}
-.weigh-in-count{margin:0;font-size:.78rem;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.weigh-in-count{margin:0;font-size:var(--text-sm);color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 .weigh-in-loading{display:grid}
 .weigh-in-loading .weigh-in-row{grid-template-columns:auto minmax(0,1fr)}
 .weight-history-panel .card-feedback{margin-top:12px}
@@ -113,7 +98,6 @@
   .button.bar-chart-edge:disabled{opacity:0;pointer-events:none}
   /* Two columns fill the panel instead of leaving the right half empty. */
   .weigh-in-list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}
-  .weigh-in-list .weigh-in-row:nth-last-child(2){border-bottom:0}
 }
 
 /* Energy readout: a status chip and three cells; the cells the chart is drawing are emphasised. */
@@ -121,14 +105,14 @@
 .chart-heading h3{margin:0}
 .chart-readout.energy-readout{display:grid;gap:10px;align-items:stretch;padding:14px 0 6px;margin-bottom:8px;border-block-start:1px solid var(--border)}
 .energy-readout-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
-.energy-readout-status{padding:4px 12px;border-radius:999px;background:var(--muted);font-size:.78rem;font-weight:550;line-height:1.4;white-space:nowrap;color:var(--muted-foreground)}
+.energy-readout-status{padding:4px 12px;border-radius:999px;background:var(--muted);font-size:var(--text-sm);font-weight:550;line-height:1.4;white-space:nowrap;color:var(--muted-foreground)}
 .energy-readout-status.is-complete{color:var(--ink-strong);font-weight:600}
 .energy-readout-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0}
 .energy-readout-cells>div{display:grid;align-content:start;gap:3px;min-width:0;padding:10px 16px 10px 0;border-top:2px solid transparent;transition:border-color var(--motion-control) ease}
 .energy-readout-cells>div+div{padding-left:16px;box-shadow:inset 1px 0 0 var(--border)}
-.energy-readout-cells dt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;font-size:.75rem;font-weight:600;letter-spacing:.02em;color:var(--muted-foreground)}
-.energy-readout-cells dd{margin:0;font-size:1.25rem;line-height:1.25;font-weight:700;color:var(--ink-strong);overflow-wrap:anywhere}
-.energy-readout-cells dd .unit{font-size:.8125rem;font-weight:500}
+.energy-readout-cells dt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;font-size:var(--text-xs);font-weight:600;letter-spacing:.02em;color:var(--muted-foreground)}
+.energy-readout-cells dd{margin:0;font-size:var(--text-xl);line-height:1.25;font-weight:700;color:var(--ink-strong);overflow-wrap:anywhere}
+.energy-readout-cells dd .unit{font-size:var(--text-sm);font-weight:500}
 .energy-readout-cells dd .is-unknown{color:var(--muted-foreground)}
 .energy-readout-cells .is-surplus dd{color:var(--energy)}
 .energy-readout-cells .is-deficit dd{color:var(--energy)}
@@ -139,26 +123,9 @@
   .energy-readout-cells{grid-template-columns:minmax(0,1fr);gap:0}
   .energy-readout-cells>div,.energy-readout-cells>div+div{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" "note value";align-items:center;column-gap:12px;padding:10px 0;border-top:0;border-left:3px solid transparent;padding-left:10px;box-shadow:none}
   .energy-readout-cells>div+div{box-shadow:inset 0 1px 0 var(--border)}
-  .energy-readout-cells dt{grid-area:label;flex-wrap:nowrap;gap:6px;font-size:.8125rem;white-space:nowrap}
-  .energy-readout-cells dd{grid-area:value;font-size:1.15rem;white-space:nowrap;text-align:right}
-  .energy-readout-cells small{grid-area:note;min-height:0;font-size:.75rem}
+  .energy-readout-cells dt{grid-area:label;flex-wrap:nowrap;gap:6px;font-size:var(--text-sm);white-space:nowrap}
+  .energy-readout-cells dd{grid-area:value;font-size:var(--text-lg);white-space:nowrap;text-align:right}
+  .energy-readout-cells small{grid-area:note;min-height:0;font-size:var(--text-xs)}
 }
 
 /* Period totals: three tiles on wider windows, a divided list on phones. */
-.energy-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 0 24px;border-block:1px solid var(--border)}
-.energy-stats>div{display:grid;align-content:start;gap:4px;min-width:0;padding:16px 20px 16px 0}
-.energy-stats>div+div{padding-left:20px;box-shadow:inset 1px 0 0 var(--border)}
-.energy-stats dt{font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)}
-.energy-stats dd{margin:2px 0 0;font-size:1.5rem;font-weight:700;line-height:1.2;letter-spacing:-.025em;color:var(--ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}
-.energy-stats dd .unit{font-size:.875rem;letter-spacing:0;font-weight:500}
-.energy-stats small{font-size:.8125rem;color:var(--muted-foreground)}
-.energy-stats .is-surplus dd{color:var(--energy)}
-.energy-stats .is-deficit dd{color:var(--energy)}
-@media(max-width:639px){
-  .energy-stats{grid-template-columns:minmax(0,1fr);gap:0;margin-bottom:20px}
-  .energy-stats>div{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" "note value";align-items:center;column-gap:12px;row-gap:2px;padding:14px 0}
-  .energy-stats>div+div{padding-left:0;box-shadow:inset 0 1px 0 var(--border)}
-  .energy-stats dt{grid-area:label;font-size:.72rem}
-  .energy-stats dd{grid-area:value;margin:0;font-size:1.25rem;text-align:right}
-  .energy-stats small{grid-area:note}
-}

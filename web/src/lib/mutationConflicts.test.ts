@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {AppState,LocalData,Mutation} from '../types';
-import {extractLegacyMutationConflicts,indexConflictsByDate,reapplyEntryConflict,resolveMutationConflicts,retainMutationConflict} from './mutationConflicts';
+import {extractLegacyMutationConflicts,hasOutdatedConflicts,indexConflictsByDate,reapplyEntryConflict,resolveMutationConflicts,retainMutationConflict} from './mutationConflicts';
 
 const state:AppState={id:'a',displayName:'A',revision:1,profileRevision:0,profile:null,start:'2026-01-01',end:'2026-01-02',entries:[],foods:[],weights:[],days:[],plans:[]};
 const mutation=(id:string,date:string):Mutation=>({id,kind:'weight',recordId:`weight-${id}`,expectedRevision:1,delete:false,data:{date,kg:81}});
@@ -12,6 +12,38 @@ it('retries only a retained diary edit with the revision reviewed by the user',(
   expect(next.conflicts).toEqual([]);
   expect(next.queue).toEqual([{...op,id:'retry',expectedRevision:3}]);
   expect(()=>reapplyEntryConflict({...local,queue:[op]},op.id,3,'retry')).toThrow(/pending/i);
+});
+
+describe('card view choices',()=>{
+  const settings=(id:string,data:object):Mutation=>({id,kind:'settings',recordId:'a',expectedRevision:1,delete:false,data});
+  const conflictFor=(op:Mutation)=>({id:op.id,mutation:op,message:'Changed on another device.',date:null,createdAt:1});
+
+  it('are never held for review, while real settings still are',()=>{
+    const view=settings('view',{todayNutritionView:'current'});
+    const mixed=settings('mixed',{todayNutritionView:'current',weightUnit:'lb'});
+    const local:LocalData={state,queue:[view,mixed]};
+    const next=retainMutationConflict(local,view,'Changed on another device.',1);
+    expect(next.queue).toEqual([mixed]);
+    expect(next.conflicts??[]).toEqual([]);
+    expect(retainMutationConflict(next,mixed,'Changed on another device.',1).conflicts).toHaveLength(1);
+  });
+
+  it('keep a newer choice made while the refused one was being sent',()=>{
+    const sent=settings('view',{todayNutritionView:'current'});
+    const newer=settings('view',{todayNutritionView:'remaining'});
+    const next=retainMutationConflict({state,queue:[newer]},sent,'Changed on another device.',1);
+    expect(next.queue).toEqual([expect.objectContaining({data:{todayNutritionView:'remaining'}})]);
+    expect(next.queue[0].id).not.toBe('view');
+  });
+
+  it('left for review by an earlier version are cleared, and nothing else is',()=>{
+    const view=conflictFor(settings('view',{weightPeriod:'year'}));
+    const weekday=conflictFor(settings('weekday',{checkInWeekday:4}));
+    expect(hasOutdatedConflicts([],[weekday])).toBe(false);
+    expect(hasOutdatedConflicts([],[weekday,view])).toBe(true);
+    const pending=mutation('pending','2026-01-02');
+    expect(extractLegacyMutationConflicts([pending],[view,weekday],10)).toEqual({queue:[pending],conflicts:[weekday],moved:0});
+  });
 });
 
 describe('retained mutation conflicts',()=>{

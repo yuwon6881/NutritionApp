@@ -1,4 +1,4 @@
-import type {AppState,MissingDayAction} from '../types';
+import type {AppState,Day,MissingDayAction,Mutation} from '../types';
 import {today} from './format';
 const shiftDate=(date:string,days:number)=>new Date(Date.parse(date)+days*86400000).toISOString().slice(0,10);
 
@@ -27,6 +27,16 @@ export function missingDays(state:AppState,current=today(state.profile?.timeZone
     if(!food&&day?.status!=='fasting'&&day?.status!=='not_logged')result.push(date);
   }
   return result;
+}
+
+/** One day decision per date, written against that date's stored record when it has one. */
+export function dayDecisions(state:AppState,dates:readonly string[],status:Day['status']):Omit<Mutation,'id'|'holdUntil'>[]{
+  const records=new Map<string,Day>();
+  for(const day of state.days)if(!records.has(day.date))records.set(day.date,day);
+  return dates.map(date=>{
+    const day=records.get(date);
+    return {kind:'day',recordId:day?.id??crypto.randomUUID(),expectedRevision:day?.revision??0,data:{date,status},delete:false};
+  });
 }
 
 /**

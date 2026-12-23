@@ -117,7 +117,7 @@ export function CircularSlider({
   return <FieldFrame label={label} validate={validate} className={`field circular-slider-field ${className}`.trim()}>
     <div className="field-label-row">
       <span id={`${id}-label`} className="slider-label">{label}</span>
-      <div className="slider-value-display">{valueDisplay??<span className="slider-current-badge">{formatted}</span>}</div>
+      {(valueDisplay||!centerValue)&&<div className="slider-value-display">{valueDisplay??<span className="slider-current-badge">{formatted}</span>}</div>}
     </div>
     <div className={`circular-slider-wrap ${isDragging?'is-dragging':''}`}><svg
       id={id}

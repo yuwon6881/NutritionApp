@@ -21,13 +21,13 @@ export function DayEnergyPreview({store,date,batchCalories}:{store:NutritionStor
   // Same rule as the diary summary: a due check-in may change this target, so none is shown until it is answered.
   const awaitsCheckIn=!!state.profile&&targetAwaitsCheckIn(state,date,current);
   const preview=dayEnergyPreview(projectedDayCalories(store.local,date),batchCalories,awaitsCheckIn?null:calendarTarget(state,date));
-  const heading=date===current?'TODAY AFTER LOGGING':'THIS DAY AFTER LOGGING';
+  const heading=date===current?'Today after logging':'This day after logging';
   const energy=(value:number)=>`${displayEnergy(value,energyUnit)} ${unit}`;
   // The batch total already heads the review, so this reads only as the day: its new total against
   // the target, and what was there before. The ring carries what is left or over.
   return <section className="day-energy-preview" aria-label="Day total after logging">
     <div className="day-energy-preview-figures">
-      <p className="eyebrow">{heading}</p>
+      <p className="day-energy-preview-heading">{heading}</p>
       {preview.logged==null||preview.after==null
         ?<p className="day-energy-preview-note">Earlier entries for this day aren't on this device, so the day total is unknown.</p>
         :<>

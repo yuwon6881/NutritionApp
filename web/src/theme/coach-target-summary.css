@@ -1,155 +1,63 @@
-/* Energy against maintenance: the gap is the point of the plan, so it leads. */
-.target-energy-gap {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+/* The plan at a glance, its daily targets, and the inputs behind them: figures on one surface, split by hairlines. */
+.coach-goal-card .section-heading { display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.coach-goal-card .section-heading h2 { margin: 0; font-size: var(--text-2xl); font-weight: 720; letter-spacing: -0.03em; line-height: 1.2; }
+.coach-goal-card .section-heading .actions { flex: none; width: auto; }
+.coach-goal-card .section-heading .actions > .button { width: auto; white-space: nowrap; }
+.coach-goal-finish { margin: 4px 0 0; color: var(--muted-foreground); font-size: var(--text-md); }
+
+.target-figures { display: grid; gap: 20px; }
+.target-energy-figures { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 16px; }
+.target-figures p { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; }
+.target-energy-figures strong { color: var(--ink-strong); font-size: var(--text-5xl); font-weight: 760; font-variant-numeric: tabular-nums; letter-spacing: -0.045em; line-height: 1.1; }
+.target-figures .unit { color: var(--muted-foreground); font-size: var(--text-md); font-weight: 520; letter-spacing: 0; }
+.target-energy-gap { display: grid; gap: 1px; padding-bottom: 5px; font-variant-numeric: tabular-nums; }
+.target-gap-chip { color: var(--ink-strong); font-size: var(--text-md); font-weight: 650; }
+.target-gap-detail { color: var(--muted-foreground); font-size: var(--text-sm); }
+
+.target-macro-bar { display: flex; gap: 3px; height: 10px; margin-bottom: 14px; overflow: hidden; border-radius: 999px; }
+.target-macro-bar > span { flex-basis: 0; }
+.target-macro-bar > .protein { background: var(--protein); }
+.target-macro-bar > .carbs { background: var(--carbs); }
+.target-macro-bar > .fat { background: var(--fat); }
+.target-macro-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.target-macro-rows > div { display: grid; gap: 2px; min-width: 0; padding-inline: 14px; border-inline-start: 1px solid var(--border); }
+.target-macro-rows > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.target-macro-rows > div:last-child { padding-inline-end: 0; }
+.target-macro-rows > .protein p { color: var(--protein); }
+.target-macro-rows > .carbs p { color: var(--carbs); }
+.target-macro-rows > .fat p { color: var(--fat); }
+.target-macro-rows > div p { font-weight: 650; }
+.target-macro-rows strong { color: var(--ink-strong); font-size: var(--text-2xl); font-weight: 720; font-variant-numeric: tabular-nums; letter-spacing: -0.035em; line-height: 1.2; }
+.target-macro-meta { color: var(--muted-foreground); font-size: var(--text-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.target-weekly-summary { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border); }
+.target-weekly-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.target-weekly-header strong { color: var(--ink-strong); font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.target-weekly-badge { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; text-align: end; }
+.target-weekly-toggle.button { gap: 6px; margin-inline-end: -8px; color: var(--primary-ink); font-weight: 600; }
+.target-figures .target-weekly-equal-val { margin-top: -10px; }
+.target-weekly-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.target-weekly-chips .weekly-day-chip { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 8px 2px; border: 0; border-radius: 0; background: transparent; }
+.target-weekly-chips .weekly-day-chip + .weekly-day-chip { border-inline-start: 1px solid var(--border); }
+.target-weekly-chips .weekly-day-name { color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 600; }
+.target-weekly-chips .weekly-day-val { color: var(--ink-strong); font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+.target-weekly-chips .weekly-chip-badge { padding: 0; border: 0; background: transparent; color: var(--primary-ink); font-size: var(--text-2xs); font-weight: 650; }
+
+.plan-rows { display: grid; margin: 0; }
+.plan-row { position: relative; display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 10px 0; border-top: 1px solid var(--border); }
+.plan-row:first-child { border-top: 0; }
+.plan-row dt { flex: none; margin: 0; color: var(--muted-foreground); font-size: var(--text-md); }
+.plan-row dd { display: flex; flex: 1 1 auto; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; margin: 0; color: var(--ink-strong); font-size: var(--text-base); font-weight: 620; font-variant-numeric: tabular-nums; text-align: end; }
+.plan-row-edit { position: absolute; inset: 0 -10px; width: calc(100% + 20px); padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: pointer; }
+.plan-row-edit:disabled { cursor: default; }
+.plan-row-edit:not(:disabled):active { background: color-mix(in srgb, var(--muted-foreground) 10%, transparent); }
+.plan-row-chevron { flex: none; color: var(--muted-foreground); }
+@media (hover: hover) and (pointer: fine) {
+  .plan-row-edit:not(:disabled):hover { background: color-mix(in srgb, var(--muted-foreground) 7%, transparent); }
 }
-
-.target-gap-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 650;
-  color: var(--primary-ink);
-  background: var(--primary-tint);
-}
-
-:root[data-theme=dark] .target-gap-chip {
-  color: var(--primary);
-}
-
-.target-gap-detail {
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Macro rows: label and share on the left, grams on the right, a bar for the share beneath. */
-.target-macros-figures.target-macro-rows {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-
-:root .target-macros-figures.target-macro-rows > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "label value" "share value" "bar bar";
-  column-gap: 12px;
-  row-gap: 2px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.target-macro-rows p { grid-area: label; font-size: 0.8125rem; text-transform: none; letter-spacing: 0; color: var(--ink-strong); font-weight: 650; }
-.target-macro-rows strong { grid-area: value; align-self: center; font-size: 1.35rem; }
-.target-macro-rows .target-macro-meta { grid-area: share; font-size: 0.8125rem; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-
-.target-macro-track {
-  grid-area: bar;
-  display: block;
-  height: 8px;
-  margin-top: 8px;
-  border-radius: 999px;
-  background: var(--track);
-  overflow: hidden;
-}
-
-.target-macro-track > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  min-width: 4px;
-}
-
-.target-macro-track > .protein { background: var(--protein); }
-.target-macro-track > .carbs { background: var(--carbs); }
-.target-macro-track > .fat { background: var(--fat); }
-
-/* Weekly budget collapses to one quiet row when every day is the same. */
-.target-weekly-header { align-items: center; }
-.target-weekly-equal-val { margin: 0; }
-.target-weekly-toggle { gap: 6px; color: var(--primary-ink); font-weight: 600; }
-:root[data-theme=dark] .target-weekly-toggle { color: var(--primary); }
-
-/* Plan goal card: the headline replaces the goal summary's own title. */
-.coach-goal-card .goal-summary {
-  margin: 0;
-  border: 0;
-  padding: 0;
-  background: transparent;
-}
-
-.coach-goal-card .goal-summary-title-group { display: none; }
-.coach-goal-card .goal-summary-head { justify-content: flex-end; margin-bottom: 0; }
-.coach-goal-card .eyebrow { margin: 0 0 4px; }
-
-/* Plan details: short key/value rows, label left and value right. */
-.strategy-figures { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; }
-
-.strategy-figures > div {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 2px 12px;
-  padding: 12px 0;
-  border-top: 1px solid var(--border);
-  min-width: 0;
-}
-
-.strategy-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-
-.strategy-chip {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-:root[data-theme=dark] .strategy-chip { background: var(--raised); }
-
-.strategy-figures dt { margin: 0; flex: none; font-size: 0.8125rem; color: var(--muted-foreground); }
-
-.strategy-figures dd {
-  margin: 0;
-  min-width: 0;
-  text-align: right;
-  font-size: 0.9375rem;
-  font-weight: 650;
-  color: var(--ink-strong);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 639px) {
-  .target-gap-chip { white-space: normal; }
-  /* The icon sits beside a label-over-value pair, so a long value wraps under its label. */
-  .strategy-figures > div { grid-template-columns: auto minmax(0, 1fr); }
-  .strategy-figures > div > .coach-icon-tile { grid-row: span 2; }
-  .strategy-figures dt, .strategy-figures dd { grid-column: 2; }
-  .strategy-figures dd { text-align: left; }
-  .strategy-chips { justify-content: flex-start; margin-top: 2px; }
+  .target-macro-rows > div { padding-inline: 10px; }
 }
-
-/* The gap line is plain text with a chip, not another tile in the energy row. */
-.target-energy-figures > div.target-energy-gap,
-:root[data-theme=dark] .target-energy-figures > div.target-energy-gap {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  width: auto;
-  white-space: normal;
-}
-
-.coach-goal-card .section-heading { margin-bottom: 8px; }
-.coach-goal-card .goal-summary progress { margin: 8px 0 14px; }
+.coach-goal-card.panel { padding-bottom: 20px; }
+.coach-goal-card .goal-figures { margin-bottom: 0; }
+@media (min-width: 640px) { .target-energy-gap { text-align: end; } }

@@ -1,12 +1,16 @@
-import type {CSSProperties,ReactNode} from 'react';
+import {useState,type CSSProperties,type ReactNode} from 'react';
+
+const BREATH_MS=1800;
 
 /**
  * Static placeholders shaped like the content they stand in for, so the
- * layout does not jump when data arrives. Deliberately motionless (no
- * shimmer): idle attention-seeking motion is not used in this app.
+ * layout does not jump when data arrives. Every block fades in one slow breath: its phase is
+ * taken from the page clock, so blocks that appear at different times still move together.
+ * Reduced motion holds them still.
  */
 export function SkeletonBlock({width='100%',height=14,radius=8,className=''}:{width?:string|number;height?:number;radius?:number;className?:string}){
-  return <span className={`skeleton-block ${className}`.trim()} aria-hidden="true" style={{width,height,borderRadius:radius} as CSSProperties}/>;
+  const [phase]=useState(()=>-Math.round(performance.now()%BREATH_MS));
+  return <span className={`skeleton-block ${className}`.trim()} aria-hidden="true" style={{width,height,borderRadius:radius,animationDelay:`${phase}ms`} as CSSProperties}/>;
 }
 
 /**
@@ -22,10 +26,9 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
       <section className="dashboard-section dashboard-section-today">
         <p className="dashboard-section-title">Today</p>
         <div className="panel today-nutrition-card">
-          <div className="swipe-carousel-bar"><SkeletonBlock width={84} height={16}/></div>
+          <div className="swipe-carousel-bar"><SkeletonBlock width={84} height={16}/><SkeletonBlock width={148} height={16}/></div>
           <div className="daily-grid">
             <div className="panel energy-panel energy-panel-overview">
-              <div className="dashboard-panel-head"><p className="eyebrow">Energy</p></div>
               <div className="energy-overview">
                 <span className="energy-side"><SkeletonBlock width="70%" height={26}/><SkeletonBlock width="50%" height={11}/></span>
                 <svg className="energy-ring" viewBox="0 0 120 120"><circle className="ring-track" cx="60" cy="60" r="48"/></svg>
@@ -33,7 +36,6 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
               </div>
             </div>
             <div className="panel macros">
-              <div className="dashboard-panel-head macros-head"><p className="eyebrow">Macronutrients</p></div>
               {MACRO_TILES.map(macro=><div key={macro} className={`macro ${macro}`}>
                 <div className="macro-ring"><svg viewBox="0 0 100 100"><circle className="macro-ring-track" cx="50" cy="50" r="42"/></svg></div>
                 <span className="macro-name dashboard-skeleton-macro-label">{macro}</span>
@@ -56,7 +58,7 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
       </section>
       <section className="dashboard-section">
         <p className="dashboard-section-title">Insights &amp; analytics</p>
-        <ChartCardSkeleton/>
+        <div className="panel skeleton-panel" aria-hidden="true"><SkeletonBlock width={104} height={20}/><SkeletonBlock width={150} height={34}/><SkeletonChart height={190}/></div>
       </section>
     </div>
   </div>;
@@ -77,7 +79,7 @@ const TIMELINE_ROWS=[{title:'58%',energy:52},{title:'72%',energy:44},{title:'46%
 
 /**
  * The Food Log day summary in its final arrangement: title and status on the left, energy on the right,
- * the calorie bar, then three macro tiles. It reuses the real classes so the panel keeps the real height.
+ * the calorie bar, then three macro columns. It reuses the real classes so the panel keeps the real height.
  * The title is known from the date, so it renders as text when given.
  */
 export function FoodDaySummarySkeleton({title}:{title?:string}){
@@ -85,7 +87,7 @@ export function FoodDaySummarySkeleton({title}:{title?:string}){
     <div className="section-heading">
       <div className="food-day-title-group">
         {title?<h2>{title}</h2>:<SkeletonBlock width={160} height={26} className="food-day-skeleton-title"/>}
-        <SkeletonBlock width={132} height={26} radius={999} className="food-day-skeleton-status"/>
+        <SkeletonBlock width={150} height={13} className="food-day-skeleton-status"/>
       </div>
       <div className="food-day-energy">
         <SkeletonBlock width={92} height={36}/>
@@ -94,9 +96,10 @@ export function FoodDaySummarySkeleton({title}:{title?:string}){
     </div>
     <SkeletonBlock height={10} radius={999} className="food-day-skeleton-bar"/>
     <div className="food-day-nutrients">{MACRO_TILES.map(macro=><div key={macro} className={`food-day-nutrient ${macro}`}>
-      <SkeletonBlock width="46%" height={14}/>
-      <div className="food-day-skeleton-value"><SkeletonBlock width="62%" height={20}/><SkeletonBlock width="44%" height={12}/></div>
-      <SkeletonBlock height={8} radius={999}/>
+      <SkeletonBlock width="52%" height={13}/>
+      <SkeletonBlock width="74%" height={22}/>
+      <SkeletonBlock width="46%" height={12}/>
+      <SkeletonBlock height={5} radius={999}/>
     </div>)}</div>
   </section>;
 }
@@ -106,7 +109,7 @@ export function FoodDayTimelineSkeleton(){
   return <div aria-hidden="true">
     <div className="food-timeline-toolbar">
       <h2>Food timeline</h2>
-      <SkeletonBlock width="100%" height={52} radius={999} className="food-day-skeleton-switch"/>
+      <SkeletonBlock width={164} height={50} radius={16}/>
     </div>
     <ol className="food-timeline">
       {TIMELINE_ROWS.map((row,index)=><li key={index} className="food-time-row">

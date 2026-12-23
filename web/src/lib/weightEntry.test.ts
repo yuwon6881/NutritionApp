@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {Weight} from '../types';
-import {weightEntryDirty,weightEntryValues} from './weightEntry';
+import {previousWeighIn,weightEntryDirty,weightEntryValues} from './weightEntry';
 
 const weight=(date:string,kg:number,deleted=false):Weight=>
   ({id:date,revision:1,deleted,date,kg}) as Weight;
@@ -54,5 +54,23 @@ describe('weigh-in dialog values',()=>{
   it('prefills an optional AI-suggested weight in the active display unit',()=>{
     expect(weightEntryValues(undefined,'2026-09-11',[],undefined,'kg',74.25).kg).toBe('74.25');
     expect(weightEntryValues(undefined,'2026-09-11',[],undefined,'lb',80).kg).toBe('176.37');
+  });
+});
+
+describe('the weigh-in a new one is compared with',()=>{
+  const weights=[weight('2026-09-08',81),weight('2026-09-10',80.4),weight('2026-09-09',80.7),weight('2026-09-11',80)];
+
+  it('is the latest one before the chosen date',()=>{
+    expect(previousWeighIn(weights,'2026-09-11')?.kg).toBe(80.4);
+    expect(previousWeighIn(weights,'2026-09-12')?.kg).toBe(80);
+  });
+
+  it('passes over deleted weigh-ins and the one being edited',()=>{
+    expect(previousWeighIn([weight('2026-09-08',81),weight('2026-09-10',80.4,true)],'2026-09-11')?.kg).toBe(81);
+    expect(previousWeighIn(weights,'2026-09-12','2026-09-11')?.kg).toBe(80.4);
+  });
+
+  it('is unknown when nothing came before',()=>{
+    expect(previousWeighIn(weights,'2026-09-08')).toBeUndefined();
   });
 });

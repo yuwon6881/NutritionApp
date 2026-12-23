@@ -9,14 +9,14 @@ import {Form} from './ui/Form';
 import {BarcodeCamera} from './BarcodeCamera';
 import {Modal} from './ui/Modal';
 import {displayEnergy,energyLabel} from '../lib/units';
-import {displaySource,isFatSecretSource} from '../lib/foodSources';
+import {isFatSecretSource,shortSource} from '../lib/foodSources';
 import {useSearchAsYouType,type SearchCache} from './useSearchAsYouType';
 import {nativeBarcodeScannerAvailable} from '../lib/barcode/nativeScannerAvailability';
 const NativeBarcodeScanner=lazy(()=>import('./NativeBarcodeScanner').then(module=>({default:module.NativeBarcodeScanner})));
 import {FoodMacroSummary} from './FoodMacroSummary';
+import {AddFoodButton} from './AddFoodButton';
 import {lineFromPer100} from '../lib/foodBasket';
 import {measureOf} from '../lib/portions';
-import './food-picker.css';
 
 type SearchResult = import('../types').FoodSearchResult;
 
@@ -59,6 +59,8 @@ export interface FoodPickerProps {
   onSaveFood?:(food:SearchResult)=>void;
   isSaved?:(food:SearchResult)=>boolean;
   onToggleSave?:(food:SearchResult)=>void;
+  /** Adds a food at its usual portion without a review; offered once its nutrition is known. */
+  onAdd?:(food:SearchResult)=>Promise<boolean>;
   run:(fn:()=>Promise<void>)=>Promise<void>;
   open:boolean;
   step:string;
@@ -86,6 +88,7 @@ export function FoodPicker({
   onSaveFood: _onSaveFood,
   isSaved,
   onToggleSave,
+  onAdd,
   run,
   open,
   step,
@@ -260,7 +263,7 @@ export function FoodPicker({
             </strong>
             <small id={`${id}-summary`}>
               {nutritionSummary(result,energyUnit)}
-              {!result.saved&&!isFatSecretSource(result.source)?` · ${displaySource(result.source)}`:''}
+              {!result.saved&&!isFatSecretSource(result.source)?` · ${shortSource(result.source)}`:''}
             </small>
             {nutrition&&<FoodMacroSummary protein={nutrition.protein} carbs={nutrition.carbs} fat={nutrition.fat}/>}
           </div>
@@ -273,6 +276,7 @@ export function FoodPicker({
           >
             <Star size={18} fill={starred?'currentColor':'none'} aria-hidden="true"/>
           </Button>
+          {onAdd&&(result.basis==='per100g'?<AddFoodButton name={result.name} onAdd={()=>onAdd(result)}/>:<span className="food-add-space" aria-hidden="true"/>)}
         </div>;
       })}
     </div>}

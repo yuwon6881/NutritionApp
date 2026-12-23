@@ -13,3 +13,10 @@ test('displaySource drops the AI origin from a saved food',()=>{
     expect(displaySource('Saved food / AI label estimate')).toBe('Saved food');
     expect(displaySource('Open Food Facts / ODbL')).toBe('Open Food Facts / ODbL');
 });
+
+import {shortSource} from './foodSources';
+test('shortSource keeps the name of the source and drops its licence, code and data set',()=>{
+    expect(shortSource('Open Food Facts / ODbL / 12345678')).toBe('Open Food Facts');
+    expect(shortSource('USDA FoodData Central')).toBe('USDA');
+    expect(shortSource('Saved food / AI label estimate')).toBe('Saved food');
+});

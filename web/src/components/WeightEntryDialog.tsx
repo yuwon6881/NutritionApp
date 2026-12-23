@@ -2,14 +2,14 @@ import {Form} from './ui/Form';
 import {useEffect,useState,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {CoachResult,Weight} from '../types';
-import {today} from '../lib/format';
+import {shortDate,today} from '../lib/format';
 import {Button} from './ui/Button';
 import {Field} from './ui/Field';
 import {UnusualWeighInNote} from './UnusualWeighInNote';
 import {DatePicker} from './ui/DatePicker';
 import {Modal} from './ui/Modal';
-import {parseWeight,unitsFor,weightLabel} from '../lib/units';
-import {weightEntryDirty,weightEntryValues} from '../lib/weightEntry';
+import {displayWeight,parseWeight,unitsFor,weightLabel} from '../lib/units';
+import {previousWeighIn,weightEntryDirty,weightEntryValues} from '../lib/weightEntry';
 import {unusualWeighIn} from '../lib/weightSignal';
 import {previousDayUnlogged,recentIntake} from '../lib/weighInEvidence';
 import {targetsForDate} from '../lib/dailyTargets';
@@ -57,6 +57,7 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
   const target=accepted?targetsForDate(JSON.parse(accepted.resultJson) as CoachResult,values.date).calories:null;
   const dirty=weightEntryDirty(values,baseline);
   const bounds=weightBounds(units.weight);
+  const previous=previousWeighIn(state.weights,values.date,initial?.id);
   const save=async(event:FormEvent)=>{
     event.preventDefault();if(busyPending)return;
     setError('');
@@ -94,7 +95,9 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
         <DatePicker id="weight-entry-date" name="date" min="2000-01-01" label="Weigh-in date" value={values.date} max={current} required
           hint={replacesAnotherWeighIn?'Replaces the weigh-in on this date.':undefined} onChange={next=>setValues(previous=>({...previous,date:next,context:''}))}/>
         <div className="weight-entry-group">
-          <Field id="weight-entry-kg" name="kg" enterKeyHint="done" label={`Weight (${weightLabel(units.weight)})`} type="number" min={bounds.min} max={bounds.max} step="0.01" required value={values.kg} onChange={event=>setValues(previous=>({...previous,kg:event.target.value,context:''}))}/>
+          <Field id="weight-entry-kg" name="kg" enterKeyHint="done" label={`Weight (${weightLabel(units.weight)})`} type="number" min={bounds.min} max={bounds.max} step="0.01" required
+            hint={previous?`Last: ${displayWeight(previous.kg,units.weight)} ${weightLabel(units.weight)}, ${shortDate(previous.date)}`:undefined}
+            value={values.kg} onChange={event=>setValues(previous=>({...previous,kg:event.target.value,context:''}))}/>
         </div>
       </div>
       {unusual&&<UnusualWeighInNote unusual={unusual} weightUnit={units.weight} energyUnit={units.energy} intake={intake} target={target} unloggedBefore={unloggedBefore}

@@ -2,35 +2,19 @@
 
 
 /* Wizard steps (onboarding) progress bar rounded */
-.coach-step-progress {
-  border-radius: 20px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  padding: 16px 20px;
-  box-shadow: var(--shadow);
-  display: grid;
-  gap: 10px;
-  margin-bottom: 24px;
-}
-
-:root[data-theme=dark] .coach-step-progress {
-  background: var(--raised);
-  border-color: var(--border);
-  box-shadow: none;
-}
 
 .coach-step-progress-label {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   color: var(--muted-foreground);
 }
 
 .coach-step-progress-label .coach-step-heading {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--text-body);
   font-weight: 720;
   color: var(--ink-strong);
 }
@@ -66,13 +50,13 @@
 }
 
 .weekly-day-chip .weekly-day-name {
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--muted-foreground);
 }
 
 .weekly-day-chip .weekly-day-val {
-  font-size: 0.875rem;
+  font-size: var(--text-md);
   font-weight: 700;
   color: var(--ink-strong);
   font-variant-numeric: tabular-nums;
@@ -94,7 +78,7 @@
 }
 
 .weekly-chip-badge {
-  font-size: 0.65rem;
+  font-size: var(--text-2xs);
   font-weight: 700;
   color: var(--primary-ink);
   background: color-mix(in srgb, var(--primary) 20%, transparent);
@@ -124,7 +108,7 @@
 }
 
 .weekly-preview-badge {
-  font-size: 0.65rem;
+  font-size: var(--text-2xs);
   font-weight: 680;
   color: var(--primary-ink);
   background: color-mix(in srgb, var(--primary) 20%, transparent);
@@ -145,9 +129,9 @@
     border-top: 1px solid var(--border);
     padding-bottom: 12px;
   }
-  .coach-step-stage[data-step="review"] .step-actions > .button.primary {
-    flex-grow: 1.5;
-  }
+  /* The way forward takes the room, so its step name stays on one line. */
+  .coach-step-stage .step-actions > .button { flex: 0 0 auto; }
+  .coach-step-stage .step-actions > .button.primary { flex: 1 1 0; }
   .weekly-review-summary .weekly-chips-grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -196,7 +180,7 @@
 .coach-current-badge {
   background: var(--muted);
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: var(--text-2xs);
   font-weight: 650;
   border-radius: 999px;
   padding: 2px 8px;
@@ -208,7 +192,7 @@
 
 .coach-review-calorie-diff {
   margin: -6px 0 0;
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
@@ -250,7 +234,7 @@
   border-radius: 999px;
   background: var(--track);
   color: var(--foreground);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -274,47 +258,25 @@
 }
 
 /* Plan details quick edits: real (secondary) buttons, set apart from the figures above. */
-.plan-quick-edit {
-  margin-top: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-.plan-quick-edit-title {
-  margin: 0 0 10px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--muted-foreground);
-}
-.plan-quick-edit-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 8px;
-}
-.plan-quick-edit-actions > .button {
-  justify-content: flex-start;
-  gap: 8px;
-  border-radius: 999px;
-  color: var(--ink-strong);
-}
-.plan-quick-edit-actions > .button > svg {
-  color: var(--primary-ink);
-}
 /* Expanded: the title and its buttons share one row, centred on the same line, like the
    label/value rows above. */
-@media (min-width: 1024px) {
-  .plan-quick-edit {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .plan-quick-edit-title {
-    margin: 0;
-    flex: 0 0 auto;
-  }
-  .plan-quick-edit-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
+
+/* Setup and Edit plan: where you are is one line and a thin bar, not a card of its own. */
+.coach-step-progress { display: grid; gap: 8px; margin: 0 0 20px; }
+
+/* The target in the middle of its dial: the figure, its unit, and how far it is from today. */
+.target-weight-value { display: grid; justify-items: center; gap: 2px; white-space: nowrap; }
+.target-weight-value > strong { color: var(--ink-strong); font-size: var(--text-4xl); font-weight: 760; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.target-weight-value > span { color: var(--muted-foreground); font-size: var(--text-md); font-weight: 550; }
+.target-delta-badge { margin-top: 6px; color: var(--primary-ink); font-size: var(--text-sm); font-weight: 650; }
+/* A rejected answer scrolls into view with its message above the pinned Back and Next. */
+@media (max-width: 639px) { .coach-step-stage [data-validation-field] { scroll-margin-block: 80px 230px; } }
+
+/* Phones: the three macros keep one row, each name above its share and grams. */
+@media (max-width: 639px) {
+  .macro-preset-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; }
+  .macro-preset-stats .macro-stat { display: block; line-height: 1.6; }
+  .macro-preset-stats .macro-swatch { display: inline-block; margin-inline-end: 5px; }
+  .macro-preset-stats .macro-stat strong::before { content: "\A"; white-space: pre; }
+  .macro-preset-stats .macro-stat small { font-size: inherit; }
 }

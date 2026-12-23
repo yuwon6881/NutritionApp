@@ -8,9 +8,9 @@
 .personal-token-created .card-feedback{margin:0}
 .personal-token-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding:14px 0}
 .personal-token-row+.personal-token-row{border-top:1px solid var(--border)}
-.personal-token-meta{display:grid;gap:4px;min-width:0;flex:1 1 14rem;overflow-wrap:anywhere;font-size:.8rem;color:var(--muted-foreground)}
+.personal-token-meta{display:grid;gap:4px;min-width:0;flex:1 1 14rem;overflow-wrap:anywhere;font-size:var(--text-sm);color:var(--muted-foreground)}
 .personal-token-name{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.personal-token-name strong{color:var(--ink-strong);font-size:.92rem}
+.personal-token-name strong{color:var(--ink-strong);font-size:var(--text-base)}
 .personal-token-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(9rem,11rem);align-items:start;gap:12px}
 .personal-token-fields .field,.personal-token-copy .field{margin:0;min-width:0}
 .personal-token-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}

@@ -73,13 +73,17 @@ export function TodayNutritionCard({
         <div className="energy-check-in"><CheckInButton schedule={checkIn} label="Review this week" onClick={onOpenCheckIn}/><p className="energy-check-in-label">Review</p></div>
       </article>
       :<article className="panel energy-panel energy-panel-overview">
-        <div className="dashboard-panel-head">
-          <p className="eyebrow">Energy</p>
-          {onFoodLog&&<Button variant="tertiary" size="sm" className="dashboard-inline-action" aria-label="Open Food Log from Energy" onClick={onFoodLog}>Open diary</Button>}
-        </div>
+        <h3 className="sr-only">Energy</h3>
         <EnergyOverview total={total} target={targets.calories} energyUnit={energyUnit} intro={intro} view={view}/>
       </article>}
-    <TodayMacros entries={entries} savedDay={savedDay} targets={targets} onLogFood={onLogFood} view={view}/>
+    <TodayMacros entries={entries} savedDay={savedDay} targets={targets} view={view}/>
+  </div>;
+
+  // One pair of actions serves both views; a prompt that replaces the ring leaves only Add food.
+  const prompting=goalDecision||(checkInReady&&Boolean(checkIn));
+  const actions=(onFoodLog||onLogFood)&&<div className="today-nutrition-actions">
+    {onFoodLog&&!prompting&&<Button variant="tertiary" size="sm" className="dashboard-inline-action" aria-label="Open Food Log from Energy" onClick={onFoodLog}>Open diary</Button>}
+    {onLogFood&&<Button variant="tertiary" size="sm" className="dashboard-inline-action" aria-label="Log food from Dashboard" onClick={event=>onLogFood(event.currentTarget)}>Add food</Button>}
   </div>;
 
   const slides:CarouselSlide[]=[
@@ -88,6 +92,6 @@ export function TodayNutritionCard({
   ];
 
   return <section className="panel today-nutrition-card" aria-label="Today nutrition">
-    <SwipeCarousel label="Today nutrition view" slides={slides} activeId={activeView} onChange={handleViewChange}/>
+    <SwipeCarousel label="Today nutrition view" slides={slides} activeId={activeView} onChange={handleViewChange} toolbar={actions}/>
   </section>;
 }

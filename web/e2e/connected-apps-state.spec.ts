@@ -2,6 +2,7 @@ import {ensureAcceptedPlan} from './helpers/acceptedPlan';
 import { randomUUID } from 'node:crypto';
 import {expect,test,type Page} from '@playwright/test';
 import {signIn} from './signIn';
+import {openSettingsSection} from './helpers/settings';
 
 const connectedRoute='**/api/integrations/connected';
 const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
@@ -39,8 +40,7 @@ async function openSignedInApp(page: Page) {
 
 async function openConnectedApps(page: Page) {
   await openSignedInApp(page);
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Connected apps',exact:true})).toBeVisible();
+  await openSettingsSection(page,'Connected apps');
 }
 
 test('temporary central status keeps Workout connected and shows the generic sync warning',async({page})=>{

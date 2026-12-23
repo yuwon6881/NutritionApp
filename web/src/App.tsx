@@ -1,5 +1,6 @@
 import {resetGoogleHealthState} from './lib/googleHealth';
 import {hasConnectIntent} from './lib/googleHealthConnectIntent';
+import {settingsSectionOnArrival,type SettingsSectionId} from './lib/settingsSections';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Utensils,LayoutDashboard,BookOpen,Plus,Scale,Camera,Zap,Compass,Settings as SettingsIcon,LoaderCircle,Sparkles,LogOut} from 'lucide-react';
 import type {AiUiAction} from './lib/api/ai';
@@ -25,7 +26,7 @@ import {useOnlineStatus} from './components/ui/useOnlineStatus';
 import type {BodyRoot} from './components/PhysiquePhotos';
 import {FoodDiary} from './components/FoodDiary';
 import {ConflictReview} from './components/dashboard/ConflictReview';
-import {MissedDays} from './components/MissedDays';
+import {useAutomaticMissedDays} from './useAutomaticMissedDays';
 import {MotionScene,SelectionIndicator} from './components/ui/Motion';
 import {SyncStatus} from './components/ui/SyncStatus';
 import {UndoToastHost} from './components/ui/UndoToast';
@@ -81,6 +82,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   },[!!store.state]);
   const initialPage=typeof window==='undefined'?'today':window.location.search.includes('google_health')||hasConnectIntent()?'settings':asPage(Object.keys(pagePaths).find(key=>pagePaths[key as Page]===window.location.pathname))??'today';
   const [page,setPage]=useState<Page>(initialPage);
+  const [settingsSection,setSettingsSection]=useState<SettingsSectionId|null>(()=>initialPage==='settings'?settingsSectionOnArrival(window.location.search,hasConnectIntent()):null);
   useEffect(()=>{document.title=page==='today'?'Nutrition':`${page==='food'?'Food Log':page==='coach'?'Coach':page==='body'?'Body records':'Settings'} | Nutrition`;return()=>{document.title='Nutrition';};},[page]);
   const online=useOnlineStatus();
   const [bodyRoot,setBodyRoot]=useState<BodyRoot>('history');
@@ -173,6 +175,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   };
   const handleAiActions=useAfterLayersSettle<AiUiAction[]>(runAiActions);
   const needsProfile=!!store.state&&(!store.state.profile||!store.state.plans.some(plan=>!plan.deleted));
+  useAutomaticMissedDays(store,!needsProfile&&!!store.state?.profile);
 
   const pageRef=useRef(page);
   pageRef.current=page;
@@ -302,7 +305,8 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
     if(pageDepth(readState(window.history))>0)window.history.back();
     else{backCoordinator().replacePage('today');showPage('today');}
   };
-  const navigate=(next:Page)=>{
+  const navigate=(next:Page,settings:SettingsSectionId|null=null)=>{
+    if(next==='settings')setSettingsSection(settings);
     if(next===page){
       const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       window.scrollTo({top:0,behavior:reduce?'instant':'smooth'});
@@ -321,7 +325,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   ] as const;
 
   // Background sync indicators update independently of the live page's data.
-  const pageContent=useMemo(()=>!needsProfile&&page==='today'?<Today store={store} onCoach={()=>navigate('coach')} onSettings={()=>navigate('settings')} onOpenBody={openBody} onFoodLog={()=>navigate('food')} onLogFood={trigger=>openFood(activeDate,undefined,'search',trigger)} onLogWeight={trigger=>openWeight(activeDate,undefined,trigger)}/>:!needsProfile&&page==='body'?<BodyPhotos store={store} root={bodyRoot} onExit={leaveBody}/>:!needsProfile&&page==='food'?<FoodDiary store={store} date={foodDate} setDate={setFoodDate} onLog={time=>openFood(foodDate,undefined,false,null,time)} onEdit={entry=>openFood(entry.date,entry)} onCopyDay={openCopy}/>:needsProfile||page==='coach'?<Coach store={store} onboarding={needsProfile}/>:<Settings store={store} onLogout={onLogout}/>,[needsProfile,page,store.state,store.local,store.error,store.busy,store.trainingLoading,store.trainingResolved,store.trainingError,store.calendarDate,foodDate,activeDate,bodyRoot,onLogout]);
+  const pageContent=useMemo(()=>!needsProfile&&page==='today'?<Today store={store} onCoach={()=>navigate('coach')} onSettings={()=>navigate('settings','connections')} onOpenBody={openBody} onFoodLog={()=>navigate('food')} onLogFood={trigger=>openFood(activeDate,undefined,'search',trigger)} onLogWeight={trigger=>openWeight(activeDate,undefined,trigger)}/>:!needsProfile&&page==='body'?<BodyPhotos store={store} root={bodyRoot} onExit={leaveBody}/>:!needsProfile&&page==='food'?<FoodDiary store={store} date={foodDate} setDate={setFoodDate} onLog={time=>openFood(foodDate,undefined,false,null,time)} onEdit={entry=>openFood(entry.date,entry)} onCopyDay={openCopy}/>:needsProfile||page==='coach'?<Coach store={store} onboarding={needsProfile}/>:<Settings store={store} section={settingsSection} onSection={setSettingsSection} onLogout={onLogout}/>,[needsProfile,page,settingsSection,store.state,store.local,store.error,store.busy,store.trainingLoading,store.trainingResolved,store.trainingError,store.calendarDate,foodDate,activeDate,bodyRoot,onLogout]);
 
   const [accountHead,accountTail]=splitAtSign(store.state?.displayName??'');
 
@@ -371,7 +375,6 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
       {!store.state?<OpeningDiary page={navPage} online={online} onSignOut={()=>void onLogout()}/>:<Suspense fallback={<PageSkeleton page={needsProfile?'coach':navPage} label="Opening this page…"/>}><MotionScene sceneKey={needsProfile?'coach':page}>
         {pageContent}
       </MotionScene></Suspense>}
-      {!needsProfile&&store.state?.profile&&<MissedDays store={store}/>}
       {store.state&&<>
         {foodMounted.current&&<Suspense fallback={null}><LogFood key={`${foodDate}:${foodEditing?.id??'new'}:${foodInitialTab}:${foodInitialStep}:${foodInitialTime??''}:${foodInitialQuickAdd?JSON.stringify(foodInitialQuickAdd):''}:${foodInitialAiDescription??''}`} open={foodOpen} store={store} date={foodDate} editing={foodEditing} initialTab={foodInitialTab} initialStep={foodInitialStep} initialAi={foodInitialTab==='ai'} onReady={()=>foodOpening.current?.()} initialTime={foodInitialTime} initialQuery={foodInitialQuery} initialQuickAdd={foodInitialQuickAdd} initialAiDescription={foodInitialAiDescription} restoreFocus={foodReturnFocus} onClose={()=>setFoodOpen(false)} onSaved={()=>{setFoodOpen(false);setFoodDate(foodDate);requestPage(foodSavedPage);}}/></Suspense>}
         {(isNativeApp()||hasPwaIncoming)&&authReady&&!needsProfile&&store.state&&<Suspense fallback={null}><IncomingPhoto key={user} accountId={user} displayName={store.state.displayName} initialDate={activeDate} blocked={foodOpen||weightOpen} onAttached={day=>openFood(day,undefined,'ai',null)}/></Suspense>}

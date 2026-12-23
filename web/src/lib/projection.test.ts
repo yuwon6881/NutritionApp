@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {enqueueMutation,markForRetry,project,rebaseAfterOwnWrite,wireMutation} from './projection';
 import {trend} from './format';
-import type {AppState,Mutation} from '../types';
+import type {AppState,LocalData,Mutation} from '../types';
 const state:AppState={id:'a',displayName:'a',revision:1,profileRevision:0,profile:null,start:'2026-01-01',end:'2026-03-01',entries:[],foods:[],weights:[],days:[{id:'d',revision:1,deleted:false,date:'2026-02-01',status:'complete'}],plans:[]};
 describe('offline projection',()=>{
 it('reuses an empty queue and only copies collections affected by a weight edit',()=>{
@@ -51,6 +51,23 @@ it('never merges a new settings edit into an operation that may already have rea
   expect(next.queue).toEqual([sent,expect.objectContaining({id:'later',data:{energyUnit:'kj'}})]);
   const again=enqueueMutation(next,{id:'third',kind:'settings',recordId:'a',expectedRevision:26,delete:false,data:{weightUnit:'lb'}});
   expect(again.queue).toHaveLength(2);expect(again.queue[1]).toMatchObject({id:'later',data:{energyUnit:'kj',weightUnit:'lb'}});
+});
+it('keeps card view choices apart from real settings, each merging only with its own kind',()=>{
+  const settings=(id:string,data:object):Mutation=>({id,kind:'settings',recordId:'a',expectedRevision:26,delete:false,data});
+  const start:LocalData={state:{...state,settings:{checkInWeekday:1,revision:26}},queue:[]};
+  const queue=[settings('unit',{weightUnit:'lb'}),settings('card',{todayNutritionView:'current'}),
+    settings('period',{weightPeriod:'year'}),settings('day',{checkInWeekday:4})]
+    .reduce<LocalData>((local,op)=>enqueueMutation(local,op),start).queue;
+  expect(queue).toEqual([
+    expect.objectContaining({id:'unit',data:{weightUnit:'lb',checkInWeekday:4}}),
+    expect.objectContaining({id:'card',data:{todayNutritionView:'current',weightPeriod:'year'}})
+  ]);
+});
+it('does not let an accepted view choice vouch for a later settings edit',()=>{
+  const view:Mutation={id:'card',kind:'settings',recordId:'a',expectedRevision:4,delete:false,data:{todayNutritionView:'current'}};
+  const unit:Mutation={...view,id:'unit',data:{weightUnit:'lb'}};
+  expect(rebaseAfterOwnWrite([view,unit],view,9)).toEqual([unit]);
+  expect(rebaseAfterOwnWrite([unit,view],unit,9)).toEqual([{...view,expectedRevision:9}]);
 });
 it('splits data coalesced in flight from a lost request so the retry replays exactly what was sent',()=>{
   const sent:Mutation={id:'settings',kind:'settings',recordId:'a',expectedRevision:26,delete:false,data:{weightUnit:'kg'}};

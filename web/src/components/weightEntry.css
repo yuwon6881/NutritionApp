@@ -1,29 +1,16 @@
 /* Compact keeps the date full-width so it never truncates while capping the weight input;
-   from 640 px the date and weight sit cleanly side by side. */
-.weight-entry-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0 14px;
-  align-items: start;
-}
-
-.weight-entry-group {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  max-width: 10.5rem;
-}
-
+   from 640 px the date and weight sit side by side at one height. */
+.weight-entry-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 0 14px; }
+.weight-entry-group { min-width: 0; max-width: 10.5rem; }
 .weight-entry-group input {
+  color: var(--ink-strong);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.5rem;
   font-variant-numeric: tabular-nums;
 }
-
+.weight-entry-group small { white-space: nowrap; }
 @media (min-width: 640px) {
-  .weight-entry-grid {
-    grid-template-columns: minmax(0, 1fr) 8.75rem;
-  }
-
-  .weight-entry-group {
-    max-width: none;
-  }
+  .weight-entry-grid { grid-template-columns: minmax(0, 1fr) 8.75rem; }
+  .weight-entry-group { max-width: none; }
 }

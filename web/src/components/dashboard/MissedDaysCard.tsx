@@ -1,0 +1,73 @@
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {X} from 'lucide-react';
+import type {NutritionStore} from '../../useNutritionStore';
+import {dayDecisions,missingDays} from '../../lib/loggingDay';
+import {longDate} from '../../lib/format';
+import {Button} from '../ui/Button';
+import {CardFeedback} from '../ui/CardFeedback';
+import {Checkbox} from '../ui/Checkbox';
+import {useAsyncAction} from '../ui/useAsyncAction';
+import './missed-days.css';
+
+// Decide later holds until the next local day or launch, including while other pages are open.
+let deferred:{account:string;day:string}|undefined;
+
+/** Asks what an unlogged past day was, one day at a time, without covering the Dashboard. */
+export function MissedDaysCard({store,current}:{store:NutritionStore;current:string}){
+  const state=store.state!;
+  const cardRef=useRef<HTMLElement>(null);
+  const [remember,setRemember]=useState(false);
+  const [later,setLater]=useState(deferred);
+  const [error,setError]=useState('');
+  const {run,pending}=useAsyncAction();
+  const dates=useMemo(()=>missingDays(state,current),[state,current]);
+  const date=dates[0];
+  useEffect(()=>{setRemember(false);},[date]);
+
+  const asks=(state.settings?.missingDayAction??'ask')==='ask';
+  if(!asks||!date||later?.account===state.id&&later.day===current)return null;
+
+  // The card is about to go; the keyboard continues from the page title instead of losing its place.
+  const leave=()=>{
+    if(cardRef.current?.contains(document.activeElement))document.querySelector<HTMLElement>('[data-page-heading]')?.focus({preventScroll:true});
+  };
+  const decideLater=()=>{
+    leave();
+    deferred={account:state.id,day:current};
+    setLater(deferred);
+  };
+  const save=async(status:'fasting'|'not_logged')=>{
+    setError('');
+    const decided=remember?dates:[date];
+    const last=decided.length===dates.length;
+    try{
+      await run(async()=>{
+        const latest=store.state!;
+        const decisions=dayDecisions(latest,decided,status);
+        if(last)leave();
+        await store.mutateMany(remember
+          ?[{kind:'settings',recordId:latest.id,expectedRevision:latest.settings?.revision??0,data:{missingDayAction:status},delete:false},...decisions]
+          :decisions);
+      });
+    }catch(ex){setError((ex as Error).message);}
+  };
+
+  return <section ref={cardRef} className="panel missed-days" aria-labelledby="missed-days-title">
+    <div className="missed-days-head" aria-live="polite">
+      <h2 id="missed-days-title">No food logged for {longDate(date)}</h2>
+      {dates.length>1&&<p>{dates.length} days to review</p>}
+    </div>
+    <Button variant="tertiary" size="icon" className="missed-days-later" aria-label="Decide later" title="Decide later" disabled={pending} onClick={decideLater}><X size={18} aria-hidden="true"/></Button>
+    {error&&<div className="missed-days-error"><CardFeedback title="Could not save" message={error}/></div>}
+    <div className="missed-days-buttons">
+      <Button disabled={pending} onClick={()=>void save('fasting')}><strong>Fasting</strong><small>Zero intake</small></Button>
+      <Button disabled={pending} onClick={()=>void save('not_logged')}><strong>Not logged</strong><small>Intake unknown</small></Button>
+    </div>
+    <Checkbox id="missed-days-remember" role="switch" className="missed-days-remember" checked={remember} onChange={setRemember} disabled={pending}>
+      <span>
+        <strong>Remember my choice</strong>
+        <small>{dates.length>1?'Apply to these and future unlogged days.':'Apply to future unlogged days.'}</small>
+      </span>
+    </Checkbox>
+  </section>;
+}

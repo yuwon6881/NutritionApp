@@ -22,6 +22,7 @@ import type {ProgressPeriod} from '../types';
 import {useWeightProgress} from './dashboard/useWeightProgress';
 import {BodyHubSkeleton} from './body/BodyHubSkeleton';
 import {CardFeedback} from './ui/CardFeedback';
+import {MissedDaysCard} from './dashboard/MissedDaysCard';
 import {useProgressSummary} from '../useProgressSummary';
 
 // The chart cards are the heaviest part of the Dashboard and sit below the fold, so their code loads after the first paint.
@@ -106,6 +107,7 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
         <h2>Not stored on this device</h2>
         <p>Connect to load this date.</p>
       </section>:<>
+      {state.profile&&<MissedDaysCard store={store} current={date}/>}
       <div className={intro?'dashboard-cards dashboard-intro':'dashboard-cards'}>
       <section className="dashboard-section dashboard-section-today" aria-labelledby="dashboard-today-title">
       <div className="dashboard-section-head">

@@ -2,7 +2,6 @@ import type {Day,Entry,TodayNutritionView} from '../../types';
 import {number} from '../../lib/format';
 import {macroStanding,macroStandingCaption,macroStandingLabel} from '../../lib/macroStanding';
 import {dayIntake} from '../../lib/weekNutrition';
-import {Button} from '../ui/Button';
 
 type Macro='protein'|'carbs'|'fat';
 type MacroTargets=Record<Macro,number|null|undefined>;
@@ -23,15 +22,12 @@ const CIRCUMFERENCE=2*Math.PI*RADIUS;
  * logged / target underneath; in Current view the centre shows grams logged with the target
  * underneath. A nutrient no food reports reads as unknown (—), never as zero.
  */
-export function TodayMacros({entries,savedDay,targets,onLogFood,view='remaining'}:{entries:Entry[];savedDay:Day|undefined;targets:MacroTargets;onLogFood?:(trigger?:HTMLElement|null)=>void;view?:TodayNutritionView}){
+export function TodayMacros({entries,savedDay,targets,view='remaining'}:{entries:Entry[];savedDay:Day|undefined;targets:MacroTargets;view?:TodayNutritionView}){
   const {intake}=dayIntake(entries,savedDay);
   // Nothing logged yet today is a known zero; a nutrient no logged food reports stays unknown.
   const empty=!entries.length;
   return <article className="panel macros" data-view={view}>
-    <div className="dashboard-panel-head macros-head">
-      <p className="eyebrow">Macronutrients</p>
-      {onLogFood&&<Button variant="tertiary" size="sm" className="dashboard-inline-action" aria-label="Log food from Dashboard" onClick={event=>onLogFood(event.currentTarget)}>Add food</Button>}
-    </div>
+    <h3 className="sr-only">Macronutrients</h3>
     {MACROS.map(({key,label})=>{
       const value=intake[key]??(empty?0:null);
       const target=targets[key];

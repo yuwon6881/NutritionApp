@@ -1,4 +1,6 @@
 import type {LocalData,Mutation,MutationConflict} from '../types';
+import {retireRejectedMutation} from './projection';
+import {isViewChoice} from './viewChoice';
 
 const legacyConflictMessage='This saved change needs review before it can be sent.';
 
@@ -13,22 +15,34 @@ export function createMutationConflict(mutation:Mutation,message:string,createdA
 }
 
 export function retainMutationConflict(local:LocalData,failed:Mutation,message:string,createdAt:number):LocalData{
+  // Which view of a card is open is never worth a review; the saved choice stands.
+  if(isViewChoice(failed))return {...local,queue:retireRejectedMutation(local.queue,failed)};
   const mutation=local.queue.find(item=>item.id===failed.id)??failed;
   const queue=local.queue.filter(item=>item.id!==failed.id);
   if(local.conflicts?.some(conflict=>conflict.id===mutation.id))return queue.length===local.queue.length?local:{...local,queue};
   return {...local,queue,conflicts:[...(local.conflicts??[]),createMutationConflict(mutation,message,createdAt)]};
 }
 
+/** Finds saved work that an earlier version held for review in a form this version no longer uses. */
+export function hasOutdatedConflicts(queue:readonly Mutation[],conflicts:readonly MutationConflict[]):boolean{
+  return conflicts.some(conflict=>isViewChoice(conflict.mutation))||queue.some(isLegacyConflict);
+}
+
+function isLegacyConflict(mutation:Mutation):boolean{
+  const error=(mutation as Mutation&{error?:unknown}).error;
+  return typeof error==='string'&&error.toLowerCase().includes('conflict');
+}
+
 export function extractLegacyMutationConflicts(queue:Mutation[],conflicts:MutationConflict[],createdAt:number){
   const existing=new Set(conflicts.map(conflict=>conflict.id));
   const pending:Mutation[]=[];
-  const next=[...conflicts];
+  // Earlier versions asked for a review when two devices picked different views of the same card.
+  const next=conflicts.filter(conflict=>!isViewChoice(conflict.mutation));
   let moved=0;
   for(const mutation of queue){
-    const error=(mutation as Mutation&{error?:unknown}).error;
-    if(typeof error!=='string'||!error.toLowerCase().includes('conflict')){pending.push(mutation);continue;}
+    if(!isLegacyConflict(mutation)){pending.push(mutation);continue;}
     moved++;
-    if(!existing.has(mutation.id)){
+    if(!existing.has(mutation.id)&&!isViewChoice(mutation)){
       next.push(createMutationConflict(mutation,legacyConflictMessage,createdAt));
       existing.add(mutation.id);
     }

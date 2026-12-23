@@ -9,8 +9,8 @@ import {PageSkeleton} from './ui/PageSkeletons';
 const SLOW_START_MS=3000;
 
 /**
- * Shown while the account's diary state is not on screen yet. It names what is happening, says
- * plainly when the server is slow to wake, and keeps the page's own outline behind it.
+ * Shown while the account's diary state is not on screen yet: the page's own outline, so a quick
+ * start only fills it in. It says plainly when the server is slow to wake or the device is offline.
  */
 export function OpeningDiary({page,online,onSignOut}:{page:SkeletonPage;online:boolean;onSignOut:()=>void}){
   const slow=useDelayedPending(true,SLOW_START_MS);
@@ -18,13 +18,13 @@ export function OpeningDiary({page,online,onSignOut}:{page:SkeletonPage;online:b
   const detail=offline?'You are offline. Your saved diary opens once it is on this device.':slow?'The server is waking up. This can take a few seconds, then your diary opens.':'Getting your diary ready.';
   const Icon=offline?CloudOff:BookOpen;
   return <div className="opening-diary">
-    <section className="panel opening-diary-status" aria-busy="true">
+    {offline||slow?<section className="panel opening-diary-status" aria-busy="true">
       <span className="coach-icon-tile" aria-hidden="true"><Icon size={18}/></span>
       <div className="opening-diary-copy">
         <h2>Opening your diary</h2>
         <p role="status">{detail}</p>
       </div>
-    </section>
+    </section>:<p className="sr-only" role="status">{detail}</p>}
     <div className="opening-diary-outline" aria-hidden="true">
       {page==='today'?<DashboardSkeleton label="" heading={false}/>:<PageSkeleton page={page} label=""/>}
     </div>

@@ -1,47 +1,5 @@
 /* Coach History tab rows and goal cards for Lavender / Midnight Lime themes. */
 
-.goal-history-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  margin-top: 16px;
-}
-
-.goal-history-card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 20px 22px;
-  border-radius: 20px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  box-shadow: var(--shadow);
-  transition: border-color var(--motion-control) ease, box-shadow var(--motion-control) ease;
-}
-
-:root[data-theme=dark] .goal-history-card {
-  background: var(--card);
-  border-color: var(--border);
-  box-shadow: none;
-}
-
-.goal-history-card.goal-history-card-active {
-  border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
-  box-shadow: var(--shadow-raised);
-}
-
-:root[data-theme=dark] .goal-history-card.goal-history-card-active {
-  border-color: var(--primary);
-}
-
-.goal-history-card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
 /* A tinted tile that names a Coach row or card at a glance: plan details and goal history. */
 .coach-icon-tile {
   display: grid;
@@ -56,115 +14,25 @@
 
 :root[data-theme=dark] .coach-icon-tile { color: var(--primary); }
 
-.goal-history-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
-
-.goal-history-title {
-  font-size: 1.2rem;
-  font-weight: 760;
-  letter-spacing: -0.025em;
-  color: var(--ink-strong);
-  margin: 0;
-}
-
-.goal-history-status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 650;
-}
-
-.goal-history-status-badge.active {
-  background: var(--primary-tint);
-  color: var(--primary-ink);
-  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
-}
-
-:root[data-theme=dark] .goal-history-status-badge.active {
-  color: var(--primary);
-}
-
-.goal-history-status-badge.completed {
-  background: color-mix(in srgb, var(--success) 14%, var(--card));
-  color: var(--success);
-  border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
-}
-
-.goal-history-dates {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
-}
-
-.goal-history-stats {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px 20px;
-  padding: 12px 18px;
-  background: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-}
-
-:root[data-theme=dark] .goal-history-stats {
-  background: var(--raised);
-  border-color: var(--border);
-}
-
-.goal-history-stat-label {
-  font-size: 0.68rem;
-  font-weight: 680;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.goal-history-stat-val {
-  font-size: 1.1rem;
-  font-weight: 750;
-  color: var(--ink-strong);
-  font-variant-numeric: tabular-nums;
-  display: flex;
-  align-items: baseline;
-  gap: 3px;
-}
-
-.goal-history-stat-val .unit {
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--muted-foreground);
-}
-
-.goal-history-stat-arrow {
-  color: var(--muted-foreground);
-  opacity: 0.6;
-}
-
-.goal-history-delta-badge { color: var(--weight); }
-
-.goal-history-status-badge { flex: none; white-space: nowrap; }
-
-.goal-history-heading { flex: 1 1 auto; }
-
 /* Phones: the three figures share the card's width instead of bunching at its leading edge. */
-@media (max-width: 639px) {
-  .goal-history-card { padding: 16px; }
-  .goal-history-card-header { align-items: center; gap: 10px; }
-  .goal-history-heading { gap: 10px; }
-  .goal-history-heading .coach-icon-tile { width: 32px; height: 32px; border-radius: 10px; }
-  .goal-history-title { font-size: 1.05rem; }
-  .goal-history-status-badge { padding: 4px 10px; }
-  .goal-history-stats { gap: 10px; padding: 12px 14px; }
-  .goal-history-stat-point { flex: 1 1 max-content; }
-  .goal-history-change-tag {
-    flex: 1 1 max-content;
-    margin-left: 0;
-    padding-left: 12px;
-    border-left: 1px solid var(--border);
-  }
-}
+
+.goal-history-list { display: grid; }
+.goal-history-card { display: grid; gap: 10px; padding: 20px 0; border-top: 1px solid var(--border); }
+.goal-history-card:first-child { padding-top: 6px; border-top: 0; }
+.goal-history-card:last-child { padding-bottom: 0; }
+.goal-history-card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.goal-history-heading { display: flex; flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; }
+.goal-history-title { margin: 0; color: var(--ink-strong); font-size: var(--text-lg); font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
+.goal-history-status-badge { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+.goal-history-status-badge.active { color: var(--primary-ink); }
+.goal-history-status-badge.completed { color: var(--success); }
+.goal-pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.goal-history-dates { display: inline-flex; align-items: center; gap: 7px; color: var(--muted-foreground); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.goal-history-dates svg { flex: none; }
+.goal-history-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.goal-history-stat-val { display: flex; align-items: baseline; gap: 3px; color: var(--ink-strong); font-size: var(--text-xl); font-weight: 720; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; white-space: nowrap; }
+.goal-history-stats .unit { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; letter-spacing: 0; }
+.goal-history-stat-arrow { align-self: center; color: var(--muted-foreground); }
+.goal-history-change-tag { display: flex; align-items: baseline; gap: 6px; margin-inline-start: auto; }
+.goal-history-stat-label { color: var(--muted-foreground); font-size: var(--text-sm); }
+.goal-history-delta-badge { color: var(--ink-strong); font-size: var(--text-body); font-weight: 680; font-variant-numeric: tabular-nums; }

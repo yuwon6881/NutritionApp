@@ -81,6 +81,40 @@ public class PendingOutboxWorkerTest {
         assertEquals(0, store.readApplied("alice").length());
     }
 
+    private static JSONObject settingsOp(String id, JSONObject data) throws Exception {
+        return new JSONObject().put("id", id).put("kind", "settings").put("recordId", "alice")
+                .put("expectedRevision", 4).put("delete", false).put("data", data);
+    }
+
+    @Test public void viewChoiceDoesNotVouchForALaterSettingsEdit() throws Exception {
+        PendingOutboxStore store = new PendingOutboxStore(RuntimeEnvironment.getApplication());
+        store.clearAccount("alice");
+        store.syncQueue("alice", "https://nutrition-diary-app.vercel.app", new JSONArray()
+                .put(settingsOp("view", new JSONObject().put("todayNutritionView", "current")))
+                .put(settingsOp("unit", new JSONObject().put("weightUnit", "lb")))
+                .put(settingsOp("weekday", new JSONObject().put("checkInWeekday", 4))));
+        List<Long> expected = new ArrayList<>();
+        PendingOutboxWorker.Transport transport = new PendingOutboxWorker.Transport() {
+            private int revision = 11;
+            @Override public String getCookie(String origin) { return "nutrition-session=secret"; }
+            @Override public PendingOutboxWorker.Response post(String origin, String accountId, String cookie, String body) {
+                try { expected.add(new JSONObject(body).getLong("expectedRevision")); }
+                catch (org.json.JSONException invalid) { throw new AssertionError(invalid); }
+                return new PendingOutboxWorker.Response(200, "{\"revision\":" + (++revision) + "}", null);
+            }
+        };
+        PendingOutboxWorker.Clock clock = new PendingOutboxWorker.Clock() {
+            @Override public long nowMs() { return 1000L; }
+            @Override public boolean isForeground() { return false; }
+            @Override public boolean isStopped() { return false; }
+        };
+        assertEquals(ListenableWorker.Result.success(), PendingOutboxWorker.runSync(store, transport, clock));
+        // The unit edit keeps the revision this device really saw; its own success then moves the weekday edit on.
+        assertEquals(java.util.Arrays.asList(4L, 4L, 13L), expected);
+        assertFalse(PendingOutboxStore.isViewChoice(settingsOp("mixed",
+                new JSONObject().put("todayNutritionView", "current").put("weightUnit", "lb"))));
+    }
+
     @Test public void retriesTransientFailuresAndRetainsWorkOnUnauthorized() throws Exception {
         Context context = RuntimeEnvironment.getApplication();
         PendingOutboxStore store = new PendingOutboxStore(context);

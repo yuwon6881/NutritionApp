@@ -125,7 +125,6 @@ describe('FoodDaySummary', () => {
     expect(withFiber).toContain('Fiber');
     expect(withFiber).toContain('12 g');
     expect(withFiber).not.toMatch(/partial/i);
-    expect(withFiber).toContain('food-day-footer');
 
     const withoutFiber = renderToStaticMarkup(createElement(FoodDaySummary, {
       title: 'Tuesday, Oct 27',

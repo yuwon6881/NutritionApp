@@ -222,7 +222,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
     }
   };
 
-  const title=photoSet?(record?'Edit physique photo set':'Upload physique photo set'):(record?'Edit body record':'Add body record');
+  const title=photoSet?(record?'Edit photo set':'Add photo set'):(record?'Edit body record':'Add body record');
   return <Modal open={open} onClose={onClose} restoreFocus={restoreFocus} title={title} dirty={dirty} preventDismiss={busyPending} width={photoSet?'lg':'xl'} className={photoSet?'photo-upload-dialog':undefined}>
     <Form onSubmit={save} className="dialog-form body-record-form">
       <div className="body-record-form-top">
@@ -286,7 +286,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
       {error&&<p role="alert" className="error">{error}</p>}
       <div className="modal-actions">
         {record&&<Button type="button" variant="destructive" disabled={busyPending} onClick={()=>{setError('');setConfirmDelete(true);}}>{deleteLabel}</Button>}
-        <Button type="submit" variant="primary" disabled={busyPending||Boolean(record&&!dirty)}>{busy?'Saving…':photoSet?'Save photo set':'Save Body record'}</Button>
+        <Button type="submit" variant="primary" disabled={busyPending||Boolean(record&&!dirty)}>{busy?'Saving…':photoSet?'Save photo set':'Save body record'}</Button>
       </div>
     </Form>
     <Modal open={confirmDelete} onClose={()=>setConfirmDelete(false)} preventDismiss={busyPending} title={photoSet?'Delete photo set?':'Delete Body record?'} description={record?`${readableDate(record.date)} · ${photoSet&&keepsMeasurements?'Remove all photo views and keep the measurements.':'Remove the record and its private photo views.'}`:undefined} width="sm">

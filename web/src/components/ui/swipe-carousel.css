@@ -1,7 +1,7 @@
 /* Swipeable views inside one card. The track scrolls and snaps; each slide is one full page of it. */
 .swipe-carousel{min-width:0}
 .swipe-carousel-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:14px}
-.swipe-carousel-title{flex:1;margin:0;font-size:.95rem;font-weight:600;color:var(--ink-strong);text-align:left}
+.swipe-carousel-title{flex:1;margin:0;font-size:var(--text-base);font-weight:600;color:var(--ink-strong);text-align:left}
 @media(min-width:640px){
   .swipe-carousel-bar{justify-content:flex-start}
   .swipe-carousel-toolbar{margin-left:auto}
@@ -29,7 +29,7 @@
 .swipe-carousel-toolbar .select-compact{margin:0;width:auto}
 .select-compact .select-label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .select-compact .custom-select-wrapper{width:auto}
-.select-compact .custom-select-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:9.25rem;max-width:100%;padding:8px 12px;border-radius:999px;font-size:.8125rem;font-weight:600;text-align:start}
+.select-compact .custom-select-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:9.25rem;max-width:100%;padding:8px 12px;border-radius:999px;font-size:var(--text-sm);font-weight:600;text-align:start}
 .select-compact .selected-text{text-align:start}
 .select-compact .select-chevron{flex-shrink:0}
 @media(min-width:1024px){

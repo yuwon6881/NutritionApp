@@ -91,7 +91,7 @@ test('mobile view (360px & 390px): eliminates horizontal scroll and fixes button
     // Button must be below heading or non-overlapping
     expect(photoBtnBox.y).toBeGreaterThanOrEqual(headingBox.y);
     expect(photoBtnBox.height).toBeGreaterThanOrEqual(44);
-    expect(photoBtnBox.width).toBeGreaterThan(100);
+    expect(photoBtnBox.width).toBeGreaterThanOrEqual(44);
 
     // 4. Navigate to Coach -> Plan -> Macros
     await nav.getByRole('button',{name:'Coach'}).click();

@@ -48,6 +48,28 @@ test('a recent food opens the portion review at its last portion before joining 
   await expect(foodCards(page,'Porridge')).toHaveCount(before+1);
 });
 
+test('the plus on a food adds it to the batch in one tap and Undo takes it back',async({page})=>{
+  await openFoodLog(page);
+  await page.getByRole('button',{name:'Log food',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Log food',exact:true});
+  const add=dialog.getByRole('button',{name:'Add Porridge to batch',exact:true}).first();
+  const box=(await add.boundingBox())!;
+  expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(44);
+  await add.click();
+  // No review opens: the dialog stays on the list and says what it added.
+  await expect(page.getByRole('dialog',{name:'Review food',exact:true})).toHaveCount(0);
+  const added=dialog.getByRole('status').filter({hasText:'Added Porridge'});
+  await expect(added).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'View batch, 1 food',exact:true})).toBeVisible();
+  await added.getByRole('button',{name:/^Undo/}).click();
+  await expect(added).toHaveCount(0);
+  await expect(dialog.getByRole('button',{name:/^View batch/})).toHaveCount(0);
+  // The same tap still leads to a batch that can be logged.
+  await page.waitForTimeout(500);
+  await add.click();
+  await expect(added).toBeVisible();
+});
+
 test('the batch review previews the day total with the batch drawn after logged food',async({page})=>{
   await openFoodLog(page);
   await page.getByRole('button',{name:'Log food',exact:true}).click();
@@ -55,7 +77,7 @@ test('the batch review previews the day total with the batch drawn after logged 
   await recents.getByRole('button',{name:/^Porridge,/}).click();
   await page.getByRole('dialog',{name:'Review food',exact:true}).getByRole('button',{name:'Add to batch',exact:true}).click();
   const preview=page.getByRole('dialog',{name:'Batch (1 food)',exact:true}).getByRole('region',{name:'Day total after logging'});
-  await expect(preview.getByText('TODAY AFTER LOGGING')).toBeVisible();
+  await expect(preview.getByText('Today after logging')).toBeVisible();
   // The batch total heads the review; the preview reads only as the day and never repeats it.
   await expect(preview.getByText('+350 kcal')).toHaveCount(0);
   await expect(preview.locator('.day-energy-preview-total strong')).toHaveText(/ kcal$/);
@@ -171,10 +193,10 @@ test('Back steps out of review, batch line edit, and batch without closing the f
 
   await page.goBack();
   await expect(logDialog).toBeVisible();
-  await expect(logDialog.getByRole('button',{name:'View batch, 1 foods',exact:true})).toBeVisible();
+  await expect(logDialog.getByRole('button',{name:'View batch, 1 food',exact:true})).toBeVisible();
 
   // Leave no batch behind for the tests that follow.
-  await logDialog.getByRole('button',{name:'View batch, 1 foods',exact:true}).click();
+  await logDialog.getByRole('button',{name:'View batch, 1 food',exact:true}).click();
   await revealActions();
   await row.locator('.batch-food-actions').getByRole('button',{name:'Remove Boiled egg',exact:true}).click();
   await expect(page.getByRole('button',{name:'Remove Boiled egg',exact:true})).toHaveCount(0);

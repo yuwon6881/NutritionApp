@@ -6,11 +6,10 @@
 .dashboard-wide-card{margin-bottom:24px}
 .dashboard-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .dashboard-card-title-row{display:inline-flex;align-items:center;gap:4px;min-width:0}
-.dashboard-card-title{margin:0;font-size:1.25rem}
+.dashboard-card-title{margin:0;font-size:var(--text-xl)}
 .dashboard-card-action{min-height:44px;white-space:nowrap}
 @media(min-width:1024px){.dashboard-card-action{min-height:36px}}
 .dashboard-wide-card .weight-history-panel{padding:0}
-.dashboard-wide-card .swipe-carousel-slide .energy-stats{margin-bottom:16px}
 .activity-connect .chart-description{margin-bottom:16px}
 .activity-connect{display:flex;flex-direction:column}
 .activity-connect .button{align-self:flex-end}
@@ -21,8 +20,6 @@
 
 /* Enlarged text: the card title and its action wrap, and figure tiles reflow instead of overflowing. */
 .dashboard-card-head{flex-wrap:wrap}
-.dashboard-wide-card .energy-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
-.dashboard-wide-card .energy-stats dd{overflow-wrap:anywhere}
 
 /* Data in these cards uses the theme's primary colour: violet in Day, lime in Night. */
 .dashboard-wide-card{--energy:var(--primary)}

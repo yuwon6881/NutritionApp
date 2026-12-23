@@ -1,12 +1,7 @@
 /* Fast-logging surfaces: recents, portion shortcuts, and continuous scanning. */
-.recent-foods-heading{flex-wrap:wrap;gap:2px 12px}
-.recent-foods-heading small{font-size:.8125rem;min-width:0;color:var(--muted-foreground)}
-.recent-food-card{min-width:0}
-.recent-food-name{word-break:normal;overflow-wrap:break-word}
-.food-selection .food-method-panel>.recent-foods-section{margin-top:18px}
 
 .barcode-camera-status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px}
-.barcode-camera-status>p{margin:0;flex:1 1 180px;font-size:.875rem;line-height:1.5}
+.barcode-camera-status>p{margin:0;flex:1 1 180px;font-size:var(--text-md);line-height:1.5}
 .barcode-camera-status>.button{margin-left:auto}
 
 /* Day selection scrolls independently of the selected date. */
@@ -18,65 +13,47 @@
 .food-week-day:disabled{opacity:.4;cursor:default}
 .food-week-day:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 @media(hover:hover) and (pointer:fine){.food-week-day:not(:disabled):hover{background:var(--muted)}}
-.food-day-progress{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.food-day-progress path{fill:none;stroke-width:2}
-.food-day-progress-track{stroke:var(--border)}
-.food-day-progress-fill{stroke:var(--energy);stroke-linecap:butt}
-.food-week-day-name{font-size:.72rem;font-weight:600;color:var(--muted-foreground)}
-.food-week-day-number{font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums}
-.food-calendar-status{font-size:.8125rem;margin:8px 0 0;color:var(--muted-foreground)}
+.food-calendar-status{font-size:var(--text-sm);margin:8px 0 0;color:var(--muted-foreground)}
 
 /* Calmer timeline spacing */
 .food-timeline{margin:20px 0}
 .food-time-row{display:grid;grid-template-columns:5.75rem minmax(0,1fr);gap:18px;min-height:58px}
-.food-time-label{position:relative;text-align:right;padding:10px 0;font-size:.8125rem;line-height:1.5;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
-.food-time-cards{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px;border-left:1.5px solid var(--border);padding:2px 0 20px 18px;margin-top:-2px;min-width:0}
+.food-time-label{position:relative;text-align:right;padding:10px 0;font-size:var(--text-sm);line-height:1.5;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
 
 /* Timeline cards. Phones: a one-line name with a short mass, then energy leading the macros.
    Wider windows: the name and full portion on the left, energy centred in its own column. */
 .food-time-card-energy svg{color:var(--primary-ink)}
-.food-time-card-mass{display:none;font-size:.8125rem;font-weight:500;color:var(--muted-foreground);font-variant-numeric:tabular-nums;white-space:nowrap}
-.food-time-card.panel{display:grid;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:var(--card)}
+.food-time-card-mass{display:none;font-size:var(--text-sm);font-weight:500;color:var(--muted-foreground);font-variant-numeric:tabular-nums;white-space:nowrap}
 .food-time-card-header{display:contents}
 .food-time-card .food-card-select-checkbox{grid-column:1;grid-row:1/span 2}
 @media(max-width:639px){
   .food-time-row{grid-template-columns:3.875rem minmax(0,1fr);gap:12px}
-  .food-time-cards{padding-left:14px;gap:8px}
-  .food-time-card.panel{grid-template-columns:auto auto minmax(0,1fr) auto;padding:10px 12px}
   .food-time-card .food-card-select-checkbox{margin-right:8px}
   .food-time-card-title{grid-column:2/4;grid-row:1;min-width:0}
-  .food-time-card-title-text{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;overflow-wrap:normal;font-size:.9375rem;font-weight:600;color:var(--ink-strong)}
-  .food-time-card-mass{display:block;grid-column:4;grid-row:1;margin-left:10px;font-size:.8125rem}
+  .food-time-card-title-text{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;overflow-wrap:normal;font-size:var(--text-base);font-weight:600;color:var(--ink-strong)}
+  .food-time-card-mass{display:block;grid-column:4;grid-row:1;margin-left:10px;font-size:var(--text-sm)}
   .food-time-card-details{grid-column:3/5;grid-row:2;min-width:0;margin-top:4px}
-  .food-time-card-portion,.food-time-card-dot{display:none}
+  .food-time-card-portion{display:none}
   .food-time-card-aside{grid-column:2;grid-row:2;align-self:start;margin:4px 10px 0 0}
-  .food-time-card-energy{display:inline-flex;align-items:center;gap:4px;font-size:.875rem;font-weight:600}
-  .food-time-card-energy small{font-size:.72rem}
+  .food-time-card-energy{display:inline-flex;align-items:center;gap:4px;font-size:var(--text-md);font-weight:600}
+  .food-time-card-energy small{font-size:var(--text-xs)}
   /* The energy and macros share one line on ordinary phones; a very narrow screen wraps the macros rather than hiding a value. */
-  .food-time-card .food-macro-summary{gap:4px 9px;font-size:.8125rem}
+  .food-time-card .food-macro-summary{gap:4px 9px;font-size:var(--text-sm)}
   .food-time-card .food-macro-summary .food-macro:not(:last-child)::after{content:none}
 }
 @media(min-width:640px){
-  .food-time-card.panel{grid-template-columns:auto minmax(0,1fr) auto}
   .food-time-card .food-card-select-checkbox{margin-right:12px}
   .food-time-card-title{grid-column:2;grid-row:1}
-  .food-time-card-title-text{font-size:.9375rem;font-weight:600}
+  .food-time-card-title-text{font-size:var(--text-base);font-weight:600}
   .food-time-card-aside{grid-column:3;grid-row:1/span 2;margin-left:16px}
-  .food-time-card-energy{font-size:1rem;font-weight:600}
+  .food-time-card-energy{font-size:var(--text-body);font-weight:600}
   .food-time-card-energy svg{display:none}
-  .food-time-card-details{grid-column:2;grid-row:2;font-size:.8125rem}
+  .food-time-card-details{grid-column:2;grid-row:2;font-size:var(--text-sm)}
 }
 
 /* Food Log day summary: targets and progress show at every width, as on the Dashboard. */
 .food-day-energy{display:grid;justify-items:end;gap:2px;text-align:right}
-.food-day-progress-bar{display:none}
-.food-day-summary .food-day-target{display:inline;font-size:.8125rem;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 .food-day-energy .food-day-target{display:block}
-@media(min-width:640px){
-  .food-day-summary .figure-inline{font-size:1.6rem;letter-spacing:-.02em}
-  .food-day-summary progress.food-day-progress-bar{display:block;appearance:none;width:100%;height:6px;border:0;border-radius:999px;background:var(--track);overflow:hidden}
-  .food-day-summary>progress.food-day-progress-bar{height:8px;margin:0 0 22px}
-}
 
 /* Wider windows flank the strip with its week arrows; phones scroll the strip by touch. */
 @media(min-width:640px){
@@ -93,38 +70,24 @@
 .diary-empty-state{padding:0}
 .notification-settings>.card-feedback{margin-top:16px;margin-bottom:16px}
 .food-modal .section-segments .button{justify-content:center;padding-inline:4px;gap:6px}
-.saved-foods-actions .button{white-space:nowrap}
 @media(max-width:639px){
   .food-calendar-navigation{display:none}
   /* Today takes only its own width beside the date picker; the picker keeps the rest. */
   .food-log-page .food-date-navigation{grid-template-columns:minmax(0,1fr) auto;width:100%}
   .food-log-page .food-date-navigation>.button:last-child{grid-column:auto;width:auto;min-height:44px;padding-inline:16px}
-  .food-modal .saved-foods-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .food-modal .saved-foods-actions .button{flex:none;padding-inline:8px;gap:6px}
 }
 
 /* Static skeletons (no shimmer): shapes of the content they replace. */
 /* Tinted from the foreground so placeholders stay visible on cards in both themes (muted is nearly the card colour in dark). */
-.skeleton-block{display:block;background:color-mix(in srgb,var(--foreground) 9%,transparent);max-width:100%}
 .skeleton-panel{display:grid;gap:12px;box-shadow:none}
 .dashboard-skeleton .skeleton-heading{margin:0 0 28px}
 .dashboard-skeleton .skeleton-end{justify-self:end}
 .dashboard-skeleton-macro-label{text-transform:capitalize}
-.dashboard-skeleton .macro strong{display:flex;align-items:center;min-height:21px}
 .dashboard-skeleton-habits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-bottom:24px}
 .dashboard-skeleton-habits>.panel{margin:0}
 @media(max-width:639px){.dashboard-skeleton-habits{gap:12px;margin-bottom:18px}}
 .dashboard-skeleton-habit{min-height:180px;align-content:start}
 /* Page-shaped skeletons (PageSkeletons.tsx): heading, tabs, tiles and rows in the page's own arrangement. */
-.page-skeleton .skeleton-heading{margin:0 0 24px}
-.page-skeleton-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,104px));gap:6px;margin:0 0 24px}
-.page-skeleton-strip{display:flex;gap:8px;overflow:hidden;margin:0 0 24px}
-.page-skeleton-strip>.skeleton-block{flex:0 0 auto}
-.page-skeleton-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.page-skeleton>.page-skeleton-tiles{margin-bottom:24px}
-.page-skeleton-tiles>.panel{margin:0}
-.page-skeleton-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 0}
-@media(max-width:639px){.page-skeleton-tabs{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.page-skeleton-tiles{gap:8px}.page-skeleton>.page-skeleton-tiles{margin-bottom:18px}}
 .body-hub-skeleton-lines{display:grid;flex:1;gap:8px;padding-top:4px}
 /* Shared loading shapes (Skeleton.tsx): figures, a chart, setting rows and chat bubbles hold their final height. */
 .skeleton-region{display:grid;gap:14px}
@@ -138,24 +101,19 @@
 .skeleton-chat{display:grid;gap:12px;padding:6px 0}
 .skeleton-chat-own{justify-self:end}
 /* Food Log day loading (FoodDaySkeleton): the real summary and timeline classes carry the geometry; these only size the placeholders. */
-.food-day-skeleton-bar{margin:0 0 20px}
-.food-day-skeleton-value{display:grid;gap:5px;margin:2px 0 6px}
-.food-day-skeleton-switch{max-width:360px}
 .food-day-skeleton-time{margin-left:auto}
 .food-day-skeleton .food-time-label::after{background:var(--muted)}
 .food-day-skeleton .food-time-card.panel{display:flex;flex-direction:column;align-items:stretch}
 .food-day-skeleton .food-time-card .food-day-skeleton-header{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:28px}
 .food-day-skeleton .food-time-card .food-day-skeleton-details{display:grid;gap:8px;margin-top:8px}
-@media(min-width:640px){.food-day-skeleton .food-time-card .food-day-skeleton-details{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;min-height:20px;margin-top:0}.food-day-skeleton .food-time-card.panel{gap:2px;padding:14px 18px}.food-day-skeleton .food-time-card .food-day-skeleton-header{min-height:20px}.food-day-skeleton-value{display:flex;align-items:center;gap:8px;height:31px}}
+@media(min-width:640px){.food-day-skeleton .food-time-card .food-day-skeleton-details{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;min-height:20px;margin-top:0}.food-day-skeleton .food-time-card.panel{gap:2px;padding:14px 18px}.food-day-skeleton .food-time-card .food-day-skeleton-header{min-height:20px}}
 
 /* Chart readout: the selected date's values, set by touch, mouse, or arrow keys. */
-.chart-readout{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;min-height:var(--touch-target);margin:0 0 6px;padding:8px 0;border-block:1px solid var(--border);font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--foreground)}
+.chart-readout{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;min-height:var(--touch-target);margin:0 0 6px;padding:8px 0;border-block:1px solid var(--border);font-size:var(--text-md);font-variant-numeric:tabular-nums;color:var(--foreground)}
 .chart-readout strong{font-weight:600}
 .chart-scrub{border-radius:10px}
 .chart-scrub:focus-visible{outline:2px solid var(--ring);outline-offset:4px}
-.chart-scrub .weight-chart{touch-action:pan-y;cursor:default}
 .chart-crosshair{stroke:var(--muted-foreground);stroke-width:1;stroke-dasharray:3 3;opacity:.7}
-.step-bar-chart{touch-action:pan-y}
 
 /* Before/after overlay: the present photo is clipped to the divider position. */
 .compare-overlay{display:grid;gap:12px;margin-bottom:16px}
@@ -168,14 +126,20 @@
 .compare-photos-grid[hidden]{display:none}
 
 /* Long lists skip rendering work for rows far off screen; layout keeps an estimated size. */
-.weight-history .history-row,.food-search-results>.food-row{content-visibility:auto;contain-intrinsic-size:auto 88px}
 /* Paint containment clips a row to its box, and cards sit flush at the top and lift on hover. The padding and the equal negative margin widen the clip upward without moving content. */
 .food-timeline>.food-time-row{content-visibility:auto;contain-intrinsic-size:auto 76px;padding-top:3px;margin-top:-3px}
 /* OpeningDiary: a status card over the page's own outline, shown while the diary state is not on screen. */
 .opening-diary{display:grid;gap:16px}
 .opening-diary-status{display:flex;align-items:center;gap:14px}
-.opening-diary-copy h2{margin:0;font-size:1.05rem}
-.opening-diary-copy p{margin:2px 0 0;color:var(--muted-foreground);font-size:.9rem}
+.opening-diary-copy h2{margin:0;font-size:var(--text-body)}
+.opening-diary-copy p{margin:2px 0 0;color:var(--muted-foreground);font-size:var(--text-md)}
 .opening-diary-outline{display:grid;gap:16px}
 .opening-diary-actions{justify-content:flex-end}
 .body-hub-status-skeleton{margin:5px 0 3px}
+.skeleton-block{display:block;max-width:100%;background:color-mix(in srgb,var(--foreground) 9%,transparent);animation:skeleton-breath 1.8s ease-in-out infinite}
+@keyframes skeleton-breath{50%{opacity:.45}}
+.dashboard-skeleton .swipe-carousel-bar{display:flex;justify-content:space-between;align-items:center}
+@media(prefers-reduced-motion:reduce){.skeleton-block{animation:none}}
+.opening-diary,.opening-diary-outline,.page-skeleton,.food-day-skeleton{grid-template-columns:minmax(0,1fr);min-width:0}
+
+.page-skeleton-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 0}

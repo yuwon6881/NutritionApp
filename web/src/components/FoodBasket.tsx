@@ -3,7 +3,7 @@ import {ScanBarcode} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
 import {number} from '../lib/format';
 import {mealTime} from '../lib/foodDiary';
-import {basketTotals,basketEntries,foodAmountError} from '../lib/foodBasket';
+import {basketTotals,basketEntries,foodAmountError,MAX_BATCH_FOODS} from '../lib/foodBasket';
 import type {FoodBasketHook} from '../useFoodBasket';
 import {BatchFoodRow} from './BatchFoodRow';
 import {Button} from './ui/Button';
@@ -67,7 +67,7 @@ export function FoodBasket({
 
   const submitBatch=async(event:FormEvent)=>{
     event.preventDefault();
-    if(!basket.lines.length||basket.lines.length>20||invalid)return;
+    if(!basket.lines.length||basket.lines.length>MAX_BATCH_FOODS||invalid)return;
     setError('');
     try{
       await run(async()=>{
@@ -88,7 +88,7 @@ export function FoodBasket({
     {announcement&&<p role="status" className="sr-only">{announcement}</p>}
     <div className="live-calorie-card">
       <div className="live-calorie-header">
-        <span className="live-calorie-tag">Batch total</span>
+        <span className="live-calorie-tag">This batch</span>
         <div className="live-calorie-value" key={totals.count}>
           <strong>{displayEnergy(totals.calories,units.energy)}</strong> <span className="unit">{energyLabel(units.energy)}</span>
         </div>
@@ -110,14 +110,12 @@ export function FoodBasket({
         label="Batch foods"
         validate={()=>!basket.lines.length
           ?'Add at least one food.'
-          :basket.lines.length>20
-          ?'You can log up to 20 foods in one batch. Remove a food before continuing.'
+          :basket.lines.length>MAX_BATCH_FOODS
+          ?`You can log up to ${MAX_BATCH_FOODS} foods in one batch. Remove a food before continuing.`
           :undefined}
       >
         <div className="food-basket-heading">
-          <p data-validation-focus tabIndex={-1} className="eyebrow food-basket-eyebrow">
-            BATCH FOODS ({basket.lines.length})
-          </p>
+          <p data-validation-focus tabIndex={-1} className="food-basket-title">Foods</p>
           {basket.lines.length>0&&<Button type="button" size="sm" variant="tertiary" onClick={()=>setConfirmClear(true)} disabled={busyPending}>Clear batch</Button>}
         </div>
         {basket.lines.some(line=>line.source==='AI estimate')&&<p className="muted food-basket-hint">Portions from a photo or description are estimates. Check them before logging.</p>}
@@ -133,7 +131,7 @@ export function FoodBasket({
         <Button type="button" variant="secondary" onClick={onBack} disabled={busyPending}>Add more food</Button>
         {onScanAnother&&<Button type="button" variant="secondary" onClick={onScanAnother} disabled={busyPending}><ScanBarcode size={16} aria-hidden="true"/>Scan another</Button>}
         <Button type="submit" variant="primary" data-step-focus disabled={busyPending||!basket.lines.length||Boolean(invalid)}>
-          {busy?'Logging…':basket.lines.length===1?'Log 1 food':`Log all ${basket.lines.length} foods`}
+          {busy?'Logging…':basket.lines.length===1?'Log 1 food':`Log ${basket.lines.length} foods`}
         </Button>
       </div>
     </Form>

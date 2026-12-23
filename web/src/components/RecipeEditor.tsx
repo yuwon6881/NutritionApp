@@ -152,7 +152,7 @@ export function RecipeEditor({
         </Button>
       </div>
 
-      <div className="live-calorie-card" style={{margin:'12px 0 18px'}}>
+      <div className="live-calorie-card">
         <div className="live-calorie-header">
           <span className="live-calorie-tag">Ingredient contribution</span>
           <div className="live-calorie-value">
@@ -218,7 +218,7 @@ export function RecipeEditor({
   }
 
   return <div className="dialog-step recipe-editor">
-    <div style={{marginBottom:12}}>
+    <div className="editor-back-nav">
       <Button type="button" variant="tertiary" size="sm" className="subpage-back-button" onClick={onClose}>
         <ArrowLeft size={16} aria-hidden="true"/>Back
       </Button>
@@ -262,21 +262,21 @@ export function RecipeEditor({
         </ul>
       </FieldFrame>
 
-      {draft.items.length>0&&<div className="recipe-nutrition-card panel card-tint">
-        <div className="section-heading" style={{marginBottom:10}}>
+      {draft.items.length>0&&<div className="recipe-nutrition-card">
+        <div className="section-heading">
           <div><h3>Recipe nutrition preview</h3><p>Based on {draft.items.length} {draft.items.length===1?'ingredient':'ingredients'} · {draft.yieldGrams} g cooked yield</p></div>
         </div>
-        <div className="stats-grid" style={{marginBottom:10}}>
+        <div className="recipe-nutrition-rows">
           <div className="stat-card"><span className="eyebrow">Total batch</span><h2>{displayEnergy(totalCalories,energyUnit)} <small className="unit">{energyLabel(energyUnit)}</small></h2><p className="food-macro-summary" style={{margin:0}}><span className="food-macro protein"><b>P</b> {number(totalProtein,1)} g</span><span className="food-macro carbs"><b>C</b> {number(totalCarbs,1)} g</span><span className="food-macro fat"><b>F</b> {number(totalFat,1)} g</span></p></div>
-          <div className="stat-card"><span className="eyebrow">PER SERVING ({draft.servings})</span><h2>{displayEnergy(perServingCalories,energyUnit)} <small className="unit">{energyLabel(energyUnit)}</small></h2><p className="food-macro-summary" style={{margin:0}}><span className="food-macro protein"><b>P</b> {number(perServingProtein,1)} g</span><span className="food-macro carbs"><b>C</b> {number(perServingCarbs,1)} g</span><span className="food-macro fat"><b>F</b> {number(perServingFat,1)} g</span></p></div>
-          <div className="stat-card"><span className="eyebrow">PER 100 G COOKED</span><h2>{displayEnergy(per100Calories,energyUnit)} <small className="unit">{energyLabel(energyUnit)}</small></h2><p className="food-macro-summary" style={{margin:0}}><span className="food-macro protein"><b>P</b> {number(per100Protein,1)} g</span><span className="food-macro carbs"><b>C</b> {number(per100Carbs,1)} g</span><span className="food-macro fat"><b>F</b> {number(per100Fat,1)} g</span></p></div>
+          <div className="stat-card"><span className="eyebrow">Per serving</span><h2>{displayEnergy(perServingCalories,energyUnit)} <small className="unit">{energyLabel(energyUnit)}</small></h2><p className="food-macro-summary" style={{margin:0}}><span className="food-macro protein"><b>P</b> {number(perServingProtein,1)} g</span><span className="food-macro carbs"><b>C</b> {number(perServingCarbs,1)} g</span><span className="food-macro fat"><b>F</b> {number(perServingFat,1)} g</span></p></div>
+          <div className="stat-card"><span className="eyebrow">Per 100 g cooked</span><h2>{displayEnergy(per100Calories,energyUnit)} <small className="unit">{energyLabel(energyUnit)}</small></h2><p className="food-macro-summary" style={{margin:0}}><span className="food-macro protein"><b>P</b> {number(per100Protein,1)} g</span><span className="food-macro carbs"><b>C</b> {number(per100Carbs,1)} g</span><span className="food-macro fat"><b>F</b> {number(per100Fat,1)} g</span></p></div>
         </div>
       </div>}
 
       <Field id="recipe-servings" name="servings" validate={validateServing} required label="Servings in cooked yield" type="number" min="0.1" max="10000" step="any" value={draft.servings} onChange={event=>onDraftChange({...draft,servings:Number(event.target.value)})}/>
       <Field id="recipe-cooked-yield" name="yieldGrams" validate={()=>{for(const key of ['calories','protein','fat','carbs','fiber'] as const){if(draft.items.some(item=>item.food[key]==null))continue;const value=draft.items.reduce((sum,item)=>sum+item.food[key]!*item.grams/100,0)/draft.yieldGrams*100;if(!Number.isFinite(value)||value>(key==='calories'?20000:3000))return 'Increase the yield or reduce ingredients to keep per-100 g nutrients within the supported range.';}return undefined;}} required label="Cooked yield (grams)" type="number" min="1" max="100000" value={draft.yieldGrams} onChange={event=>onDraftChange({...draft,yieldGrams:Number(event.target.value)})}/>
       {error&&<p className="error" role="alert">{error}</p>}
-      <div className="modal-actions"><Button type="button" variant="secondary" onClick={onClose}>Back</Button><Button variant="primary" disabled={busyPending} type="submit">{busy?'Saving…':'Save recipe'}</Button></div>
+      <div className="modal-actions"><Button variant="primary" disabled={busyPending} type="submit">{busy?'Saving…':'Save recipe'}</Button></div>
     </Form>
   </div>;
 }

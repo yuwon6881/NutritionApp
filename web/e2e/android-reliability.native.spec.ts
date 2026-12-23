@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { signInApi } from './signIn';
 import { ensureAcceptedPlan } from './helpers/acceptedPlan';
 import { mockNativeDevice } from './helpers/nativeDevice';
+import {openSettingsSection} from './helpers/settings';
 
 test.beforeEach(async ({ page }) => {
   await signInApi(page.request);
@@ -29,7 +30,7 @@ for (const width of [390, 768, 1440]) for (const theme of ['light', 'dark']) {
     await page.setViewportSize({ width, height: 1000 });
     await page.addInitScript(value => localStorage.setItem('nutrition-theme', value), theme);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+    await openSettingsSection(page, 'Notifications');
     await expect(page.getByText('Blocked', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Android settings', exact: true }).click();
     await page.evaluate(() => {
@@ -40,7 +41,9 @@ for (const width of [390, 768, 1440]) for (const theme of ['light', 'dark']) {
       window.dispatchEvent(new Event('focus'));
     });
     await expect(page.getByText('Available but silent', { exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('native-notifications.png'), fullPage: true });
     // The installed APK is named in the version row; diagnostics and update checks are gone.
+    await openSettingsSection(page, 'This device');
     await expect(page.getByRole('definition').filter({ hasText: '1.0.1 build 1234' })).toBeVisible();
     await expect(page.getByText('Android diagnostics', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Check for updates', exact: true })).toHaveCount(0);
@@ -70,7 +73,7 @@ test('shared image attaches as a captured draft and analysis remains explicit', 
 
 test('native Settings export saves through the Android document picker and stays quiet when cancelled', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+  await openSettingsSection(page, 'This device');
   await expect(page.getByRole('button', { name: 'Download JSON', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Download JSON', exact: true }).click();
