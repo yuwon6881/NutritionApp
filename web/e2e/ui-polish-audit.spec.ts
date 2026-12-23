@@ -2,6 +2,7 @@ import {expect,test,type APIRequestContext,type Locator} from '@playwright/test'
 import {randomUUID} from 'node:crypto';
 import {signInApi} from './signIn';
 import {openSettingsSection} from './helpers/settings';
+import {showView} from './helpers/carousel';
 
 const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
 const headers={Origin:origin,'X-Nutrition-Request':'1'};
@@ -10,10 +11,6 @@ const daysAgo=(offset:number)=>{const day=new Date(`${current}T12:00:00Z`);day.s
 
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 
-const showView=async(card:Locator,index:number)=>{
-  await card.locator('.swipe-carousel-track').evaluate((track,n)=>track.scrollTo({left:track.clientWidth*n,behavior:'instant'}),index);
-  await expect(card.locator('.swipe-carousel-slide').nth(index)).not.toHaveAttribute('inert');
-};
 const activeSlide=(card:Locator)=>card.locator('.swipe-carousel-slide:not([inert])');
 
 test.beforeAll(async({request})=>{

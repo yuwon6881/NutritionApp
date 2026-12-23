@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {expect,test,type APIRequestContext,type Locator} from '@playwright/test';
 import {signInApi} from './signIn';
+import {showView} from './helpers/carousel';
 
 const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
 const headers={Origin:origin,'X-Nutrition-Request':'1'};
@@ -16,10 +17,6 @@ async function saveProfileAndAccept(request:APIRequestContext,userId:string,expe
 }
 
 const activeSlide=(card:Locator)=>card.locator('.swipe-carousel-slide:not([inert])');
-const showView=async(card:Locator,index:number)=>{
-  await card.locator('.swipe-carousel-track').evaluate((track,n)=>track.scrollTo({left:track.clientWidth*n,behavior:'instant'}),index);
-  await expect(card.locator('.swipe-carousel-slide').nth(index)).not.toHaveAttribute('inert');
-};
 
 test('Energy card Coaching guidance choice survives mid-tween tap, resize, navigation, and reload',async({page,request,context})=>{
   expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();

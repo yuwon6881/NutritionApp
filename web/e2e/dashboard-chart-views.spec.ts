@@ -1,17 +1,12 @@
 import {test,expect,type Locator} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {seedMobileUser,testOrigin,todayInTestZone} from './helpers/seed';
+import {showView} from './helpers/carousel';
 
 test.use({serviceWorkers:'block'});
 
 const headers={Origin:testOrigin,'X-Nutrition-Request':'1'};
 
-// The carousel's track is a native scroll-snap scroller, so scrolling it is what a swipe does; this
-// works at every window size, unlike the arrows, which are only reachable by pointer from 640 px.
-const showView=async(card:Locator,index:number)=>{
-  await card.locator('.swipe-carousel-track').evaluate((track,n)=>track.scrollTo({left:track.clientWidth*n,behavior:'instant'}),index);
-  await expect(card.locator('.swipe-carousel-slide').nth(index)).not.toHaveAttribute('inert');
-};
 const activeSlide=(card:Locator)=>card.locator('.swipe-carousel-slide:not([inert])');
 const daysAgo=(offset:number)=>{
   const date=new Date(`${todayInTestZone()}T00:00:00Z`);

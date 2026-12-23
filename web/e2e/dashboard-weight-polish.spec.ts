@@ -1,11 +1,7 @@
 import {test,expect,type Locator} from '@playwright/test';
 import {seedMobileUser,todayInTestZone} from './helpers/seed';
+import {showView} from './helpers/carousel';
 
-// The carousel track is a native scroll-snap scroller; scrolling it is what a swipe does.
-const showView=async(card:Locator,index:number)=>{
-  await card.locator('.swipe-carousel-track').evaluate((track,n)=>track.scrollTo({left:track.clientWidth*n,behavior:'instant'}),index);
-  await expect(card.locator('.swipe-carousel-slide').nth(index)).not.toHaveAttribute('inert');
-};
 const activeSlide=(card:Locator)=>card.locator('.swipe-carousel-slide:not([inert])');
 
 const days=(count:number)=>Array.from({length:count},(_,index)=>{
