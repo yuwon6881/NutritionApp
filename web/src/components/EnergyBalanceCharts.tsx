@@ -1,12 +1,12 @@
 import type {ProgressEnergyBucket,EnergyUnit} from '../types';
-import {displayEnergy} from '../lib/units';
+import {energyValue} from '../lib/units';
+import {number} from '../lib/format';
 import {niceStep,niceTicks,steppedPath} from '../lib/barChart';
 import {bucketAxisLabel,type BucketGrouping} from '../lib/chartLabels';
 import {BAR_AXIS_WIDTH,BarChartFrame,SelectedSlot} from './ui/BarChartFrame';
 import type {BarViewport} from './ui/useBarViewport';
 
 const HEIGHT=206;
-const pagerNoun={daily:'days',weekly:'weeks',monthly:'months'} as const;
 const TOP=12;
 const BASE=164;
 const LABEL_Y=182;
@@ -34,19 +34,20 @@ function SlotLabels({rows,grouping,slot,selected}:{rows:readonly ProgressEnergyB
   </>;
 }
 
-/** Logged intake as bars against estimated maintenance as one stepped line. */
+/** Logged intake as bars against estimated maintenance as one stepped line. Ticks are round in the display unit. */
 export function IntakeChart({rows,grouping,energyUnit,viewport,selected,plotProps}:ChartProps){
-  const peak=Math.max(0,...rows.flatMap(row=>[row.intake??0,row.maintenance??0]));
-  const ticks=niceTicks(0,Math.max(peak,500),4);
+  const peak=Math.max(500,...rows.flatMap(row=>[row.intake??0,row.maintenance??0]));
+  const ticks=niceTicks(0,energyValue(peak,energyUnit)!,4);
   const ceiling=ticks.at(-1)!;
-  const y=(value:number)=>BASE-value/ceiling*(BASE-TOP);
+  const axisY=(value:number)=>BASE-value/ceiling*(BASE-TOP);
+  const y=(kcal:number)=>axisY(energyValue(kcal,energyUnit)!);
   const {slot,contentWidth}=viewport;
   const bar=barWidth(slot);
-  const axis=ticks.map(value=><text key={value} x={BAR_AXIS_WIDTH-8} y={y(value)+4} textAnchor="end">{displayEnergy(value,energyUnit)}</text>);
-  return <BarChartFrame viewport={viewport} height={HEIGHT} axis={axis} plotProps={plotProps} pager={pagerNoun[grouping]}
+  const axis=ticks.map(value=><text key={value} x={BAR_AXIS_WIDTH-8} y={axisY(value)+4} textAnchor="end">{number(value,0)}</text>);
+  return <BarChartFrame viewport={viewport} height={HEIGHT} axis={axis} plotProps={plotProps}
     label={`Energy intake bars with the estimated maintenance line, grouped ${grouping}. ${rows.filter(row=>row.intake!=null).length} of ${rows.length} groups have logged intake.`}>
     <SelectedSlot index={selected} slot={slot} top={SLOT_TOP} bottom={SLOT_BOTTOM}/>
-    {ticks.map(value=><line key={value} className={value===0?'chart-baseline':'chart-grid'} x1={0} x2={contentWidth} y1={y(value)} y2={y(value)}/>)}
+    {ticks.map(value=><line key={value} className={value===0?'chart-baseline':'chart-grid'} x1={0} x2={contentWidth} y1={axisY(value)} y2={axisY(value)}/>)}
     <SlotLabels rows={rows} grouping={grouping} slot={slot} selected={selected}/>
     {rows.map((row,index)=>{
       const x=slot*(index+.5)-bar/2;
@@ -60,20 +61,21 @@ export function IntakeChart({rows,grouping,energyUnit,viewport,selected,plotProp
 
 /** Intake minus maintenance, diverging from a zero line. */
 export function BalanceChart({rows,grouping,energyUnit,viewport,selected,plotProps}:ChartProps){
-  const extent=Math.max(250,...rows.map(row=>Math.abs(row.balance??0)));
+  const extent=energyValue(Math.max(250,...rows.map(row=>Math.abs(row.balance??0))),energyUnit)!;
   const step=niceStep(extent,2);
   const limit=Math.ceil(extent/step)*step;
   const middle=(TOP+BASE)/2;
-  const y=(value:number)=>middle-value/limit*(middle-TOP);
+  const axisY=(value:number)=>middle-value/limit*(middle-TOP);
+  const y=(kcal:number)=>axisY(energyValue(kcal,energyUnit)!);
   const {slot,contentWidth}=viewport;
   const bar=barWidth(slot);
   const ticks=[limit,limit/2,0,-limit/2,-limit];
-  const signed=(value:number)=>value===0?'0':`${value>0?'+':'−'}${displayEnergy(Math.abs(value),energyUnit)}`;
-  const axis=ticks.map(value=><text key={value} x={BAR_AXIS_WIDTH-8} y={y(value)+4} textAnchor="end">{signed(value)}</text>);
-  return <BarChartFrame viewport={viewport} height={HEIGHT} axis={axis} plotProps={plotProps} pager={pagerNoun[grouping]}
+  const signed=(value:number)=>value===0?'0':`${value>0?'+':'−'}${number(Math.abs(value),0)}`;
+  const axis=ticks.map(value=><text key={value} x={BAR_AXIS_WIDTH-8} y={axisY(value)+4} textAnchor="end">{signed(value)}</text>);
+  return <BarChartFrame viewport={viewport} height={HEIGHT} axis={axis} plotProps={plotProps}
     label={`Surplus or deficit by ${grouping==='daily'?'day':grouping==='weekly'?'week':'month'}. Bars above zero are a surplus, below zero a deficit.${grouping!=='daily'?' Faded bars include only days with known balance.':''}`}>
     <SelectedSlot index={selected} slot={slot} top={SLOT_TOP} bottom={SLOT_BOTTOM}/>
-    {ticks.map(value=><line key={value} className={value===0?'chart-baseline':'chart-grid'} x1={0} x2={contentWidth} y1={y(value)} y2={y(value)}/>)}
+    {ticks.map(value=><line key={value} className={value===0?'chart-baseline':'chart-grid'} x1={0} x2={contentWidth} y1={axisY(value)} y2={axisY(value)}/>)}
     <SlotLabels rows={rows} grouping={grouping} slot={slot} selected={selected}/>
     {rows.map((row,index)=>{
       const x=slot*(index+.5)-bar/2;

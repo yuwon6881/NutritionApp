@@ -43,6 +43,15 @@ internal static class GoogleHealthWeightProvider
     public static Task<GoogleHealthOperationResult> DeleteAsync(HttpClient http, string token, string resourceName, CancellationToken ct)
         => SendOperationAsync(http, HttpMethod.Post, "https://health.googleapis.com/v4/users/me/dataTypes/weight/dataPoints:batchDelete", token, new { names = new[] { resourceName } }, false, ct, deleteRequest: true);
 
+    /// This app's own readings around the record's day, marking those that carry exactly `data`.
+    public static Task<IReadOnlyList<GoogleHealthOwnRecord>> ListOwnAsync(
+        HttpClient http, string token, GoogleHealthWeightDataPoint data, (DateOnly From, DateOnly ToExclusive) window, CancellationToken ct)
+        => GoogleHealthOwnRecords.ListAsync(http, token, "weight",
+            GoogleHealthOwnRecords.SampleFilter("weight", window.From, window.ToExclusive),
+            point => point.TryGetProperty("weight", out var weight)
+                && weight.TryGetProperty("sampleTime", out var sample) && GoogleHealthOwnRecords.SameInstant(sample, "physicalTime", data.SampleTime)
+                && GoogleHealthOwnRecords.Near(weight, "weightGrams", data.WeightGrams, 1), ct);
+
     private static object BuildDataPoint(GoogleHealthWeightDataPoint data)
     {
         var timestamp = DateTimeOffset.Parse(data.SampleTime, System.Globalization.CultureInfo.InvariantCulture);
@@ -93,15 +102,15 @@ internal static class GoogleHealthWeightProvider
         {
             if (GoogleHealthCreateFailure.NeverReachedServer(ex))
                 throw new GoogleHealthWeightProviderException("provider_unavailable", "Google Health was unreachable; the upload will retry automatically.", true);
-            throw new GoogleHealthWeightProviderException("upload_status_unknown", "The create response was lost; check Google Health before retrying.", unknownCreate: true);
+            throw new GoogleHealthWeightProviderException("upload_status_unknown", "The create response was lost.", unknownCreate: true);
         }
         catch (JsonException) when (create)
         {
-            throw new GoogleHealthWeightProviderException("upload_status_unknown", "The create response was unreadable; check Google Health before retrying.", unknownCreate: true);
+            throw new GoogleHealthWeightProviderException("upload_status_unknown", "The create response was unreadable.", unknownCreate: true);
         }
         catch (OperationCanceledException) when (create)
         {
-            throw new GoogleHealthWeightProviderException("upload_status_unknown", "The create response was lost; check Google Health before retrying.", unknownCreate: true);
+            throw new GoogleHealthWeightProviderException("upload_status_unknown", "The create response was lost.", unknownCreate: true);
         }
     }
 
@@ -127,6 +136,9 @@ internal static class GoogleHealthWeightProvider
         var body = await response.Content.ReadAsStringAsync(ct);
         response.Dispose();
         if (authentication) throw new GoogleHealthWeightProviderException("reconnect_required", "Reconnect Google Health to resume weight uploads.", authenticationFailure: true);
+        // Google may have committed a create before failing to answer it, so sending it again could add a copy.
+        if (create && GoogleHealthCreateFailure.MayHaveBeenCommitted(response.StatusCode))
+            throw new GoogleHealthWeightProviderException("upload_status_unknown", "The create response was lost.", unknownCreate: true);
         if (transient) throw new GoogleHealthWeightProviderException("provider_unavailable", "Google Health temporarily rejected the upload.", true, retryAfter: retryAfter);
         throw new GoogleHealthWeightProviderException("provider_validation", SanitizeProviderMessage(body));
     }

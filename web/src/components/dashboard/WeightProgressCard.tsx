@@ -1,11 +1,13 @@
-import {useState,type ReactNode} from 'react';
+import {useState} from 'react';
+import {Plus} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {ProgressPeriod,ProgressSummary} from '../../types';
 import {displayWeight,signedWeight,unitsFor,weightLabel} from '../../lib/units';
 import {progressPeriodOptions} from '../../lib/progress';
 import {activeMaintenanceTarget} from '../../lib/maintenanceGoal';
 import {Button} from '../ui/Button';
-import {SkeletonBlock,SkeletonRegion,SkeletonStats} from '../ui/Skeleton';
+import {SkeletonRegion} from '../ui/Skeleton';
+import {SkeletonChart,SkeletonReadout,SkeletonStats} from '../ui/ChartSkeletons';
 import {SelectField} from '../ui/Field';
 import {InfoHint} from '../ui/InfoHint';
 import {SwipeCarousel,type CarouselSlide} from '../ui/SwipeCarousel';
@@ -14,25 +16,23 @@ import {DAY,MIN_DAY_WIDTH,WeightChart,type WeightChartView} from '../WeightChart
 import {useBarViewport} from '../ui/useBarViewport';
 import {useWindowTier} from '../ui/useWindowTier';
 import type {WeightProgress} from './useWeightProgress';
+import {ChartStats,type ChartStat} from '../ChartStats';
 import {useCardView} from './useCardView';
 
 type Units=ReturnType<typeof unitsFor>;
-
-function Stat({label,value,note}:{label:string;value:ReactNode;note?:string}){
-  return <div><dt>{label}{note&&<><span className="energy-stat-sep" aria-hidden="true"> · </span><small>{note}</small></>}</dt><dd>{value}</dd></div>;
-}
 
 /** The figures that belong with each way of reading the weight chart. */
 function WeightStats({view,summary,units}:{view:WeightChartView;summary:ProgressSummary;units:Units}){
   const stats=summary.weight.statistics;
   const pending=Boolean(stats.trendPending);
-  const unit=<span className="unit">{weightLabel(units.weight)}</span>;
-  const trend=<Stat label="Trend weight" value={<>{pending?'—':displayWeight(stats.latestTrendKg,units.weight,1)} {unit}</>} note={pending?'Pending sync':undefined}/>;
-  const average=<Stat label="Average scale weight" value={<>{displayWeight(stats.averageKg,units.weight,1)} {unit}</>}/>;
-  const change=<Stat label="Change in trend" value={<>{pending?'—':signedWeight(stats.trendChangeKg,units.weight)} {unit}</>} note={pending?'Pending sync':undefined}/>;
-  const lowest=<Stat label="Lowest" value={<>{displayWeight(stats.minimumKg,units.weight,1)} {unit}</>}/>;
-  const highest=<Stat label="Highest" value={<>{displayWeight(stats.maximumKg,units.weight,1)} {unit}</>}/>;
-  return <dl className="energy-stats">{view==='scale'?<>{average}{lowest}{highest}</>:view==='trend'?<>{trend}{change}</>:<>{trend}{average}{change}</>}</dl>;
+  const unit=weightLabel(units.weight);
+  const note=pending?'Pending sync':undefined;
+  const trend:ChartStat={label:'Trend weight',value:pending?'—':displayWeight(stats.latestTrendKg,units.weight,1),unit,note};
+  const average:ChartStat={label:'Average scale weight',value:displayWeight(stats.averageKg,units.weight,1),unit};
+  const change:ChartStat={label:'Change in trend',value:pending?'—':signedWeight(stats.trendChangeKg,units.weight),unit,note};
+  const lowest:ChartStat={label:'Lowest',value:displayWeight(stats.minimumKg,units.weight,1),unit};
+  const highest:ChartStat={label:'Highest',value:displayWeight(stats.maximumKg,units.weight,1),unit};
+  return <ChartStats items={view==='scale'?[average,lowest,highest]:view==='trend'?[trend,change]:[trend,average,change]}/>;
 }
 
 /**
@@ -60,25 +60,15 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
   const scrubIndex=selection?.rangeKey===rangeKey?selection.index:last?Math.round((Date.parse(last)-start)/DAY):0;
 
   const chart=(view:WeightChartView)=>summary
-    ?<><WeightStats view={view} summary={summary} units={units}/>
+    ?<>{series.length>0&&<WeightStats view={view} summary={summary} units={units}/>}
       <WeightChart view={view} series={summary.weight.series} weightUnit={units.weight} periodStart={summary.start} periodEnd={summary.end} viewport={viewport}
         maintenanceTarget={maintenanceTarget}
         selectedIndex={scrubIndex} onSelectIndex={index=>setSelection({rangeKey,index})}
         completeHistory={!summary.weight.historyUnavailable&&summary.weight.statistics.count===series.length}/></>
     :error?null:<SkeletonRegion label="Loading weight…">
       <SkeletonStats count={view==='trend'?2:3}/>
-      <div className="weight-chart-panel" aria-hidden="true">
-        <div className="chart-readout chart-readout-grid" data-view={view}>
-          <div className="chart-readout-date"><SkeletonBlock width={116}/></div>
-          <dl>
-            {Array.from({length:view==='both'?3:1},(_,index)=><div key={index}>
-              <dt className={view==='both'?undefined:'sr-only'}><SkeletonBlock width={56} height={11}/></dt>
-              <dd><SkeletonBlock width={60} height={20}/></dd>
-            </div>)}
-          </dl>
-        </div>
-      </div>
-      <SkeletonBlock height={tier==='expanded'?300:214} radius={16}/>
+      <SkeletonReadout cells={view==='both'?3:0}/>
+      <SkeletonChart kind="line" height={tier==='expanded'?300:214}/>
     </SkeletonRegion>;
   const slides:CarouselSlide[]=[
     {id:'trend',ariaLabel:'Trend weight',content:chart('trend')},
@@ -94,7 +84,7 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
         <h3 id="dashboard-weight-title" className="dashboard-card-title">Weight</h3>
         {sampledNote&&<InfoHint label="About sampled weigh-ins" text={sampledNote}/>}
       </div>
-      {onLogWeight&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-card-action" onClick={event=>onLogWeight(event.currentTarget)}>Add weigh-in</Button>}
+      {onLogWeight&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-add-action dashboard-card-action" onClick={event=>onLogWeight(event.currentTarget)}><Plus size={16} aria-hidden="true"/>Add weigh-in</Button>}
     </div>
     <SwipeCarousel label="Weight view" slides={slides} activeId={activeView} onChange={handleViewChange} toolbar={<SelectField className="select-compact" label="Weight history period" value={period} onChange={value=>onPeriod(value as ProgressPeriod)}>
       {progressPeriodOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}

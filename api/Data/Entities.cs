@@ -319,13 +319,25 @@ public class GoogleHealthOAuthState
     public DateTime ExpiresAt { get; set; }
 }
 
-/// The lifecycle columns every outbound Google Health work row shares, so status reads aggregate in SQL.
+/// The lifecycle columns every outbound Google Health work row shares, so status reads aggregate in SQL
+/// and the lookup of a lost create is written once.
 public interface IGoogleHealthSyncWork
 {
-    string ProcessingState { get; }
-    DateTime UpdatedAt { get; }
-    string LastErrorCategory { get; }
-    string LastErrorMessage { get; }
+    Guid Id { get; }
+    bool DesiredDeleted { get; }
+    string GoogleResourceName { get; set; }
+    string GoogleOperationName { get; set; }
+    /// The create request this row last sent, until its outcome is saved (see GoogleHealthLostCreates).
+    string SubmittedCreateJson { get; set; }
+    string ProcessingState { get; set; }
+    DateTime NextAttemptAt { get; set; }
+    DateTime? LeaseUntil { get; set; }
+    string LeaseId { get; set; }
+    int RetryCount { get; set; }
+    DateTime? LastSuccessfulSyncAt { get; set; }
+    DateTime UpdatedAt { get; set; }
+    string LastErrorCategory { get; set; }
+    string LastErrorMessage { get; set; }
 }
 
 public class GoogleHealthWeightSyncWork : OwnedRecord, IGoogleHealthSyncWork
@@ -339,6 +351,7 @@ public class GoogleHealthWeightSyncWork : OwnedRecord, IGoogleHealthSyncWork
     public long ConnectionGeneration { get; set; }
     public string GoogleResourceName { get; set; } = "";
     public string GoogleOperationName { get; set; } = "";
+    public string SubmittedCreateJson { get; set; } = "";
     public string ProcessingState { get; set; } = "pending";
     public DateTime NextAttemptAt { get; set; } = DateTime.UtcNow;
     public DateTime? LeaseUntil { get; set; }
@@ -368,6 +381,7 @@ public class GoogleHealthNutritionSyncWork : OwnedRecord, IGoogleHealthSyncWork
     public long ConnectionGeneration { get; set; }
     public string GoogleResourceName { get; set; } = "";
     public string GoogleOperationName { get; set; } = "";
+    public string SubmittedCreateJson { get; set; } = "";
     public string ProcessingState { get; set; } = "pending";
     public DateTime NextAttemptAt { get; set; } = DateTime.UtcNow;
     public DateTime? LeaseUntil { get; set; }
@@ -391,6 +405,7 @@ public class GoogleHealthBodyFatSyncWork : OwnedRecord, IGoogleHealthSyncWork
     public long ConnectionGeneration { get; set; }
     public string GoogleResourceName { get; set; } = "";
     public string GoogleOperationName { get; set; } = "";
+    public string SubmittedCreateJson { get; set; } = "";
     public string ProcessingState { get; set; } = "pending";
     public DateTime NextAttemptAt { get; set; } = DateTime.UtcNow;
     public DateTime? LeaseUntil { get; set; }

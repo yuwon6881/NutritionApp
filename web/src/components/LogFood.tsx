@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Search,ScanBarcode,Zap,PencilLine,Star,ArrowLeft,ListChecks,Microscope} from 'lucide-react';
 import type {LogFoodProps} from './LogFoodProps';
 import type {Entry,Food} from '../types';
@@ -34,7 +34,7 @@ import {unitsFor} from '../lib/units';
 import {LogFoodSavedFoods,type SavedFilter} from './LogFoodSavedFoods';
 import {LogFoodAiForm} from './LogFoodAiForm';
 import {LogFoodRecents} from './LogFoodRecents';
-import {lineForSearchResult,lineFromEntry,rankRecentFoods} from '../lib/recentFoods';
+import {lineForSearchResult,lineFromEntry,rankRecentFoods,usualLine} from '../lib/recentFoods';
 import {recentFoodSections} from '../lib/recentFoodSections';
 import {longDate,shortDate,today} from '../lib/format';
 import {hapticTick} from '../lib/haptics';
@@ -360,6 +360,7 @@ export function LogFood({
     go('detail');
     void detailLookup.load(food);
   };
+  const usualFoodLine=useCallback((food:SearchResult)=>usualLine(food,store.state!.entries),[store.state!.entries]);
   const allSavedFoods=useMemo(()=>open?store.state!.foods.filter(food=>!food.deleted):[],[open,store.state!.foods]);
   const zone=store.state!.profile?.timeZone;
   const [nowHours,nowMinutes]=mealTime(zone).split(':').map(Number);
@@ -400,6 +401,7 @@ export function LogFood({
       energyUnit={energyUnit}
       onPickRecent={reviewRecent}
       onAddRecent={entry=>quickBatch.add(lineFromEntry(entry))}
+      usualLine={usualFoodLine}
       onAdd={food=>quickBatch.add(lineForSearchResult(foodToSearchResult(food),store.state!.entries))}
       onChoose={chooseSaved}
       onToggleFavourite={food=>toggleFavourite(foodToSearchResult(food))}
@@ -415,7 +417,7 @@ export function LogFood({
       lookup={async(kind,value)=>kind==='barcode'?resolveBarcode(value,undefined,true):api<SearchResult[]>('/foods/search?q='+encodeURIComponent(value))}
       onBarcodeError={barcodeFailed}
       isSaved={food=>findSavedFood(store.state!.foods,food)?.favourite===true}
-      onToggleSave={toggleFavourite} onAdd={selectionPurpose==='log'?food=>quickBatch.add(lineForSearchResult(food,store.state!.entries)):undefined} run={run} open={open} step={step} energyUnit={energyUnit} searchCache={searchCache}
+      onToggleSave={toggleFavourite} usualLine={usualFoodLine} onAdd={selectionPurpose==='log'?food=>quickBatch.add(lineForSearchResult(food,store.state!.entries)):undefined} run={run} open={open} step={step} energyUnit={energyUnit} searchCache={searchCache}
     />}
     {tab==='search'&&selectionPurpose==='log'&&!editing&&<div className="dialog-toolbar food-entry-shortcuts"><Button variant="tertiary" size="sm" onClick={()=>go('quick')}><Zap size={16} aria-hidden="true"/>Quick add</Button><Button variant="tertiary" size="sm" onClick={()=>{setSaveFood(false);setDraft({quantity:1,unit:'serving',time:newTime()});go('editor');}}><PencilLine size={16} aria-hidden="true"/>Manual entry</Button></div>}
     {tab==='search'&&selectionPurpose==='log'&&!pendingBarcode&&!query.trim()&&!searchRows.length&&<LogFoodRecents sections={recentSections} minutes={nowHours*60+nowMinutes} energyUnit={energyUnit} onPick={reviewRecent} onAdd={entry=>quickBatch.add(lineFromEntry(entry))}/>}

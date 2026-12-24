@@ -3,7 +3,7 @@ import {Flame} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
 import type {NutritionStore} from '../useNutritionStore';
 import type {ProgressSummary} from '../types';
-import {unitsFor} from '../lib/units';
+import {energyLabel,unitsFor} from '../lib/units';
 import {energyDisplay} from '../lib/energyDisplay';
 import {dateSpan} from '../lib/chartLabels';
 import {SegmentedControl} from './ui/SegmentedControl';
@@ -13,9 +13,11 @@ import {BarChartNav} from './ui/BarChartFrame';
 import {BalanceChart,IntakeChart} from './EnergyBalanceCharts';
 import {EnergyReadout,type EnergyView} from './EnergyReadout';
 import {EnergyStats} from './EnergyStats';
-import {SkeletonBlock,SkeletonChart,SkeletonRegion,SkeletonStats} from './ui/Skeleton';
+import {SkeletonBlock,SkeletonRegion} from './ui/Skeleton';
+import {SkeletonChart,SkeletonReadout,SkeletonStats} from './ui/ChartSkeletons';
 
 const groupingSingular={daily:'day',weekly:'week',monthly:'month'} as const;
+const groupingPlural={daily:'days',weekly:'weeks',monthly:'months'} as const;
 
 /** With `view` the caller chooses the chart and the card's own title and chart switch are left out. */
 export function EnergyBalance({store,summary,error,view:fixedView,viewport:externalViewport,selectedIndex,onSelectIndex,mode:controlledMode,onMode}:{store:NutritionStore;summary?:ProgressSummary;error?:string;view?:EnergyView;viewport?:BarViewport;selectedIndex?:number;onSelectIndex?:(index:number)=>void;mode?:'average'|'total';onMode?:(mode:'average'|'total')=>void}){
@@ -36,31 +38,24 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
   const readoutId=useId();
   const [chosenView,setView]=useState<EnergyView>('intake');
   const view=fixedView??chosenView;
+  // A chart is drawn only once it has something to draw; a period of unknown days says why instead.
+  const hasIntake=rows.some(row=>row.intake!=null);
+  const hasMaintenance=rows.some(row=>row.maintenance!=null);
+  const hasBalance=rows.some(row=>row.balance!=null);
+  const drawable=view==='intake'?hasIntake||hasMaintenance:hasBalance;
   const visibleSpan=rows.length?dateSpan(rows[viewport.edges.first]?.date??rows[0].date,rows[viewport.edges.last]?.end??rows.at(-1)!.end):'';
   const chartProps={rows,grouping,energyUnit:units.energy,viewport,selected:scrub.index,plotProps:scrub.svgProps};
   return <section className="panel energy-history">
     {!fixedView&&<div className="section-heading"><div><h2>Energy balance</h2>{summary?<p>{dateSpan(summary.start,summary.end)}</p>:<SkeletonBlock width={150} height={12} className="skeleton-subtitle"/>}</div></div>}
     {!summary&&!error&&<SkeletonRegion label="Loading energy balance…">
-      <SkeletonStats count={3}/>
-      <div className="chart-readout energy-readout" aria-hidden="true">
-        <div className="energy-readout-head">
-          <div className="chart-readout-date"><SkeletonBlock width={112}/></div>
-          <SkeletonBlock width={84} height={26} radius={999}/>
-        </div>
-        <dl className="energy-readout-cells">
-          {[0,1,2].map(index=><div key={index}>
-            <dt><SkeletonBlock width={74} height={12}/></dt>
-            <dd><SkeletonBlock width={75} height={23}/></dd>
-            {index===2&&<small><SkeletonBlock width={90} height={12}/></small>}
-          </div>)}
-        </dl>
-      </div>
-      <SkeletonChart height={240}/>
+      <SkeletonStats/>
+      <SkeletonReadout cells={3}/>
+      <SkeletonChart height={206}/>
     </SkeletonRegion>}
     {summary&&<>
-      <EnergyStats stats={stats} energyUnit={units.energy}/>
-      {grouped&&<SegmentedControl<'average'|'total'> id={readoutId+'-mode'} layout="equal" label="Chart values" value={mode} onChange={setMode} options={[{value:'average',label:'Daily averages'},{value:'total',label:'Totals'}]}/>}
-      {rows.length?<div className="chart-scrub energy-charts" role="group" aria-label={`Energy charts. Tap a bar or use the left and right arrow keys to read a ${groupingSingular[grouping]}.`} aria-describedby={readoutId} {...scrub.groupProps}>
+      {hasIntake&&<EnergyStats stats={stats} energyUnit={units.energy}/>}
+      {grouped&&drawable&&<SegmentedControl<'average'|'total'> id={readoutId+'-mode'} layout="equal" label="Chart values" value={mode} onChange={setMode} options={[{value:'average',label:'Daily averages'},{value:'total',label:'Totals'}]}/>}
+      {drawable?<div className="chart-scrub energy-charts" role="group" aria-label={`Energy charts. Tap a bar or use the left and right arrow keys to read a ${groupingSingular[grouping]}.`} aria-describedby={readoutId} {...scrub.groupProps}>
         {!fixedView&&<div className="section-heading chart-heading">
           <div><h3>{view==='intake'?'Intake and maintenance':'Surplus or deficit'}</h3></div>
           {!fixedView&&<SegmentedControl<EnergyView> layout="equal" className="chart-view-toggle" label="Energy chart display" value={view} onChange={setView} options={[
@@ -68,27 +63,29 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
             {value:'balance',label:<><span className="tab-label-full">Surplus or deficit</span><span className="tab-label-short">Balance</span></>,ariaLabel:'Surplus or deficit'}
           ]}/>}
         </div>}
-        <EnergyReadout id={readoutId} row={selected} grouping={grouping} energyUnit={units.energy} view={view}/>
-        <BarChartNav range={visibleSpan}/>
+        <EnergyReadout id={readoutId} row={selected} grouping={grouping} energyUnit={units.energy}/>
+        <BarChartNav range={visibleSpan} unit={energyLabel(units.energy)} viewport={viewport} pager={groupingPlural[grouping]}/>
         {view==='intake'?<div className="chart-block">
           <p className="sr-only">Bars are the calories you logged. The line is your estimated maintenance: roughly what keeps your weight steady.</p>
           <IntakeChart {...chartProps}/>
           <ul className="chart-legend" aria-label="Intake chart key">
-            <li><span className="legend-swatch swatch-intake" aria-hidden="true"/>Logged intake</li>
-            <li><span className="legend-line swatch-maintenance" aria-hidden="true"/>Maintenance</li>
-            <li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Nothing logged</li>
+            {hasIntake&&<li><span className="legend-swatch swatch-intake" aria-hidden="true"/>Logged intake</li>}
+            {hasMaintenance&&<li><span className="legend-line swatch-maintenance" aria-hidden="true"/>Maintenance</li>}
+            {rows.some(row=>row.intake==null)&&<li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Nothing logged</li>}
           </ul>
         </div>:<div className="chart-block">
           <p className="sr-only">Logged intake minus estimated maintenance. Above zero you ate more than you burned; below zero, less.{grouped?' Faded bars cover only days with a known balance.':''}</p>
           <BalanceChart {...chartProps}/>
           <ul className="chart-legend" aria-label="Surplus or deficit chart key">
-            <li><span className="legend-swatch swatch-surplus" aria-hidden="true"/>Surplus</li>
-            <li><span className="legend-swatch swatch-deficit" aria-hidden="true"/>Deficit</li>
-            {grouped&&<li>Faded bars cover part of the period</li>}
-            <li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Not known</li>
+            {rows.some(row=>row.balance!=null&&row.balance>=0)&&<li><span className="legend-swatch swatch-surplus" aria-hidden="true"/>Surplus</li>}
+            {rows.some(row=>row.balance!=null&&row.balance<0)&&<li><span className="legend-swatch swatch-deficit" aria-hidden="true"/>Deficit</li>}
+            {grouped&&rows.some(row=>row.balance!=null&&(row.balanceDays??row.days)<row.days)&&<li>Faded bars cover part of the period</li>}
+            {rows.some(row=>row.balance==null)&&<li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Not known</li>}
           </ul>
         </div>}
-      </div>:<EmptyState icon={Flame} title="No energy data in this period" description="Log food in this period to compare intake with maintenance."/>}
+      </div>:view==='balance'&&hasIntake
+        ?<EmptyState icon={Flame} title="No balance yet" description="A balance needs a finished day of logging and a maintenance estimate."/>
+        :<EmptyState icon={Flame} title="Nothing logged in this period" description="Log food to compare intake with maintenance."/>}
     </>}
   </section>;
 }

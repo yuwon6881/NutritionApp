@@ -108,6 +108,57 @@ describe('googleHealth sync manager', () => {
     await vi.advanceTimersByTimeAsync(1);
   });
 
+  describe('follow-up upload passes', () => {
+    const waiting = (pendingCount: number, state: GoogleHealthSyncState['nutritionSync']['state'] = 'pending'): GoogleHealthSyncState => ({
+      ...initialGoogleHealthState, status: 'connected', freshness: 'fresh',
+      nutritionSync: {...initialGoogleHealthState.nutritionSync, enabled: true, state: pendingCount ? state : 'idle', pendingCount},
+    });
+    const passes = () => apiSpy.mock.calls.filter(([path]: unknown[]) => path === '/integrations/google-health/sync-data').length;
+
+    it('finishes a batch larger than one pass without another visit', async () => {
+      vi.useFakeTimers();
+      apiSpy.mockResolvedValueOnce(waiting(9)).mockResolvedValueOnce(waiting(5)).mockResolvedValueOnce(waiting(1)).mockResolvedValue(waiting(0));
+      await syncGoogleHealth();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(passes()).toBe(3);
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(passes()).toBe(3);
+    });
+
+    it('checks a waiting upload a few more times, then leaves it to the next visit', async () => {
+      vi.useFakeTimers();
+      apiSpy.mockResolvedValue(waiting(1));
+      await syncGoogleHealth();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(passes()).toBe(1);
+      await vi.advanceTimersByTimeAsync(21_000);
+      expect(passes()).toBe(2);
+      await vi.advanceTimersByTimeAsync(151_000);
+      expect(passes()).toBe(3);
+      await vi.advanceTimersByTimeAsync(601_000);
+      expect(passes()).toBe(4);
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(passes()).toBe(4);
+    });
+
+    it('stops when Google Health needs a reconnect or the account changes', async () => {
+      vi.useFakeTimers();
+      apiSpy.mockResolvedValueOnce(waiting(3)).mockResolvedValue(waiting(3, 'reconnect_required'));
+      await syncGoogleHealth();
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(passes()).toBe(1);
+
+      resetGoogleHealthState();
+      apiSpy.mockReset();
+      apiSpy.mockResolvedValue(waiting(3));
+      await syncGoogleHealth();
+      await vi.advanceTimersByTimeAsync(300);
+      resetGoogleHealthState();
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(passes()).toBe(1);
+    });
+  });
+
   it('runs an explicit provider refresh after a cached read already in flight', async () => {
     let finish!: (state: GoogleHealthSyncState) => void;
     apiSpy.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));

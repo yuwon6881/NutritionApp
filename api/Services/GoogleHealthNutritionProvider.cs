@@ -57,6 +57,21 @@ internal static class GoogleHealthNutritionProvider
     public static Task<GoogleHealthOperationResult> DeleteAsync(HttpClient http, string token, string resourceName, CancellationToken ct)
         => SendOperationAsync(http, HttpMethod.Post, "https://health.googleapis.com/v4/users/me/dataTypes/nutrition-log/dataPoints:batchDelete", token, new { names = new[] { resourceName } }, false, ct, deleteRequest: true);
 
+    /// This app's own nutrition logs around the record's day, marking those that carry exactly `data`.
+    public static Task<IReadOnlyList<GoogleHealthOwnRecord>> ListOwnAsync(
+        HttpClient http, string token, GoogleHealthNutritionDataPoint data, (DateOnly From, DateOnly ToExclusive) window, CancellationToken ct)
+        => GoogleHealthOwnRecords.ListAsync(http, token, "nutrition-log",
+            GoogleHealthOwnRecords.SessionFilter("nutrition_log", window.From, window.ToExclusive), point => IsSameLog(point, data), ct);
+
+    private static bool IsSameLog(JsonElement point, GoogleHealthNutritionDataPoint data)
+        => point.TryGetProperty("nutritionLog", out var log)
+            && log.TryGetProperty("interval", out var interval) && GoogleHealthOwnRecords.SameInstant(interval, "startTime", data.StartTime)
+            && log.TryGetProperty("foodDisplayName", out var name) && string.Equals(name.GetString()?.Trim(), DisplayName(data), StringComparison.Ordinal)
+            && log.TryGetProperty("energy", out var energy) && GoogleHealthOwnRecords.Near(energy, "kcal", data.CaloriesKcal, 0.6);
+
+    private static string DisplayName(GoogleHealthNutritionDataPoint data)
+        => string.IsNullOrWhiteSpace(data.FoodDisplayName) ? "Food" : data.FoodDisplayName.Trim();
+
     public static Task<GoogleHealthOperationResult> PollAsync(HttpClient http, string token, string operationName, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, ResourceUrl(operationName));
@@ -87,7 +102,7 @@ internal static class GoogleHealthNutritionProvider
                 endTime = data.EndTime,
                 endUtcOffset = data.EndUtcOffset
             },
-            ["foodDisplayName"] = string.IsNullOrWhiteSpace(data.FoodDisplayName) ? "Food" : data.FoodDisplayName.Trim(),
+            ["foodDisplayName"] = DisplayName(data),
             ["mealType"] = string.IsNullOrWhiteSpace(data.MealType) ? "LUNCH" : data.MealType,
             ["energy"] = new
             {
@@ -129,15 +144,15 @@ internal static class GoogleHealthNutritionProvider
         {
             if (GoogleHealthCreateFailure.NeverReachedServer(ex))
                 throw new GoogleHealthNutritionProviderException("provider_unavailable", "Google Health was unreachable; the upload will retry automatically.", true);
-            throw new GoogleHealthNutritionProviderException("upload_status_unknown", "The create response was lost; check Google Health before retrying.", unknownCreate: true);
+            throw new GoogleHealthNutritionProviderException("upload_status_unknown", "The create response was lost.", unknownCreate: true);
         }
         catch (JsonException) when (create)
         {
-            throw new GoogleHealthNutritionProviderException("upload_status_unknown", "The create response was unreadable; check Google Health before retrying.", unknownCreate: true);
+            throw new GoogleHealthNutritionProviderException("upload_status_unknown", "The create response was unreadable.", unknownCreate: true);
         }
         catch (OperationCanceledException) when (create)
         {
-            throw new GoogleHealthNutritionProviderException("upload_status_unknown", "The create response was lost; check Google Health before retrying.", unknownCreate: true);
+            throw new GoogleHealthNutritionProviderException("upload_status_unknown", "The create response was lost.", unknownCreate: true);
         }
     }
 
@@ -163,12 +178,15 @@ internal static class GoogleHealthNutritionProvider
         var body = await response.Content.ReadAsStringAsync(ct);
         response.Dispose();
         if (authentication) throw new GoogleHealthNutritionProviderException("reconnect_required", "Reconnect Google Health to resume nutrition uploads.", authenticationFailure: true);
+        // Google may have committed a create before failing to answer it, so sending it again could add a copy.
+        if (create && GoogleHealthCreateFailure.MayHaveBeenCommitted(response.StatusCode))
+            throw new GoogleHealthNutritionProviderException("upload_status_unknown", "The create response was lost.", unknownCreate: true);
         if (transient) throw new GoogleHealthNutritionProviderException("provider_unavailable", "Google Health temporarily rejected the upload.", true, retryAfter: retryAfter);
         throw new GoogleHealthNutritionProviderException("provider_validation", "Google Health rejected this nutrition upload.",
             providerStatus: $"HTTP {(int)response.StatusCode} {ErrorStatus(body)}".TrimEnd());
     }
 
-    private static string ErrorStatus(string body)
+    internal static string ErrorStatus(string body)
     {
         try
         {

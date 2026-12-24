@@ -114,7 +114,7 @@ test('Google Health disclosure cancels cleanly and empty history stays readable'
   await expect(activity.getByRole('heading',{name:'Google Health steps',exact:true})).toBeVisible();
   await expect(page.getByText('Step history unavailable.',{exact:true})).toBeVisible();
   await expect(page.locator('.chart-date-axis')).toHaveCount(0);
-  const accessibleSummary=page.locator('.google-health-progress-section .sr-only');
+  const accessibleSummary=page.locator('.google-health-progress-section .sr-only').filter({has:page.getByRole('table')});
   await expect(accessibleSummary).toHaveCSS('position','absolute');
   await expect(accessibleSummary).toHaveCSS('width','1px');
 

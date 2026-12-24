@@ -262,7 +262,9 @@ test('maintenance and coaching read older estimates from the selected history pe
     const response=await route.fetch();
     const summary=await response.json();
     summary.energy.estimates.unshift({
-      date,revision:1,expenditure:2350,suggestedCalories:2280,holdReason:'Holding: need at least 21 logged days'
+      date,revision:1,expenditure:2350,suggestedCalories:2280,
+      // Reads "Intake change settling", the longest cause the readout has to fit on a 320 px phone.
+      holdReason:'Holding: logged intake rose. Water and glycogen shift for about a week after that.'
     });
     summary.energy.estimates.push({date:todayInTestZone(),revision:1_000_000,expenditure:2500,suggestedCalories:2500});
     await route.fulfill({response,json:summary});

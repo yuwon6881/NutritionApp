@@ -18,7 +18,7 @@ const row=(overrides:Partial<ProgressEnergyBucket>):ProgressEnergyBucket=>({
 });
 
 const render=(bucket:ProgressEnergyBucket,grouping:'daily'|'weekly'='daily')=>
-  renderToStaticMarkup(createElement(EnergyReadout,{id:'r',row:bucket,grouping,energyUnit:'kcal',view:'balance'}));
+  renderToStaticMarkup(createElement(EnergyReadout,{id:'r',row:bucket,grouping,energyUnit:'kcal'}));
 
 describe('EnergyReadout',()=>{
   it('labels a logged past day as Fully logged without partial-logging copy',()=>{
@@ -48,6 +48,6 @@ describe('EnergyReadout',()=>{
 
   it('explains when maintenance is unavailable for a logged day',()=>{
     const html=render(row({maintenance:null,balance:null,balanceDays:0}));
-    expect(html).toContain('No maintenance estimate');
+    expect(html).toContain('No estimate');
   });
 });

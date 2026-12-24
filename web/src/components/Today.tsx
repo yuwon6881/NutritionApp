@@ -14,7 +14,8 @@ import {unitsFor} from '../lib/units';
 import {shouldShowDashboardSteps,useGoogleHealth} from '../lib/googleHealth';
 import {DashboardSteps} from './DashboardSteps';
 import {HabitCalendars} from './habits/HabitCalendars';
-import {DashboardSkeleton,ChartCardSkeleton} from './ui/Skeleton';
+import {DashboardSkeleton} from './ui/Skeleton';
+import {ChartCardSkeleton,WeighInListSkeleton} from './ui/ChartSkeletons';
 import {useOnlineStatus} from './ui/useOnlineStatus';
 import {TodayNutritionCard} from './dashboard/TodayNutritionCard';
 import {WeekNutritionCard} from './dashboard/WeekNutritionCard';
@@ -143,16 +144,16 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
           <GoalSummary progress={goalProgress} units={unitsFor(state.settings)} weightGoalMetric={state.settings?.weightGoalMetric??'scale'} icon/>
         </section>}
       </div>
-      <Suspense fallback={<ChartCardSkeleton/>}><WeightProgressCard store={store} period={weightPeriod} onPeriod={handleWeightPeriod} progress={weightProgress} onLogWeight={onLogWeight}/></Suspense>
-      <Suspense fallback={<ChartCardSkeleton/>}><EnergyProgressCard store={store} period={energyPeriod} onPeriod={handleEnergyPeriod} progress={energyProgress}/></Suspense>
+      <Suspense fallback={<ChartCardSkeleton title="Weight" figures={2} kind="line"/>}><WeightProgressCard store={store} period={weightPeriod} onPeriod={handleWeightPeriod} progress={weightProgress} onLogWeight={onLogWeight}/></Suspense>
+      <Suspense fallback={<ChartCardSkeleton title="Energy" cells={3}/>}><EnergyProgressCard store={store} period={energyPeriod} onPeriod={handleEnergyPeriod} progress={energyProgress}/></Suspense>
       </section>
       <section className="dashboard-section dashboard-section-body" aria-labelledby="dashboard-body-title">
         <h2 id="dashboard-body-title" className="dashboard-section-title sr-only">Body</h2>
         <Suspense fallback={<BodyHubSkeleton/>}><PhysiquePhotos store={store} onOpenPage={onOpenBody}/></Suspense>
       </section>
       <section className="dashboard-section dashboard-section-activity">
-        <Suspense fallback={<ChartCardSkeleton/>}><ActivityCard store={store} onSettings={onSettings}/></Suspense>
-        <Suspense fallback={<ChartCardSkeleton/>}><WeightHistoryCard store={store} progress={weightProgress} onLogWeight={onLogWeight}/></Suspense>
+        <Suspense fallback={<ChartCardSkeleton title="Activity" height={196} period={false}/>}><ActivityCard store={store} onSettings={onSettings}/></Suspense>
+        <Suspense fallback={<WeighInListSkeleton/>}><WeightHistoryCard store={store} progress={weightProgress} onLogWeight={onLogWeight}/></Suspense>
       </section>
       </div>
     </>}

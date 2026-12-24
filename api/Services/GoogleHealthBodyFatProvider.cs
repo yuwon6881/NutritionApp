@@ -34,6 +34,15 @@ internal static class GoogleHealthBodyFatProvider
     public static Task<GoogleHealthOperationResult> DeleteAsync(HttpClient http, string token, string resourceName, CancellationToken ct)
         => SendOperationAsync(http, HttpMethod.Post, "https://health.googleapis.com/v4/users/me/dataTypes/body-fat/dataPoints:batchDelete", token, new { names = new[] { resourceName } }, false, ct, deleteRequest: true);
 
+    /// This app's own readings around the record's day, marking those that carry exactly `data`.
+    public static Task<IReadOnlyList<GoogleHealthOwnRecord>> ListOwnAsync(
+        HttpClient http, string token, GoogleHealthBodyFatDataPoint data, (DateOnly From, DateOnly ToExclusive) window, CancellationToken ct)
+        => GoogleHealthOwnRecords.ListAsync(http, token, "body-fat",
+            GoogleHealthOwnRecords.SampleFilter("body_fat", window.From, window.ToExclusive),
+            point => point.TryGetProperty("bodyFat", out var bodyFat)
+                && bodyFat.TryGetProperty("sampleTime", out var sample) && GoogleHealthOwnRecords.SameInstant(sample, "physicalTime", data.SampleTime)
+                && GoogleHealthOwnRecords.Near(bodyFat, "percentage", data.Percentage, 0.05), ct);
+
     private static object BuildDataPoint(GoogleHealthBodyFatDataPoint data)
     {
         var timestamp = DateTimeOffset.Parse(data.SampleTime, CultureInfo.InvariantCulture);
@@ -84,15 +93,15 @@ internal static class GoogleHealthBodyFatProvider
         {
             if (GoogleHealthCreateFailure.NeverReachedServer(ex))
                 throw new GoogleHealthBodyFatProviderException("provider_unavailable", "Google Health was unreachable; the upload will retry automatically.", true);
-            throw new GoogleHealthBodyFatProviderException("upload_status_unknown", "The create response was lost; check Google Health before retrying.", unknownCreate: true);
+            throw new GoogleHealthBodyFatProviderException("upload_status_unknown", "The create response was lost.", unknownCreate: true);
         }
         catch (JsonException) when (create)
         {
-            throw new GoogleHealthBodyFatProviderException("upload_status_unknown", "The create response was unreadable; check Google Health before retrying.", unknownCreate: true);
+            throw new GoogleHealthBodyFatProviderException("upload_status_unknown", "The create response was unreadable.", unknownCreate: true);
         }
         catch (OperationCanceledException) when (create)
         {
-            throw new GoogleHealthBodyFatProviderException("upload_status_unknown", "The create response was lost; check Google Health before retrying.", unknownCreate: true);
+            throw new GoogleHealthBodyFatProviderException("upload_status_unknown", "The create response was lost.", unknownCreate: true);
         }
     }
 
@@ -118,6 +127,9 @@ internal static class GoogleHealthBodyFatProvider
         var body = await response.Content.ReadAsStringAsync(ct);
         response.Dispose();
         if (authentication) throw new GoogleHealthBodyFatProviderException("reconnect_required", "Reconnect Google Health to resume body fat uploads.", authenticationFailure: true);
+        // Google may have committed a create before failing to answer it, so sending it again could add a copy.
+        if (create && GoogleHealthCreateFailure.MayHaveBeenCommitted(response.StatusCode))
+            throw new GoogleHealthBodyFatProviderException("upload_status_unknown", "The create response was lost.", unknownCreate: true);
         if (transient) throw new GoogleHealthBodyFatProviderException("provider_unavailable", "Google Health temporarily rejected the upload.", true, retryAfter: retryAfter);
         throw new GoogleHealthBodyFatProviderException("provider_validation", "Google Health rejected this body fat upload.");
     }

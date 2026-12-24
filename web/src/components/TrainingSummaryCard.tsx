@@ -1,9 +1,10 @@
-import {Dumbbell, ArrowUpRight, LoaderCircle} from 'lucide-react';
+import {Dumbbell, LoaderCircle} from 'lucide-react';
 import type {TrainingSummary, CoachingSettings} from '../types';
 import {readableDate, shortDate, today, weekdayShort} from '../lib/format';
 import {displayWeight, unitsFor, weightLabel} from '../lib/units';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
+import {EmptyState} from './ui/EmptyState';
 import {SkeletonBlock} from './ui/Skeleton';
 
 const UP_NEXT_LIMIT=3;
@@ -85,8 +86,7 @@ export function TrainingSummaryCard({
   }
   return <section className="panel training-summary" aria-labelledby="training-summary-title">
     <header className="training-summary-header">
-      <div className="training-icon-badge" aria-hidden="true"><Dumbbell size={20}/></div>
-      <h2 id="training-summary-title">Recent and upcoming</h2>
+      <h2 id="training-summary-title" className="sr-only">Recent and upcoming workouts</h2>
       <div className="training-sync-status">
         {showSync && <time dateTime={syncedAt!} title={stamp.toLocaleString(undefined,{timeZone:zone,timeZoneName:'short'})}>Last synced {syncLabel}</time>}
         {loading && settled && <span className="training-refreshing-tag" role="status"><LoaderCircle size={12} className="spin" aria-hidden="true"/> Refreshing…</span>}
@@ -111,28 +111,12 @@ export function TrainingSummaryCard({
         ))}
       </div>
     ) : !visible.length ? (
-      <div className="training-empty-state">
-        <div className="training-empty-icon" aria-hidden="true">
-          <Dumbbell size={22} />
-        </div>
-        <div className="training-empty-content">
-          <p className="training-empty-title">
-            {isConnected ? 'No workouts' : 'Workout not connected'}
-          </p>
-          <p className="training-empty-description">
-            {isConnected
-              ? 'Nothing up next or logged in the past 7 days.'
-              : 'Connect Workout to see training here.'}
-          </p>
-          {!isConnected && onOpenSettings && (
-            <p className="source">
-              <Button presentation="plain" className="inline-link" onClick={onOpenSettings}>
-                Connect Workout in Settings <ArrowUpRight size={13} aria-hidden="true" />
-              </Button>
-            </p>
-          )}
-        </div>
-      </div>
+      <EmptyState
+        icon={Dumbbell}
+        title={isConnected ? 'No workouts' : 'Workout not connected'}
+        description={isConnected ? 'Nothing up next or logged in the past 7 days.' : 'Connect it to see your training here.'}
+        action={!isConnected && onOpenSettings && <Button variant="secondary" onClick={onOpenSettings}>Open connected apps</Button>}
+      />
     ) : (
       <div className="training-summary-list">
         {visible.map((item,index)=>{

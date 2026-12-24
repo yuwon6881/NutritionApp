@@ -8,8 +8,8 @@ using Xunit;
 
 namespace Nutrition.Tests;
 
-/// An upload is reported as "may have gone through" only when its create request actually left; every
-/// uncertain case records its own reason so the Technical detail can say what happened.
+/// An upload is uncertain only when its create request actually left. An uncertain one is looked up in
+/// Google Health (GoogleHealthLostCreateTests) before anything is sent again or anyone is asked.
 public sealed class GoogleHealthNutritionUnknownTests
 {
     private const string GoogleIdHash = "nutrition-unknown-google";
@@ -34,7 +34,7 @@ public sealed class GoogleHealthNutritionUnknownTests
     }
 
     [Fact]
-    public async Task A_create_answer_without_the_new_entry_name_is_unknown_with_that_reason()
+    public async Task A_create_answer_without_the_new_entry_name_is_looked_up()
     {
         await using var fixture = await Fixture.Create();
         var handler = new Handler(request => request.RequestUri!.Host == "oauth2.googleapis.com"
@@ -46,12 +46,12 @@ public sealed class GoogleHealthNutritionUnknownTests
         Assert.Equal(1, result.Unknown);
         Assert.Equal(1, fixture.ProviderCalls);
         var work = await fixture.Work();
-        Assert.Equal("unknown", work.ProcessingState);
-        Assert.Contains("did not return the new entry's name", work.LastErrorMessage);
+        Assert.Equal("verifying", work.ProcessingState);
+        Assert.Contains("Chicken Rice", work.SubmittedCreateJson);
     }
 
     [Fact]
-    public async Task A_lost_create_response_is_unknown_with_the_lost_response_reason()
+    public async Task A_lost_create_response_is_looked_up()
     {
         await using var fixture = await Fixture.Create();
         var handler = new Handler(request => request.RequestUri!.Host == "oauth2.googleapis.com"
@@ -62,8 +62,8 @@ public sealed class GoogleHealthNutritionUnknownTests
 
         Assert.Equal(1, result.Unknown);
         var work = await fixture.Work();
-        Assert.Equal("unknown", work.ProcessingState);
-        Assert.Contains("create response was lost", work.LastErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("verifying", work.ProcessingState);
+        Assert.Contains("checking whether it arrived", work.LastErrorMessage);
     }
 
     private static HttpResponseMessage Ok() => new(HttpStatusCode.OK)

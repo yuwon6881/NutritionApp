@@ -1,3 +1,4 @@
+import {Plus} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {Day,EnergyUnit,Entry,TodayNutritionView} from '../../types';
 import type {CheckInSchedule} from '../../lib/checkIn';
@@ -83,7 +84,7 @@ export function TodayNutritionCard({
   const prompting=goalDecision||(checkInReady&&Boolean(checkIn));
   const actions=(onFoodLog||onLogFood)&&<div className="today-nutrition-actions">
     {onFoodLog&&!prompting&&<Button variant="tertiary" size="sm" className="dashboard-inline-action" aria-label="Open Food Log from Energy" onClick={onFoodLog}>Open diary</Button>}
-    {onLogFood&&<Button variant="tertiary" size="sm" className="dashboard-inline-action" aria-label="Log food from Dashboard" onClick={event=>onLogFood(event.currentTarget)}>Add food</Button>}
+    {onLogFood&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-add-action" aria-label="Log food from Dashboard" onClick={event=>onLogFood(event.currentTarget)}><Plus size={16} aria-hidden="true"/>Add food</Button>}
   </div>;
 
   const slides:CarouselSlide[]=[

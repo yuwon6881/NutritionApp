@@ -59,7 +59,7 @@ export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{s
   const note=day?dayStatusText(day)||(checkInDue&&day.date>=current?'calorie targets appear after your check-in':''):average.days?'':'logged days before today appear here';
   return <article className="panel week-nutrition" aria-labelledby="week-nutrition-title">
     <div className="week-nutrition-heading">
-      <p id="week-nutrition-title" className="eyebrow">This week</p>
+      <h3 id="week-nutrition-title" className="dashboard-card-title">This week</h3>
       <p className="week-nutrition-caption" aria-live="polite">{caption}{note&&` · ${note}`}</p>
     </div>
     <SelectionIndicator active={selected} className="week-nutrition-days" role="group" ariaLabel="Days this week">
@@ -92,7 +92,7 @@ export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{s
       })}
     </SelectionIndicator>
     <dl className="week-nutrition-readout">
-      {WEEK_NUTRIENTS.map(key=><div key={key} className={`week-nutrition-figure ${key}`}>
+      {WEEK_NUTRIENTS.map(key=><div key={key} className={`week-nutrition-figure ${key}`} data-untargeted={readout.target[key]==null||undefined}>
         <dt>{LABELS[key]}</dt>
         <dd>
           <strong>{readout.status==='future'?'—':amount(key,readout.intake[key],energyUnit)}</strong>

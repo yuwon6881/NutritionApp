@@ -19,18 +19,22 @@ public sealed class GoogleHealthSyncRecoveryTests
     [InlineData("weight")]
     [InlineData("nutrition")]
     [InlineData("body_fat")]
-    public async Task Interrupted_create_becomes_unknown_instead_of_uploading_a_possible_duplicate(string kind)
+    public async Task Interrupted_create_is_looked_up_instead_of_uploading_a_possible_duplicate(string kind)
     {
         await using var context = await Context.Create(kind);
         var stale = DateTime.UtcNow.AddMinutes(-10);
         context.AddWork(state: "processing", leaseUntil: stale);
         await context.Db.SaveChangesAsync();
-        var handler = new RecordingHandler(_ => throw new InvalidOperationException("An interrupted create must not be re-sent."));
+        var handler = new RecordingHandler(request => request.RequestUri!.Host == "oauth2.googleapis.com"
+            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"access_token\":\"token\"}") }
+            : request.Method == HttpMethod.Get
+                ? new HttpResponseMessage(HttpStatusCode.Forbidden) { Content = new StringContent("{}") }
+                : throw new InvalidOperationException("An interrupted create must not be re-sent."));
 
         await context.ProcessDue(handler);
 
+        // Google Health refused the lookup, so only now is the person asked.
         Assert.Equal("unknown", Assert.Single(await context.States()));
-        Assert.Equal(0, handler.Calls);
     }
 
     [Fact]

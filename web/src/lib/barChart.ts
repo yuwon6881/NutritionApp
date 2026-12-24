@@ -26,11 +26,14 @@ export function fitSlotWidth(viewportWidth:number,count:number,minSlot:number){
   return Math.max(minSlot,viewportWidth/Math.max(1,count));
 }
 
-/** The scroll offset that brings a slot fully into view, or null when it is already visible. */
-export function revealScrollLeft(index:number,slot:number,scrollLeft:number,viewportWidth:number){
+/**
+ * The scroll offset that brings a slot fully into view, or null when it is already visible.
+ * `inset` is the empty room at both ends of the plot, which comes into view with the end slots.
+ */
+export function revealScrollLeft(index:number,slot:number,scrollLeft:number,viewportWidth:number,inset=0){
   if(slot<=0||index<0)return null;
   const start=index*slot;
-  const end=start+slot;
+  const end=start+slot+2*inset;
   if(start<scrollLeft-.5)return start;
   if(end>scrollLeft+viewportWidth+.5)return end-viewportWidth;
   return null;
@@ -69,14 +72,14 @@ export function niceTicks(min:number,max:number,count=4){
 /**
  * A stepped line through per-slot values: flat across each slot, joined by a
  * riser where the value changes. Missing values break the line, so an unknown
- * estimate is never drawn as a continuation of its neighbour.
+ * estimate is never drawn as a continuation of its neighbour. The first slot starts at `from`.
  */
-export function steppedPath(values:readonly (number|null)[],slot:number,y:(value:number)=>number){
+export function steppedPath(values:readonly (number|null)[],slot:number,y:(value:number)=>number,from=0){
   let path='';
   let open=false;
   values.forEach((value,index)=>{
     if(value==null){open=false;return;}
-    const left=index*slot,right=left+slot,level=y(value);
+    const left=from+index*slot,right=left+slot,level=y(value);
     path+=open?` V${level} H${right}`:`${path?' ':''}M${left} ${level} H${right}`;
     open=true;
   });

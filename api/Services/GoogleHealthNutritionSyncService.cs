@@ -133,7 +133,7 @@ public sealed class GoogleHealthNutritionSyncService(
         work.UpdatedAt = DateTime.UtcNow;
 
         if (operation.Delete && !mapped
-            && !GoogleHealthSyncLeases.IsCreateInFlight(work.ProcessingState, work.LeaseUntil, work.GoogleResourceName, work.GoogleOperationName))
+            && !GoogleHealthSyncLeases.IsCreateInFlight(work.ProcessingState, work.GoogleResourceName, work.GoogleOperationName))
         {
             CancelWork(work);
             return;
@@ -146,7 +146,7 @@ public sealed class GoogleHealthNutritionSyncService(
             return;
         }
 
-        if (work.ProcessingState == "unknown") return;
+        if (GoogleHealthSyncLeases.MustSettleFirst(work.ProcessingState, work.GoogleOperationName)) return;
         if (mapped || qualifiesAsNew)
         {
             work.ProcessingState = "pending";
@@ -256,15 +256,22 @@ public sealed class GoogleHealthNutritionSyncService(
         var unknown = 0;
         foreach (var candidate in candidates)
         {
-            if (DateTime.UtcNow >= deadline) break;
+            if (DateTime.UtcNow >= deadline || ct.IsCancellationRequested) break;
+            // From here the record runs to its own deadline, even past the pass budget or a closed page.
+            using var recordDeadline = new CancellationTokenSource(GoogleHealthSyncLeases.RecordDeadline);
             db.ChangeTracker.Clear();
             db.CurrentUser = candidate.UserId;
-            var lease = await LeaseAsync(candidate.UserId, candidate.Id, ct);
+            var lease = await LeaseAsync(candidate.UserId, candidate.Id, recordDeadline.Token);
             if (lease is null) continue;
             processed++;
             string result;
-            try { result = await ProcessOneAsync(lease, ct); }
-            catch (Exception ex) when (!ct.IsCancellationRequested)
+            try
+            {
+                result = lease.Verifying
+                    ? await VerifyAsync(lease, recordDeadline.Token)
+                    : await ProcessOneAsync(lease, recordDeadline.Token);
+            }
+            catch (Exception ex)
             {
                 // The row keeps its lease; once it expires, the next run recovers it.
                 logger?.LogWarning("Google Health nutrition sync stopped on one record: {FailureType}.", ex.GetType().Name);
@@ -288,20 +295,21 @@ public sealed class GoogleHealthNutritionSyncService(
         var work = await db.GoogleHealthNutritionSyncWork.SingleOrDefaultAsync(x => x.Id == workId, ct);
         if (work is null || !GoogleHealthSyncLeases.Claimable.Contains(work.ProcessingState) || work.NextAttemptAt > DateTime.UtcNow || work.LeaseUntil > DateTime.UtcNow)
             return null;
-        if (GoogleHealthSyncLeases.IsInterruptedCreate(work.ProcessingState, work.GoogleResourceName, work.GoogleOperationName, work.DesiredDeleted))
-        {
-            MarkUnknown(work);
-            await db.SaveChangesAsync(ct);
-            await gate.Commit(ct);
-            return null;
-        }
-        if (GoogleHealthSyncLeases.HasNothingToDelete(work.DesiredDeleted, work.GoogleResourceName, work.GoogleOperationName))
+        var verifying = GoogleHealthLostCreates.NeedsCheck(work);
+        if (!verifying && GoogleHealthSyncLeases.HasNothingToDelete(work.DesiredDeleted, work.GoogleResourceName, work.GoogleOperationName))
         {
             CancelWork(work);
             await db.SaveChangesAsync(ct);
             await gate.Commit(ct);
             return null;
         }
+        var timeZone = await ProfileTimeZoneAsync(userId, ct);
+        var desired = BuildDataPoint(work.DesiredDate, work.DesiredTime, work.DesiredName, work.DesiredCalories,
+            work.DesiredProtein, work.DesiredFat, work.DesiredCarbs, work.DesiredFiber, timeZone);
+        var submitted = verifying ? GoogleHealthLostCreates.Read<GoogleHealthNutritionDataPoint>(work) : null;
+        // A nutrition edit is delete-then-create, so it can lose a create answer too.
+        var sendsCreate = !work.DesiredDeleted && string.IsNullOrWhiteSpace(work.GoogleOperationName);
+        if (!verifying) GoogleHealthLostCreates.Remember(work, sendsCreate ? desired : null);
         var leaseId = Guid.NewGuid().ToString("N");
         work.ProcessingState = "processing";
         work.LeaseId = leaseId;
@@ -309,9 +317,23 @@ public sealed class GoogleHealthNutritionSyncService(
         work.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         await gate.Commit(ct);
-        return new(userId, workId, leaseId, work.DesiredRevision, work.DesiredDate, work.DesiredTime, work.DesiredName,
-            work.DesiredCalories, work.DesiredProtein, work.DesiredFat, work.DesiredCarbs, work.DesiredFiber,
-            work.DesiredDeleted, work.GoogleResourceName, work.GoogleOperationName, work.ConnectionGeneration, work.GoogleIdHash);
+        return new(userId, workId, leaseId, work.DesiredRevision, desired, work.DesiredDeleted, work.GoogleResourceName, work.GoogleOperationName,
+            work.ConnectionGeneration, work.GoogleIdHash, verifying, submitted, work.CreatedAt);
+    }
+
+    /// Finds out what became of a create whose answer was lost, instead of sending it again.
+    private async Task<string> VerifyAsync(NutritionWorkLease lease, CancellationToken ct)
+    {
+        var sent = lease.Submitted?.Point ?? lease.Point;
+        var window = GoogleHealthOwnRecords.Window(sent.StartTime, lease.Submitted is null ? lease.CreatedAt : null);
+        var result = await GoogleHealthLostCreates.CheckAsync(db, google, db.GoogleHealthNutritionSyncWork,
+            new(lease.UserId, lease.WorkId, lease.LeaseId, lease.ConnectionGeneration, lease.GoogleIdHash, lease.Submitted?.SentAt),
+            NutritionScope, CanDispatch,
+            (token, listCt) => GoogleHealthNutritionProvider.ListOwnAsync(http, token, sent, window, listCt),
+            work => work.DesiredRevision == lease.DesiredRevision && sent == lease.Point,
+            logger, ct);
+        if (result == "succeeded") await MarkConnectionSuccessAsync(lease.UserId, ct);
+        return result;
     }
 
     private async Task<string> ProcessOneAsync(NutritionWorkLease lease, CancellationToken ct)
@@ -340,9 +362,6 @@ public sealed class GoogleHealthNutritionSyncService(
                 return "retry";
             }
 
-            var timeZone = await ProfileTimeZoneAsync(lease.UserId, ct);
-            var dataPoint = BuildDataPoint(lease.Date, lease.Time, lease.Name, lease.Calories, lease.Protein, lease.Fat, lease.Carbs, lease.Fiber, timeZone);
-
             // A transient Google or network failure is retried at once (bounded); see GoogleHealthImmediateRetry.
             var result = await GoogleHealthImmediateRetry.RunAsync(async () =>
             {
@@ -352,9 +371,9 @@ public sealed class GoogleHealthNutritionSyncService(
                 else if (lease.Deleted)
                     return await GoogleHealthNutritionProvider.DeleteAsync(http, accessToken, lease.ResourceName, ct);
                 else if (!string.IsNullOrWhiteSpace(lease.ResourceName))
-                    return await GoogleHealthNutritionProvider.UpdateAsync(http, accessToken, lease.ResourceName, dataPoint, ct);
+                    return await GoogleHealthNutritionProvider.UpdateAsync(http, accessToken, lease.ResourceName, lease.Point, ct);
                 else
-                    return await GoogleHealthNutritionProvider.CreateAsync(http, accessToken, dataPoint, ct);
+                    return await GoogleHealthNutritionProvider.CreateAsync(http, accessToken, lease.Point, ct);
             }, ct, retryDelay);
 
             if (!result.Done)
@@ -381,7 +400,7 @@ public sealed class GoogleHealthNutritionSyncService(
                 }
                 if (result.UnknownCreate)
                 {
-                    await FinalizeAsync(lease, (work, _) => MarkUnknown(work, result.ErrorMessage), ct);
+                    await FinalizeAsync(lease, (work, _) => GoogleHealthLostCreates.Begin(work), ct);
                     return "unknown";
                 }
                 if (result.Transient)
@@ -399,6 +418,7 @@ public sealed class GoogleHealthNutritionSyncService(
             {
                 if (!string.IsNullOrWhiteSpace(result.ResourceName)) work.GoogleResourceName = result.ResourceName;
                 work.GoogleOperationName = "";
+                work.SubmittedCreateJson = "";
                 work.LastSuccessfulSyncAt = DateTime.UtcNow;
                 work.LastErrorCategory = "";
                 work.LastErrorMessage = "";
@@ -425,7 +445,7 @@ public sealed class GoogleHealthNutritionSyncService(
         {
             if (ex.UnknownCreate)
             {
-                await FinalizeAsync(lease, (work, _) => MarkUnknown(work, ex.Message), ct);
+                await FinalizeAsync(lease, (work, _) => GoogleHealthLostCreates.Begin(work), ct);
                 return "unknown";
             }
             if (ex.AuthenticationFailure)
@@ -569,22 +589,8 @@ public sealed class GoogleHealthNutritionSyncService(
         work.UpdatedAt = DateTime.UtcNow;
     }
 
-    private const string InterruptedCreateMessage = "The upload was interrupted before Google Health confirmed it. Check Google Health before retrying.";
-
-    private static void MarkUnknown(GoogleHealthNutritionSyncWork work, string? reason = null)
-    {
-        work.ProcessingState = "unknown";
-        work.NextAttemptAt = DateTime.MaxValue;
-        work.LeaseUntil = null;
-        work.LeaseId = "";
-        work.LastErrorCategory = "upload_status_unknown";
-        work.LastErrorMessage = string.IsNullOrWhiteSpace(reason) ? InterruptedCreateMessage : reason;
-        work.UpdatedAt = DateTime.UtcNow;
-    }
-
     private sealed record NutritionWorkLease(
-        Guid UserId, Guid WorkId, string LeaseId, long DesiredRevision,
-        DateOnly Date, string? Time, string Name, double Calories,
-        double? Protein, double? Fat, double? Carbs, double? Fiber,
-        bool Deleted, string ResourceName, string OperationName, long ConnectionGeneration, string GoogleIdHash);
+        Guid UserId, Guid WorkId, string LeaseId, long DesiredRevision, GoogleHealthNutritionDataPoint Point, bool Deleted,
+        string ResourceName, string OperationName, long ConnectionGeneration, string GoogleIdHash,
+        bool Verifying, GoogleHealthSubmittedCreate<GoogleHealthNutritionDataPoint>? Submitted, DateTime CreatedAt);
 }

@@ -31,51 +31,59 @@
 }
 
 /* Scale and trend read as two small figures, like the measurements above them. */
-.body-viewer-panel .body-weight-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
-.body-viewer-panel .body-weight-reading{display:grid;gap:2px;align-content:start;padding:10px 12px;border-radius:14px;background:var(--card)}
-.body-viewer-panel .body-weight-reading dt{font-size:var(--text-sm);font-weight:600;color:var(--muted-foreground)}
+.body-viewer-panel .body-weight-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.body-viewer-panel .body-weight-reading{display:grid;gap:2px;align-content:start}
+.body-viewer-panel .body-weight-reading+.body-weight-reading{padding-inline-start:12px;border-inline-start:1px solid var(--border)}
+.body-viewer-panel .body-weight-reading dt{font-size:var(--text-sm);color:var(--muted-foreground)}
 .body-viewer-panel .body-weight-reading dd{margin:0;font-variant-numeric:tabular-nums}
 .body-viewer-panel .body-weight-reading strong{font-size:var(--text-lg);font-weight:750;color:var(--ink-strong)}
 .body-viewer-panel .body-weight-reading .unit{font-size:var(--text-sm);color:var(--muted-foreground)}
 .body-viewer-panel .body-weight-reading-date{font-size:var(--text-xs);color:var(--muted-foreground)}
+.body-measurement-groups{display:grid;gap:14px}
 
 /* Photo and measurements sit side by side from the medium tier. */
 @media(min-width:640px){
   .body-viewer-layout{grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:22px}
+  /* A long list of measurements scrolls past the photo it belongs to, not away from it. */
+  .body-viewer-photo-column{position:sticky;top:20px}
 }
 @media(min-width:1024px){
-  .body-viewer-layout{grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr)}
-  /* The gallery's photo column hugs the photo, so the angle selector, photo and stepper share one
-     width and the measurements take the remaining room instead of leaving gutters around the photo. */
-  .body-viewer-panel[data-gallery] .body-viewer-layout{grid-template-columns:min(33.75rem,45vh) minmax(280px,1fr);grid-template-rows:auto auto auto;row-gap:0}
-  .body-viewer-panel[data-gallery] .body-photo-frame{width:100%}
+  /* The photo column hugs the photo, so the angle selector, photo and stepper share one width and the
+     measurements take the remaining room, in two columns, instead of leaving gutters around the photo. */
+  .body-viewer-panel .body-viewer-layout{grid-template-columns:clamp(24rem,45vh,33.75rem) minmax(280px,1fr);grid-template-rows:auto auto auto;row-gap:0}
+  .body-viewer-panel .body-photo-frame{width:100%}
   /* The measurements card shares the photo's row, so its top and bottom meet the photo's. The photo's
      fixed 3:4 frame alone sizes that row (contain:size); a long list scrolls inside the card instead. */
-  .body-viewer-panel[data-gallery] .body-viewer-photo-column{display:contents}
-  .body-viewer-panel[data-gallery] .body-viewer-photo-column>.photo-angle-selector[data-layout]{grid-area:1 / 1;margin-inline:0}
-  .body-viewer-panel[data-gallery] .body-viewer-photo-column>.body-photo-frame{grid-area:2 / 1}
-  .body-viewer-panel[data-gallery] .body-viewer-photo-column>.record-navigator{grid-area:3 / 1}
-  .body-viewer-panel[data-gallery] .body-viewer-layout>.body-measurement-summary{
-    grid-area:2 / 2;align-self:stretch;contain:size;overflow-y:auto;overscroll-behavior:contain;
-    display:flex;flex-direction:column;
+  .body-viewer-panel .body-viewer-photo-column{display:contents}
+  .body-viewer-panel .body-viewer-photo-column>.photo-angle-selector[data-layout]{grid-area:1 / 1;max-width:none;margin-inline:0}
+  .body-viewer-panel .body-viewer-photo-column>.body-photo-frame{grid-area:2 / 1}
+  .body-viewer-panel .body-viewer-photo-column>.record-navigator{grid-area:3 / 1}
+  .body-viewer-panel .body-viewer-layout>.body-measurement-summary{
+    grid-area:2 / 2;align-self:stretch;align-content:start;contain:size;overflow-y:auto;overscroll-behavior:contain;
   }
-  /* Weight context anchors the card's foot, so a short list leaves its space between the groups. */
-  .body-viewer-panel[data-gallery] .body-measurement-summary>.body-weight-context{margin-top:auto}
-  .body-viewer-panel[data-gallery] .body-viewer-photo-column .photo-angle-selector[data-layout]{max-width:none}
+  .body-measurement-groups{display:block;columns:2;column-gap:36px}
+  .body-measurement-groups>*{break-inside:avoid;margin-bottom:14px}
 }
 .body-measurement-value{display:inline-flex;align-items:baseline;gap:8px}
 .body-measurement-value .body-measurement-difference{display:inline}
 
 /* Loading placeholders shaped like history rows and gallery sets. */
-.body-list-skeleton{display:grid;gap:10px}
 .body-skeleton-row{pointer-events:none}
-.body-skeleton-lines{display:grid;gap:8px;min-width:0}
 .body-skeleton-photo{display:block;aspect-ratio:3/4;height:auto!important}
 
 /* Compare pickers: a select with one-step buttons on each side. */
 .compare-picker-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:8px}
 .compare-picker-row .field{margin:0;min-width:0}
 .compare-picker-step{min-width:44px;min-height:44px}
+/* Below a wide window the step buttons sit beside the label, so the date select gets the whole line and its text fits. */
+@media(max-width:1023px){
+  .compare-picker-row{grid-template-columns:minmax(0,1fr) auto auto;align-items:start;gap:0 8px}
+  .compare-picker-row>.field{grid-area:1 / 1 / auto / -1}
+  .compare-picker-row>.field>label{display:flex;align-items:center;min-height:44px;margin-bottom:6px}
+  .compare-picker-row>.compare-picker-step{grid-row:1;z-index:1}
+  .compare-picker-row>.compare-picker-step:first-child{grid-column:2}
+  .compare-picker-row>.compare-picker-step:last-child{grid-column:3}
+}
 .body-compare-header-actions{flex:none;margin-inline-start:auto}
 .body-compare-header-actions .button{min-width:44px}
 .body-compare-heading{width:100%;max-width:1080px;margin-inline:auto}
@@ -93,7 +101,8 @@
   .body-compare-heading{flex-direction:row;align-items:flex-end;justify-content:space-between}
   .body-compare-heading.page-heading>div{width:auto}
   /* Each choice takes the room its own word needs, so the longest never touches the edge. */
-  :root[data-theme] .compare-mode-segments>.button[data-selection-key]{flex:1 1 auto;padding-inline:10px}
+  .segmented-control.compare-mode-segments{grid-template-columns:auto auto auto!important}
+  :root[data-theme] .compare-mode-segments>.button[data-selection-key]{padding-inline:10px}
   .compare-photos-grid{grid-template-columns:1fr;gap:16px}
 
   /* The measurement table becomes one card-like row per measurement: label and change on the

@@ -3,6 +3,7 @@ import {useCallback, useEffect, useState, useSyncExternalStore} from 'react';
 import {api, ApiError} from './api';
 import {consumeGoogleHealthHandoff} from './googleHealthBrowser';
 import {IntegrationRecovery} from './integrationRecovery';
+import {UploadFollowUp} from './uploadFollowUp';
 
 export type GoogleHealthStatus = 'disconnected' | 'connected' | 'reconnect_required';
 export type GoogleHealthFreshness = 'fresh' | 'stale' | 'unavailable';
@@ -96,6 +97,7 @@ let dataSyncAgain = false;
 let dataSyncTimer: ReturnType<typeof setTimeout> | undefined;
 let lastDataSync = 0;
 const recovery = new IntegrationRecovery();
+const followUp = new UploadFollowUp();
 const listeners = new Set<() => void>();
 
 function notify() {
@@ -306,6 +308,7 @@ export function resetGoogleHealthState() {
   resetIntegrationDispatch();
   generation++;
   recovery.reset();
+  followUp.reset();
   clearTimeout(dataSyncTimer);
   dataSyncTimer = undefined;
   lastDataSync = 0;
@@ -317,9 +320,15 @@ export function resetGoogleHealthState() {
   notify();
 }
 
+/** Uploads the server will take up by itself; one that needs a reconnect or a decision is not waiting on a pass. */
+function waitingUploads(): number {
+  return [memoryState.weightSync, memoryState.nutritionSync, memoryState.bodyFatSync]
+    .reduce((total, stream) => total + (stream.state === 'reconnect_required' ? 0 : stream.pendingCount), 0);
+}
+
 function scheduleDataSync(force: boolean, committedWork = false) {
   if (committedWork && dataSyncFlight) { dataSyncAgain = true; return; }
-  const pending = memoryState.weightSync.pendingCount + memoryState.nutritionSync.pendingCount + memoryState.bodyFatSync.pendingCount;
+  const pending = waitingUploads();
   if ((!committedWork && (memoryState.status !== 'connected' || (!pending && !memoryState.weightImport.enabled)))
     || dataSyncFlight || dataSyncTimer !== undefined || (!committedWork && !force && Date.now() - lastDataSync < 120000)) return;
   const epoch = generation;
@@ -328,6 +337,7 @@ function scheduleDataSync(force: boolean, committedWork = false) {
     if (epoch !== generation) return;
     lastDataSync = Date.now();
     const previousImportSuccess = memoryState.weightImport.lastSuccessAt;
+    const waitingBefore = waitingUploads();
     dataSyncFlight = api<GoogleHealthSyncState>('/integrations/google-health/sync-data', {force, ...(committedWork ? {outboundOnly: true} : {})}).then(result => {
       if (epoch !== generation) return;
       // This request owns upload/import status, not the concurrently refreshed step snapshot.
@@ -335,6 +345,7 @@ function scheduleDataSync(force: boolean, committedWork = false) {
         nutritionSync: result.nutritionSync ?? memoryState.nutritionSync, bodyFatSync: result.bodyFatSync ?? memoryState.bodyFatSync,
         weightImport: result.weightImport ?? memoryState.weightImport};
       notify();
+      followUp.schedule(waitingBefore, waitingUploads(), () => scheduleDataSync(false, true));
       if (!committedWork && result.weightImport?.lastImportedCount && result.weightImport.lastSuccessAt !== previousImportSuccess)
         window.dispatchEvent(new Event('nutrition:imported-weights'));
     }).catch(() => { /* Durable work remains queued for a later active pass or the daily sweep. */ })

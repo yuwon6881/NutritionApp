@@ -30,6 +30,12 @@ describe('scrollable bar chart geometry',()=>{
     expect(revealScrollLeft(-1,50,100,200)).toBeNull();
   });
 
+  it('brings the empty room at the ends of the plot into view with the end slots',()=>{
+    // Ten 50 px slots with 8 px either side: the last slot scrolls to the very end of the content.
+    expect(revealScrollLeft(9,50,0,200,8)).toBe(10*50+16-200);
+    expect(revealScrollLeft(0,50,100,200,8)).toBe(0);
+  });
+
   it('names the first and last visible slots',()=>{
     expect(visibleRange(0,350,50,30)).toEqual({first:0,last:6});
     expect(visibleRange(1150,350,50,30)).toEqual({first:23,last:29});
@@ -56,6 +62,10 @@ describe('stepped maintenance line',()=>{
   it('runs flat across each slot and breaks at unknown values',()=>{
     const path=steppedPath([2000,2000,null,2100],10,value=>value/100);
     expect(path).toBe('M0 20 H10 V20 H20 M30 21 H40');
+  });
+
+  it('starts after the empty room at the start of the plot',()=>{
+    expect(steppedPath([2000,2100],10,value=>value/100,8)).toBe('M8 20 H18 V21 H28');
   });
 
   it('draws nothing when every value is unknown',()=>{

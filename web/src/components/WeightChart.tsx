@@ -6,13 +6,14 @@ import type {ProgressWeightPoint,WeightUnit} from '../types';
 import {displayWeight,weightLabel,weightValue} from '../lib/units';
 import {dateAxisOffsets,dateAxisStep,niceTicks} from '../lib/barChart';
 import {dateSpan} from '../lib/chartLabels';
-import {monthYear,readoutDate,shortDate} from '../lib/format';
+import {monthYear,shortDate} from '../lib/format';
 import {interpolateWeightTrend} from '../lib/progress';
 import {maintenanceBandKg} from '../lib/maintenanceGoal';
 import {BAR_AXIS_WIDTH,BarChartFrame,BarChartNav} from './ui/BarChartFrame';
 import {useBarViewport,useRevealBar,type BarViewport} from './ui/useBarViewport';
 import {useWindowTier} from './ui/useWindowTier';
 import {useChartScrub} from './ui/useChartScrub';
+import {WeightReadout} from './WeightReadout';
 
 export type WeightChartView='both'|'scale'|'trend';
 type View=WeightChartView;
@@ -45,9 +46,9 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
   // One slot per calendar day, so weigh-ins keep their true spacing; each window shows the same days as the Energy charts.
   const internalViewport=useBarViewport(totalDays+1,MIN_DAY_WIDTH[tier]);
   const viewport=externalViewport??internalViewport;
-  const {slot,contentWidth,edges}=viewport;
+  const {slot,center,contentWidth,edges}=viewport;
   const dayOf=(date:string)=>Math.round((Date.parse(date)-start)/DAY);
-  const x=(date:string)=>slot*(dayOf(date)+.5);
+  const x=(date:string)=>center(dayOf(date));
   // Ticks are chosen across both scale and trend in the display unit so switching views keeps a steady axis and gridlines.
   const band=maintenanceTarget==null?null:{low:maintenanceTarget-maintenanceBandKg,high:maintenanceTarget+maintenanceBandKg};
   const rangeLabel=band?`${displayWeight(band.low,weightUnit,1)}–${displayWeight(band.high,weightUnit,1)} ${unit}`:'';
@@ -60,7 +61,7 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
   const trendPoints=useMemo(()=>series.filter(point=>point.trendKg!==null),[series]);
   const line=(points:ProgressWeightPoint[],field:'scaleKg'|'trendKg')=>points.map(point=>`${x(point.date)},${y(point[field]!)}`).join(' ');
   const area=(points:ProgressWeightPoint[])=>`M${x(points[0].date)} ${base} ${points.map(point=>`L${x(point.date)} ${y(point.trendKg!)}`).join(' ')} L${x(points.at(-1)!.date)} ${base} Z`;
-  const positions=useMemo(()=>Array.from({length:totalDays+1},(_,index)=>slot*(index+.5)),[totalDays,slot]);
+  const positions=useMemo(()=>Array.from({length:totalDays+1},(_,index)=>center(index)),[totalDays,slot]);
   const pointsByDate=useMemo(()=>new Map(interpolateWeightTrend(series).map(point=>[point.date,point])),[series]);
   const scrub=useChartScrub(positions,{tapToSelect:true,selectedIndex,onSelectIndex});
   const selectedDate=isoDay(start+scrub.index*DAY);
@@ -89,17 +90,10 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
       {value:'trend',label:<><span className="tab-label-full">Trend weight</span><span className="tab-label-short">Trend</span></>,ariaLabel:'Trend weight'}
     ]}/></div>}
     {series.length?<>
-    <div id={readoutId} className="chart-readout chart-readout-grid" data-view={view} aria-live="polite">
-      <strong className="chart-readout-date"><time dateTime={selectedDate}>{readoutDate(selectedDate)}</time></strong>
-      <dl>
-        {view!=='trend'&&<div><dt className={view==='both'?undefined:'sr-only'}><span className="legend-dot swatch-scale" aria-hidden="true"/>Scale</dt><dd className={selected?undefined:'is-absent'}>{selected?`${displayWeight(selected.scaleKg,weightUnit,1)} ${unit}`:noWeighIn}</dd></div>}
-        {view!=='scale'&&<div><dt className={view==='both'?undefined:'sr-only'}><span className="legend-line swatch-trend" aria-hidden="true"/>{interpolated?'Trend (interpolated)':'Trend'}</dt><dd className={selected?.trendKg==null?'is-absent':undefined}>{selected?.trendKg==null?(selected?'Trend unavailable':view==='trend'?noWeighIn:'—'):`${interpolated?'≈ ':''}${displayWeight(selected.trendKg,weightUnit,1)} ${unit}`}</dd></div>}
-        {view==='both'&&<div><dt>Scale vs trend{interpolated?' (estimated)':''}</dt><dd className={selected?.trendKg==null?'is-absent':undefined}>{selected?.trendKg==null?'—':`${selected.scaleKg-selected.trendKg>=0?'+':'−'}${displayWeight(Math.abs(selected.scaleKg-selected.trendKg),weightUnit,1)} ${unit}`}</dd></div>}
-      </dl>
-    </div>
+    <WeightReadout id={readoutId} date={selectedDate} point={selected} interpolated={interpolated} view={view} weightUnit={weightUnit} noWeighIn={noWeighIn}/>
     <div className="chart-scrub" role="group" aria-label="Weight chart. Touch the chart or use the left and right arrow keys to read a date." aria-describedby={readoutId} {...scrub.groupProps}>
-    <BarChartNav range={visibleSpan}/>
-    <BarChartFrame viewport={viewport} height={height} axis={axis} plotProps={scrub.svgProps} pager="days"
+    <BarChartNav range={visibleSpan} unit={unit} viewport={viewport} pager="days"/>
+    <BarChartFrame viewport={viewport} height={height} axis={axis} plotProps={scrub.svgProps}
       label={`${viewName} weight chart across ${series.length} weigh-ins.${band?` Current maintenance range ${rangeLabel}.`:''}`}>
       <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" className="trend-fill-start"/><stop offset="100%" className="trend-fill-end"/></linearGradient></defs>
       {band&&<>
@@ -122,7 +116,8 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
         const at=x(date);
         return <text key={date} x={at} y={height-6} textAnchor={at<26?'start':at>contentWidth-26?'end':'middle'}>{dateLabel(date)}</text>;
       })}
-    </BarChartFrame></div>
+    </BarChartFrame>
+    {view==='trend'&&trendPoints.length===0&&<p className="chart-plot-note">No trend to show yet. Scale weight has the readings.</p>}</div>
     {(!fixedView||view==='both'||band)&&<ul className="chart-legend" aria-label="Weight chart key">
       {view!=='trend'&&(!fixedView||view==='both')&&<li><span className="legend-dot swatch-scale" aria-hidden="true"/>Scale weigh-in</li>}
       {view!=='scale'&&(!fixedView||view==='both')&&<li><span className="legend-line swatch-trend" aria-hidden="true"/>Trend</li>}
