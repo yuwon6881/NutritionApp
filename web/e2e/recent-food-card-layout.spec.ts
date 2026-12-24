@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type Page,type APIRequestContext} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {seedMobileUser,testOrigin,todayInTestZone} from './helpers/seed';
@@ -145,10 +146,10 @@ test('Desktop (1280px) renders food log cards in 2 columns with unwrapped short 
   expect(overflows).toBe(false);
 
   // Capture desktop viewport screenshots (not fullPage to preserve authentic dialog frame)
-  await page.screenshot({path:'artifacts/responsive-boundaries/desktop-food-log-cards-dark.png',fullPage:false});
+  await debugScreenshot(page,{path:'artifacts/responsive-boundaries/desktop-food-log-cards-dark.png',fullPage:false});
   await page.evaluate(()=>document.documentElement.setAttribute('data-theme','light'));
   await page.waitForTimeout(200);
-  await page.screenshot({path:'artifacts/responsive-boundaries/desktop-food-log-cards-light.png',fullPage:false});
+  await debugScreenshot(page,{path:'artifacts/responsive-boundaries/desktop-food-log-cards-light.png',fullPage:false});
 });
 
 test('Tablet (768px) renders food log cards legibly in 2 columns',async({page})=>{
@@ -195,10 +196,10 @@ test('Tablet (768px) renders food log cards legibly in 2 columns',async({page})=
   expect(overflows).toBe(false);
 
   // Capture tablet viewport screenshots
-  await page.screenshot({path:'artifacts/responsive-boundaries/tablet-food-log-cards-dark.png',fullPage:false});
+  await debugScreenshot(page,{path:'artifacts/responsive-boundaries/tablet-food-log-cards-dark.png',fullPage:false});
   await page.evaluate(()=>document.documentElement.setAttribute('data-theme','light'));
   await page.waitForTimeout(200);
-  await page.screenshot({path:'artifacts/responsive-boundaries/tablet-food-log-cards-light.png',fullPage:false});
+  await debugScreenshot(page,{path:'artifacts/responsive-boundaries/tablet-food-log-cards-light.png',fullPage:false});
 });
 
 test('Mobile (390px and 320px) renders food log cards in 1 column with clear text and no overflow',async({page})=>{
@@ -242,10 +243,10 @@ test('Mobile (390px and 320px) renders food log cards in 1 column with clear tex
   expect(overflows390).toBe(false);
 
   // Capture 390px viewport screenshots
-  await page.screenshot({path:'artifacts/responsive-boundaries/mobile-food-log-cards-dark.png',fullPage:false});
+  await debugScreenshot(page,{path:'artifacts/responsive-boundaries/mobile-food-log-cards-dark.png',fullPage:false});
   await page.evaluate(()=>document.documentElement.setAttribute('data-theme','light'));
   await page.waitForTimeout(200);
-  await page.screenshot({path:'artifacts/responsive-boundaries/mobile-food-log-cards-light.png',fullPage:false});
+  await debugScreenshot(page,{path:'artifacts/responsive-boundaries/mobile-food-log-cards-light.png',fullPage:false});
 
   // Now test 320px compact mobile boundary with a dedicated modal opening
   const dialog320=await openLogFoodModal(page,320,640,'dark');
@@ -272,5 +273,5 @@ test('Mobile (390px and 320px) renders food log cards in 1 column with clear tex
   expect(modalBodyHasHScroll).toBe(false);
 
   // Capture 320px viewport screenshot
-  await page.screenshot({path:'artifacts/responsive-boundaries/mobile-320px-food-log-cards-dark.png',fullPage:false});
+  await debugScreenshot(page,{path:'artifacts/responsive-boundaries/mobile-320px-food-log-cards-dark.png',fullPage:false});
 });

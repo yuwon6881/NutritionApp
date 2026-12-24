@@ -94,8 +94,20 @@ for (const file of filesIn(sourceRoot)) {
   }
 }
 
+for (const file of filesIn(resolve(root, 'web/e2e'))) {
+  if (!file.endsWith('.ts')) continue;
+  const normalized = relative(root, file).replaceAll('\\', '/');
+  const content = readFileSync(file, 'utf8');
+  if (content.includes('/api/auth/dev-reset') && !normalized.endsWith('e2e/auth.setup.ts')) {
+    failures.push(`${normalized} resets the shared database under parallel workers; create an isolated user with /api/auth/dev-seed.`);
+  }
+  if (/await\s+[\w.()]+\.screenshot\(\{\s*path:\s*[`'"]artifacts\//.test(content)) {
+    failures.push(`${normalized} always writes an uncompared screenshot; use debugScreenshot from helpers/screenshots.`);
+  }
+}
+
 if (failures.length) {
   console.error(failures.join('\n'));
   process.exit(1);
 }
-console.log('Documentation, component reuse, colors, source-size, hover, numeric-input, and dismissal standards pass.');
+console.log('Documentation, component reuse, colors, source-size, hover, numeric-input, dismissal, and browser-test isolation standards pass.');

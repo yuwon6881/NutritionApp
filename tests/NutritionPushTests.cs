@@ -10,11 +10,11 @@ namespace Nutrition.Tests;
 
 public sealed partial class NutritionPushTests : IAsyncLifetime
 {
-    private readonly string dbPath = Path.Combine(Path.GetTempPath(), $"nutrition-push-{Guid.NewGuid():N}.db");
+    private readonly Microsoft.Data.Sqlite.SqliteConnection connection = new("Data Source=:memory:");
     private readonly Guid userId = Guid.NewGuid();
     private readonly FixedTimeProvider clock = new(new DateTimeOffset(2026, 9, 21, 12, 1, 0, TimeSpan.Zero));
 
-    private AppDb Open() => new(new DbContextOptionsBuilder<AppDb>().UseSqlite($"Data Source={dbPath}").Options)
+    private AppDb Open() => new(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options)
     {
         CurrentUser = userId
     };
@@ -28,6 +28,7 @@ public sealed partial class NutritionPushTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        await connection.OpenAsync();
         await using var db = Open();
         await db.Database.EnsureCreatedAsync();
         db.Users.Add(new AppUser
@@ -40,11 +41,9 @@ public sealed partial class NutritionPushTests : IAsyncLifetime
         await db.SaveChangesAsync();
     }
 
-    public Task DisposeAsync()
+    public async Task DisposeAsync()
     {
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        if (File.Exists(dbPath)) File.Delete(dbPath);
-        return Task.CompletedTask;
+        await connection.DisposeAsync();
     }
 
     [Fact]

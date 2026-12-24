@@ -16,11 +16,13 @@ public sealed class StorageTests : IAsyncLifetime
     public Task DisposeAsync() { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); File.Delete(path); return Task.CompletedTask; }
     private static IConfiguration Config => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["Auth:MaxUsers"] = "2" }).Build();
     private async Task<AppUser> User(string name) { await using var db = Open(); return await CentralAuthEndpoints.ProvisionOrGetUser(db, Config, $"sub_{name}", name, default); }
-    [Fact] public async Task Food_portion_migration_is_discoverable()
+    [Fact] public async Task Every_migration_class_is_discoverable()
     {
+        // A migration without its [Migration]/[DbContext] attributes compiles but is silently never applied.
+        var classes = typeof(AppDb).Assembly.GetTypes().Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(Microsoft.EntityFrameworkCore.Migrations.Migration))).ToList();
         await using var db = Open();
-        Assert.Contains("20260910120000_FoodPortions", db.Database.GetMigrations());
-        Assert.Contains("20260914120000_FoodBarcodes", db.Database.GetMigrations());
+        Assert.NotEmpty(classes);
+        Assert.Equal(classes.Count, db.Database.GetMigrations().Count());
     }
     [Fact] public async Task Concurrent_registrations_stop_at_two()
     {

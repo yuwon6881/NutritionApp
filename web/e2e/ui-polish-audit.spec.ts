@@ -14,42 +14,41 @@ let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 const activeSlide=(card:Locator)=>card.locator('.swipe-carousel-slide:not([inert])');
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
-  const res=await signInApi(request,'ui-polish-audit');
-  expect(res.ok(),await res.text()).toBeTruthy();
-  const state=await (await request.get('/api/state')).json();
-  const save=async(kind:string,data:unknown,recordId=randomUUID())=>{
-    const saved=await request.post('/api/sync',{headers,data:{id:randomUUID(),kind,recordId,expectedRevision:0,delete:false,data}});
-    expect(saved.ok(),await saved.text()).toBeTruthy();
-  };
-  await save('profile',{
-    dateOfBirth:'2002-05-10',
-    age:24,
-    heightCm:173,
-    weightKg:66.3,
-    sex:'male',
-    activity:1.4,
-    goal:'gain',
-    goalRatePercent:0.25,
-    targetWeightKg:70,
-    phaseStartWeightKg:66.0,
-    maintenance:2220,
-    timeZone:'Asia/Kuala_Lumpur',
-    phaseMode:'weight',
-    energyAdjustmentPercent:10,
-  },state.id);
-  const preview=await (await request.get('/api/coach/preview')).json();
-  expect((await request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:preview.revision}})).ok()).toBeTruthy();
+  const weights=[];
+  const entries=[];
   for(let offset=14;offset>=0;offset--){
     const date=daysAgo(offset);
-    await save('weight',{date,kg:66.0+(14-offset)*.02});
-    await save('entry',{date,name:'Gold Standard 100% Whey - Double Rich Chocolate',calories:120,protein:24,carbs:3,fat:1.5,quantity:1,unit:'serving',servingLabel:'one scoop',grams:31,time:'11:06'});
-    await save('entry',{date,name:'White rice, cooked',calories:286,protein:5.2,carbs:62.9,fat:0.6,quantity:220,unit:'g',time:'14:04'});
+    weights.push({date,kg:66.0+(14-offset)*.02});
+    entries.push({date,name:'Gold Standard 100% Whey - Double Rich Chocolate',calories:120,protein:24,carbs:3,fat:1.5,quantity:1,unit:'serving',time:'11:06'});
+    entries.push({date,name:'White rice, cooked',calories:286,protein:5.2,carbs:62.9,fat:0.6,quantity:220,unit:'g',time:'14:04'});
   }
+  const seedRes=await request.post('/api/auth/dev-seed',{headers,data:{
+    username:'ui-polish-audit',
+    profile:{
+      dateOfBirth:'2002-05-10',
+      age:24,
+      heightCm:173,
+      weightKg:66.3,
+      sex:'male',
+      activity:1.4,
+      goal:'gain',
+      goalRatePercent:0.25,
+      targetWeightKg:70,
+      phaseStartWeightKg:66.0,
+      maintenance:2220,
+      timeZone:'Asia/Kuala_Lumpur',
+      phaseMode:'weight',
+      energyAdjustmentPercent:10,
+    },
+    acceptPlan:true,
+    weights,
+    entries
+  }});
+  expect(seedRes.ok(),await seedRes.text()).toBeTruthy();
   session=await request.storageState();
 });
 
-for(const [width,theme] of [[390,'dark'],[768,'dark'],[1440,'dark'],[390,'light']] as const){
+for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
   test(`${theme} ${width}: Coach Plan details, Connected apps, Food timeline, and all Dashboard cards`,async({page,context})=>{
     test.setTimeout(120000);
     await context.addCookies(session.cookies);

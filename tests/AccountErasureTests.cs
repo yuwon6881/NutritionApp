@@ -141,11 +141,13 @@ public sealed class AccountErasureTests
         Assert.False(db.Database.HasPendingModelChanges(), "The model differs from the migration snapshot.");
     }
 
+    private static readonly RSA SigningRsa = RSA.Create(2048);
+    private static readonly RSA OtherRsa = RSA.Create(2048);
+
     [Fact]
     public void A_genuine_deletion_notice_yields_its_subject()
     {
-        using var rsa = RSA.Create(2048);
-        var key = new RsaSecurityKey(rsa) { KeyId = "signing" };
+        var key = new RsaSecurityKey(SigningRsa) { KeyId = "signing" };
 
         Assert.Equal("subject-1", SharedAccessTokenService.ReadAccountDeletionSubject(Sign(key), ClientId, Issuer + "/", [key]));
     }
@@ -160,9 +162,7 @@ public sealed class AccountErasureTests
     [InlineData("other-key")]
     public void Anything_but_a_genuine_deletion_notice_is_rejected(string variant)
     {
-        using var rsa = RSA.Create(2048);
-        using var otherRsa = RSA.Create(2048);
-        var key = new RsaSecurityKey(rsa) { KeyId = "signing" };
+        var key = new RsaSecurityKey(SigningRsa) { KeyId = "signing" };
         var token = variant switch
         {
             "identity-token" => Sign(key, type: "JWT"),
@@ -171,7 +171,7 @@ public sealed class AccountErasureTests
             "other-audience" => Sign(key, audience: "workout-api"),
             "other-issuer" => Sign(key, issuer: "https://attacker.example"),
             "expired" => Sign(key, expires: DateTime.UtcNow.AddMinutes(-5)),
-            _ => Sign(new RsaSecurityKey(otherRsa) { KeyId = "signing" })
+            _ => Sign(new RsaSecurityKey(OtherRsa) { KeyId = "signing" })
         };
 
         Assert.ThrowsAny<SecurityTokenException>(() =>

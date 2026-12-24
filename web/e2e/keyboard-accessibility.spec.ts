@@ -7,7 +7,6 @@ const headers={Origin:origin,'X-Nutrition-Request':'1'};
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
   const response=await signInApi(request,'test-keyboard');
   expect(response.ok(),await response.text()).toBeTruthy();
 

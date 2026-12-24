@@ -1,6 +1,5 @@
 import {test,expect,type APIRequestContext} from '@playwright/test';
-import {randomUUID} from 'node:crypto';
-import {signInApi} from './signIn';
+import {seedMobileUser,todayInTestZone} from './helpers/seed';
 import {
   assertActionClickable,
   assertContained,
@@ -14,39 +13,38 @@ import {
   waitSettled,
 } from './helpers/boundary-support';
 
-const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
-const headers={Origin:origin,'X-Nutrition-Request':'1'};
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 
-const BOUNDARY_WIDTHS=[320,360,639,640,899,900,1023,1024,1280,1920] as const;
+// Every layout-tier boundary (<640, 640-1023, >=1024), the 899/900 card breakpoint, and the narrowest/widest viewports,
+// alternating light and dark themes so both themes are exercised across all tiers without 20x repetition.
+const BOUNDARY_MATRIX:[width:number,theme:'light'|'dark'][]=[
+  [320,'light'],
+  [639,'dark'],
+  [640,'light'],
+  [899,'light'],
+  [900,'dark'],
+  [1023,'dark'],
+  [1024,'light'],
+  [1920,'dark'],
+];
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
-  const response=await signInApi(request,'boundary-user');
-  expect(response.ok(),await response.text()).toBeTruthy();
-  const state=await (await request.get('/api/state')).json();
-  const save=async(kind:string,data:unknown,recordId=randomUUID())=>{
-    const saved=await request.post('/api/sync',{headers,data:{id:randomUUID(),kind,recordId,expectedRevision:0,delete:false,data}});
-    expect(saved.ok(),await saved.text()).toBeTruthy();
-  };
-  await save('profile',{
-    dateOfBirth:'1996-03-14',age:30,heightCm:170,weightKg:81,sex:'female',activity:1.4,
-    goal:'maintain',maintenance:2500,timeZone:'Asia/Kuala_Lumpur',phaseMode:'open',energyAdjustmentPercent:0,
-  },state.id);
-  const preview=await (await request.get('/api/coach/preview')).json();
-  expect((await request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:preview.revision}})).ok()).toBeTruthy();
-  const current=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  for(let offset=13;offset>=0;offset--){
+  const current=todayInTestZone();
+  const extraWeights=[];
+  const extraEntries=[];
+  for(let offset=13;offset>=7;offset--){
     const day=new Date(`${current}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-offset);
     const date=day.toISOString().slice(0,10);
-    await save('weight',{date,kg:80.5+offset*.06+(offset%3)*.12});
-    await save('entry',{date,name:'Greek yogurt, berries and rolled oats',calories:420,protein:28,carbs:52,fat:12,fiber:7,quantity:1,unit:'serving',time:'08:00'});
+    extraWeights.push({date,kg:80.5+offset*.06+(offset%3)*.12});
+    extraEntries.push({date,name:'Greek yogurt, berries and rolled oats',calories:420,protein:28,carbs:52,fat:12,fiber:7,quantity:1,unit:'serving',time:'08:00'});
   }
-  await save('entry',{date:current,name:'Grilled chicken with brown rice and vegetables',calories:640,protein:46,carbs:68,fat:18,fiber:9,quantity:1,unit:'serving',time:'12:30'});
-  session=await request.storageState();
+  session=await seedMobileUser(request,'boundary-user',[
+    {name:'Greek yogurt, berries and rolled oats',calories:420,protein:28,carbs:52,fat:12,fiber:7,quantity:1,unit:'serving',time:'08:00'},
+    {name:'Grilled chicken with brown rice and vegetables',calories:640,protein:46,carbs:68,fat:18,fiber:9,quantity:1,unit:'serving',time:'12:30'},
+  ],{extraWeights,extraEntries});
 });
 
-for(const width of BOUNDARY_WIDTHS)for(const theme of ['light','dark'] as const){
+for(const [width,theme] of BOUNDARY_MATRIX){
   test(`${theme} ${width}px boundary: main pages and sections presentation`,async({page,context})=>{
     test.setTimeout(120000);
     await context.addCookies(session.cookies);

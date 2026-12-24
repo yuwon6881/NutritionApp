@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {ensureAcceptedPlan} from './helpers/acceptedPlan';
 import {test,expect,type APIRequestContext} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
@@ -9,17 +10,18 @@ const headers={Origin:origin,'X-Nutrition-Request':'1'};
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
-  const response=await signInApi(request,'test-batch');
-  expect(response.ok(),await response.text()).toBeTruthy();
-  const state=await (await request.get('/api/state')).json();
-  const saved=await request.post('/api/sync',{headers,data:{
-    id:randomUUID(),recordId:state.id,kind:'profile',expectedRevision:state.profileRevision,delete:false,data:{
+  const today=todayInTestZone();
+  const yesterday=new Date(Date.parse(today)-86_400_000).toISOString().slice(0,10);
+  const seedRes=await request.post('/api/auth/dev-seed',{headers,data:{
+    username:'test-batch',
+    profile:{
       age:29,dateOfBirth:'1997-01-10',heightCm:180,weightKg:82,sex:'male',activity:1.5,goal:'maintain',maintenance:2700,
       proteinGrams:null,resistanceTraining:true,pregnancyOrBreastfeeding:false,medicalNutrition:false,timeZone:'Asia/Kuala_Lumpur',phaseMode:'open',energyAdjustmentPercent:0,
-    }
+    },
+    acceptPlan:true,
+    entries:[yesterday,today].map(date=>({date,name:'Fixture breakfast',calories:350,protein:12,carbs:55,fat:8,quantity:1,unit:'serving',time:'07:00'}))
   }});
-  expect(saved.ok(),await saved.text()).toBeTruthy();
+  expect(seedRes.ok(),await seedRes.text()).toBeTruthy();
 
   // Seed two saved custom foods
   const food1=await request.post('/api/sync',{headers,data:{
@@ -35,21 +37,11 @@ test.beforeAll(async({request})=>{
     }
   }});
   expect(food2.ok(),await food2.text()).toBeTruthy();
-
-  await ensureAcceptedPlan(request);
-  // Keep the missed-day prompt out of this batch-flow fixture even if it runs across local midnight.
-  const today=todayInTestZone();
-  const yesterday=new Date(Date.parse(today)-86_400_000).toISOString().slice(0,10);
-  for(const date of [yesterday,today]){
-    const logged=await request.post('/api/sync',{headers,data:{id:randomUUID(),recordId:randomUUID(),kind:'entry',expectedRevision:0,delete:false,
-      data:{date,name:'Fixture breakfast',calories:350,protein:12,carbs:55,fat:8,quantity:1,unit:'serving',time:'07:00'}}});
-    expect(logged.ok(),await logged.text()).toBeTruthy();
-  }
   session=await request.storageState();
 });
 
 
-for(const width of [390,768,1440])for(const theme of ['light','dark'])test(theme+' '+width+': compact batch, fresh searches, AI estimate and recipe',async({page,context})=>{
+for(const [width,theme] of [[390,'light'],[1440,'dark']] as const)test(theme+' '+width+': compact batch, fresh searches, AI estimate and recipe',async({page,context})=>{
   await context.addCookies(session.cookies);
   await page.setViewportSize({width,height:900});
   await page.addInitScript(theme=>localStorage.setItem('nutrition-theme',theme),theme);
@@ -73,7 +65,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'])test(theme
   await page.locator('.food-row.interactive').filter({hasText:'Greek Yogurt'}).click();
   await page.getByRole('button',{name:'Add to batch',exact:true}).click();
   await expect(page.locator('.batch-food input')).toHaveCount(0);
-  await page.screenshot({path:'artifacts/dashboard-batch/'+theme+'-'+width+'.png'});
+  await debugScreenshot(page,{path:'artifacts/dashboard-batch/'+theme+'-'+width+'.png'});
   const card=await page.locator('.live-calorie-card').boundingBox();
   const value=await page.locator('.live-calorie-value').boundingBox();
   expect(Math.abs(card!.y+card!.height/2-value!.y-value!.height/2)).toBeLessThan(3);

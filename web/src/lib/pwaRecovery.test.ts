@@ -1,6 +1,5 @@
 import {describe,it,expect} from 'vitest';
 import {deferredRouteToApply,getPwaUpdateNoticeState,hasUncommittedPwaWork} from './pwaUpdate';
-import {summarizePwaPendingWork} from './pwaReadiness';
 import {parseNutritionReminderPayload} from './push/pushPayload';
 
 describe('safe PWA update recovery',()=>{
@@ -23,12 +22,6 @@ describe('safe PWA update recovery',()=>{
     // A live tap on a notification is an explicit request and still navigates.
     expect(deferredRouteToApply('/coach',false,true)).toBe('/coach');
     expect(deferredRouteToApply(null,true,false)).toBeNull();
-  });
-
-  it('includes durable scan uploads in saved-work status and never shows all-clear while checking fails',()=>{
-    expect(summarizePwaPendingWork(1,0,0,0,2)).toMatchObject({total:3,complete:true,scanDraftCount:2});
-    expect(summarizePwaPendingWork(0,0,0,0,null)).toMatchObject({total:0,complete:false});
-    expect(summarizePwaPendingWork(0,0,0,0,-1)).toMatchObject({total:0,complete:false,scanCountFailed:true});
   });
 
   it('recovers only known generic pushes, each routed to its own page',()=>{

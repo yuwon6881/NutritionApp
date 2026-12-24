@@ -21,6 +21,7 @@ test('two tabs retain offline edits across reload and drain both edits after rec
   await page.goto('/');await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
   const second=await context.newPage();await second.goto('/');await expect(second.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
   await controlled(page);await controlled(second);
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
   await context.setOffline(true);await weight(page,'81');await weight(second,'82');
   await expect.poll(()=>queueCount(page)).toBe(2);
   await page.reload();await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();

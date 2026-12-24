@@ -18,7 +18,7 @@ public sealed class GoogleHealthUploadRetryTests
     public async Task An_in_progress_create_is_canceled_by_the_pass_budget_and_never_resent()
     {
         await using var fixture = await Fixture.Create();
-        var interrupted = await fixture.Process(new StalledHandler(), TimeSpan.FromSeconds(2));
+        var interrupted = await fixture.Process(new StalledHandler(), TimeSpan.FromMilliseconds(150));
         Assert.Equal(1, interrupted.Unknown);
         Assert.Equal("unknown", await fixture.State());
         var result = await fixture.Process(new Handler(Ok));

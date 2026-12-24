@@ -15,24 +15,9 @@ using static Nutrition.Tests.PersonalApiTokensTests;
 
 namespace Nutrition.Tests;
 
-public sealed class PersonalApiReadsTests : IDisposable
+public sealed class PersonalApiReadsTests(SharedApiFactory factory) : IClassFixture<SharedApiFactory>
 {
-    private readonly string file = Path.Combine(Path.GetTempPath(), $"personal-reads-{Guid.NewGuid():N}.db");
-    private readonly WebApplicationFactory<Program> factory;
     private readonly DateOnly today = ProfileClock.Today(null);
-
-    public PersonalApiReadsTests()
-    {
-        factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Development");
-            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Database:SqlitePath"] = file,
-                ["PublicOrigin"] = "https://localhost"
-            }));
-        });
-    }
 
     [Fact]
     public async Task DailyTotals_UseDatedTargets_KeepUnknownNutrientsNull_AndExcludeOtherAccounts()
@@ -195,12 +180,12 @@ public sealed class PersonalApiReadsTests : IDisposable
 
     private async Task<(string Alice, string Bob)> SeedAccounts()
     {
-        var alice = await SeedSession(factory, "alice");
-        var bob = await SeedSession(factory, "bob");
+        var (aliceUser, alice) = await factory.SeedUserAndSessionAsync("alice");
+        var (bobUser, bob) = await factory.SeedUserAndSessionAsync("bob");
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDb>();
-        var aliceId = await db.Users.Where(u => u.DisplayName == "alice").Select(u => u.Id).SingleAsync();
-        var bobId = await db.Users.Where(u => u.DisplayName == "bob").Select(u => u.Id).SingleAsync();
+        var aliceId = aliceUser.Id;
+        var bobId = bobUser.Id;
 
         db.CurrentUser = aliceId;
         db.Plans.AddRange(
@@ -250,13 +235,5 @@ public sealed class PersonalApiReadsTests : IDisposable
         var agent = factory.CreateClient();
         agent.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secret);
         return agent;
-    }
-
-    public void Dispose()
-    {
-        factory.Dispose();
-        using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=" + file);
-        Microsoft.Data.Sqlite.SqliteConnection.ClearPool(connection);
-        File.Delete(file);
     }
 }

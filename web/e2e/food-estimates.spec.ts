@@ -1,26 +1,20 @@
-import { ensureAcceptedPlan } from './helpers/acceptedPlan';
+import { debugScreenshot } from './helpers/screenshots';
 import { test, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
-import { signInApi } from './signIn';
 
 const origin = process.env.NUTRITION_TEST_URL ?? 'http://127.0.0.1:5088';
 const headers = { Origin: origin, 'X-Nutrition-Request': '1' };
 let session: Awaited<ReturnType<APIRequestContext['storageState']>>;
 
 test.beforeEach(async ({ request, context }) => {
-  expect((await request.post('/api/auth/dev-reset', { headers })).ok()).toBeTruthy();
-  const response = await signInApi(request, 'test-food-estimates');
-  expect(response.ok(), await response.text()).toBeTruthy();
-  const state = await (await request.get('/api/state')).json();
-  const saved = await request.post('/api/sync', { headers, data: {
-    id: randomUUID(), recordId: state.id, kind: 'profile', expectedRevision: state.profileRevision, delete: false, data: {
+  // A fresh account per test: each one starts with an empty diary.
+  const seeded = await request.post('/api/auth/dev-seed', { headers, data: {
+    username: 'test-food-estimates', acceptPlan: true, profile: {
       age: 30, dateOfBirth: '1996-03-14', heightCm: 170, weightKg: 80, sex: 'female', activity: 1.4, goal: 'maintain', maintenance: 2500,
       proteinGrams: null, resistanceTraining: false, pregnancyOrBreastfeeding: false, medicalNutrition: false,
       timeZone: 'Asia/Kuala_Lumpur', phaseMode: 'open', energyAdjustmentPercent: 0,
     },
   } });
-  expect(saved.ok(), await saved.text()).toBeTruthy();
-  await ensureAcceptedPlan(request);
+  expect(seeded.ok(), await seeded.text()).toBeTruthy();
   session = await request.storageState();
   await context.addCookies(session.cookies);
 });
@@ -147,13 +141,13 @@ test('the estimate cards fit every width in both themes', async ({ page, context
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
       if (width < 1024) for (const button of await card(page).getByRole('button').all())
         expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      await card(page).screenshot({ path: test.info().outputPath(`cards-${colorScheme}-${width}.png`) });
+      await debugScreenshot(card(page), { path: test.info().outputPath(`cards-${colorScheme}-${width}.png`) });
     }
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await card(page).getByRole('button', { name: 'Review batch' }).click();
   await expect(page.getByRole('heading', { name: 'Batch (1 food)' })).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath('batch-390.png') });
+  await debugScreenshot(page, { path: test.info().outputPath('batch-390.png') });
 });
 
 test('a manual entry saves exactly the amounts it shows while typing and after leaving each field', async ({ page, request }) => {

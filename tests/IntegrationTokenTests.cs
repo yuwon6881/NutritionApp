@@ -15,7 +15,7 @@ public sealed class IntegrationTokenTests : IAsyncLifetime
     private readonly string dbPath = Path.Combine(Path.GetTempPath(), $"nutrition-peer-{Guid.NewGuid()}.db");
 
     private AppDb Open(Guid userId)
-        => new(new DbContextOptionsBuilder<AppDb>().UseSqlite($"Data Source={dbPath}").Options)
+        => new(new DbContextOptionsBuilder<AppDb>().UseSqlite($"Data Source={dbPath};Pooling=False").Options)
         {
             CurrentUser = userId
         };
@@ -29,14 +29,14 @@ public sealed class IntegrationTokenTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await using var db = new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite($"Data Source={dbPath}").Options);
+        await using var db = new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite($"Data Source={dbPath};Pooling=False").Options);
         await db.Database.EnsureCreatedAsync();
     }
 
     public Task DisposeAsync()
     {
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        if (File.Exists(dbPath)) File.Delete(dbPath);
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+            if (File.Exists(dbPath + suffix)) File.Delete(dbPath + suffix);
         return Task.CompletedTask;
     }
 

@@ -1,35 +1,26 @@
 import {test,expect,type Page,type APIRequestContext} from '@playwright/test';
-import {randomUUID} from 'node:crypto';
-import {signInApi} from './signIn';
+import {assertMobileNavFit} from './helpers/boundary-support';
+import {seedMobileUser,todayInTestZone} from './helpers/seed';
 
-const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
-const headers={Origin:origin,'X-Nutrition-Request':'1'};
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
-  const response=await signInApi(request,'redesign-a11y-review');
-  expect(response.ok(),await response.text()).toBeTruthy();
-  const state=await (await request.get('/api/state')).json();
-  const save=async(kind:string,data:unknown,recordId=randomUUID())=>{
-    const saved=await request.post('/api/sync',{headers,data:{id:randomUUID(),kind,recordId,expectedRevision:0,delete:false,data}});
-    expect(saved.ok(),await saved.text()).toBeTruthy();
-  };
-  await save('profile',{dateOfBirth:'1996-03-14',age:30,heightCm:170,weightKg:81,sex:'female',activity:1.4,goal:'maintain',maintenance:2500,timeZone:'Asia/Kuala_Lumpur',phaseMode:'open',energyAdjustmentPercent:0},state.id);
-  const preview=await (await request.get('/api/coach/preview')).json();
-  expect((await request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:preview.revision}})).ok()).toBeTruthy();
-  const current=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  for(let offset=13;offset>=0;offset--){
+  const current=todayInTestZone();
+  const extraWeights=[];
+  const extraEntries=[];
+  for(let offset=13;offset>=7;offset--){
     const day=new Date(`${current}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-offset);
     const date=day.toISOString().slice(0,10);
-    await save('weight',{date,kg:80.5+offset*.06+(offset%3)*.12});
-    await save('entry',{date,name:'Greek yogurt, berries and rolled oats',calories:420,protein:28,carbs:52,fat:12,fiber:7,quantity:1,unit:'serving',time:'08:00'});
+    extraWeights.push({date,kg:80.5+offset*.06+(offset%3)*.12});
+    extraEntries.push({date,name:'Greek yogurt, berries and rolled oats',calories:420,protein:28,carbs:52,fat:12,fiber:7,quantity:1,unit:'serving',time:'08:00'});
   }
-  await save('entry',{date:current,name:'Grilled chicken with brown rice and vegetables',calories:640,protein:46,carbs:68,fat:18,fiber:9,quantity:1,unit:'serving',time:'12:30'});
-  session=await request.storageState();
+  session=await seedMobileUser(request,'redesign-a11y-review',[
+    {name:'Greek yogurt, berries and rolled oats',calories:420,protein:28,carbs:52,fat:12,fiber:7,quantity:1,unit:'serving',time:'08:00'},
+    {name:'Grilled chicken with brown rice and vegetables',calories:640,protein:46,carbs:68,fat:18,fiber:9,quantity:1,unit:'serving',time:'12:30'},
+  ],{extraWeights,extraEntries});
 });
 
-for(const width of [390,768,1440])for(const theme of ['light','dark']){
+for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
   test(`${theme} ${width}px: redesign font, theme, field size, and controls contract`,async({page,context})=>{
     await context.addCookies(session.cookies);
     await page.setViewportSize({width,height:900});
@@ -146,6 +137,16 @@ test('200% text enlargement on dense Dashboard and Log food without clipping or 
   expect(overlap(leftBox!,ringBox!)).toBe(false);
   expect(overlap(ringBox!,targetBox!)).toBe(false);
   expect(overlap(leftBox!,targetBox!)).toBe(false);
+
+  // Every page keeps its content inside the phone, and the nav stays tappable and separate.
+  for(const name of ['Food Log','Coach','Settings','Dashboard']){
+    await page.locator('.nav-mobile-items').getByRole('button',{name,exact:true}).click();
+    await expect(page.locator('[data-page-heading]')).toHaveText(name);
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth),{message:`${name} overflows at 200% text`}).toBeLessThanOrEqual(viewportWidth+1);
+    await assertMobileNavFit(page);
+  }
+  const navBoxes=await page.locator('.nav-mobile-items .button').evaluateAll(buttons=>buttons.map(button=>{const {left,right}=button.getBoundingClientRect();return {left,right};}));
+  for(let i=1;i<navBoxes.length;i++)expect(navBoxes[i].left).toBeGreaterThanOrEqual(navBoxes[i-1].right-1);
 
   // Open Log food sheet under 200% zoom
   const launcher=page.getByRole('button',{name:'Add entry',exact:true});

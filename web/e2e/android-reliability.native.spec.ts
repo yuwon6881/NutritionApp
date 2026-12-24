@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { signInApi } from './signIn';
@@ -47,7 +48,7 @@ for (const width of [390, 768, 1440]) for (const theme of ['light', 'dark']) {
     await expect(page.getByRole('definition').filter({ hasText: '1.0.1 build 1234' })).toBeVisible();
     await expect(page.getByText('Android diagnostics', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Check for updates', exact: true })).toHaveCount(0);
-    await page.screenshot({ path: info.outputPath('native-settings.png'), fullPage: true });
+    await debugScreenshot(page,{ path: info.outputPath('native-settings.png'), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   });
 }

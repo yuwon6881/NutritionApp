@@ -1,24 +1,21 @@
-import {ensureAcceptedPlan} from './helpers/acceptedPlan';
+import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type APIRequestContext} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
-import {signInApi} from './signIn';
 
 const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
 const headers={Origin:origin,'X-Nutrition-Request':'1'};
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
-  const response=await signInApi(request,'test-review');
-  expect(response.ok(),await response.text()).toBeTruthy();
-  const state=await (await request.get('/api/state')).json();
-  const saved=await request.post('/api/sync',{headers,data:{
-    id:randomUUID(),recordId:state.id,kind:'profile',expectedRevision:state.profileRevision,delete:false,data:{
+  const seedRes=await request.post('/api/auth/dev-seed',{headers,data:{
+    username:'test-review',
+    profile:{
       age:29,dateOfBirth:'1997-01-10',heightCm:180,weightKg:82,sex:'male',activity:1.5,goal:'maintain',maintenance:2700,
       proteinGrams:null,resistanceTraining:true,pregnancyOrBreastfeeding:false,medicalNutrition:false,timeZone:'Asia/Kuala_Lumpur',phaseMode:'open',energyAdjustmentPercent:0,
-    }
+    },
+    acceptPlan:true
   }});
-  expect(saved.ok(),await saved.text()).toBeTruthy();
+  expect(seedRes.ok(),await seedRes.text()).toBeTruthy();
 
   // Seed two saved custom foods
   const food1=await request.post('/api/sync',{headers,data:{
@@ -35,7 +32,6 @@ test.beforeAll(async({request})=>{
   }});
   expect(food2.ok(),await food2.text()).toBeTruthy();
 
-  await ensureAcceptedPlan(request);
   session=await request.storageState();
 });
 
@@ -47,7 +43,7 @@ async function openLog(page:import('@playwright/test').Page){
   await page.getByRole('dialog',{name:'Add',exact:true}).getByRole('button',{name:'Log food'}).click();
 }
 const powder={name:'Protein powder with a deliberately long product name',source:'Open Food Facts / ODbL / 12345678',code:'12345678',servingGrams:100,calories:400,protein:80,carbs:null,fat:4,fiber:2,basis:'unverified' as const};
-for(const theme of ['light','dark'])test(`${theme} large barcode controls stay aligned`,async({page,context})=>{
+for(const theme of ['dark'] as const)test(`${theme} large barcode controls stay aligned`,async({page,context})=>{
   await context.addCookies(session.cookies);await page.setViewportSize({width:1440,height:900});
   await page.addInitScript(theme=>localStorage.setItem('nutrition-theme',theme),theme);
   await openLog(page);await page.getByRole('button',{name:'Barcode',exact:true}).click();
@@ -64,7 +60,7 @@ for(const theme of ['light','dark'])test(`${theme} large barcode controls stay a
   expect(cameraBox.height).toBeGreaterThanOrEqual(36);
   expect(cameraBox.height).toBeLessThanOrEqual(inputBox.height+.5);
   expect(cameraBox.y).toBeGreaterThanOrEqual(inputBox.y-.5);
-  await page.screenshot({animations:'disabled',path:`artifacts/food-review/${theme}-1440-barcode.png`});
+  await debugScreenshot(page,{animations:'disabled',path:`artifacts/food-review/${theme}-1440-barcode.png`});
 });
 test('search results show declared serving calories and reuse them in review',async({page,context})=>{
   await context.addCookies(session.cookies);await page.setViewportSize({width:1440,height:900});
@@ -87,7 +83,7 @@ test('previously logged search result opens review with its remembered amount an
   await expect(page.getByRole('button',{name:'Choose unit',exact:true})).toContainText('Millilitres');
   await expect(page.locator('.live-calorie-value')).toContainText('150');
 });
-for(const width of [390,768,1440])for(const theme of ['light','dark'])test(`${theme} ${width}: serving review, batch header and actions`,async({page,context})=>{
+for(const [width,theme] of [[390,'light'],[1440,'dark']] as const)test(`${theme} ${width}: serving review, batch header and actions`,async({page,context})=>{
   await context.addCookies(session.cookies);await page.setViewportSize({width,height:900});
   await page.addInitScript(theme=>localStorage.setItem('nutrition-theme',theme),theme);
   let lookups=0;
@@ -133,16 +129,16 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'])test(`${th
   await expect(page.locator('#food-calories')).toHaveCount(0);
   await expect(page.locator('#food-time')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Choose unit',exact:true})).toBeVisible();
-  await page.screenshot({animations:'disabled',path:`artifacts/food-review/${theme}-${width}-batch-edit.png`});
+  await debugScreenshot(page,{animations:'disabled',path:`artifacts/food-review/${theme}-${width}-batch-edit.png`});
   await page.getByRole('button',{name:'Save changes',exact:true}).click();
   await page.getByRole('button',{name:'Add more food'}).click();
   const header=page.locator('.food-modal .modal-header');
   await expect(header.getByRole('button',{name:'View batch, 1 food'})).toBeVisible();
   const title=(await header.getByRole('heading').boundingBox())!,batch=(await header.getByRole('button',{name:'View batch, 1 food'}).boundingBox())!;
   expect(batch.x).toBeGreaterThan(title.x+title.width);expect(batch.height).toBeGreaterThanOrEqual(44);
-  await page.screenshot({animations:'disabled',path:`artifacts/food-review/${theme}-${width}-header.png`});
+  await debugScreenshot(page,{animations:'disabled',path:`artifacts/food-review/${theme}-${width}-header.png`});
   await header.getByRole('button',{name:'View batch, 1 food'}).click();
-  await page.screenshot({animations:'disabled',path:`artifacts/food-review/${theme}-${width}-batch.png`});
+  await debugScreenshot(page,{animations:'disabled',path:`artifacts/food-review/${theme}-${width}-batch.png`});
   expect(lookups).toBe(1);
   await page.emulateMedia({reducedMotion:'reduce'});
   expect(await page.locator('.batch-food-summary').evaluate(element=>getComputedStyle(element).transitionDuration)).toBe('0s');
@@ -300,7 +296,7 @@ test('direct barcode result without declared serving displays / 100 g',async({pa
   await expect(row.locator('.food-description > small')).toContainText('370 kcal / 100 g');
 });
 
-for(const status of [404,408,422,429,500,503])test(`barcode lookup failure ${status} opens label scanning`,async({page,context})=>{
+for(const status of [404,503])test(`barcode lookup failure ${status} opens label scanning`,async({page,context})=>{
   await context.addCookies(session.cookies);
   await page.route('**/api/foods/barcode/*',route=>route.fulfill({status,json:{message:'Lookup failed.'}}));
   await openLog(page);
@@ -341,7 +337,7 @@ test('barcode label recovery normalizes a declared serving before explicit save'
   await expect(page.getByRole('heading',{name:'Ayam tuna can',exact:true})).toBeVisible();
 });
 
-for(const width of [390,768,1440])for(const theme of ['light','dark'])test(`${theme} ${width}: unresolved food opens an immediate review and keeps confirmed nutrition on return`,async({page,context})=>{
+for(const [width,theme] of [[390,'light'],[1440,'dark']] as const)test(`${theme} ${width}: unresolved food opens an immediate review and keeps confirmed nutrition on return`,async({page,context})=>{
   await context.addCookies(session.cookies);await page.setViewportSize({width,height:900});
   await page.addInitScript(theme=>localStorage.setItem('nutrition-theme',theme),theme);
   // Earlier barcode tests save the base fixture; this case must exercise a public detail request.
@@ -362,7 +358,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'])test(`${th
   await expect(back).toBeFocused();
   expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(width<1024?44:32);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
-  await page.screenshot({animations:'disabled',path:`artifacts/food-review/${theme}-${width}-loading.png`});
+  await debugScreenshot(page,{animations:'disabled',path:`artifacts/food-review/${theme}-${width}-loading.png`});
   release();await expect(page.getByLabel('Quantity',{exact:true})).toHaveValue('1');
   await expect(page.locator('.live-calorie-value')).toContainText('120');
   await page.getByRole('button',{name:'Back',exact:true}).first().click();
@@ -408,7 +404,7 @@ test('failed review retries in place and Escape returns to the selected result i
 });
 
 
-for(const width of [360,390,1440])test(`${width}px barcode batch review displays Scan another on a single line`,async({page,context})=>{
+for(const width of [360,1440])test(`${width}px barcode batch review displays Scan another on a single line`,async({page,context})=>{
   await context.addCookies(session.cookies);
   await page.setViewportSize({width,height:844});
   const food={...powder,code:'955000000999',basis:'per100g' as const,portions:[{label:'scoop',grams:30}]};

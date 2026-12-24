@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type Page,type Locator} from '@playwright/test';
 import {seedMobileUser} from './helpers/seed';
 
@@ -105,7 +106,7 @@ test('844x390 landscape manual entry food dialog meal time popover fits viewport
   await mealTimeTrigger.scrollIntoViewIfNeeded();
   await expect(mealTimeTrigger).toBeVisible();
   await assertViewportContained(page);
-  await page.screenshot({path:'artifacts/picker-boundaries/landscape-editor-normal.png'});
+  await debugScreenshot(page,{path:'artifacts/picker-boundaries/landscape-editor-normal.png'});
 
   await mealTimeTrigger.click();
   const timePopover=reviewModal.getByRole('dialog',{name:'Choose Meal time',exact:true});
@@ -128,7 +129,7 @@ test('844x390 landscape manual entry food dialog meal time popover fits viewport
     }
   }
 
-  await page.screenshot({path:'artifacts/picker-boundaries/landscape-time-picker-openmenu.png'});
+  await debugScreenshot(page,{path:'artifacts/picker-boundaries/landscape-time-picker-openmenu.png'});
 
   await page.keyboard.press('Escape');
   await expect(timePopover).toHaveCount(0);
@@ -162,7 +163,7 @@ test('360x800 normal and 200% root text portion unit and meal time reachability 
   const reviewModal=page.getByRole('dialog',{name:'Review food',exact:true});
   await expect(reviewModal).toBeVisible();
   await assertViewportContained(page);
-  await page.screenshot({path:'artifacts/picker-boundaries/portrait-editor-normal.png'});
+  await debugScreenshot(page,{path:'artifacts/picker-boundaries/portrait-editor-normal.png'});
 
   const unitTrigger=reviewModal.getByRole('button',{name:'Choose unit',exact:true});
   await unitTrigger.scrollIntoViewIfNeeded();
@@ -172,7 +173,7 @@ test('360x800 normal and 200% root text portion unit and meal time reachability 
   const unitListbox=reviewModal.getByRole('listbox',{name:'Unit',exact:true});
   await expect(unitListbox).toBeVisible();
   await assertPopoverUnclipped(unitListbox);
-  await page.screenshot({path:'artifacts/picker-boundaries/portrait-unit-select-openmenu.png'});
+  await debugScreenshot(page,{path:'artifacts/picker-boundaries/portrait-unit-select-openmenu.png'});
 
   const gramsOption=unitListbox.getByRole('option',{name:'Grams',exact:true});
   await assertElementUncovered(gramsOption);
@@ -188,7 +189,7 @@ test('360x800 normal and 200% root text portion unit and meal time reachability 
   const timePopover=reviewModal.getByRole('dialog',{name:'Choose Meal time',exact:true});
   await expect(timePopover).toBeVisible();
   await assertPopoverUnclipped(timePopover);
-  await page.screenshot({path:'artifacts/picker-boundaries/portrait-time-picker-openmenu.png'});
+  await debugScreenshot(page,{path:'artifacts/picker-boundaries/portrait-time-picker-openmenu.png'});
 
   const doneButton=timePopover.getByRole('button',{name:'Done',exact:true});
   await assertElementUncovered(doneButton);
@@ -198,14 +199,14 @@ test('360x800 normal and 200% root text portion unit and meal time reachability 
 
   await page.addStyleTag({content:'html{font-size:200%!important}'});
   await assertViewportContained(page);
-  await page.screenshot({path:'artifacts/picker-boundaries/portrait-200pct-text-shortheight.png'});
+  await debugScreenshot(page,{path:'artifacts/picker-boundaries/portrait-200pct-text-shortheight.png'});
 
   await unitTrigger.scrollIntoViewIfNeeded();
   await assertElementUncovered(unitTrigger);
   await unitTrigger.click();
   await expect(unitListbox).toBeVisible();
   await assertPopoverUnclipped(unitListbox);
-  await page.screenshot({path:'artifacts/picker-boundaries/portrait-200pct-unit-openmenu.png'});
+  await debugScreenshot(page,{path:'artifacts/picker-boundaries/portrait-200pct-unit-openmenu.png'});
 
   const servingOption=unitListbox.getByRole('option',{name:'Serving (weight unknown)',exact:true});
   await servingOption.scrollIntoViewIfNeeded();
@@ -219,7 +220,7 @@ test('360x800 normal and 200% root text portion unit and meal time reachability 
   await mealTimeTrigger.click();
   await expect(timePopover).toBeVisible();
   await assertPopoverUnclipped(timePopover);
-  await page.screenshot({path:'artifacts/picker-boundaries/portrait-200pct-time-openmenu.png'});
+  await debugScreenshot(page,{path:'artifacts/picker-boundaries/portrait-200pct-time-openmenu.png'});
 
   const nowButton=timePopover.getByRole('button',{name:'Now',exact:true});
   await assertElementUncovered(nowButton);

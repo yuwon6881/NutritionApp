@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signIn} from './signIn';
@@ -40,6 +41,7 @@ test('rapid offline preferences survive reload and sync without overwriting each
   await page.reload();
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await expect(page.locator('#settings-weight-unit-lb')).toBeVisible();
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
   await context.setOffline(true);
   // All handlers see the same render, while IndexedDB commits serialize afterwards.
   await page.evaluate(()=>{
@@ -86,7 +88,7 @@ for(const theme of ['light','dark'])test(`${theme} 1440: reminder day and time s
   await time.locator('.custom-time-display').click();
   const picker=page.getByRole('dialog',{name:'Choose Time',exact:true});
   await expect(picker).toBeVisible();
-  await page.screenshot({animations:'disabled',path:`artifacts/settings-controls/${theme}-1440-reminder.png`});
+  await debugScreenshot(page,{animations:'disabled',path:`artifacts/settings-controls/${theme}-1440-reminder.png`});
   // Clicking an hour previews inside the popover without applying until Done is pressed.
   await picker.getByRole('listbox',{name:'Hour'}).getByRole('button',{name:'09',exact:true}).click();
   await expect(picker.locator('.custom-time-current')).toHaveText('09:00 AM');
@@ -111,7 +113,7 @@ test('390: reminder fields stack and stay inside the page',async({page})=>{
   await time.scrollIntoViewIfNeeded();
   expect((await time.boundingBox())!.y).toBeGreaterThan((await day.boundingBox())!.y+20);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
-  await page.screenshot({animations:'disabled',path:'artifacts/settings-controls/390-reminder.png'});
+  await debugScreenshot(page,{animations:'disabled',path:'artifacts/settings-controls/390-reminder.png'});
 });
 
 test('1440: coaching setting controls share one width',async({page})=>{
@@ -122,7 +124,7 @@ test('1440: coaching setting controls share one width',async({page})=>{
   await checkIn.scrollIntoViewIfNeeded();
   const [basisBox,checkInBox]=[(await basis.boundingBox())!,(await checkIn.boundingBox())!];
   expect(Math.abs(basisBox.width-checkInBox.width)).toBeLessThan(2);
-  await page.screenshot({animations:'disabled',path:'artifacts/settings-controls/1440-coaching.png'});
+  await debugScreenshot(page,{animations:'disabled',path:'artifacts/settings-controls/1440-coaching.png'});
 });
 
 test('personal API tokens can be created and revoked in Settings', async ({ page }) => {
@@ -144,7 +146,7 @@ test('personal API tokens can be created and revoked in Settings', async ({ page
   await expect(secret).toHaveValue(/nut_pat_[a-f0-9]{64}/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
   await secret.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: test.info().outputPath('token-created.png') });
+  await debugScreenshot(page,{ path: test.info().outputPath('token-created.png') });
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(secret).toHaveCount(0);
   await expect(page.getByText('Read only', { exact: true })).toBeVisible();

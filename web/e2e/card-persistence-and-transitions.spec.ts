@@ -19,7 +19,6 @@ async function saveProfileAndAccept(request:APIRequestContext,userId:string,expe
 const activeSlide=(card:Locator)=>card.locator('.swipe-carousel-slide:not([inert])');
 
 test('Energy card Coaching guidance choice survives mid-tween tap, resize, navigation, and reload',async({page,request,context})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
   const session=await signInApi(request,'energy-view-persist');
   expect(session.ok(),await session.text()).toBeTruthy();
   const state=await (await request.get('/api/state')).json();
@@ -63,7 +62,6 @@ test('Energy card Coaching guidance choice survives mid-tween tap, resize, navig
 });
 
 async function openDashboardAccount(request:APIRequestContext,username:string){
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
   const session=await signInApi(request,username);
   expect(session.ok(),await session.text()).toBeTruthy();
   const state=await (await request.get('/api/state')).json();
@@ -123,7 +121,6 @@ test('all charts and goal history stay intact across cut, bulk, and maintenance 
   page.on('pageerror',err=>errors.push(err.message));
   page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text());});
 
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
   const session=await signInApi(request,'goal-transitions');
   expect(session.ok(),await session.text()).toBeTruthy();
   let state=await (await request.get('/api/state')).json();

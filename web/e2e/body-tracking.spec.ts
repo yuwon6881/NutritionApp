@@ -153,6 +153,11 @@ test('creates, edits, and deletes a measurement record through the real API',asy
   await expect(page.locator('.body-measurement-summary')).toContainText('81.2');
   await expect(page.locator('.body-measurement-summary')).toContainText('18.5%');
   await page.getByRole('button',{name:'Edit record',exact:true}).click();
+  await editor.getByLabel('Body fat (%)',{exact:true}).fill('');
+  await editor.getByRole('button',{name:'Save body record'}).click();
+  await expect(page.locator('.body-measurement-summary')).not.toContainText('18.5%');
+  await expect(page.locator('.body-measurement-summary')).toContainText('81.2');
+  await page.getByRole('button',{name:'Edit record',exact:true}).click();
   await editor.getByRole('button',{name:'Delete record',exact:true}).click();
   const confirm=page.getByRole('dialog',{name:'Delete Body record?'});
   await confirm.getByRole('button',{name:'Keep record'}).click();

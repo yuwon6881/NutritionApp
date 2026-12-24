@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {ensureAcceptedPlan} from './helpers/acceptedPlan';
 import {test, expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
@@ -55,7 +56,7 @@ for (const theme of ['light', 'dark']) {
         await page.evaluate(value => {document.documentElement.dataset.theme = value;}, theme);
         await expect(card).toContainText('4,321');
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
-        await card.screenshot({path: testInfo.outputPath(`saved-steps-${theme}-${width}.png`)});
+        await debugScreenshot(card,{path: testInfo.outputPath(`saved-steps-${theme}-${width}.png`)});
       }
       expect(refreshes).toBe(1);
       releaseProvider();

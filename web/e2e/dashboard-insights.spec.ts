@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type APIRequestContext,type Locator} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signInApi} from './signIn';
@@ -12,7 +13,6 @@ const daysAgo=(offset:number)=>{const day=new Date(`${current}T12:00:00Z`);day.s
 const weekdayOffset=(new Date(`${current}T12:00:00Z`).getUTCDay()+6)%7;
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
   const response=await signInApi(request,'insights-review');
   expect(response.ok(),await response.text()).toBeTruthy();
   const state=await (await request.get('/api/state')).json();
@@ -101,7 +101,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
     // Every day is at least a 44 px target at every width.
     for(const box of await days.evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().toJSON())))expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(44);
-    await page.screenshot({path:`artifacts/ui-uplift/dashboard-insights-${theme}-${width}.png`,fullPage:true,animations:'disabled'});
+    await debugScreenshot(page,{path:`artifacts/ui-uplift/dashboard-insights-${theme}-${width}.png`,fullPage:true,animations:'disabled'});
 
     // The Weight card summarizes the cleaned trend, then swipes to the scale readings and to both
     // together; the latest weigh-ins sit in their own card at the foot of the Dashboard.

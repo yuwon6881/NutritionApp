@@ -10,12 +10,12 @@ namespace Nutrition.Tests;
 /// Reminders are woken by one scheduled task per due time instead of a job that polls every few minutes.
 public sealed class NutritionCheckInWakeTests : IAsyncLifetime
 {
-    private readonly string dbPath = Path.Combine(Path.GetTempPath(), $"nutrition-wake-{Guid.NewGuid():N}.db");
+    private readonly Microsoft.Data.Sqlite.SqliteConnection connection = new("Data Source=:memory:");
     private readonly Guid userId = Guid.NewGuid();
     // Monday 2026-09-21 12:01 UTC = 20:01 in Kuala Lumpur.
     private readonly DateTimeOffset now = new(2026, 9, 21, 12, 1, 0, TimeSpan.Zero);
 
-    private AppDb Open() => new(new DbContextOptionsBuilder<AppDb>().UseSqlite($"Data Source={dbPath}").Options) { CurrentUser = userId };
+    private AppDb Open() => new(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options) { CurrentUser = userId };
 
     private static IConfiguration Config() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
@@ -25,17 +25,16 @@ public sealed class NutritionCheckInWakeTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        await connection.OpenAsync();
         await using var db = Open();
         await db.Database.EnsureCreatedAsync();
         db.Users.Add(new AppUser { Id = userId, DisplayName = "wake", IdentitySubject = $"wake_{userId:N}", ProfileJson = Json.Write(new Profile { TimeZone = "Asia/Kuala_Lumpur" }) });
         await db.SaveChangesAsync();
     }
 
-    public Task DisposeAsync()
+    public async Task DisposeAsync()
     {
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        if (File.Exists(dbPath)) File.Delete(dbPath);
-        return Task.CompletedTask;
+        await connection.DisposeAsync();
     }
 
     [Fact]

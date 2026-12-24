@@ -13,58 +13,28 @@ using Xunit;
 
 namespace Nutrition.Tests;
 
-public class DiaryEndpointsTests
+public class DiaryEndpointsTests(SharedApiFactory factory) : IClassFixture<SharedApiFactory>
 {
-    private sealed class TestFactory(string dbPath) : WebApplicationFactory<Program>
+    private async Task WithClient(Func<HttpClient, AppDb, AppUser, AppUser, Task> test)
     {
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+
+        var userA = await TestUsers.CreateAsync(db, $"alice-{Guid.NewGuid():N}");
+        var userB = await TestUsers.CreateAsync(db, $"bob-{Guid.NewGuid():N}");
+        db.MaintenanceAccess = true;
+
+        var tokenA = Guid.NewGuid().ToString("N");
+        db.Sessions.Add(new Session
         {
-            builder.UseEnvironment("Development");
-            builder.ConfigureAppConfiguration((_, config) =>
-            {
-                config.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["Database:SqlitePath"] = dbPath,
-                    ["PublicOrigin"] = "https://localhost"
-                });
-            });
-        }
-    }
+            UserId = userA.Id,
+            Hash = AuthService.Hash(tokenA),
+            Expires = DateTime.UtcNow.AddDays(1)
+        });
+        await db.SaveChangesAsync();
 
-    private static async Task WithClient(Func<HttpClient, AppDb, AppUser, AppUser, Task> test)
-    {
-        var tempDb = Path.Combine(Path.GetTempPath(), $"nutrition-test-{Guid.NewGuid():N}.db");
-        try
-        {
-            using var factory = new TestFactory(tempDb);
-            using var scope = factory.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppDb>();
-            await db.Database.EnsureCreatedAsync();
-
-            var userA = await TestUsers.CreateAsync(db, "alice");
-            var userB = await TestUsers.CreateAsync(db, "bob");
-            db.MaintenanceAccess = true;
-
-            var tokenA = Guid.NewGuid().ToString("N");
-            db.Sessions.Add(new Session
-            {
-                UserId = userA.Id,
-                Hash = AuthService.Hash(tokenA),
-                Expires = DateTime.UtcNow.AddDays(1)
-            });
-            await db.SaveChangesAsync();
-
-            var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-            client.DefaultRequestHeaders.Add("X-Nutrition-Request", "1");
-            client.DefaultRequestHeaders.Add("Origin", "https://localhost");
-            client.DefaultRequestHeaders.Add("Cookie", $"{AuthService.Cookie}={tokenA}");
-
-            await test(client, db, userA, userB);
-        }
-        finally
-        {
-            try { File.Delete(tempDb); } catch { }
-        }
+        using var client = factory.CreateBrowserClient(tokenA);
+        await test(client, db, userA, userB);
     }
 
     [Fact]

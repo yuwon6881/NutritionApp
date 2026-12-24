@@ -20,53 +20,48 @@ using Xunit;
 
 namespace Nutrition.Tests;
 
-public sealed class PersonalApiToolGatewayTests : IAsyncLifetime
+public sealed class PersonalApiToolGatewayFixture : IAsyncLifetime
 {
-    private const string Tools = "/api/personal-api/tools";
-    private const string GoldenFile = "fixtures/personal-api-tools.golden.json";
-    private readonly string file = Path.Combine(Path.GetTempPath(), $"personal-tools-{Guid.NewGuid():N}.db");
-    private WebApplicationFactory<Program> factory = null!;
-    private HttpClient browser = null!;
-    private HttpClient agent = null!;
-    private Guid userId;
+    public SharedApiFactory Factory { get; } = new();
+    public HttpClient Browser { get; private set; } = null!;
+    public HttpClient Agent { get; private set; } = null!;
+    public Guid UserId { get; private set; }
 
     public async Task InitializeAsync()
     {
-        factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Development");
-            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Database:SqlitePath"] = file,
-                ["PublicOrigin"] = "https://localhost"
-            }));
-        });
-        var session = await PersonalApiTokensTests.SeedSession(factory, "alice");
-        browser = PersonalApiTokensTests.Browser(factory, session);
-        using var created = await browser.PostAsJsonAsync("/api/personal-api-tokens", new { name = "Agent", expiresInDays = 30 });
+        var (user, session) = await Factory.SeedUserAndSessionAsync("tool-gateway");
+        UserId = user.Id;
+        Browser = Factory.CreateBrowserClient(session);
+        using var created = await Browser.PostAsJsonAsync("/api/personal-api-tokens", new { name = "Agent", expiresInDays = 30 });
         var secret = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("secret").GetString()!;
-        agent = factory.CreateClient();
-        agent.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secret);
-        using var scope = factory.Services.CreateScope();
+        Agent = Factory.CreateClient();
+        Agent.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secret);
+        using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDb>();
-        userId = await db.Users.Where(x => x.DisplayName == "alice").Select(x => x.Id).SingleAsync();
-        db.CurrentUser = userId;
+        db.CurrentUser = UserId;
         db.Entries.AddRange(
-            new DiaryEntry { Id = Guid.NewGuid(), UserId = userId, Date = new DateOnly(2026, 1, 5), Name = "Oats", Calories = 350, Protein = 12, Carbs = 60, Fat = 6 },
-            new DiaryEntry { Id = Guid.NewGuid(), UserId = userId, Date = new DateOnly(2026, 1, 5), Name = "Eggs", Calories = 150, Protein = 12, Carbs = 1, Fat = 10 });
+            new DiaryEntry { Id = Guid.NewGuid(), UserId = UserId, Date = new DateOnly(2026, 1, 5), Name = "Oats", Calories = 350, Protein = 12, Carbs = 60, Fat = 6 },
+            new DiaryEntry { Id = Guid.NewGuid(), UserId = UserId, Date = new DateOnly(2026, 1, 5), Name = "Eggs", Calories = 150, Protein = 12, Carbs = 1, Fat = 10 });
         await db.SaveChangesAsync();
     }
 
     public Task DisposeAsync()
     {
-        browser.Dispose();
-        agent.Dispose();
-        factory.Dispose();
-        using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=" + file);
-        Microsoft.Data.Sqlite.SqliteConnection.ClearPool(connection);
-        File.Delete(file);
+        Browser.Dispose();
+        Agent.Dispose();
+        Factory.Dispose();
         return Task.CompletedTask;
     }
+}
+
+public sealed class PersonalApiToolGatewayTests(PersonalApiToolGatewayFixture fixture) : IClassFixture<PersonalApiToolGatewayFixture>
+{
+    private const string Tools = "/api/personal-api/tools";
+    private const string GoldenFile = "fixtures/personal-api-tools.golden.json";
+    private WebApplicationFactory<Program> factory => fixture.Factory;
+    private HttpClient browser => fixture.Browser;
+    private HttpClient agent => fixture.Agent;
+    private Guid userId => fixture.UserId;
 
     private static StringContent Json(string body) => new(body, Encoding.UTF8, "application/json");
 

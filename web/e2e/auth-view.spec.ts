@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {expect, test} from '@playwright/test';
 
 test('signed-out Nutrition login follows the browser theme, ignores a saved choice, and stays balanced across widths', async ({page}) => {
@@ -30,7 +31,7 @@ test('signed-out Nutrition login follows the browser theme, ignores a saved choi
       expect(geometry.card?.width).toBeGreaterThan(0);
       expect(geometry.background).not.toBe('rgba(0, 0, 0, 0)');
       expect(geometry.backgroundImage).toBe('none');
-      await page.screenshot({path: test.info().outputPath(`nutrition-login-${width}-${theme}.png`), fullPage: true, animations: 'disabled'});
+      await debugScreenshot(page,{path: test.info().outputPath(`nutrition-login-${width}-${theme}.png`), fullPage: true, animations: 'disabled'});
     }
   }
 
@@ -60,7 +61,7 @@ test('cancelled Nutrition sign-in offers a neutral next step in both themes', as
         return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
       })).toBeTruthy();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-      await page.screenshot({path: test.info().outputPath(`nutrition-cancel-${width}-${theme}.png`), fullPage: true});
+      await debugScreenshot(page,{path: test.info().outputPath(`nutrition-cancel-${width}-${theme}.png`), fullPage: true});
     }
   }
 });

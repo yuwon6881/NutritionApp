@@ -16,7 +16,7 @@ using Xunit;
 
 namespace Nutrition.Tests;
 
-public sealed class CentralAuthTests : IAsyncLifetime
+public sealed class CentralAuthTests(SharedApiFactory sharedFactory) : IClassFixture<SharedApiFactory>, IAsyncLifetime
 {
     private readonly SqliteConnection connection = new("Data Source=:memory:");
     private AppDb db = null!;
@@ -168,83 +168,29 @@ public sealed class CentralAuthTests : IAsyncLifetime
     [InlineData("sepia", null)]
     public async Task Central_start_forwards_only_supported_presentation_themes(string requestedTheme, string? expectedTheme)
     {
-        var tempDb = Path.Combine(Path.GetTempPath(), $"nutrition-theme-test-{Guid.NewGuid():N}.db");
-        try
-        {
-            using var factory = new TestAppFactory(tempDb);
-            var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-            var response = await client.GetAsync($"/api/auth/central/start?theme={Uri.EscapeDataString(requestedTheme)}");
-            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-            var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(response.Headers.Location!.Query);
-            Assert.Equal(expectedTheme, query.TryGetValue("theme", out var forwarded) ? forwarded.ToString() : null);
-            Assert.Equal("S256", query["code_challenge_method"]);
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            try { if (File.Exists(tempDb)) File.Delete(tempDb); } catch { /* best-effort cleanup */ }
-        }
+        using var client = sharedFactory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var response = await client.GetAsync($"/api/auth/central/start?theme={Uri.EscapeDataString(requestedTheme)}");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(response.Headers.Location!.Query);
+        Assert.Equal(expectedTheme, query.TryGetValue("theme", out var forwarded) ? forwarded.ToString() : null);
+        Assert.Equal("S256", query["code_challenge_method"]);
     }
 
     [Fact]
-    public async Task Legacy_auth_routes_return_404()
+    public async Task Legacy_password_routes_stay_removed()
     {
-        var tempDb = Path.Combine(Path.GetTempPath(), $"nutrition-test-{Guid.NewGuid():N}.db");
-        try
+        using var anonymous = sharedFactory.CreateBrowserClient();
+        var (_, token) = await sharedFactory.SeedUserAndSessionAsync("legacy-routes");
+        using var signedIn = sharedFactory.CreateBrowserClient(token);
+        foreach (var route in new[] { "/api/auth/register", "/api/auth/login" })
         {
-            using var factory = new TestAppFactory(tempDb);
-            var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-            client.DefaultRequestHeaders.Add("X-Nutrition-Request", "1");
-            client.DefaultRequestHeaders.Add("Origin", "https://localhost");
-
-            // Unauthenticated requests are rejected as unauthenticated (routes are no longer on the unauthenticated allowlist)
-            var registerRes = await client.PostAsJsonAsync("/api/auth/register", new { username = "test", password = "password123456" });
-            Assert.True(registerRes.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Unauthorized);
-
-            var loginRes = await client.PostAsJsonAsync("/api/auth/login", new { username = "test", password = "password123456" });
-            Assert.True(loginRes.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Unauthorized);
-
-            // Authenticated requests confirm the legacy endpoints are removed (return 404)
-            using var scope = factory.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppDb>();
-            await db.Database.EnsureCreatedAsync();
-            var user = new AppUser { Id = Guid.NewGuid(), DisplayName = "Alice", IdentitySubject = "sub_test" };
-            db.Users.Add(user);
-            var token = Guid.NewGuid().ToString("N");
-            db.Sessions.Add(new Session { Hash = AuthService.Hash(token), UserId = user.Id, Expires = DateTime.UtcNow.AddDays(1) });
-            await db.SaveChangesAsync();
-
-            client.DefaultRequestHeaders.Add("Cookie", $"{AuthService.Cookie}={token}");
-            var authRegisterRes = await client.PostAsJsonAsync("/api/auth/register", new { username = "test", password = "password123456" });
-            Assert.Equal(HttpStatusCode.NotFound, authRegisterRes.StatusCode);
-
-            var authLoginRes = await client.PostAsJsonAsync("/api/auth/login", new { username = "test", password = "password123456" });
-            Assert.Equal(HttpStatusCode.NotFound, authLoginRes.StatusCode);
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            try { if (File.Exists(tempDb)) File.Delete(tempDb); } catch { /* best-effort cleanup */ }
-        }
-    }
-
-    private sealed class TestAppFactory(string dbPath) : WebApplicationFactory<Program>
-    {
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            builder.UseEnvironment("Development");
-            builder.ConfigureAppConfiguration((_, config) =>
-            {
-                config.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["Database:SqlitePath"] = dbPath,
-                    ["PublicOrigin"] = "https://localhost",
-                    ["Identity:Authority"] = "https://fitness-account.example.invalid",
-                    ["Identity:ClientId"] = "nutrition-api",
-                    ["Identity:ClientSecret"] = "test-secret",
-                    ["Identity:RedirectUri"] = "https://localhost/api/auth/central/callback"
-                });
-            });
+            var body = new { username = "test", password = "password123456" };
+            // Off the anonymous allowlist, so signed-out callers never reach routing.
+            using var rejected = await anonymous.PostAsJsonAsync(route, body);
+            Assert.True(rejected.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Unauthorized, $"{route}: {rejected.StatusCode}");
+            // A valid session proves the endpoint itself is gone, not merely protected.
+            using var missing = await signedIn.PostAsJsonAsync(route, body);
+            Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         }
     }
 

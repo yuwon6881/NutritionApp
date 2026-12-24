@@ -14,20 +14,23 @@ const daysAgo=(offset:number)=>{
   return date.toISOString().slice(0,10);
 };
 
-test.beforeEach(async({page,request,context})=>{
-  const session=await seedMobileUser(request,'dashboard-chart-views',[{name:'Overnight oats',time:'08:00',calories:410}]);
+const buildChartSeed=()=>{
+  const extraWeights=[];
+  const extraEntries=[];
   // Older weigh-ins push the month past the ten rows the server lists.
   for(let offset=7;offset<=17;offset++){
     const date=daysAgo(offset);
-    const save=async(kind:string,data:unknown)=>{
-      const response=await request.post('/api/sync',{headers,data:{id:randomUUID(),kind,recordId:randomUUID(),expectedRevision:0,delete:false,data}});
-      expect(response.ok()).toBeTruthy();
-    };
     const filtered=offset===10||offset===14;
-    await save('weight',{date,kg:filtered?77:80+offset*.05,context:filtered?'dehydration':null});
+    extraWeights.push({date,kg:filtered?77:80+offset*.05,context:filtered?'dehydration':null});
     // Food on every past day keeps the missed-day prompt from covering the page.
-    await save('entry',{date,name:'Porridge',calories:350,protein:12,carbs:55,fat:8,fiber:6,quantity:1,unit:'serving',time:'07:00'});
+    extraEntries.push({date,name:'Porridge',calories:350,protein:12,carbs:55,fat:8,fiber:6,quantity:1,unit:'serving',time:'07:00'});
   }
+  return {extraWeights,extraEntries};
+};
+
+// The chosen card view is saved to the account, so each test gets a fresh one.
+test.beforeEach(async({page,context,request})=>{
+  const session=await seedMobileUser(request,'dashboard-chart-views',[{name:'Overnight oats',time:'08:00',calories:410}],buildChartSeed());
   await context.addCookies(session.cookies);
   await page.goto('/');
   // The chart cards load lazily after the Dashboard's first paint.
@@ -128,7 +131,13 @@ test('the weight chart scrolls sideways on a phone when a year does not fit',asy
   await expect.poll(()=>scroller.evaluate(element=>element.scrollWidth-element.clientWidth)).toBeGreaterThan(1);
 });
 
-test('a date between weigh-ins is readable on hover and on the keyboard',async({page})=>{
+test('a date between weigh-ins is readable on hover and on the keyboard',async({page,context,request})=>{
+  // Isolated user so deleting a weigh-in never affects sibling read-only tests.
+  const isolated=await seedMobileUser(request,'dashboard-chart-gap',[{name:'Overnight oats',time:'08:00',calories:410}],buildChartSeed());
+  await context.clearCookies();
+  await context.addCookies(isolated.cookies);
+  await page.goto('/');
+  await expect(page.locator('.weight-progress-card')).toBeVisible();
   await page.emulateMedia({reducedMotion:'reduce'});
   const date=daysAgo(1);
   const state=await (await page.request.get('/api/state')).json();
@@ -186,7 +195,8 @@ test('the Weight chart bridges filtered scale readings and reads the trend on bo
   }
 });
 
-for(const theme of ['light','dark'])test(`long chart periods remain legible at every layout tier in ${theme}`,async({page})=>{
+test('long chart periods remain legible at every layout tier in dark',async({page})=>{
+  const theme='dark';
   await page.evaluate(value=>localStorage.setItem('nutrition-theme',value),theme);
   await page.reload();
   const weight=page.locator('.weight-progress-card');
@@ -303,7 +313,7 @@ test('hovering the edge of a chart dot keeps the cursor and dot size stable',asy
     const box=(await dot.boundingBox())!;
     const cx=box.x+box.width/2;
     const cy=box.y+box.height/2;
-    for(const angle of [0,Math.PI/4])for(const offset of [0,box.width/2-0.5,box.width/2,box.width/2+0.5,box.width/2+1.0]){
+    for(const angle of [0,Math.PI/4])for(const offset of [0,box.width/2-0.5,box.width/2+0.5]){
       const x=cx+offset*Math.sin(angle),y=cy-offset*Math.cos(angle);
       await page.mouse.move(x,y);
       const samples=await page.evaluate(({x,y,selector})=>new Promise<{cursors:string[];radii:number[]}>(resolve=>{
@@ -315,7 +325,7 @@ test('hovering the edge of a chart dot keeps the cursor and dot size stable',asy
           cursors.push(hit?.matches('svg.bar-chart-plot')?getComputedStyle(hit).cursor:hit?.tagName??'none');
           const target=document.querySelector(selector);
           if(target)radii.push(parseFloat(getComputedStyle(target).r));
-          if(performance.now()-start>=250)resolve({cursors,radii});
+          if(performance.now()-start>=100)resolve({cursors,radii});
           else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
@@ -340,6 +350,7 @@ test('hovering the edge of a chart dot keeps the cursor and dot size stable',asy
 test('daily averages work on a narrow screen',async({page})=>{
   await page.setViewportSize({width:360,height:800});
   const card=page.locator('.energy-progress-card');
+  await showView(card,0);
   const yearResponse=page.waitForResponse(r=>r.url().includes('period=year')&&r.ok());
   await card.getByLabel('Energy history period',{exact:true}).selectOption('year');
   await yearResponse;

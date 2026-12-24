@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {expect,test} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {seedMobileUser,testOrigin,todayInTestZone} from './helpers/seed';
@@ -8,7 +9,7 @@ test.beforeEach(async({request,context})=>{
   await context.addCookies(session.cookies);
 });
 
-for(const width of [390,768,1440])for(const theme of ['light','dark']){
+for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
   test(`calendar, empty state and food actions at ${width}px in ${theme}`,async({page},testInfo)=>{
     await page.setViewportSize({width,height:950});
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
@@ -27,7 +28,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
       await expect.poll(()=>calendar.evaluate(element=>element.scrollLeft)).not.toBe(before);
       await expect(page.locator('.food-day-summary h2')).toHaveText('Today');
     }else await expect(page.getByRole('button',{name:'Scroll calendar back one week'})).toBeHidden();
-    await page.screenshot({path:testInfo.outputPath('calendar.png'),fullPage:true});
+    await debugScreenshot(page,{path:testInfo.outputPath('calendar.png'),fullPage:true});
     await page.getByRole('button',{name:'Log food',exact:true}).click();
     const methods=page.getByRole('group',{name:'Food logging method'});
     const widths=await methods.getByRole('button').evaluateAll(elements=>elements.map(element=>element.getBoundingClientRect().width));
@@ -40,7 +41,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
       expect(await action.evaluate(element=>element.scrollWidth<=element.clientWidth)).toBe(true);
     }
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    await page.screenshot({path:testInfo.outputPath('saved-food-actions.png'),fullPage:true});
+    await debugScreenshot(page,{path:testInfo.outputPath('saved-food-actions.png'),fullPage:true});
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button',{name:'Log food',exact:true})).toBeFocused();
   });
@@ -226,5 +227,5 @@ test('an enabled account reminder offers one device registration action when per
   await expect(action).toBeEnabled();
   await expect(settings.getByRole('switch',{name:'Send a reminder on my check-in day'})).toBeChecked();
   await action.scrollIntoViewIfNeeded();
-  await page.screenshot({path:testInfo.outputPath('reminder-device.png'),fullPage:true});
+  await debugScreenshot(page,{path:testInfo.outputPath('reminder-device.png'),fullPage:true});
 });

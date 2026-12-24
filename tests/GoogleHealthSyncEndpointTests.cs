@@ -2,14 +2,13 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Nutrition.Api.Data;
 using Xunit;
 
 namespace Nutrition.Tests;
 
-public sealed class GoogleHealthSyncEndpointTests
+public sealed class GoogleHealthSyncEndpointTests(GoogleHealthSyncEndpointTests.TestFactory factory) : IClassFixture<GoogleHealthSyncEndpointTests.TestFactory>
 {
     private const string Token = "scheduler-token";
 
@@ -34,27 +33,18 @@ public sealed class GoogleHealthSyncEndpointTests
             Assert.Equal(0, body.GetProperty(queue).GetProperty("processed").GetInt32());
     }
 
-    private static async Task<HttpResponseMessage> Post(string? presented)
+    private async Task<HttpResponseMessage> Post(string? presented)
     {
-        var tempDb = Path.Combine(Path.GetTempPath(), $"nutrition-test-{Guid.NewGuid():N}.db");
-        try
-        {
-            using var factory = new TestFactory(tempDb);
-            using (var scope = factory.Services.CreateScope())
-                await scope.ServiceProvider.GetRequiredService<AppDb>().Database.EnsureCreatedAsync();
-            var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-            using var request = new HttpRequestMessage(HttpMethod.Post, "/internal/google-health-sync");
-            if (presented is not null) request.Headers.Add("X-Cleanup-Token", presented);
-            return await client.SendAsync(request);
-        }
-        finally
-        {
-            try { File.Delete(tempDb); } catch { }
-        }
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/internal/google-health-sync");
+        if (presented is not null) request.Headers.Add("X-Cleanup-Token", presented);
+        return await client.SendAsync(request);
     }
 
-    private sealed class TestFactory(string dbPath) : WebApplicationFactory<Program>
+    public sealed class TestFactory : WebApplicationFactory<Program>
     {
+        private readonly string dbPath = Path.Combine(Path.GetTempPath(), $"nutrition-gh-sync-{Guid.NewGuid():N}.db");
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
@@ -64,6 +54,16 @@ public sealed class GoogleHealthSyncEndpointTests
                 ["PublicOrigin"] = "https://localhost",
                 ["Cleanup:Token"] = Token
             }));
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (!disposing) return;
+            using var conn = new SqliteConnection($"Data Source={dbPath}");
+            SqliteConnection.ClearPool(conn);
+            foreach (var suffix in new[] { "", "-wal", "-shm" })
+                try { if (File.Exists(dbPath + suffix)) File.Delete(dbPath + suffix); } catch { }
         }
     }
 }

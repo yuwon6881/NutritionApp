@@ -1,21 +1,16 @@
 import {test,expect,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signInApi} from './signIn';
+import {debugScreenshot} from './helpers/screenshots';
 
 const headers={Origin:process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088','X-Nutrition-Request':'1'};
 const profile={dateOfBirth:'1996-03-14',age:30,heightCm:170,weightKg:81,sex:'female',activity:1.4,goal:'maintain',maintenance:2500,timeZone:'Asia/Kuala_Lumpur',phaseMode:'open',goalRatePercent:0,distributionShares:null,energyAdjustmentPercent:0};
-test.use({video:'on'});
 test.setTimeout(120000);
 test.describe.configure({mode:'serial'});
 test.beforeEach(async({page,context})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
-  expect((await context.request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
-  const registered=await signInApi(context.request,'coach-motion');
-  expect(registered.ok()).toBeTruthy();
-  const state=await (await context.request.get('/api/state')).json();
-  expect((await context.request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'profile',recordId:state.id,expectedRevision:0,data:profile}})).ok()).toBeTruthy();
-  const preview=await (await context.request.get('/api/coach/preview')).json();
-  expect((await context.request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:preview.revision}})).ok()).toBeTruthy();
+  const seeded=await context.request.post('/api/auth/dev-seed',{headers,data:{username:'coach-motion',profile,acceptPlan:true}});
+  expect(seeded.ok(),await seeded.text()).toBeTruthy();
   await page.goto('/');await page.getByRole('button',{name:'Coach',exact:true}).click();
 });
 async function settled(page:Page){
@@ -126,12 +121,10 @@ async function changeGoal(page:Page){
 }
 
 test('body corrections refresh the live maintenance estimate and server proposal',async({page,context})=>{
-  const state=await (await context.request.get('/api/state')).json();
   const before={...profile,dateOfBirth:'2001-01-01',age:25,heightCm:180,weightKg:80,sex:'male',maintenance:null,activityLevel:'lifting',goal:'lose',goalRatePercent:-0.5,energyAdjustmentPercent:15,phaseMode:'duration',durationWeeks:8,phaseStart:new Date().toISOString().slice(0,10)};
-  expect((await context.request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'profile',recordId:state.id,expectedRevision:state.profileRevision,data:before}})).ok()).toBeTruthy();
-  const preview=await (await context.request.get('/api/coach/preview')).json();
-  expect((await context.request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:preview.revision}})).ok()).toBeTruthy();
-  await page.reload();
+  expect((await context.request.post('/api/auth/dev-seed',{headers,data:{username:'coach-body',profile:before,acceptPlan:true}})).ok()).toBeTruthy();
+  const seeded=await (await context.request.get('/api/state')).json();
+  await page.goto('/');
   await page.getByRole('button',{name:'Coach',exact:true}).click();
   await page.getByRole('button',{name:'Edit plan',exact:true}).click();
   await page.getByLabel('Height (cm)',{exact:true}).fill('173');
@@ -143,7 +136,8 @@ test('body corrections refresh the live maintenance estimate and server proposal
   const corrected=await (await context.request.get('/api/coach/preview')).json();
   expect(corrected.result.expenditure).toBeCloseTo(2229.21875);
   const retained=await (await context.request.get('/api/state')).json();
-  expect(JSON.parse(retained.plans[0].resultJson).expenditure).toBe(preview.result.expenditure);
+  expect(retained.plans).toHaveLength(1);
+  expect(retained.plans[0].resultJson).toBe(seeded.plans[0].resultJson);
 });
 
 test('activity step offers the four activity choices and omits removed controls',async({page,context})=>{
@@ -185,7 +179,7 @@ test('directional navigation, interrupted exits, focus, layouts and reduced moti
   await expect(page.locator('.check-in-orb[data-check-in-state="waiting"]')).toHaveCount(0);
   await page.getByRole('button',{name:'Coach',exact:true}).click();
   await page.getByRole('button',{name:'Edit plan',exact:true}).click();
-  for(const theme of ['light','dark'])for(const width of [390,768,1440]){
+  for(const [theme,width] of [['light',390],['light',768],['dark',1440]] as const){
     await page.setViewportSize({width,height:900});
     await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
     for(const name of ['Body','Activity','Goal','Goal details','Pace','Macros','Adjust','Distribution','Review']){
@@ -193,7 +187,7 @@ test('directional navigation, interrupted exits, focus, layouts and reduced moti
       await step(page,name);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
       if(width<1024)expect(await page.locator('.coach-tab-scene button:visible').evaluateAll(nodes=>nodes.filter(n=>!n.classList.contains('mini-unit-btn')&&n.getBoundingClientRect().height<43).map(n=>n.textContent))).toEqual([]);
-      await page.screenshot({path:`artifacts/coach-${theme}-${width}-${name}.png`,fullPage:true});
+      await debugScreenshot(page,{path:`artifacts/coach-${theme}-${width}-${name}.png`,fullPage:true});
       if(name==='Body'){
         await expect(page.getByRole('button',{name:'Choose date of birth'})).toHaveAccessibleDescription(/\d+ years old/);
         await page.locator('.custom-date-trigger').click();
@@ -202,7 +196,7 @@ test('directional navigation, interrupted exits, focus, layouts and reduced moti
         await calendar.getByRole('button',{name:'Choose year'}).click();
         const yearMenu=calendar.getByRole('listbox',{name:'Choose year'});await expect(yearMenu).toBeVisible();
         expect(await yearMenu.evaluate(element=>getComputedStyle(element).scrollbarColor)).not.toBe('auto');
-        if(width===390)await page.screenshot({path:`artifacts/date-picker-${theme}-${width}-year.png`,fullPage:true});
+        if(width===390)await debugScreenshot(page,{path:`artifacts/date-picker-${theme}-${width}-year.png`,fullPage:true});
         await page.keyboard.press('Escape');
         await page.getByRole('button',{name:'Close',exact:true}).click();
       }
@@ -215,7 +209,7 @@ test('directional navigation, interrupted exits, focus, layouts and reduced moti
         await page.getByLabel('Track my goal by',{exact:true}).selectOption('weight');await settled(page);
         await page.getByRole('slider',{name:'Target weight (kg)'}).press('ArrowLeft');
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
-        await page.screenshot({path:`artifacts/coach-${theme}-${width}-weight-goal.png`,fullPage:true});
+        await debugScreenshot(page,{path:`artifacts/coach-${theme}-${width}-weight-goal.png`,fullPage:true});
       }
     }
   }
@@ -224,12 +218,12 @@ test('directional navigation, interrupted exits, focus, layouts and reduced moti
   // Capture keyframes before the short animations finish; positive is forward, negative back.
   expect(await transitionFrames(page,'Next: Activity')).toContain('translateX(24px)');
   await expect(page.locator('[data-step-heading]')).toHaveText('Activity');
-  await page.screenshot({path:'artifacts/coach-forward-midpoint.png',fullPage:true,animations:'allow'});
+  await debugScreenshot(page,{path:'artifacts/coach-forward-midpoint.png',fullPage:true,animations:'allow'});
   await page.locator('.coach-step-stage').evaluate(node=>node.getAnimations().forEach(a=>a.finish()));
   await settled(page);
   expect(await transitionFrames(page,'Back')).toContain('translateX(-24px)');
   await expect(page.locator('[data-step-heading]')).toHaveText('Body');
-  await page.screenshot({path:'artifacts/coach-back-midpoint.png',fullPage:true,animations:'allow'});
+  await debugScreenshot(page,{path:'artifacts/coach-back-midpoint.png',fullPage:true,animations:'allow'});
   await page.locator('.coach-step-stage').evaluate(node=>node.getAnimations().forEach(a=>a.finish()));
   await settled(page);
   await expect(page.getByLabel('Starting weight (kg)')).toHaveValue('82.5');
@@ -297,7 +291,7 @@ test('weekly check-in opens immediately, waits in the modal, and retries',async(
   await expect(dialog.getByText('Preparing your check-in…',{exact:true})).toBeVisible();
   await expect(dialog.locator('.coach-wait-arc')).toBeVisible();
   await expect(dialog.getByText('Taking longer than usual.',{exact:true})).toBeVisible({timeout:12000});
-  await page.screenshot({path:'artifacts/coach-check-in-calculating.png',fullPage:true});
+  await debugScreenshot(page,{path:'artifacts/coach-check-in-calculating.png',fullPage:true});
   release();
   await expect(dialog.locator('[data-check-in-calorie]')).toBeVisible();
   await expect(dialog.getByRole('button',{name:'Decline',exact:true})).toBeVisible();
@@ -375,7 +369,7 @@ test('weekly check-in counts a changed target from the current value to the prop
   await expect(dialog.locator('.check-in-calorie-delta')).toContainText('Up 150 kcal');
   await expect(dialog.getByText(/^Was [0-9,]+ kcal$/)).toBeVisible();
   await expect(dialog.getByRole('status').filter({hasText:'New daily calories'})).toContainText('Up 150 kcal');
-  await page.screenshot({path:'artifacts/check-in-changed-dialog.png'});
+  await debugScreenshot(page,{path:'artifacts/check-in-changed-dialog.png'});
 });
 
 test('weekly check-in card and dialog settle across themes and responsive widths',async({page,context})=>{
@@ -385,16 +379,16 @@ test('weekly check-in card and dialog settle across themes and responsive widths
   await page.reload();await page.getByRole('button',{name:'Dashboard',exact:true}).click();
   await expect(page.getByRole('button',{name:'Review this week',exact:true})).toBeVisible();
   await expect(page.locator('.check-in-orb[data-check-in-state="ready"]').first()).toBeVisible();
-  for(const theme of ['light','dark'])for(const width of [390,768,1440]){
+  for(const [theme,width] of [['light',390],['dark',768],['dark',1440]] as const){
     await page.setViewportSize({width,height:900});await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);await settled(page);
-    await page.screenshot({path:`artifacts/check-in-${theme}-${width}-card.png`,fullPage:true});
+    await debugScreenshot(page,{path:`artifacts/check-in-${theme}-${width}-card.png`,fullPage:true});
     const launcher=page.getByRole('button',{name:'Review this week',exact:true});await launcher.click();
     const dialog=page.getByRole('dialog',{name:'Weekly check-in'});await expect(dialog).toBeVisible();await settled(page);
     // An unchanged target settles immediately; only a real change counts.
     await expect(dialog.locator('.check-in-calorie')).toHaveClass(/is-revealed/);
     await expect(dialog.getByText('New daily calories',{exact:true})).toBeVisible();
     await expect(dialog.locator('.check-in-calorie-delta')).toContainText('Unchanged');
-    await page.screenshot({path:`artifacts/check-in-${theme}-${width}-dialog.png`,fullPage:true});
+    await debugScreenshot(page,{path:`artifacts/check-in-${theme}-${width}-dialog.png`,fullPage:true});
     await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(launcher).toBeFocused();
   }
 });

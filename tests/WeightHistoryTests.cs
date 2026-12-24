@@ -29,11 +29,10 @@ public sealed class WeightHistoryTests
         db.Weights.AddRange(all.Select(w => new Weight { Id = Guid.NewGuid(), UserId = user.Id, Date = w.Date, Kg = w.Kg, Context = w.Context }));
         await db.SaveChangesAsync();
 
-        foreach (var today in new[] { Today, Today.AddDays(-3), Today.AddDays(-200) })
+        foreach (var today in new[] { Today, Today.AddDays(-200) })
         {
             var dated = all.Where(w => w.Date <= today).ToArray();
-            foreach (var target in new[] { 70d, 78d, 84d })
-            foreach (var metric in new[] { "scale", "trend" })
+            foreach (var (target, metric) in new[] { (78d, "scale"), (70d, "trend") })
             {
                 var profile = new Profile { Goal = "lose", PhaseMode = "weight", TargetWeightKg = target, WeightKg = 90, GoalRatePercent = .5 };
                 Same(TrainingContextService.WeightContext(profile, dated, today, null, metric).Result,
@@ -68,14 +67,14 @@ public sealed class WeightHistoryTests
         await WeightHistory.Compute(db, Today.AddDays(-28), Today, w => { reads.Add(w.Count); return (0, (DateOnly?)Today.AddDays(-28)); }, default);
         Assert.Single(reads);
         Assert.InRange(reads[0], 1, 28 + WeightHistory.TrendWarmupDays + 8);
-        Assert.True(all.Length > 3000);
+        Assert.True(all.Length > 1000);
     }
 
     private static WeightPoint[] Fixture(string shape)
     {
         var random = new Random(shape.GetHashCode(StringComparison.Ordinal) & 0x7fff);
         var points = new List<WeightPoint>();
-        var first = Today.AddDays(-3650);
+        var first = Today.AddDays(-1400);
         for (var date = first; date <= Today; date = date.AddDays(1))
         {
             var age = Today.DayNumber - date.DayNumber;

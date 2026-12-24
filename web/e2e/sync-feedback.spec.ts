@@ -5,12 +5,9 @@ import {signIn as signInPage} from './signIn';
 const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
 const headers={Origin:origin,'X-Nutrition-Request':'1'};
 
-test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
-});
-
 test('fast saves keep server feedback readable through completion',async({page,context})=>{
-  await signInPage(page, 'test-alice');
+  await context.clearCookies();
+  await signInPage(page, 'sync-feedback-user');
   await expect(page.getByRole('heading',{name:'Set up profile',exact:true})).toBeVisible();
 
   const state=await (await context.request.get('/api/state')).json();

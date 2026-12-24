@@ -20,6 +20,7 @@ namespace Nutrition.Tests;
 public sealed class ReadPerformanceCollection { }
 
 /// <summary>Isolated SQLite/provider-free baselines, never production latency assertions.</summary>
+[Trait("Category", "Performance")]
 [Collection("Synthetic read performance")]
 public sealed class ReadPerformanceTests
 {

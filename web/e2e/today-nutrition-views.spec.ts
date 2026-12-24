@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,request as playwrightRequest,type APIRequestContext} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signInApi} from './signIn';
@@ -8,7 +9,6 @@ const headers={Origin:origin,'X-Nutrition-Request':'1'};
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
   const response=await signInApi(request,'today-views');
   expect(response.ok(),await response.text()).toBeTruthy();
   const state=await (await request.get('/api/state')).json();
@@ -67,7 +67,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
         expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(43);
       }
     }
-    await page.screenshot({path:testInfo.outputPath(`today-remaining-${theme}-${width}.png`),animations:'disabled'});
+    await debugScreenshot(page,{path:testInfo.outputPath(`today-remaining-${theme}-${width}.png`),animations:'disabled'});
 
     await carousel.getByRole('button',{name:'Next view: Current',exact:true}).click();
     await expect(title).toHaveText('Current');
@@ -82,7 +82,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect(currentSlide.locator('.macro.protein .macro-ring-centre small')).toHaveText('g logged');
     await expect(currentSlide.locator('.macro.protein .macro-eaten')).toHaveText('of 130 g');
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
-    await page.screenshot({path:testInfo.outputPath(`today-current-${theme}-${width}.png`),animations:'disabled'});
+    await debugScreenshot(page,{path:testInfo.outputPath(`today-current-${theme}-${width}.png`),animations:'disabled'});
 
     await expect.poll(async()=>{
       const state=await (await page.request.get('/api/state')).json();

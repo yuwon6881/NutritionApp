@@ -1,7 +1,7 @@
 import {expect,test,type Page} from '@playwright/test';
 import type {Mutation} from '../src/types';
-import {performanceFixture} from './fixtures';
-import {prepare} from './prepare';
+import {performanceFixture} from '../performance/fixtures';
+import {prepare} from '../performance/prepare';
 
 async function retained(page:Page){
   return page.evaluate(()=>new Promise<{queue:unknown[];conflicts:unknown[]}>(resolve=>{
@@ -36,9 +36,9 @@ test('a 409 stays available for review while later queue entries are processed a
   const dialog=page.getByRole('dialog',{name:'Review sync conflicts'});
   await expect(dialog.getByRole('heading',{name:'Weigh-in change'})).toHaveCount(2);
   await dialog.getByRole('button',{name:'Resolve all 2 changes',exact:true}).click();
-  await expect(dialog.getByRole('alert')).toContainText('removes all 2 unsent edits');
+  await expect(dialog.getByRole('alert')).toHaveText('Discard all 2 unsent edits?');
   await dialog.getByRole('button',{name:'Keep saved version for all',exact:true}).click();
-  await expect(dialog.getByText('All changes have been reviewed. Your saved diary remains unchanged.')).toBeVisible();
+  await expect(dialog.getByText('All edits reviewed.',{exact:true})).toBeVisible();
   await expect.poll(async()=>{
     const partition=await retained(page);
     return partition.conflicts.length;

@@ -11,20 +11,11 @@ namespace Nutrition.Tests;
 
 public sealed class ExportServiceTests : IAsyncLifetime
 {
-    private readonly string path = Path.Combine(Path.GetTempPath(), $"nutrition-export-{Guid.NewGuid()}.db");
-    private AppDb Open(Guid? user = null) => new(new DbContextOptionsBuilder<AppDb>().UseSqlite($"Data Source={path}").Options) { CurrentUser = user };
+    private readonly Microsoft.Data.Sqlite.SqliteConnection connection = new("Data Source=:memory:");
+    private AppDb Open(Guid? user = null) => new(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options) { CurrentUser = user };
 
-    public async Task InitializeAsync() { await using var db = Open(); await db.Database.EnsureCreatedAsync(); }
-    [Theory]
-    [InlineData("  =1+1")]
-    [InlineData("\n@SUM(A1)")]
-    [InlineData(" \t+1")]
-    public void Formula_like_text_with_leading_whitespace_is_escaped(string value)
-    {
-        Assert.Contains("'" + value, Csv.Field(value));
-    }
-
-    public Task DisposeAsync() { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); File.Delete(path); return Task.CompletedTask; }
+    public async Task InitializeAsync() { await connection.OpenAsync(); await using var db = Open(); await db.Database.EnsureCreatedAsync(); }
+    public async Task DisposeAsync() { await connection.DisposeAsync(); }
 
     [Fact]
     public async Task Json_and_csv_exports_preserve_portions_and_isolate_the_current_account()

@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import { ensureAcceptedPlan } from './helpers/acceptedPlan';
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -8,7 +9,6 @@ const headers = { Origin: origin, 'X-Nutrition-Request': '1' };
 let session: Awaited<ReturnType<APIRequestContext['storageState']>>;
 
 test.beforeAll(async ({ request }) => {
-  expect((await request.post('/api/auth/dev-reset', { headers })).ok()).toBeTruthy();
   const response = await signInApi(request, 'test-ai-loading');
   expect(response.ok(), await response.text()).toBeTruthy();
   const state = await (await request.get('/api/state')).json();
@@ -123,7 +123,14 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
       await page.waitForTimeout(260);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (width === 390 || width === 1440) {
-        await page.screenshot({ path: `artifacts/ai-describe-loading-${width}-${theme}.png` });
+        const hint = (await page.locator('.ai-logging-form .modal-actions .ai-form-hint').boundingBox())!;
+        const submit = (await page.getByRole('button', { name: 'Analyzing meal…', exact: true }).boundingBox())!;
+        if (width === 390) expect(hint.y + hint.height).toBeLessThanOrEqual(submit.y + 1);
+        else {
+          expect(hint.x + hint.width).toBeLessThan(submit.x);
+          expect(Math.abs((hint.y + hint.height / 2) - (submit.y + submit.height / 2))).toBeLessThan(12);
+        }
+        await debugScreenshot(page,{ path: `artifacts/ai-describe-loading-${width}-${theme}.png` });
       }
     }
   }
@@ -157,7 +164,7 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
     return status.bottom - actions.top;
   });
   expect(photoOverlap).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: 'artifacts/ai-photo-loading-1440-dark.png' });
+  await debugScreenshot(page,{ path: 'artifacts/ai-photo-loading-1440-dark.png' });
 
   releaseScan!();
   releaseScan = null;

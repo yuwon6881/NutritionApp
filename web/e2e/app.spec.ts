@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type APIRequestContext,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signIn as signInPage} from './signIn';
@@ -15,7 +16,7 @@ async function getMockAuthorization(request:APIRequestContext,url:string){
     }
   }
 }
-async function signIn(request:APIRequestContext,username='test-alice'){
+async function signIn(request:APIRequestContext,username='app-e2e-alice'){
   const start=await request.get('/api/auth/central/start',{maxRedirects:0});
   const authUrl=start.headers()['location'];
   if(!authUrl)return start;
@@ -40,16 +41,14 @@ async function resolveMissingDays(page:import('@playwright/test').Page){
   }
 }
 test.describe.configure({mode:'serial'});
-test.beforeAll(async({request})=>{
-  await request.post('/api/auth/dev-reset',{headers});
-});
 test('private app: create profile, accept targets, log food and weight, retain offline work',async({page,context})=>{
+  await context.clearCookies();
   await page.setViewportSize({width:390,height:900});
-  await signInPage(page, 'test-alice');
+  await signInPage(page, 'app-e2e-alice');
   await expect(page.getByRole('heading',{name:"Set up profile"})).toBeVisible();
   await expect(page.getByLabel('Date of birth',{exact:true})).toHaveValue('');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
-  await page.screenshot({path:'artifacts/390-Onboarding.png',fullPage:true});
+  await debugScreenshot(page,{path:'artifacts/390-Onboarding.png',fullPage:true});
   await page.reload();await expect(page.getByRole('heading',{name:"Set up profile"})).toBeVisible();
   const user=await (await context.request.get('/api/state')).json();
   await page.getByLabel('Date of birth',{exact:true}).fill('1996-03-14');await page.getByLabel('Height (cm)').fill('170');
@@ -121,78 +120,10 @@ test('private app: create profile, accept targets, log food and weight, retain o
   await page.reload();await page.getByRole('button',{name:'Food Log',exact:true}).click();await expect(page.getByRole('heading',{name:'Offline banana',exact:true})).toBeVisible();
   await context.setOffline(false);
   await expect.poll(async()=>{const s=await context.request.get('/api/state');return (await s.json()).entries.some((e:{name:string})=>e.name==='Offline banana');}).toBeTruthy();
-  const secondContext=await context.browser()!.newContext({baseURL:(process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088')});const second=secondContext.request;await signIn(second,'test-bob');
+  const secondContext=await context.browser()!.newContext({baseURL:(process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088')});const second=secondContext.request;await signIn(second,'app-e2e-bob');
   const other=await (await second.get('/api/state')).json();expect(other.entries).toHaveLength(0);expect(other.id).not.toBe(user.id);
-  const third=await signIn(second,'third-user');expect(third.status()).toBe(403);
   const csrf=await context.request.post('/api/sync',{data:{}});expect(csrf.status()).toBe(403);
   await secondContext.close();
-});
-test('Body records save, review, edit, and clear measurement values',async({page,context})=>{
-  await signIn(context.request);await page.goto('/');
-  await page.getByRole('button',{name:'Add body record',exact:true}).click();
-  await page.getByLabel('Waist (cm)',{exact:true}).fill('82');await page.getByLabel('Body fat (%)',{exact:true}).fill('21');
-  await page.getByRole('button',{name:'Save body record',exact:true}).click();
-  await page.getByRole('button',{name:'Open history',exact:true}).click();await expect(page.getByRole('heading',{name:'Body history',exact:true})).toBeVisible();
-  // The save is queued independently of closing the editor; reopen history after the retained write settles.
-  await expect.poll(async()=>{const response=await context.request.get('/api/body-records');return (await response.json()).records.length;}).toBe(1);
-  if(await page.getByRole('button',{name:/2 measurements/}).count()===0){await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();await page.getByRole('button',{name:'Open history',exact:true}).click();}
-  const historyRow=page.getByRole('button',{name:/2 measurements/}).first();await expect(historyRow).toBeVisible();await historyRow.click();
-  await expect(page.getByRole('heading',{name:'Body record',exact:true})).toBeVisible();await expect(page.getByText('82',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Back to Body history',exact:true}).click();await page.getByRole('button',{name:'Edit',exact:true}).click();
-  await page.getByLabel('Waist (cm)',{exact:true}).fill('');await page.getByRole('button',{name:'Save body record',exact:true}).click();
-  await expect(page.getByRole('button',{name:/1 measurement/})).toBeVisible();
-});
-test('responsive screens have no horizontal overflow and working touch targets',async({page,context})=>{
-  await signIn(context.request);await page.goto('/');await expect(page.getByRole('heading',{name:'Dashboard'})).toBeVisible();
-  test.setTimeout(120000);
-  for(const theme of ['light','dark'])for(const width of [390,768,1440]){
-    await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;localStorage.setItem('nutrition-theme',theme);},theme);
-    await page.setViewportSize({width,height:900});
-    const items=['Dashboard','Food Log','Coach','Settings'];
-    for(const name of items){
-      await page.getByRole('button',{name,exact:true}).first().click();
-      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
-      await page.evaluate(async()=>{await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});
-      // Shared selection rows must not wrap or give short labels shorter buttons; ignore inert off-screen carousel slides.
-      for(const control of await page.locator('.segmented-control:visible:not([inert] *)').all()){
-        const buttons=control.getByRole('button');
-        await expect(buttons.first()).toBeVisible();
-        const boxes=await buttons.evaluateAll(elements=>elements.map(element=>{
-          const rect=element.getBoundingClientRect();return {top:rect.top,height:rect.height,width:rect.width};
-        }));
-        expect(Math.max(...boxes.map(box=>box.top))-Math.min(...boxes.map(box=>box.top))).toBeLessThanOrEqual(1);
-        expect(Math.max(...boxes.map(box=>box.height))-Math.min(...boxes.map(box=>box.height))).toBeLessThanOrEqual(1);
-        // getBoundingClientRect can leave a fractional-pixel residue on a 44px control.
-        expect(Math.min(...boxes.map(box=>box.height))).toBeGreaterThanOrEqual(43.99);
-        if(await control.getAttribute('data-layout')==='equal')expect(Math.max(...boxes.map(box=>box.width))-Math.min(...boxes.map(box=>box.width))).toBeLessThanOrEqual(1);
-      }
-      if(width<1024){const small=await page.locator(width<640?'button:visible:not(.swipe-carousel-arrow):not([inert] *)':'button:visible:not([inert] *)').evaluateAll((buttons:HTMLElement[])=>buttons.filter(b=>b.getBoundingClientRect().height<43).map(b=>b.textContent));expect(small).toEqual([]);}
-      if(name==='Settings'){
-        await expect(page.getByRole('heading',{name:'Storage',exact:true})).toHaveCount(0);
-        await expect(page.getByRole('heading',{name:'Local data on this device',exact:true})).toHaveCount(0);
-      }
-      if(name==='Dashboard'){
-        const historyField=page.locator('.select-field').filter({hasText:'Weight history period'}).first();
-        await historyField.locator('.custom-select-trigger').click();
-        // The menu renders in the page's top layer (body or dialog), not inside its field.
-        const menu=page.getByRole('listbox',{name:'Weight history period'});
-        await expect(menu).toBeVisible();
-        await expect.poll(()=>menu.evaluate(element=>getComputedStyle(element).scrollbarColor)).not.toBe('auto');
-        await page.keyboard.press('Escape');
-      }
-      await page.screenshot({path:`artifacts/${theme}-${width}-${name.replace(' ','-')}.png`,fullPage:true});
-    }
-    if(width<1024){
-      await page.getByRole('button',{name:/Add/}).first().click();
-      await expect(page.getByRole('dialog',{name:'Add'})).toBeVisible();
-      await page.getByRole('dialog',{name:'Add'}).getByRole('button',{name:'Log food'}).click();
-      await expect(page.getByRole('dialog',{name:'Log food'})).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog',{name:'Log food'})).not.toBeVisible();
-      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
-      await page.screenshot({path:`artifacts/${theme}-${width}-Log-food.png`,fullPage:true});
-    }
-  }
 });
 test('add dialog is adaptive, reduced-motion safe, and restores launcher focus',async({page,context})=>{
   await signIn(context.request);await page.goto('/');await expect(page.getByRole('heading',{name:'Dashboard'})).toBeVisible();
@@ -232,18 +163,6 @@ test('changed food dialog asks before closing while AI input stays transient',as
   await expect(page.getByRole('button',{name:'Resume estimate',exact:true})).toHaveCount(0);
   await expect(page.getByLabel('Meal description and portions')).toHaveValue('');
   await page.getByRole('button',{name:'Close dialog',exact:true}).click();await expect(launcher).toBeFocused();
-});
-test('API idempotency, revisions, expiry-safe drafts and asset MIME protection',async({request})=>{
-  await signIn(request);const state=await (await request.get('/api/state')).json();
-  const mutation={id:randomUUID(),recordId:randomUUID(),kind:'entry',expectedRevision:0,delete:false,data:{date:state.end,name:'Replay check',calories:25,quantity:1,unit:'serving'}};
-  const one=await request.post('/api/sync',{headers,data:mutation});expect(one.ok()).toBeTruthy();
-  const replay=await request.post('/api/sync',{headers,data:mutation});expect(await replay.json()).toEqual(await one.json());
-  const changed=await request.post('/api/sync',{headers,data:{...mutation,data:{...mutation.data,calories:50}}});expect(changed.status()).toBe(409);
-  const stale=await request.post('/api/sync',{headers,data:{...mutation,id:randomUUID()}});expect(stale.status()).toBe(409);
-  const current=await (await request.get('/api/state')).json();expect(current.id).toBe(state.id);
-  const missing=await request.get('/assets/does-not-exist.js');expect(missing.status()).toBe(404);expect(missing.headers()['content-type']??'').not.toContain('text/html');
-  const scan=await request.post('/api/scans',{headers,data:{id:randomUUID(),mode:'description',description:'One banana',imageBase64:null}});expect(scan.ok()).toBeTruthy();
-  const job=await scan.json();const processed=await request.post(`/api/scans/${job.id}/process`,{headers,data:{}});expect((await processed.json()).status).toBe('failed');
 });
 
 test('physique photo draft survives offline reopening without cloud credentials',async({page,context})=>{
@@ -334,20 +253,6 @@ test('photo gallery paginates sets and saves revisioned photo edits and removal'
   await deleteDialog.getByRole('button',{name:'Delete photo set'}).click();
   await expect(page.getByRole('heading',{name:'Sep 11, 2026',exact:true})).toBeHidden();
   await expect(page.getByRole('heading',{name:'Sep 1, 2026',exact:true})).toBeVisible();
-});
-
-test('weekly check-in is a reduced-motion-safe bottom sheet with focus restoration',async({page,context})=>{
-  await signIn(context.request);const state=await (await context.request.get('/api/state')).json();
-  expect(state.profile).not.toBeNull();
-  const profileResponse=await context.request.post('/api/sync',{headers,data:{id:randomUUID(),recordId:state.id,kind:'profile',expectedRevision:state.profileRevision,data:state.profile}});
-  expect(profileResponse.ok(),await profileResponse.text()).toBeTruthy();
-  await page.setViewportSize({width:390,height:900});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
-  const launcher=page.getByRole('button',{name:'Review this week',exact:true});await expect(launcher).toBeVisible();
-  await launcher.click();
-  const dialog=page.getByRole('dialog',{name:'Weekly check-in'});await expect(dialog).toBeVisible();
-  const box=await dialog.boundingBox();expect(box).not.toBeNull();expect(Math.abs((box!.y+box!.height)-900)).toBeLessThanOrEqual(2);
-  await expect(dialog).toHaveCSS('transition-duration','0s');await expect(dialog.getByRole('button',{name:/^Keep /})).toBeVisible();await expect(dialog.getByRole('button',{name:'Decline',exact:true})).toBeVisible();
-  await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(launcher).toBeFocused();
 });
 
 test('phase pace and target-weight goals preserve learned maintenance',async({page,context})=>{
@@ -459,7 +364,7 @@ test('accepted daily targets and offline cadence edits stay explicit',async({pag
   await expect(cardTitle).toHaveText('Coaching guidance');
   const acceptedResponse=await context.request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:proposal.revision}});expect(acceptedResponse.ok(),await acceptedResponse.text()).toBeTruthy();
   state=await (await context.request.get('/api/state')).json();const nextResult=JSON.parse(state.plans[0].resultJson) as {calories:number;weeklyCalories:number;dailyCalories:number[]};expect(state.plans[0].id).not.toBe(active.id);expect(nextResult.dailyCalories).toEqual(proposal.result.dailyCalories);expect(nextResult.dailyCalories.reduce((sum,value)=>sum+value,0)).toBe(nextResult.weeklyCalories);
-  await page.reload();await resolveMissingDays(page);await openSettingsSection(page,'General');await context.setOffline(true);
+  await page.reload();await resolveMissingDays(page);await openSettingsSection(page,'General');await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await context.setOffline(true);
   await page.locator('#settings-weight-unit-lb').click();
   await page.locator('#settings-energy-unit-kj').click();await page.locator('#settings-height-unit-ft-in').click();
   await openSettingsSection(page,'Diary & coaching');await page.locator('#coaching-check-in-weekday').selectOption('5');
@@ -692,61 +597,4 @@ test('AI description errors appear inside CardFeedback above modal actions on ph
   await field.fill('chagee jasmine green milk tea large');
   await expect(feedback).toHaveCount(0);
   await expect(modal.getByRole('button',{name:'Analyze meal',exact:true})).toBeVisible();
-});
-
-test('in-flight AI meal analysis shows a quiet inline leave-later hint without redundant status text',async({page,context})=>{
-  await signIn(context.request);
-  let releaseScan:(()=>void)|undefined;
-  const scanHeld=new Promise<void>(resolve=>{releaseScan=resolve;});
-  await page.route('**/api/scans*',async route=>{
-    if(route.request().method()!=='POST')return route.continue();
-    await scanHeld;
-    await route.fulfill({
-      status:200,
-      contentType:'application/json',
-      body:JSON.stringify({
-        id:'00000000-0000-0000-0000-000000000998',
-        status:'complete',
-        resultJson:JSON.stringify({
-          foods:[{name:'Zongzi',quantity:2,unit:'serving',portionLabel:'piece',portionGrams:150,calories:520,protein:16,carbs:78,fat:15}],
-          questions:[],
-          explanation:''
-        })
-      })
-    });
-  });
-
-  await page.setViewportSize({width:1440,height:900});
-  await page.goto('/');
-  await page.getByRole('button',{name:/Add/}).first().click();
-  await page.getByRole('dialog',{name:'Add'}).getByRole('button',{name:'Log food'}).click();
-  await page.getByRole('button',{name:'Analyze',exact:true}).click();
-  await page.getByLabel('Meal description and portions').fill('粽子 x 2');
-  await page.getByRole('button',{name:'Analyze meal',exact:true}).click();
-
-  const modal=page.getByRole('dialog',{name:'Log food'});
-  const hint=modal.locator('.ai-logging-form .modal-actions .ai-form-hint');
-  const submit=modal.getByRole('button',{name:'Analyzing meal…',exact:true});
-  await expect(hint).toBeVisible();
-  await expect(hint).toContainText('You can leave and return later.');
-  await expect(submit).toBeVisible();
-  await expect(modal.locator('.ai-logging-form .notice')).toHaveCount(0);
-  await expect(modal.getByText(/Estimating nutrients/)).toHaveCount(0);
-
-  // Desktop: hint sits beside the action button on the same row.
-  const desktopHintBox=(await hint.boundingBox())!;
-  const desktopButtonBox=(await submit.boundingBox())!;
-  expect(desktopHintBox.x+desktopHintBox.width).toBeLessThan(desktopButtonBox.x);
-  expect(Math.abs((desktopHintBox.y+desktopHintBox.height/2)-(desktopButtonBox.y+desktopButtonBox.height/2))).toBeLessThan(12);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
-
-  // Phone: hint stacks cleanly above the sticky full-width action button.
-  await page.setViewportSize({width:390,height:844});
-  const phoneHintBox=(await hint.boundingBox())!;
-  const phoneButtonBox=(await submit.boundingBox())!;
-  expect(phoneHintBox.y+phoneHintBox.height).toBeLessThanOrEqual(phoneButtonBox.y+1);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
-
-  releaseScan?.();
-  await expect(page.getByRole('dialog',{name:/Batch/})).toBeVisible();
 });

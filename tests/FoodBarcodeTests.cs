@@ -12,11 +12,11 @@ namespace Nutrition.Tests;
 
 public sealed class FoodBarcodeTests : IAsyncLifetime
 {
-    private readonly string path=Path.Combine(Path.GetTempPath(),$"nutrition-barcode-{Guid.NewGuid()}.db");
-    private AppDb Open(Guid? user=null)=>new(new DbContextOptionsBuilder<AppDb>().UseSqlite($"Data Source={path}").Options){CurrentUser=user};
+    private readonly Microsoft.Data.Sqlite.SqliteConnection connection=new("Data Source=:memory:");
+    private AppDb Open(Guid? user=null)=>new(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options){CurrentUser=user};
 
-    public async Task InitializeAsync(){await using var db=Open();await db.Database.EnsureCreatedAsync();}
-    public Task DisposeAsync(){Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();File.Delete(path);return Task.CompletedTask;}
+    public async Task InitializeAsync(){await connection.OpenAsync();await using var db=Open();await db.Database.EnsureCreatedAsync();}
+    public async Task DisposeAsync(){await connection.DisposeAsync();}
 
     private sealed class FailHandler:HttpMessageHandler
     {
@@ -74,10 +74,11 @@ public sealed class FoodBarcodeTests : IAsyncLifetime
 
     private sealed class ProductHandler:HttpMessageHandler
     {
-        public int Calls{get;private set;}
+        public int Calls=>Sent.Count;
+        public List<long> Sent{get;}=[];
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancellationToken)
         {
-            Calls++;
+            Sent.Add(System.Diagnostics.Stopwatch.GetTimestamp());
             var code=request.RequestUri!.AbsolutePath.Split('/').Last().Replace(".json","");
             var body="""{"status":1,"product":{"code":"CODE","product_name":"Biscuit CODE","nutriments":{"energy-kcal_100g":480}}}""".Replace("CODE",code);
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(body)});
@@ -99,7 +100,7 @@ public sealed class FoodBarcodeTests : IAsyncLifetime
              "serving_size":"1 serving (200 ml)","serving_quantity":200,"serving_quantity_unit":"g",
              "nutriments":{"energy-kcal_100g":50,"proteins_100g":4.2,"carbohydrates_100g":6.3,"fat_100g":0.9}}}
             """;
-        var service=new FoodCatalog([new OpenFoodFactsProvider(new HttpClient(new FixedProductHandler(product)))],new MemoryCache(new MemoryCacheOptions{SizeLimit=256}));
+        var service=new FoodCatalog([new OpenFoodFactsProvider(new HttpClient(new FixedProductHandler(product)),new OpenFoodFactsPacing(),TimeSpan.Zero,TimeSpan.FromSeconds(1))],new MemoryCache(new MemoryCacheOptions{SizeLimit=256}));
         await using var db=Open();
 
         var result=await service.Barcode("8888026520014",db,default);
@@ -117,15 +118,15 @@ public sealed class FoodBarcodeTests : IAsyncLifetime
     public async Task Scanning_another_uncached_barcode_waits_for_its_slot_instead_of_failing()
     {
         var handler=new ProductHandler();
-        var provider=new OpenFoodFactsProvider(new HttpClient(handler));
+        var provider=new OpenFoodFactsProvider(new HttpClient(handler),new OpenFoodFactsPacing(),TimeSpan.FromMilliseconds(400),TimeSpan.FromSeconds(5));
         var first=await provider.Barcode("9551234560011",default);
         // A second package scanned straight after the first is paced behind it, not answered with a 429.
-        var started=DateTime.UtcNow;
         var second=await provider.Barcode("9551234560028",default);
         Assert.Equal("9551234560011",first!.Code);
         Assert.Equal("9551234560028",second!.Code);
         Assert.Equal(2,handler.Calls);
-        Assert.InRange(DateTime.UtcNow-started,TimeSpan.FromSeconds(2),TimeSpan.FromSeconds(8));
+        // The gap between the two outgoing requests is what the provider sees, whatever else slows this process.
+        Assert.True(System.Diagnostics.Stopwatch.GetElapsedTime(handler.Sent[0],handler.Sent[1])>=TimeSpan.FromMilliseconds(300));
     }
 
     [Fact]

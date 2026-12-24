@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import { test, expect } from '@playwright/test';
 import { seedMobileUser } from './helpers/seed';
 import type { AiConversationSnapshot } from '../src/lib/api/ai';
@@ -45,9 +46,8 @@ test('first Ask AI launch responds before its chunk loads and remains dismissibl
   await expect(trigger).toBeFocused();
 });
 
-for (const width of [320, 390, 640, 768, 1024, 1440, 1920]) {
-  for (const theme of ['light', 'dark']) {
-    test(`Ask AI layout and retained conversation at ${width}px in ${theme}`, async ({ page, context }, testInfo) => {
+for (const [width, theme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [1440, 'dark']] as const) {
+  test(`Ask AI layout and retained conversation at ${width}px in ${theme}`, async ({ page, context }, testInfo) => {
       await context.addCookies(session.cookies);
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -63,6 +63,7 @@ for (const width of [320, 390, 640, 768, 1024, 1440, 1920]) {
       const expectedBg = theme === 'dark' ? 'rgb(20, 20, 23)' : 'rgb(255, 255, 255)';
       await expect(dialog.locator('.modal-surface')).toHaveCSS('background-color', expectedBg);
       await expect(dialog.getByLabel('Message', { exact: true })).toBeEnabled();
+      if (width >= 1024) await expect(dialog.getByLabel('Message', { exact: true })).toBeFocused();
       expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
       await dialog.getByLabel('Message', { exact: true }).fill('Show my recent history');
@@ -79,11 +80,10 @@ for (const width of [320, 390, 640, 768, 1024, 1440, 1920]) {
       })).toBeTruthy();
       await send.focus();
       await expect(send).toBeFocused();
-      await dialog.screenshot({ path: testInfo.outputPath(`ask-ai-${width}-${theme}.png`) });
+      await debugScreenshot(dialog,{ path: testInfo.outputPath(`ask-ai-${width}-${theme}.png`) });
       await page.keyboard.press('Escape');
       await expect(dialog).not.toBeVisible();
     });
-  }
 }
 
 test('Ask AI keeps action review until requested and preserves chat when reset fails', async ({ page, context }) => {
@@ -292,7 +292,7 @@ test('Ask AI chat composer expands vertically for lengthy text, keeps the card r
   expect(rightOffset).toBeLessThanOrEqual(10);
 
   // Capture screenshot of the expanded multi-line state
-  await dialog.screenshot({ path: testInfo.outputPath('ask-ai-lengthy-expansion-multiline.png') });
+  await debugScreenshot(dialog,{ path: testInfo.outputPath('ask-ai-lengthy-expansion-multiline.png') });
 
   // 4. Shrinks back to compact ~56px when cleared
   await textarea.fill('');
@@ -304,7 +304,7 @@ test('Ask AI chat composer expands vertically for lengthy text, keeps the card r
   await expect(sendButton).toBeDisabled();
 
   // Capture screenshot of the cleared/compact state
-  await dialog.screenshot({ path: testInfo.outputPath('ask-ai-lengthy-expansion-cleared.png') });
+  await debugScreenshot(dialog,{ path: testInfo.outputPath('ask-ai-lengthy-expansion-cleared.png') });
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
 });

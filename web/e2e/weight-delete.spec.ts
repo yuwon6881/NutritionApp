@@ -1,9 +1,14 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {test,expect} from '@playwright/test';
 import {seedMobileUser} from './helpers/seed';
 
-for(const width of [390,768,1440])for(const theme of ['light','dark']){
-  test(`weigh-in confirmation and themed undo at ${width}px ${theme}`,async({page,context,request},testInfo)=>{
-    const session=await seedMobileUser(request,`weight-delete-${width}-${theme}`,[]);
+let session:Awaited<ReturnType<typeof seedMobileUser>>;
+test.beforeAll(async({request})=>{
+  session=await seedMobileUser(request,'weight-delete',[]);
+});
+
+for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
+  test(`weigh-in confirmation and themed undo at ${width}px ${theme}`,async({page,context},testInfo)=>{
     await context.addCookies(session.cookies);
     await page.setViewportSize({width,height:900});
     await page.emulateMedia({reducedMotion:'reduce'});
@@ -23,7 +28,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
     await expect(dialog).toContainText('kg');
     await expect(dialog).toContainText('five seconds');
     await expect(rows).toHaveCount(before);
-    await page.screenshot({path:testInfo.outputPath('weigh-in-confirmation.png')});
+    await debugScreenshot(page,{path:testInfo.outputPath('weigh-in-confirmation.png')});
     await expect(dialog.getByRole('button',{name:'Close dialog',exact:true})).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(dialog.getByRole('button',{name:'Delete weigh-in',exact:true})).toBeFocused();
@@ -70,7 +75,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
     expect(appearance.buttonWidth).toBeGreaterThanOrEqual(44);
     expect(appearance.overflow).toBe(false);
     expect(appearance.within).toBe(true);
-    await page.screenshot({path:testInfo.outputPath('themed-undo.png')});
+    await debugScreenshot(page,{path:testInfo.outputPath('themed-undo.png')});
     await toast.getByRole('button',{name:'Undo',exact:true}).click();
     await expect(rows).toHaveCount(before);
   });

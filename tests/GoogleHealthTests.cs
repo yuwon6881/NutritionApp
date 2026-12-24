@@ -14,8 +14,8 @@ namespace Nutrition.Tests;
 
 public sealed class GoogleHealthTests : IAsyncLifetime
 {
-    private readonly string dbPath = Path.Combine(Path.GetTempPath(), $"nutrition-gh-{Guid.NewGuid()}.db");
-    private AppDb Open(Guid? user = null) => new(new DbContextOptionsBuilder<AppDb>().UseSqlite($"Data Source={dbPath}").Options) { CurrentUser = user };
+    private readonly Microsoft.Data.Sqlite.SqliteConnection connection = new("Data Source=:memory:");
+    private AppDb Open(Guid? user = null) => new(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options) { CurrentUser = user };
 
     private static IConfiguration Config => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
@@ -34,16 +34,14 @@ public sealed class GoogleHealthTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        await connection.OpenAsync();
         await using var db = Open();
         await db.Database.EnsureCreatedAsync();
     }
 
-    public Task DisposeAsync()
+    public async Task DisposeAsync()
     {
-        GoogleHealthService.ClearMemoryCache();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        if (File.Exists(dbPath)) File.Delete(dbPath);
-        return Task.CompletedTask;
+        await connection.DisposeAsync();
     }
 
     [Fact]

@@ -43,6 +43,8 @@ test('legacy food compaction preserves authoritative emptiness and unsynced work
   expect(stored[1]).toMatchObject({foods:[],loaded:true});
   expect(stored[2]).toMatchObject({queue:[{id:'pending-weight'}]});
   expect(stored[3]).toMatchObject({photoDrafts:[{id:'retained',photos:[{imageBase64:'retained-image'}]}]});
+  // The offline restart is served by the worker, which may still be installing on a busy machine.
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();

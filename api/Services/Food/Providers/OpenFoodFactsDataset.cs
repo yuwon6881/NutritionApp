@@ -13,6 +13,10 @@ namespace Nutrition.Api.Services.FoodLookup;
 public sealed class OpenFoodFactsDataset
 {
     public const string ResourceName="off-products.json.gz";
+    private static readonly Lazy<OpenFoodFactsDataset?> CachedEmbedded=new(()=>{
+        using var stream=typeof(OpenFoodFactsDataset).Assembly.GetManifestResourceStream(ResourceName);
+        return stream is null?null:Load(stream);
+    });
 
     private OpenFoodFactsDataset(IReadOnlyList<BundledFood> entries,string? exported)
     {
@@ -26,11 +30,7 @@ public sealed class OpenFoodFactsDataset
     public int Count=>Entries.Count;
 
     /// <summary>The dataset compiled into this assembly, or null when a build left it out.</summary>
-    public static OpenFoodFactsDataset? Embedded()
-    {
-        using var stream=typeof(OpenFoodFactsDataset).Assembly.GetManifestResourceStream(ResourceName);
-        return stream is null?null:Load(stream);
-    }
+    public static OpenFoodFactsDataset? Embedded()=>CachedEmbedded.Value;
 
     public static OpenFoodFactsDataset Load(Stream gzip)
     {

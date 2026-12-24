@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {ensureAcceptedPlan} from './helpers/acceptedPlan';
 import {test,expect,type APIRequestContext,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
@@ -7,7 +8,6 @@ const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
 const headers={Origin:origin,'X-Nutrition-Request':'1'};
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
   const response=await signInApi(request,'test-validation');
   expect(response.ok(),await response.text()).toBeTruthy();
   const state=await (await request.get('/api/state')).json();
@@ -39,7 +39,7 @@ test('application errors replace native bubbles on blur and submit in both theme
   for(const width of [390,768,1440])for(const theme of ['light','dark']){
     await page.setViewportSize({width,height:900});await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    await page.screenshot({path:`artifacts/validation-${width}-${theme}.png`,fullPage:true});
+    await debugScreenshot(page,{path:`artifacts/validation-${width}-${theme}.png`,fullPage:true});
   }
   await page.getByLabel('Food name',{exact:true}).fill('Apple');
   await expect(page.getByLabel('Food name',{exact:true})).not.toHaveAttribute('aria-invalid','true');
@@ -124,7 +124,7 @@ test('custom date controls receive first-invalid focus without opening their pop
       expect(weightBox.width,`Compact weight input width at ${width}px`).toBeLessThanOrEqual(180);
     }
     expect(await page.locator('#weight-entry-kg').evaluate(el=>getComputedStyle(el).appearance)).toBe('textfield');
-    await page.screenshot({path:`artifacts/validation-dialog-${width}-${theme}.png`,fullPage:true});
+    await debugScreenshot(page,{path:`artifacts/validation-dialog-${width}-${theme}.png`,fullPage:true});
   }
 });
 
@@ -227,7 +227,7 @@ test('real decoding ignores barcodes outside the frame and stops every camera se
   for(const width of [390,768,1440])for(const theme of ['light','dark']){
     await page.setViewportSize({width,height:900});await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
     await expect(page.locator('.barcode-frame')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    await page.screenshot({path:`artifacts/barcode-frame-${width}-${theme}.png`,fullPage:true});
+    await debugScreenshot(page,{path:`artifacts/barcode-frame-${width}-${theme}.png`,fullPage:true});
   }
   await page.evaluate(()=>{const state=(window as any).barcodeTest;state.inside=true;state.draw();});
   await expect(page.getByLabel('Barcode digits',{exact:true})).toHaveValue('5901234123457');

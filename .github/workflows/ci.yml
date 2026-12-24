@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [master]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -25,9 +29,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
       - run: dotnet restore NutritionApp.slnx
       - run: dotnet build NutritionApp.slnx --no-restore --configuration Release
-      - run: dotnet test tests/Nutrition.Tests.csproj --no-build --configuration Release
+      - run: dotnet test tests/Nutrition.Tests.csproj --no-build --configuration Release --filter "Category!=Performance"
+      # Ten years of synthetic history, run alone so the load does not slow the timing-sensitive tests above.
+      - run: dotnet test tests/Nutrition.Tests.csproj --no-build --configuration Release --filter "Category=Performance"
 
   frontend:
     runs-on: ubuntu-latest
@@ -50,11 +62,21 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -62,16 +84,33 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
         working-directory: web
-      - run: npx playwright install --with-deps chromium
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('web/package-lock.json') }}
+      - name: Install Playwright Chromium
         working-directory: web
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: dotnet build api/Nutrition.Api.csproj --configuration Release
       - run: npm run build
         working-directory: web
-      - run: npm run test:visual
+      - name: Run Playwright browser tests (shard ${{ matrix.shard }}/3)
         working-directory: web
+        env:
+          NUTRITION_API_NO_BUILD: "1"
+          NUTRITION_API_CONFIGURATION: Release
+        run: npm run test:visual:nobuild -- --shard=${{ matrix.shard }}/3
       # Intermittent failures are diagnosed from their traces and page snapshots; keep them.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
-          name: nutrition-browser-test-results
+          name: nutrition-browser-test-results-shard-${{ matrix.shard }}
           path: web/test-results/
           retention-days: 14

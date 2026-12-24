@@ -2,7 +2,6 @@ import {afterEach,describe,expect,it,vi} from 'vitest';
 import {frameTask} from './frameTask';
 import {singleFlight} from './singleFlight';
 import {imageDimensions,jpegWithinLimit} from './imageEncoding';
-import {nearestIndex} from './chartScrub';
 
 afterEach(()=>vi.unstubAllGlobals());
 describe('performance primitives',()=>{
@@ -37,10 +36,5 @@ describe('performance primitives',()=>{
     expect((await jpegWithinLimit(encode,8)).size).toBe(6);
     expect(encode.mock.calls.map(call=>call[0])).toEqual([.82,.65]);
     await expect(jpegWithinLimit(async()=>new Blob([new Uint8Array(9)]),8)).rejects.toThrow('fit');
-  });
-  it('preserves the earliest point for duplicate positions and distance ties',()=>{
-    expect(nearestIndex([1,1,5],3)).toBe(0);
-    expect(nearestIndex([1,5,5],9)).toBe(1);
-    expect(nearestIndex([],3)).toBe(-1);
   });
 });

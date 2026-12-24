@@ -9,14 +9,16 @@ namespace Nutrition.Api.Services.FoodLookup;
 /// answers free-text search) is not. The product endpoint is rate limited per egress address, so
 /// reads are paced.
 /// </summary>
-public sealed class OpenFoodFactsProvider(HttpClient http,OpenFoodFactsPacing? gates=null):IFoodProvider
+public sealed class OpenFoodFactsProvider(HttpClient http,OpenFoodFactsPacing? gates=null,TimeSpan? barcodeInterval=null,TimeSpan? maxBarcodeWait=null):IFoodProvider
 {
     public const string ProviderId="off";
     private const string ProductUrl="https://world.openfoodfacts.org/api/v2/product/";
-    private static readonly TimeSpan BarcodeInterval=TimeSpan.FromSeconds(4.1);
-    private static readonly TimeSpan MaxBarcodeWait=TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan DefaultBarcodeInterval=TimeSpan.FromSeconds(4.1);
+    private static readonly TimeSpan DefaultMaxBarcodeWait=TimeSpan.FromSeconds(5);
     private const string ProductFields="code,product_name,product_name_en,brands,nutriments,serving_size,serving_quantity,serving_quantity_unit,quantity,product_quantity_unit";
     private readonly OpenFoodFactsPacing pacing=gates??OpenFoodFactsPacing.Shared;
+    private readonly TimeSpan BarcodeInterval=barcodeInterval??DefaultBarcodeInterval;
+    private readonly TimeSpan MaxBarcodeWait=maxBarcodeWait??DefaultMaxBarcodeWait;
     private ProviderGate BarcodeGate=>pacing.Barcode;
 
     public string Id=>ProviderId;

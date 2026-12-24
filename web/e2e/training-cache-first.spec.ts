@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import { expect, test } from '@playwright/test';
 import { performanceFixture, performanceSummary } from '../performance/fixtures';
 
@@ -43,7 +44,7 @@ test('dated cached workouts remain usable while the live peer refresh waits', as
       const metrics=card.locator('.training-summary-metrics');
       expect(await metrics.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
       await expect(card.getByText('Up next',{exact:true})).toBeVisible();
-      await card.screenshot({ path: info.outputPath(`cached-training-${width}.png`) });
+      await debugScreenshot(card,{ path: info.outputPath(`cached-training-${width}.png`) });
     }
     release();
     await expect(card).toContainText('Fresh training');
@@ -51,7 +52,7 @@ test('dated cached workouts remain usable while the live peer refresh waits', as
     expect(requests).toEqual([true, false]);
     await page.emulateMedia({colorScheme:'dark'});
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-    await page.locator('.activity-card').screenshot({path:info.outputPath('activity-workouts-dark.png')});
+    await debugScreenshot(page.locator('.activity-card'),{path:info.outputPath('activity-workouts-dark.png')});
   } finally { release(); }
 });
 

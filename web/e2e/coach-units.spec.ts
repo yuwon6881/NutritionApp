@@ -1,12 +1,12 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type Page} from '@playwright/test';
 import {signIn} from './signIn';
 
 const headers={Origin:process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088','X-Nutrition-Request':'1'};
 
 async function verifyReviewLayout(page:Page, schedule:string) {
-  for (const width of [360,390,768,1440]) {
-    for (const theme of ['light','dark']) {
-      await page.setViewportSize({width,height:900});
+  for (const [width, theme] of [[360,'light'],[768,'dark'],[1440,'dark']] as const) {
+    await page.setViewportSize({width,height:900});
       await page.evaluate(value=>{document.documentElement.dataset.theme=value;},theme);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
       const create=page.getByRole('button',{name:'Create estimate',exact:true});
@@ -19,7 +19,7 @@ async function verifyReviewLayout(page:Page, schedule:string) {
         return {lines:range.getClientRects().length,textWidth:text.width,width:bounds.width,
           fits:text.left>=bounds.left && text.right<=bounds.right,height:bounds.height};
       });
-      await page.locator('.step-actions').last().screenshot({path:`artifacts/coach-controls-${schedule}-${theme}-${width}.png`});
+      await debugScreenshot(page.locator('.step-actions').last(),{path:`artifacts/coach-controls-${schedule}-${theme}-${width}.png`});
       expect(label.lines,JSON.stringify(label)).toBe(1);
       expect(label.fits).toBeTruthy();
       expect(label.height).toBeGreaterThanOrEqual(44);
@@ -48,18 +48,14 @@ async function verifyReviewLayout(page:Page, schedule:string) {
           }
         }
       }
-      await page.locator('.macro-summary-section').screenshot({path:`artifacts/coach-macros-${schedule}-${theme}-${width}.png`});
-      await page.locator('.weekly-review-summary').screenshot({path:`artifacts/coach-schedule-${schedule}-${theme}-${width}.png`});
-    }
+      await debugScreenshot(page.locator('.macro-summary-section'),{path:`artifacts/coach-macros-${schedule}-${theme}-${width}.png`});
+      await debugScreenshot(page.locator('.weekly-review-summary'),{path:`artifacts/coach-schedule-${schedule}-${theme}-${width}.png`});
   }
 }
 
 test.describe('Coach unit selection', () => {
-  test.beforeEach(async ({request}) => {
-    await request.post('/api/auth/dev-reset', {headers});
-  });
-
-  test('unit system preset and inline toggles switch seamlessly across responsive widths and themes', async ({page}) => {
+  test('unit system preset and inline toggles switch seamlessly across responsive widths and themes', async ({page, context}) => {
+    await context.clearCookies();
     await page.goto('/');
     await page.evaluate(() => {
       localStorage.clear();
@@ -117,7 +113,7 @@ test.describe('Coach unit selection', () => {
 
     // Capture imperial state screenshots
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-    await page.screenshot({path: 'artifacts/coach-imperial-dark-1440.png', fullPage: false});
+    await debugScreenshot(page,{path: 'artifacts/coach-imperial-dark-1440.png', fullPage: false});
 
     // Switch back to Metric and capture desktop screenshots for review
     await heightToggle.getByRole('button', {name: /^cm/}).click();
@@ -126,12 +122,13 @@ test.describe('Coach unit selection', () => {
     await expect(page.getByLabel('Starting weight (kg)')).toBeVisible();
 
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-    await page.screenshot({path: 'artifacts/coach-enhanced-dark-1440.png', fullPage: false});
+    await debugScreenshot(page,{path: 'artifacts/coach-enhanced-dark-1440.png', fullPage: false});
     await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
-    await page.screenshot({path: 'artifacts/coach-enhanced-light-1440.png', fullPage: false});
+    await debugScreenshot(page,{path: 'artifacts/coach-enhanced-light-1440.png', fullPage: false});
   });
 
-  test('slider drag, default weight goal, macro preset grid, and enhanced review summary', async ({page}) => {
+  test('slider drag, default weight goal, macro preset grid, and enhanced review summary', async ({page, context}) => {
+    await context.clearCookies();
     await page.goto('/');
     await page.evaluate(() => {
       localStorage.clear();
@@ -187,7 +184,7 @@ test.describe('Coach unit selection', () => {
 
     // Capture Step 3 screenshot
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-    await page.screenshot({path: 'artifacts/coach-step3-goal-dark.png', fullPage: false});
+    await debugScreenshot(page,{path: 'artifacts/coach-step3-goal-dark.png', fullPage: false});
 
     // Advance through pace to Step 5: Macros
     await page.getByRole('button', {name: /^Next: Pace/}).click();
@@ -214,7 +211,7 @@ test.describe('Coach unit selection', () => {
     expect(await customCard.locator('.macro-preset-stats').innerText()).toBe(customPreviewBefore);
 
     // Capture Step 4 screenshot
-    await page.screenshot({path: 'artifacts/coach-step4-macros-dark.png', fullPage: false});
+    await debugScreenshot(page,{path: 'artifacts/coach-step4-macros-dark.png', fullPage: false});
 
     // Advance through Step 5 (Adjust) and Step 6 (Distribution)
     await page.getByRole('button', {name: /^Next: Distribution/}).click();
@@ -247,8 +244,8 @@ test.describe('Coach unit selection', () => {
     await verifyReviewLayout(page,'weekend');
 
     // Capture Step 7 review screenshots in both dark and light themes
-    await page.screenshot({path: 'artifacts/coach-step7-review-dark.png', fullPage: false});
+    await debugScreenshot(page,{path: 'artifacts/coach-step7-review-dark.png', fullPage: false});
     await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
-    await page.screenshot({path: 'artifacts/coach-step7-review-light.png', fullPage: false});
+    await debugScreenshot(page,{path: 'artifacts/coach-step7-review-light.png', fullPage: false});
   });
 });

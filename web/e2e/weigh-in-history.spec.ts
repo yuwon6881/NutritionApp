@@ -1,24 +1,20 @@
 import {test,expect} from '@playwright/test';
-import {randomUUID} from 'node:crypto';
-import {seedMobileUser,testOrigin,todayInTestZone} from './helpers/seed';
+import {seedMobileUser,todayInTestZone} from './helpers/seed';
 
-const headers={Origin:testOrigin,'X-Nutrition-Request':'1'};
 // Seven recent weigh-ins come from the seed; these reach back past the server's first ten rows.
 const OLDER_DAYS=Array.from({length:60},(_,index)=>7+index);
-
-test.beforeEach(async({page,request,context})=>{
-  const session=await seedMobileUser(request,'weigh-in-history',[{name:'Overnight oats',time:'08:00',calories:410}]);
+// The chosen card view is saved to the account, so each test gets a fresh one.
+test.beforeEach(async({page,context,request})=>{
+  const extraWeights=[];
+  const extraEntries=[];
   for(const offset of OLDER_DAYS){
     const day=new Date(`${todayInTestZone()}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-offset);
     const date=day.toISOString().slice(0,10);
-    const save=async(kind:string,data:unknown)=>{
-      const response=await request.post('/api/sync',{headers,data:{id:randomUUID(),kind,recordId:randomUUID(),expectedRevision:0,delete:false,data}});
-      expect(response.ok()).toBeTruthy();
-    };
-    await save('weight',{date,kg:80+(offset%7)*.1});
+    extraWeights.push({date,kg:80+(offset%7)*.1});
     // Food on every past day keeps the missed-day prompt from covering the page.
-    await save('entry',{date,name:'Porridge',calories:350,protein:12,carbs:55,fat:8,fiber:6,quantity:1,unit:'serving',time:'07:00'});
+    extraEntries.push({date,name:'Porridge',calories:350,protein:12,carbs:55,fat:8,fiber:6,quantity:1,unit:'serving',time:'07:00'});
   }
+  const session=await seedMobileUser(request,'weigh-in-history',[{name:'Overnight oats',time:'08:00',calories:410}],{extraWeights,extraEntries});
   await context.addCookies(session.cookies);
   await page.goto('/');
   const period=page.getByLabel('Weight history period',{exact:true});

@@ -10,6 +10,10 @@ namespace Nutrition.Api.Services.FoodLookup;
 public sealed class UsdaGenericDataset
 {
     public const string ResourceName="usda-generic.json.gz";
+    private static readonly Lazy<UsdaGenericDataset?> CachedEmbedded=new(()=>{
+        using var stream=typeof(UsdaGenericDataset).Assembly.GetManifestResourceStream(ResourceName);
+        return stream is null?null:Load(stream);
+    });
 
     private UsdaGenericDataset(IReadOnlyList<BundledFood> entries,IReadOnlyDictionary<string,string> releases)
     {
@@ -23,11 +27,7 @@ public sealed class UsdaGenericDataset
     public int Count=>Entries.Count;
 
     /// <summary>The dataset compiled into this assembly, or null when a build left it out.</summary>
-    public static UsdaGenericDataset? Embedded()
-    {
-        using var stream=typeof(UsdaGenericDataset).Assembly.GetManifestResourceStream(ResourceName);
-        return stream is null?null:Load(stream);
-    }
+    public static UsdaGenericDataset? Embedded()=>CachedEmbedded.Value;
 
     public static UsdaGenericDataset Load(Stream gzip)
     {

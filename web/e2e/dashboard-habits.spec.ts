@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type APIRequestContext,type Locator} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signInApi} from './signIn';
@@ -28,25 +29,24 @@ const countAcrossMonths=async(dialog:Locator,text:RegExp)=>{
 const daysAgo=(offset:number)=>{const day=new Date(`${current}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-offset);return day.toISOString().slice(0,10);};
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
-  const response=await signInApi(request,'habits-review');
-  expect(response.ok(),await response.text()).toBeTruthy();
-  const state=await (await request.get('/api/state')).json();
+  const seedRes=await request.post('/api/auth/dev-seed',{headers,data:{
+    username:'habits-review',
+    profile:{dateOfBirth:'1996-03-14',age:30,heightCm:170,weightKg:81,sex:'female',activity:1.4,goal:'maintain',maintenance:2500,timeZone:'Asia/Kuala_Lumpur',phaseMode:'open',energyAdjustmentPercent:0},
+    acceptPlan:true,
+    entries:[1,2,3,4,5,8,9,10].map(offset=>({date:daysAgo(offset),name:'Rolled oats',calories:380,protein:13,carbs:66,fat:7,quantity:1,unit:'serving',time:'08:00'})),
+    weights:[0,2,4,6,8,10].map(offset=>({date:daysAgo(offset),kg:80+offset*.05}))
+  }});
+  expect(seedRes.ok(),await seedRes.text()).toBeTruthy();
   const save=async(kind:string,data:unknown,recordId=randomUUID())=>{
     const saved=await request.post('/api/sync',{headers,data:{id:randomUUID(),kind,recordId,expectedRevision:0,delete:false,data}});
     expect(saved.ok(),await saved.text()).toBeTruthy();
   };
-  await save('profile',{dateOfBirth:'1996-03-14',age:30,heightCm:170,weightKg:81,sex:'female',activity:1.4,goal:'maintain',maintenance:2500,timeZone:'Asia/Kuala_Lumpur',phaseMode:'open',energyAdjustmentPercent:0},state.id);
-  // Food on recent days, one fasting and one not-logging decision (no missed-day prompt), and weigh-ins every other day.
-  for(const offset of [1,2,3,4,5,8,9,10])await save('entry',{date:daysAgo(offset),name:'Rolled oats',calories:380,protein:13,carbs:66,fat:7,quantity:1,unit:'serving',time:'08:00'});
-  for(const offset of [0,2,4,6,8,10])await save('weight',{date:daysAgo(offset),kg:80+offset*.05});
   await save('day',{date:daysAgo(6),status:'fasting'});
   await save('day',{date:daysAgo(7),status:'not_logged'});
-  await ensureAcceptedPlan(request);
   session=await request.storageState();
 });
 
-for(const width of [390,768,1024,1440])for(const theme of ['light','dark']){
+for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
   test(`${theme} ${width}: dashboard sections and habit calendars`,async({page,context})=>{
     await context.clearCookies();
     await context.addCookies(session.cookies);
@@ -91,7 +91,7 @@ for(const width of [390,768,1024,1440])for(const theme of ['light','dark']){
     // Days are round dots, not tiles.
     await expect(food.locator('.habit-cell').first()).toHaveCSS('border-radius','50%');
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
-    await page.screenshot({path:`artifacts/ui-uplift/dashboard-habits-${theme}-${width}.png`,fullPage:true,animations:'disabled'});
+    await debugScreenshot(page,{path:`artifacts/ui-uplift/dashboard-habits-${theme}-${width}.png`,fullPage:true,animations:'disabled'});
 
     // The card opens the full calendar; Escape closes it and returns focus.
     await food.click();
@@ -108,7 +108,7 @@ for(const width of [390,768,1024,1440])for(const theme of ['light','dark']){
     await expect(dialog.locator('.habit-day[data-join-prev]')).toHaveCount(await joins.count());
     for(const day of await joins.all())await expect(day).toHaveAttribute('data-status',/^(logged|fasting|not_logged)$/);
     expect(await dialog.locator('.modal-body').evaluate(element=>element.scrollWidth<=element.clientWidth)).toBeTruthy();
-    await page.screenshot({path:`artifacts/ui-uplift/dashboard-habits-dialog-${theme}-${width}.png`,animations:'disabled'});
+    await debugScreenshot(page,{path:`artifacts/ui-uplift/dashboard-habits-dialog-${theme}-${width}.png`,animations:'disabled'});
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(food).toBeFocused();

@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {ensureAcceptedPlan} from './helpers/acceptedPlan';
 import {test,expect,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
@@ -210,13 +211,15 @@ test('Google Health step chart selects a day by click and keyboard',async({page}
   }
 });
 
-for (const width of [390,768,1440]) for (const theme of ['light','dark']) {
+for (const [width, theme] of [[390, 'light'], [1440, 'dark']] as const) {
   test(`delayed steps arrive without moving the dashboard at ${width}px in ${theme}`,async({page},testInfo)=>{
     await page.setViewportSize({width,height:900});
     // The landing cascade moves cards; this test is about layout, so measure with motion off.
     await page.emulateMedia({reducedMotion:'reduce'});
+    let releaseSteps!:()=>void;
+    const stepsGate=new Promise<void>(resolve=>{releaseSteps=resolve;});
     await page.route('**/api/integrations/google-health/sync',async route=>{
-      await new Promise(resolve=>setTimeout(resolve,1500));
+      await stepsGate;
       await route.fulfill({json:{status:'connected',connectedAt:'2026-09-17T08:00:00Z',lastSyncedAt:null,freshness:'fresh',days:[]}});
     });
     await signIn(page,'test-alice');
@@ -228,6 +231,7 @@ for (const width of [390,768,1440]) for (const theme of ['light','dark']) {
     // The page is laid out before the steps resolve; nothing may move when they do.
     await expect(page.locator('.steps-chip')).toHaveCount(0);
     const before=(await habits.boundingBox())!.y;
+    releaseSteps();
     await expect(page.locator('.steps-chip')).toBeVisible();
     expect(Math.abs((await habits.boundingBox())!.y-before)).toBeLessThan(.5);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
@@ -241,7 +245,7 @@ for (const width of [390,768,1440]) for (const theme of ['light','dark']) {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(page.locator('.steps-chip')).toBeFocused();
-    await page.screenshot({path:testInfo.outputPath(`steps-${width}-${theme}.png`),fullPage:true});
+    await debugScreenshot(page,{path:testInfo.outputPath(`steps-${width}-${theme}.png`),fullPage:true});
   });
 }
 
@@ -269,7 +273,7 @@ test('connection feedback retries bootstrap with an empty outbox',async({page},t
   await page.reload();
   const feedback=page.locator('.card-feedback').filter({hasText:'Connection needs attention'});
   await expect(feedback).toBeVisible();
-  for(const width of [390,768,1440])for(const theme of ['light','dark']){
+  for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     await page.setViewportSize({width,height:900});
     await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
     const retry=feedback.getByRole('button',{name:'Retry connection',exact:true});
@@ -278,7 +282,7 @@ test('connection feedback retries bootstrap with an empty outbox',async({page},t
     if(width<1024)expect(box.height).toBeGreaterThanOrEqual(44);
     expect(await retry.evaluate(node=>{const box=node.getBoundingClientRect();return node.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));})).toBeTruthy();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
-    await page.screenshot({path:testInfo.outputPath(`connection-${width}-${theme}.png`),fullPage:true});
+    await debugScreenshot(page,{path:testInfo.outputPath(`connection-${width}-${theme}.png`),fullPage:true});
   }
   const before=reads;
   available=true;

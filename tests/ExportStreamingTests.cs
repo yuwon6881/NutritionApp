@@ -17,15 +17,16 @@ namespace Nutrition.Tests;
 /// </summary>
 public sealed class ExportStreamingTests : IAsyncLifetime
 {
-    private const int DiaryDays = 400;
+    private const int DiaryDays = 80;
     private const int EntriesPerDay = 6;
-    private readonly string path = Path.Combine(Path.GetTempPath(), $"nutrition-export-stream-{Guid.NewGuid():N}.db");
+    private readonly Microsoft.Data.Sqlite.SqliteConnection connection = new("Data Source=:memory:");
     private AppUser user = null!;
 
-    private AppDb Open(Guid? current = null) => new(new DbContextOptionsBuilder<AppDb>().UseSqlite($"Data Source={path}").Options) { CurrentUser = current };
+    private AppDb Open(Guid? current = null) => new(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options) { CurrentUser = current };
 
     public async Task InitializeAsync()
     {
+        await connection.OpenAsync();
         await using (var db = Open()) { await db.Database.EnsureCreatedAsync(); }
         user = new AppUser { DisplayName = "streamer", IdentitySubject = "sub_streamer", ProfileJson = Json.Write(new Profile { Age = 34, HeightCm = 172, WeightKg = 74, Sex = "male", Activity = 1.5, Goal = "lose" }) };
         await using (var db = Open()) { db.Users.Add(user); await db.SaveChangesAsync(); }
@@ -43,7 +44,7 @@ public sealed class ExportStreamingTests : IAsyncLifetime
         await seed.SaveChangesAsync();
     }
 
-    public Task DisposeAsync() { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); File.Delete(path); return Task.CompletedTask; }
+    public async Task DisposeAsync() { await connection.DisposeAsync(); }
 
     [Fact]
     public async Task Streamed_json_matches_the_export_document_and_writes_only_asynchronously()

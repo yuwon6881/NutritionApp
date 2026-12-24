@@ -14,7 +14,6 @@ function shift(date:string,days:number){
 }
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
   const signedIn=await signInApi(request,'test-weight-context');
   expect(signedIn.ok(),await signedIn.text()).toBeTruthy();
   let state=await (await request.get('/api/state')).json();

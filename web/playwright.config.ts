@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: './e2e',
   testIgnore: '**/*.native.spec.ts',
   fullyParallel: false,
-  workers: 1,
+  workers: process.env.CI ? 2 : 3,
   timeout: 60000,
   expect: { timeout: 15000 },
   use: {

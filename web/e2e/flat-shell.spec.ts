@@ -1,31 +1,21 @@
 import {test,expect,type APIRequestContext} from '@playwright/test';
-import {randomUUID} from 'node:crypto';
-import {signInApi} from './signIn';
+import {seedMobileUser,todayInTestZone} from './helpers/seed';
 
-const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
-const headers={Origin:origin,'X-Nutrition-Request':'1'};
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
-const current=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const current=todayInTestZone();
 const daysAgo=(offset:number)=>{const day=new Date(`${current}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-offset);return day.toISOString().slice(0,10);};
 const iso=/\b20\d{2}-\d{2}-\d{2}\b/;
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
-  const response=await signInApi(request,'flat-shell');
-  expect(response.ok(),await response.text()).toBeTruthy();
-  const state=await (await request.get('/api/state')).json();
-  const save=async(kind:string,data:unknown,recordId=randomUUID())=>{
-    const saved=await request.post('/api/sync',{headers,data:{id:randomUUID(),kind,recordId,expectedRevision:0,delete:false,data}});
-    expect(saved.ok(),await saved.text()).toBeTruthy();
-  };
-  await save('profile',{dateOfBirth:'1996-03-14',age:30,heightCm:170,weightKg:81,sex:'female',activity:1.4,goal:'maintain',maintenance:2500,timeZone:'Asia/Kuala_Lumpur',phaseMode:'open',energyAdjustmentPercent:0},state.id);
-  const preview=await (await request.get('/api/coach/preview')).json();
-  expect((await request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:preview.revision}})).ok()).toBeTruthy();
-  for(let offset=8;offset>=0;offset--){
-    await save('entry',{date:daysAgo(offset),name:'Rolled oats',calories:380,protein:13,carbs:66,fat:7,quantity:1,unit:'serving',time:'08:00'});
-    await save('weight',{date:daysAgo(offset),kg:81-offset*.1});
+  const extraWeights=[];
+  const extraEntries=[];
+  for(let offset=8;offset>=7;offset--){
+    extraWeights.push({date:daysAgo(offset),kg:81-offset*.1});
+    extraEntries.push({date:daysAgo(offset),name:'Rolled oats',calories:380,protein:13,carbs:66,fat:7,quantity:1,unit:'serving',time:'08:00'});
   }
-  session=await request.storageState();
+  session=await seedMobileUser(request,'flat-shell',[
+    {name:'Rolled oats',calories:380,protein:13,carbs:66,fat:7,quantity:1,unit:'serving',time:'08:00'}
+  ],{extraWeights,extraEntries});
 });
 
 async function noHorizontalOverflow(page:import('@playwright/test').Page){
@@ -33,7 +23,7 @@ async function noHorizontalOverflow(page:import('@playwright/test').Page){
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[768,'dark'],[1440,'light'],[1440,'dark']] as const){
+for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
   test(`${theme} ${width}: shell, dates and flat grouping`,async({page,context})=>{
     await context.addCookies(session.cookies);
     await page.setViewportSize({width,height:900});

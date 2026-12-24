@@ -9,18 +9,20 @@ const apiOrigin = `http://127.0.0.1:${port - 1}`;
 const identityOrigin = `http://127.0.0.1:${port - 3}`;
 const database = resolve(process.env.NUTRITION_TEST_DATABASE ?? 'e2e/.e2e.db');
 const apiArtifacts = process.env.NUTRITION_TEST_API_ARTIFACTS;
+const apiNoBuild = process.env.NUTRITION_API_NO_BUILD === '1';
+const apiConfiguration = process.env.NUTRITION_API_CONFIGURATION;
 
 export const testServers = [
   { command: `node e2e/mock-idp.mjs ${port - 3}`, url: `${identityOrigin}/.well-known/openid-configuration`, reuseExistingServer: !managed, timeout: 30000 },
   {
-    command: `dotnet run --project ../api/Nutrition.Api.csproj${apiArtifacts ? ` --artifacts-path "${apiArtifacts}"` : ''} --urls ${apiOrigin}`,
+    command: `dotnet run --project ../api/Nutrition.Api.csproj${apiNoBuild ? ' --no-build' : ''}${apiConfiguration ? ` --configuration ${apiConfiguration}` : ''}${apiArtifacts ? ` --artifacts-path "${apiArtifacts}"` : ''} --urls ${apiOrigin}`,
     url: `${apiOrigin}/health`,
     reuseExistingServer: !managed,
     timeout: 180000,
     env: {
       ASPNETCORE_ENVIRONMENT: 'Development',
       Database__SqlitePath: database,
-      Auth__MaxUsers: '2',
+      Auth__MaxUsers: '500',
       PublicOrigin: origin,
       Identity__Authority: identityOrigin,
       Identity__Issuer: identityOrigin,

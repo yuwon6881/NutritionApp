@@ -1,3 +1,4 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {ensureAcceptedPlan} from './helpers/acceptedPlan';
 import {test,expect,type APIRequestContext} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
@@ -8,7 +9,6 @@ const headers={Origin:origin,'X-Nutrition-Request':'1'};
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
   const response=await signInApi(request,'test-move-race');
   expect(response.ok(),await response.text()).toBeTruthy();
   const state=await (await request.get('/api/state')).json();
@@ -75,7 +75,7 @@ test('bulk move issued while the batch that created those entries is still synci
     expect(syncBox!.x).toBeGreaterThanOrEqual(asideBox!.x-1);
     expect(syncBox!.x+syncBox!.width).toBeLessThanOrEqual(asideBox!.x+asideBox!.width+1);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
-    await row2224Preview.screenshot({path:info.outputPath(`pending-sync-${theme}-${width}.png`)});
+    await debugScreenshot(row2224Preview,{path:info.outputPath(`pending-sync-${theme}-${width}.png`)});
   }
   await page.evaluate(()=>{document.documentElement.dataset.theme='light';});
   await page.setViewportSize({width:1280,height:720});

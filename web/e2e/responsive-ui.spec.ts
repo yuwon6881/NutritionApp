@@ -1,32 +1,23 @@
+import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type Page,type APIRequestContext} from '@playwright/test';
-import {randomUUID} from 'node:crypto';
-import {signInApi} from './signIn';
+import {seedMobileUser,todayInTestZone} from './helpers/seed';
 
-const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
-const headers={Origin:origin,'X-Nutrition-Request':'1'};
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 
 test.beforeAll(async({request})=>{
-  expect((await request.post('/api/auth/dev-reset',{headers})).ok()).toBeTruthy();
-  const response=await signInApi(request,'ui-review');
-  expect(response.ok(),await response.text()).toBeTruthy();
-  const state=await (await request.get('/api/state')).json();
-  const save=async(kind:string,data:unknown,recordId=randomUUID())=>{
-    const saved=await request.post('/api/sync',{headers,data:{id:randomUUID(),kind,recordId,expectedRevision:0,delete:false,data}});
-    expect(saved.ok(),await saved.text()).toBeTruthy();
-  };
-  await save('profile',{dateOfBirth:'1996-03-14',age:30,heightCm:170,weightKg:81,sex:'female',activity:1.4,goal:'maintain',maintenance:2500,timeZone:'Asia/Kuala_Lumpur',phaseMode:'open',energyAdjustmentPercent:0},state.id);
-  const preview=await (await request.get('/api/coach/preview')).json();
-  expect((await request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:preview.revision}})).ok()).toBeTruthy();
-  const current=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  for(let offset=13;offset>=0;offset--){
+  const current=todayInTestZone();
+  const extraWeights=[];
+  const extraEntries=[];
+  for(let offset=13;offset>=7;offset--){
     const day=new Date(`${current}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-offset);
     const date=day.toISOString().slice(0,10);
-    await save('weight',{date,kg:80.5+offset*.06+(offset%3)*.12});
-    await save('entry',{date,name:'Greek yogurt, berries and rolled oats',calories:420,protein:28,carbs:52,fat:12,fiber:7,quantity:1,unit:'serving',time:'08:00'});
+    extraWeights.push({date,kg:80.5+offset*.06+(offset%3)*.12});
+    extraEntries.push({date,name:'Greek yogurt, berries and rolled oats',calories:420,protein:28,carbs:52,fat:12,fiber:7,quantity:1,unit:'serving',time:'08:00'});
   }
-  await save('entry',{date:current,name:'Grilled chicken with brown rice and vegetables',calories:640,protein:46,carbs:68,fat:18,fiber:9,quantity:1,unit:'serving',time:'12:30'});
-  session=await request.storageState();
+  session=await seedMobileUser(request,'ui-review',[
+    {name:'Greek yogurt, berries and rolled oats',calories:420,protein:28,carbs:52,fat:12,fiber:7,quantity:1,unit:'serving',time:'08:00'},
+    {name:'Grilled chicken with brown rice and vegetables',calories:640,protein:46,carbs:68,fat:18,fiber:9,quantity:1,unit:'serving',time:'12:30'},
+  ],{extraWeights,extraEntries});
 });
 
 async function contained(page:Page){
@@ -46,11 +37,11 @@ async function capture(page:Page,name:string){
     });
     await Promise.all(anims.map(a=>a.finished.catch(()=>{})));
   });
-  await page.screenshot({path:`artifacts/ui-uplift/${name}.png`,fullPage:true,animations:'disabled'});
-  await page.screenshot({path:`artifacts/ui-uplift/${name}-viewport.png`,animations:'disabled'});
+  await debugScreenshot(page,{path:`artifacts/ui-uplift/${name}.png`,fullPage:true,animations:'disabled'});
+  await debugScreenshot(page,{path:`artifacts/ui-uplift/${name}-viewport.png`,animations:'disabled'});
 }
 
-for(const width of [390,768,1440])for(const theme of ['light','dark']){
+for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
   test(`${theme} ${width}: navigation, pages and entry surfaces`,async({page,context})=>{
     test.setTimeout(120000);
     await context.addCookies(session.cookies);
@@ -143,6 +134,14 @@ for(const width of [390,768,1440])for(const theme of ['light','dark']){
         const secondMeal=page.locator('[data-time-row="12:30"] .food-time-label-main');
         const secondBox=await secondMeal.boundingBox();
         expect(secondBox!.height).toBeLessThanOrEqual(labelMeta.lineHeight*1.35);
+      }
+      // Shared selection rows must not wrap or give short labels shorter buttons; ignore inert off-screen carousel slides.
+      for(const control of await page.locator('.segmented-control:visible:not([inert] *)').all()){
+        const boxes=await control.getByRole('button').evaluateAll(buttons=>buttons.map(button=>{const {top,height,width}=button.getBoundingClientRect();return {top,height,width};}));
+        const spread=(key:'top'|'height'|'width')=>Math.max(...boxes.map(box=>box[key]))-Math.min(...boxes.map(box=>box[key]));
+        expect(spread('top')).toBeLessThanOrEqual(1);
+        expect(spread('height')).toBeLessThanOrEqual(1);
+        if(await control.getAttribute('data-layout')==='equal')expect(spread('width')).toBeLessThanOrEqual(1);
       }
       if(width<1024){
         // Below 640 px the carousel arrows are deliberately screen-reader-only (swipe is the gesture).

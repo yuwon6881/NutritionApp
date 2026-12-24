@@ -3,9 +3,22 @@ name: Android
 on:
   push:
     branches: [master]
+    paths:
+      - 'web/**'
+      - 'scripts/**'
+      - '.github/workflows/android.yml'
   pull_request:
     branches: [master]
+    paths:
+      - 'web/**'
+      - 'scripts/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
+
+concurrency:
+  # A push must not cancel a manually started full-matrix or signed release run.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: read
@@ -20,7 +33,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [24, 33, 36]
+        # Routine pushes/PRs run API 36 (targetSdk, where all 3 instrumentation tests execute).
+        # Full API [24, 33, 36] coverage runs on workflow_dispatch / release builds.
+        api: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[24, 33, 36]' || '[36]') }}
     env:
       VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
       VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}

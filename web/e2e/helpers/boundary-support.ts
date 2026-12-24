@@ -1,4 +1,5 @@
 import {expect,type Page} from '@playwright/test';
+import {debugScreenshot} from './screenshots';
 
 /**
  * Ensures all finite animations on the page have completed and frames settled.
@@ -64,8 +65,8 @@ export async function captureBoundary(page:Page,name:string){
   await assertContained(page);
   await assertDialogScrollContained(page);
   await waitSettled(page);
-  await page.screenshot({path:`artifacts/responsive-boundaries/${name}.png`,fullPage:true,animations:'disabled'});
-  await page.screenshot({path:`artifacts/responsive-boundaries/${name}-viewport.png`,animations:'disabled'});
+  await debugScreenshot(page,{path:`artifacts/responsive-boundaries/${name}.png`,fullPage:true,animations:'disabled'});
+  await debugScreenshot(page,{path:`artifacts/responsive-boundaries/${name}-viewport.png`,animations:'disabled'});
 }
 
 /**

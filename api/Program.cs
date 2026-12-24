@@ -229,7 +229,7 @@ app.Use(async(http,next)=>
         }
         else if (http.Request.Path.StartsWithSegments("/api") && PersonalApiTokenEndpoints.HasPersonalBearer(http.Request))
             await PersonalApiTokenEndpoints.AuthenticatePersonalToken(http, http.RequestServices.GetRequiredService<AppDb>());
-        else if(http.Request.Path.StartsWithSegments("/api") && !http.Request.Path.StartsWithSegments("/api/integrations/v1") && path is not ("/api/auth/dev-reset" or "/api/auth/central/start" or "/api/auth/central/callback" or "/api/integrations/google-health/callback" or "/api/notifications/subscriptions/revoke" or AccountDeletionEndpoints.Path))
+        else if(http.Request.Path.StartsWithSegments("/api") && !http.Request.Path.StartsWithSegments("/api/integrations/v1") && path is not ("/api/auth/dev-reset" or "/api/auth/dev-seed" or "/api/auth/central/start" or "/api/auth/central/callback" or "/api/integrations/google-health/callback" or "/api/notifications/subscriptions/revoke" or AccountDeletionEndpoints.Path))
         {
             var db=http.RequestServices.GetRequiredService<AppDb>();
             var token=http.Request.Cookies[AuthService.Cookie];

@@ -56,7 +56,6 @@ public class GoogleHealthService(HttpClient http, AppDb db, IGoogleHealthKms kms
     private static readonly TimeSpan AccessTokenExpiryMargin = TimeSpan.FromMinutes(5);
 
     public static void InvalidateMemoryCache(Guid userId) => SyncCache.Remove(userId);
-    public static void ClearMemoryCache() { SyncCache.Compact(1); AccessTokens.Compact(1); }
 
     private static string AccessTokenCacheKey(GoogleHealthConnection connection)
         => $"{connection.UserId:N}:{connection.ConnectionGeneration}:{AuthService.Hash(connection.EncryptedRefreshToken)}";
