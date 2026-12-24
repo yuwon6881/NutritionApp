@@ -23,16 +23,42 @@ import type {ProgressPeriod} from '../types';
 import {useWeightProgress} from './dashboard/useWeightProgress';
 import {BodyHubSkeleton} from './body/BodyHubSkeleton';
 import {CardFeedback} from './ui/CardFeedback';
+import {lazyCard} from './ui/LazyCard';
+import type {BodyRoot} from './PhysiquePhotos';
 import {MissedDaysCard} from './dashboard/MissedDaysCard';
 import {useProgressSummary} from '../useProgressSummary';
 
 // The chart cards are the heaviest part of the Dashboard and sit below the fold, so their code loads after the first paint.
-const WeightProgressCard=lazy(()=>import('./dashboard/WeightProgressCard').then(module=>({default:module.WeightProgressCard})));
-const WeightHistoryCard=lazy(()=>import('./dashboard/WeightHistoryCard').then(module=>({default:module.WeightHistoryCard})));
-const EnergyProgressCard=lazy(()=>import('./dashboard/EnergyProgressCard').then(module=>({default:module.EnergyProgressCard})));
-const ActivityCard=lazy(()=>import('./dashboard/ActivityCard').then(module=>({default:module.ActivityCard})));
-import type {BodyRoot} from './PhysiquePhotos';
-const PhysiquePhotos=lazy(()=>import('./PhysiquePhotos').then(module=>({default:module.PhysiquePhotos})));
+const WeightProgressCard=lazyCard({
+  name:'WeightProgressCard',
+  title:'Weight',
+  outline:<ChartCardSkeleton title="Weight" figures={2} kind="line"/>,
+  load:()=>import('./dashboard/WeightProgressCard').then(module=>module.WeightProgressCard),
+});
+const EnergyProgressCard=lazyCard({
+  name:'EnergyProgressCard',
+  title:'Energy',
+  outline:<ChartCardSkeleton title="Energy" cells={3}/>,
+  load:()=>import('./dashboard/EnergyProgressCard').then(module=>module.EnergyProgressCard),
+});
+const BodyHub=lazyCard({
+  name:'PhysiquePhotos',
+  title:'Body',
+  outline:<BodyHubSkeleton/>,
+  load:()=>import('./PhysiquePhotos').then(module=>module.PhysiquePhotos),
+});
+const ActivityCard=lazyCard({
+  name:'ActivityCard',
+  title:'Activity',
+  outline:<ChartCardSkeleton title="Activity" height={196} period={false}/>,
+  load:()=>import('./dashboard/ActivityCard').then(module=>module.ActivityCard),
+});
+const WeightHistoryCard=lazyCard({
+  name:'WeightHistoryCard',
+  title:'Latest weigh-ins',
+  outline:<WeighInListSkeleton/>,
+  load:()=>import('./dashboard/WeightHistoryCard').then(module=>module.WeightHistoryCard),
+});
 
 // The landing cascade plays once per launch; returning to the Dashboard uses the page transition only.
 let dashboardIntroPlayed=false;
@@ -144,16 +170,16 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
           <GoalSummary progress={goalProgress} units={unitsFor(state.settings)} weightGoalMetric={state.settings?.weightGoalMetric??'scale'} icon/>
         </section>}
       </div>
-      <Suspense fallback={<ChartCardSkeleton title="Weight" figures={2} kind="line"/>}><WeightProgressCard store={store} period={weightPeriod} onPeriod={handleWeightPeriod} progress={weightProgress} onLogWeight={onLogWeight}/></Suspense>
-      <Suspense fallback={<ChartCardSkeleton title="Energy" cells={3}/>}><EnergyProgressCard store={store} period={energyPeriod} onPeriod={handleEnergyPeriod} progress={energyProgress}/></Suspense>
+      <WeightProgressCard store={store} period={weightPeriod} onPeriod={handleWeightPeriod} progress={weightProgress} onLogWeight={onLogWeight}/>
+      <EnergyProgressCard store={store} period={energyPeriod} onPeriod={handleEnergyPeriod} progress={energyProgress}/>
       </section>
       <section className="dashboard-section dashboard-section-body" aria-labelledby="dashboard-body-title">
         <h2 id="dashboard-body-title" className="dashboard-section-title sr-only">Body</h2>
-        <Suspense fallback={<BodyHubSkeleton/>}><PhysiquePhotos store={store} onOpenPage={onOpenBody}/></Suspense>
+        <BodyHub store={store} onOpenPage={onOpenBody}/>
       </section>
       <section className="dashboard-section dashboard-section-activity">
-        <Suspense fallback={<ChartCardSkeleton title="Activity" height={196} period={false}/>}><ActivityCard store={store} onSettings={onSettings}/></Suspense>
-        <Suspense fallback={<WeighInListSkeleton/>}><WeightHistoryCard store={store} progress={weightProgress} onLogWeight={onLogWeight}/></Suspense>
+        <ActivityCard store={store} onSettings={onSettings}/>
+        <WeightHistoryCard store={store} progress={weightProgress} onLogWeight={onLogWeight}/>
       </section>
       </div>
     </>}

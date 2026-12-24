@@ -122,6 +122,11 @@ describe('service worker reminder lifecycle',()=>{
     expect(respondWith).toHaveBeenCalledOnce();
     await respondWith.mock.calls[0][0];
   });
+  it('leaves a no-store read to the network, so a saved page never stands in for the live one',()=>{
+    const respondWith=vi.fn();
+    worker().handlers.get('fetch')!({request:{method:'GET',mode:'cors',cache:'no-store',url:'https://nutrition.test/'},respondWith});
+    expect(respondWith).not.toHaveBeenCalled();
+  });
   describe('same-origin resource fetches',()=>{
     const intercept=async(instance:ReturnType<typeof worker>)=>{
       const respondWith=vi.fn();

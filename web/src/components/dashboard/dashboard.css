@@ -4,6 +4,7 @@
 
 /* Cards that carry several swipeable views of one measure (weight, energy, activity). */
 .dashboard-wide-card{margin-bottom:24px}
+.lazy-card-failed>.card-feedback{margin:0}
 .dashboard-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .dashboard-card-title-row{display:inline-flex;align-items:center;gap:4px;min-width:0}
 .dashboard-card-title{margin:0;font-size:var(--text-xl)}

@@ -1,10 +1,11 @@
 import {lazy,Suspense,useEffect,useState,type ComponentProps} from 'react';
 import type {AiAssistantPanel as Panel} from './AiAssistantPanel';
+import {loadSplitModule} from '../lib/splitModules';
 import {Modal} from './ui/Modal';
 import {SkeletonChat,SkeletonRegion} from './ui/Skeleton';
 import './AiAssistantLauncher.css';
 
-export const warmAiAssistant=()=>import('./AiAssistantPanel');
+export const warmAiAssistant=()=>loadSplitModule('AiAssistantPanel',()=>import('./AiAssistantPanel'));
 const AiAssistantPanel=lazy(()=>warmAiAssistant().then(module=>({default:module.AiAssistantPanel})));
 
 /** Show the dialog immediately even when the offline chunk has not loaded yet. */

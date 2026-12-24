@@ -19,6 +19,7 @@ import {ProfileClockProvider} from './components/ui/ProfileClock';
 import {ConnectionFeedback} from './components/ui/ConnectionFeedback';
 import {ActionSheet,type ActionSheetOption} from './components/ui/ActionSheet';
 import {Auth} from './components/Auth';
+import {lazyCard} from './components/ui/LazyCard';
 import {AiAssistantLauncher,warmAiAssistant} from './components/AiAssistantLauncher';
 import {Today} from './components/Today';
 import {OpeningDiary} from './components/OpeningDiary';
@@ -46,6 +47,7 @@ import {captureNutritionShortcut,clearPendingNutritionShortcut} from './lib/nutr
 import {useReadyNutritionShortcut} from './components/useReadyNutritionShortcut';
 import type {QuickAddPrefill} from './components/QuickAdd';
 import type {FoodOpenStep} from './components/LogFoodProps';
+import {loadSplitModule} from './lib/splitModules';
 import {unitsFor} from './lib/units';
 
 const PWA_SHARE_READY='nutrition-pwa-share-ready';
@@ -53,13 +55,13 @@ const PWA_SHARE_READY='nutrition-pwa-share-ready';
 // Dashboard and Food Log stay in the first bundle; the other views load on first visit and are precached for offline use.
 const WeightEntryDialog=lazy(()=>import('./components/WeightEntryDialog').then(module=>({default:module.WeightEntryDialog})));
 const CopyDayDialog=lazy(()=>import('./components/CopyDayDialog').then(module=>({default:module.CopyDayDialog})));
-const FoodScanInbox=lazy(()=>import('./components/FoodScanInbox').then(module=>({default:module.FoodScanInbox})));
+const FoodScanInbox=lazyCard({name:'FoodScanInbox',load:()=>import('./components/FoodScanInbox').then(module=>module.FoodScanInbox)});
 const IncomingPhoto=lazy(()=>import('./components/IncomingPhoto').then(module=>({default:module.IncomingPhoto})));
 const Coach=lazy(()=>import('./components/Coach').then(module=>({default:module.Coach})));
 const BodyPhotos=lazy(()=>import('./components/PhysiquePhotos').then(module=>({default:module.PhysiquePhotos})));
 const Settings=lazy(()=>import('./components/Settings').then(module=>({default:module.Settings})));
 // The food dialog mounts on first use; its chunk is warmed once the app is idle.
-const loadLogFood=()=>import('./components/LogFood');
+const loadLogFood=()=>loadSplitModule('LogFood',()=>import('./components/LogFood'));
 const LogFood=lazy(()=>loadLogFood().then(module=>({default:module.LogFood})));
 
 // 'body' is a sub-page of the Dashboard (history, gallery, compare): it has its own history entry
@@ -371,7 +373,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
       <PwaUpdateNotice/>
       <ConnectionFeedback message={store.error} drain={store.drain} refresh={store.refresh}/>
       {store.state&&<ConflictReview key={store.state.id} store={store}/>}
-      {store.state&&authReady&&!needsProfile&&<Suspense fallback={null}><FoodScanInbox key={user} accountId={user} zone={store.state.profile?.timeZone} energyUnit={unitsFor(store.state.settings).energy} show={page==='today'||page==='food'} onOpen={(date,step)=>openFood(date,undefined,step==='scan'?'ai':'search',null,undefined,undefined,step)}/></Suspense>}
+      {store.state&&authReady&&!needsProfile&&<FoodScanInbox key={user} accountId={user} zone={store.state.profile?.timeZone} energyUnit={unitsFor(store.state.settings).energy} show={page==='today'||page==='food'} onOpen={(date,step)=>openFood(date,undefined,step==='scan'?'ai':'search',null,undefined,undefined,step)}/>}
       {!store.state?<OpeningDiary page={navPage} online={online} onSignOut={()=>void onLogout()}/>:<Suspense fallback={<PageSkeleton page={needsProfile?'coach':navPage} label="Opening this page…"/>}><MotionScene sceneKey={needsProfile?'coach':page}>
         {pageContent}
       </MotionScene></Suspense>}

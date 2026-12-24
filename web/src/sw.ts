@@ -14,7 +14,8 @@ const precacheUrls=[...new Set([...manifest.map(e=>e.url),'/'])];
 // App Link (`/open`) redirects and asset links are answered by hosting, never by the cached shell.
 const serverRoute=(url:URL)=>url.pathname.startsWith('/api/')||url.pathname.startsWith('/internal/')||url.pathname==='/health'
   ||url.pathname==='/open'||url.pathname.startsWith('/open/')||url.pathname.startsWith('/.well-known/');
-const cacheable=(request:Request,url:URL)=>request.method==='GET'&&url.origin===self.location.origin&&!serverRoute(url);
+// A `no-store` read asks what hosting serves now, so a saved copy would be the wrong answer.
+const cacheable=(request:Request,url:URL)=>request.method==='GET'&&request.cache!=='no-store'&&url.origin===self.location.origin&&!serverRoute(url);
 self.addEventListener('push',(event:PushEvent)=>{
   event.waitUntil((async()=>{
     let payload:unknown;

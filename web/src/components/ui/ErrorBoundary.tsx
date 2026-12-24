@@ -1,30 +1,14 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { reloadWithFreshShell } from '../../lib/freshShell';
+import { reloadOnceIfReachable, reloadWithFreshShell } from '../../lib/freshShell';
 import { Button } from './Button';
 
-const RELOAD_FLAG = 'nutrition-chunk-reload';
 // A deploy removes hashed stylesheets as well as scripts, and Vite's CSS preload reports its own message.
 const CHUNK_FAILURE = /dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk|Unable to preload CSS/i;
 
-/// A missing file while online means the page is older than the deployment. Offline, the same failure
+/// A missing file while online can mean the page is older than the deployment. Offline, the same failure
 /// is the connection, which a reload cannot fix.
 export const isStaleVersionError = (error: Error): boolean =>
   CHUNK_FAILURE.test(error.message) && (typeof navigator === 'undefined' || navigator.onLine !== false);
-
-// A deploy replaces hashed chunks, so a long-lived tab can ask for a file that no longer exists.
-// One reload per tab session fetches the new shell, so a chunk that is still missing cannot loop;
-// the user's food diary survives the reload through IndexedDB. The reload also drops the service
-// worker's cached shell, which is what keeps requesting the deleted chunks.
-function reloadOnceForNewVersion(): boolean {
-  try {
-    if (sessionStorage.getItem(RELOAD_FLAG)) return false;
-    sessionStorage.setItem(RELOAD_FLAG, '1');
-  } catch {
-    return false;
-  }
-  void reloadWithFreshShell();
-  return true;
-}
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean; reloading: boolean }> {
   state = { failed: false, reloading: false };
@@ -34,7 +18,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    if (isStaleVersionError(error) && reloadOnceForNewVersion()) return;
+    if (isStaleVersionError(error)) void reloadOnceIfReachable();
     console.error(error, info.componentStack);
   }
 
