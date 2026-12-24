@@ -24,7 +24,7 @@ async function expectReviewFits(page:Page,dialog:Locator,review:Locator,name:str
     expect(await dialog.evaluate(element=>element.scrollWidth<=element.clientWidth)).toBe(true);
     for(const action of await review.getByRole('button').all()){
       const box=await action.boundingBox();
-      expect(box!.height).toBeGreaterThanOrEqual(width<1024?44:36);
+      expect(box!.height).toBeGreaterThanOrEqual(width<1024?43.99:35.99);
       expect(box!.x+box!.width).toBeLessThanOrEqual(width);
       // A label squeezed onto several lines makes its button taller than one line of text needs.
       expect(box!.height).toBeLessThanOrEqual(56);

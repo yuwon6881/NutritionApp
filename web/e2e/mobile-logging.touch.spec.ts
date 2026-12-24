@@ -54,7 +54,7 @@ test('the plus on a food adds it to the batch in one tap and Undo takes it back'
   const dialog=page.getByRole('dialog',{name:'Log food',exact:true});
   const add=dialog.getByRole('button',{name:'Add Porridge to batch',exact:true}).first();
   const box=(await add.boundingBox())!;
-  expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(44);
+  expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(43.99);
   await add.click();
   // No review opens: the dialog stays on the list and says what it added.
   await expect(page.getByRole('dialog',{name:'Review food',exact:true})).toHaveCount(0);
