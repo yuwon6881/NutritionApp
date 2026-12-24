@@ -1,27 +1,41 @@
 import {useEffect,useRef,useState} from 'react';
-import {AlertTriangle,CloudOff} from 'lucide-react';
+import {AlertTriangle,CloudOff,ImageUp,Ruler} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
-import type {BodyDraft,BodyRecord,PhysiqueDraft,PhysiquePhoto} from '../../types';
+import type {BodyDraft,BodyRecord,PhysiqueAngle,PhysiqueDraft,PhysiquePhoto} from '../../types';
 import {number,readableDate} from '../../lib/format';
 import {allMeasurementKeys,angleLabel,angles,circumferenceUnitFor,fromCentimetres,measurementLabel,photoContentUrl} from '../../lib/bodyMeasurements';
+import {bodyHighlights} from '../../lib/bodyHighlights';
 import {Button} from '../ui/Button';
 import {SkeletonBlock} from '../ui/Skeleton';
 
 const measurementCount=(record:BodyRecord)=>allMeasurementKeys.filter(key=>record.measurements[key]!=null).length;
 
-export function BodyHistoryRow({record,weightUnit,onOpen,onEdit}:{record:BodyRecord;weightUnit:'kg'|'lb';onOpen:()=>void;onEdit:(trigger:HTMLElement)=>void}){
+/** Measurements worth naming when a record holds none of the three highlights. */
+function otherMeasurements(record:BodyRecord,weightUnit:'kg'|'lb'){
   const unit=circumferenceUnitFor(weightUnit);
+  return allMeasurementKeys.filter(key=>record.measurements[key]!=null).slice(0,2)
+    .map(key=>`${measurementLabel(key)} ${number(fromCentimetres(record.measurements[key]!,unit),1)} ${unit}`).join(' · ');
+}
+
+export function BodyHistoryRow({record,weightUnit,onOpen,onEdit}:{record:BodyRecord;weightUnit:'kg'|'lb';onOpen:()=>void;onEdit:(trigger:HTMLElement)=>void}){
   const preview=record.photos.find(photo=>photo.status==='complete');
   const count=measurementCount(record);
-  const summary=allMeasurementKeys.filter(key=>record.measurements[key]!=null).slice(0,2).map(key=>measurementLabel(key)+' '+number(key==='bodyFatPercent'?record.measurements[key]:fromCentimetres(record.measurements[key]!,unit),1)+(key==='bodyFatPercent'?'%':' '+unit)).join(' · ');
+  const photos=record.photos.length;
+  const highlights=bodyHighlights(record,weightUnit);
+  const others=highlights.every(item=>item.value===null)?otherMeasurements(record,weightUnit):'';
   return <article className="body-history-row">
     <Button presentation="plain" className="body-history-main" onClick={onOpen}>
-      <span className="body-history-date">{readableDate(record.date)}</span>
-      <span className="body-history-meta">{count} measurement{count===1?'':'s'}{record.photos.length?' · '+record.photos.length+' photo'+(record.photos.length===1?'':'s'):''}</span>
-      {summary&&<span className="body-history-meta">{summary}</span>}
-      {record.weightContext.provenance!=='legacy-unavailable'&&<span className="body-history-meta body-history-snapshot">Weight snapshot {record.weightContext.scaleKg==null&&record.weightContext.trendKg==null?'unavailable':'attached'}</span>}
+      <span className="body-history-text">
+        <span className="body-history-date">{readableDate(record.date)}</span>
+        <span className="body-history-meta">{count} measurement{count===1?'':'s'}{photos>0&&<span className="body-history-photos"> · {photos} photo{photos===1?'':'s'}</span>}</span>
+        {others&&<span className="body-history-meta">{others}</span>}
+      </span>{' '}
+      <span className="body-history-figures">{highlights.map(({key,label,value,unit})=><span key={key} className="body-history-figure" data-absent={value===null||undefined}>
+        <span>{label}</span>{' '}<strong>{value===null?'—':`${value}${unit==='%'?'%':` ${unit}`}`}</strong>{' '}
+      </span>)}</span>
     </Button>
-    {preview?<img className="body-history-thumb" loading="lazy" decoding="async" src={photoContentUrl(preview)} alt={'Body record '+readableDate(record.date)}/>:<div className="body-history-thumb body-history-thumb-empty" aria-hidden="true">{record.photos.length?'Upload pending':'No photo'}</div>}
+    {preview?<img className="body-history-thumb" loading="lazy" decoding="async" src={photoContentUrl(preview)} alt={'Body record '+readableDate(record.date)}/>
+      :<div className="body-history-thumb body-history-thumb-empty" aria-hidden="true">{photos?<ImageUp size={18}/>:<Ruler size={18}/>}</div>}
     <Button variant="tertiary" size="md" onClick={event=>onEdit(event.currentTarget)}>Edit</Button>
   </article>;
 }
@@ -57,11 +71,23 @@ export function PhotoDraftNotice({draft,store}:{draft:PhysiqueDraft;store:Nutrit
   </div>;
 }
 
-export function PhotoSetRow({set,onEdit,onOpen}:{set:BodyRecord;onEdit:(set:BodyRecord,trigger:HTMLElement)=>void;onOpen:()=>void}){
-  return <article className="photo-gallery-row"><div className="photo-gallery-row-heading"><h3>{readableDate(set.date)}</h3><div className="physique-hub-actions"><Button variant="tertiary" aria-label={`View photo set from ${readableDate(set.date)}`} onClick={onOpen}>View</Button><Button variant="tertiary" onClick={event=>onEdit(set,event.currentTarget)}>Edit</Button></div></div><div className="photo-gallery-previews">{angles.map(angle=>{
-    const photo=set.photos.find(item=>item.angle===angle);
-    return <figure key={angle}>{photo?.status==='complete'?<><LazyPhoto photo={photo} label={angleLabel(angle)+' view from '+readableDate(set.date)}/><figcaption>{angleLabel(angle)}</figcaption></>:<div className="photo-slot-empty"><strong>{angleLabel(angle)}</strong><span>{photo?'Upload pending':'Not uploaded'}</span></div>}</figure>;
-  })}</div></article>;
+export function PhotoSetRow({set,onEdit,onOpen}:{set:BodyRecord;onEdit:(set:BodyRecord,trigger:HTMLElement)=>void;onOpen:(angle?:PhysiqueAngle)=>void}){
+  const date=readableDate(set.date);
+  return <article className="photo-gallery-row">
+    <div className="photo-gallery-row-heading"><h3>{date}</h3><div className="physique-hub-actions">
+      <Button variant="tertiary" aria-label={`View photo set from ${date}`} onClick={()=>onOpen()}>View</Button>
+      <Button variant="tertiary" onClick={event=>onEdit(set,event.currentTarget)}>Edit</Button>
+    </div></div>
+    <div className="photo-gallery-previews">{angles.map(angle=>{
+      const photo=set.photos.find(item=>item.angle===angle);
+      return <figure key={angle}>
+        {photo?.status==='complete'
+          ?<Button presentation="plain" className="photo-gallery-open" aria-label={`Open ${angle} view from ${date}`} onClick={()=>onOpen(angle)}><LazyPhoto photo={photo} label={`${angleLabel(angle)} view from ${date}`}/></Button>
+          :<div className="photo-slot-empty"><span>{photo?'Upload pending':'Not uploaded'}</span></div>}
+        <figcaption>{angleLabel(angle)}</figcaption>
+      </figure>;
+    })}</div>
+  </article>;
 }
 
 function LazyPhoto({photo,label}:{photo:PhysiquePhoto;label:string}){
@@ -77,10 +103,20 @@ function LazyPhoto({photo,label}:{photo:PhysiquePhoto;label:string}){
 
 /** Placeholder rows shaped like history rows or gallery sets so loading does not jump. */
 export function BodyListSkeleton({kind,label}:{kind:'history'|'gallery';label:string}){
-  return <div className="body-list-skeleton" aria-busy="true">
+  return <div className={kind==='gallery'?'photo-gallery-list':'body-history-list'} aria-busy="true">
     <p className="sr-only" role="status">{label}</p>
     {[0,1,2].map(index=>kind==='history'
-      ?<div className="body-history-row body-skeleton-row" key={index}><span className="body-skeleton-lines"><SkeletonBlock width="38%" height={16}/><SkeletonBlock width="70%" height={11}/><SkeletonBlock width="55%" height={11}/></span><SkeletonBlock className="body-history-thumb" width={72} height={88} radius={10}/><span/></div>
-      :<div className="photo-gallery-row" key={index}><SkeletonBlock width="30%" height={16}/><div className="photo-gallery-previews">{angles.map(angle=><SkeletonBlock key={angle} className="body-skeleton-photo" height={0} radius={10}/>)}</div></div>)}
+      ?<div className="body-history-row body-skeleton-row" key={index}>
+        <span className="body-history-main">
+          <span className="body-history-text body-skeleton-lines"><SkeletonBlock width={96} height={16}/><SkeletonBlock width={128} height={11}/></span>
+          <span className="body-history-figures">{[0,1,2].map(figure=><span key={figure} className="body-history-figure"><SkeletonBlock width={42} height={11}/><SkeletonBlock width={56} height={14}/></span>)}</span>
+        </span>
+        <SkeletonBlock className="body-history-thumb" width={64} height={80} radius={14}/>
+        <SkeletonBlock width={28} height={14} className="body-skeleton-edit"/>
+      </div>
+      :<div className="photo-gallery-row" key={index}>
+        <div className="photo-gallery-row-heading"><SkeletonBlock width={104} height={16}/><SkeletonBlock width={84} height={14}/></div>
+        <div className="photo-gallery-previews">{angles.map(angle=><figure key={angle}><SkeletonBlock className="body-skeleton-photo" height={0} radius={18}/><figcaption>{angleLabel(angle)}</figcaption></figure>)}</div>
+      </div>)}
   </div>;
 }

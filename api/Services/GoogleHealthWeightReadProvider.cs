@@ -84,7 +84,7 @@ internal static class GoogleHealthWeightReadProvider
         return null;
     }
 
-    private static bool TryReadNumber(JsonElement value, out double number)
+    internal static bool TryReadNumber(JsonElement value, out double number)
     {
         number = 0;
         if (value.ValueKind == JsonValueKind.Number) return value.TryGetDouble(out number);

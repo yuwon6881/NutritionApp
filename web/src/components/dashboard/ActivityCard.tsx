@@ -1,8 +1,10 @@
 import {useEffect} from 'react';
+import {Footprints} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
 import {today} from '../../lib/format';
 import {useGoogleHealth} from '../../lib/googleHealth';
 import {Button} from '../ui/Button';
+import {EmptyState} from '../ui/EmptyState';
 import {SwipeCarousel,type CarouselSlide} from '../ui/SwipeCarousel';
 import {GoogleHealthProgressChart} from '../GoogleHealthProgressChart';
 import {StepCalorieCalculator} from '../StepCalorieCalculator';
@@ -36,9 +38,8 @@ export function ActivityCard({store,onSettings}:{store:NutritionStore;onSettings
     <div className="dashboard-card-head"><h3 id="dashboard-activity-title" className="dashboard-card-title">Activity</h3></div>
     {healthConnected||workoutConnected||loading
       ?<SwipeCarousel label="Activity view" slides={slides} activeId={activeView} onChange={changeView}/>
-      :<div className="activity-connect">
-        <p className="chart-description">Steps come from Google Health and workouts from Workout. Neither changes your targets.</p>
-        {onSettings&&<Button variant="primary" size="md" onClick={onSettings}>Open connected apps</Button>}
-      </div>}
+      :<EmptyState icon={Footprints} title="No activity connected"
+        description="Steps come from Google Health and workouts from Workout. Neither changes your targets."
+        action={onSettings&&<Button variant="primary" onClick={onSettings}>Open connected apps</Button>}/>}
   </section>;
 }

@@ -18,26 +18,10 @@
 /* A faint wash rather than a solid block, so gridlines and the zero line read through it in both themes. */
 .bar-slot-selected{fill:color-mix(in srgb,var(--foreground) 7%,transparent);pointer-events:none}
 .bar-missing{fill:var(--border)}
-.maintenance-line{fill:none;stroke:var(--ink-strong);stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round;opacity:.75;animation:chartTrendReveal var(--motion-layout) var(--motion-ease) both;transition:stroke var(--motion-control) ease,opacity var(--motion-control) ease}
+.maintenance-line{fill:none;stroke:var(--ink-strong);stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round;opacity:.75;transition:stroke var(--motion-control) ease,opacity var(--motion-control) ease}
 .average-line{stroke:var(--ink-strong);stroke-width:1.5;stroke-dasharray:5 4;opacity:.55;animation:chartTrendReveal var(--motion-layout) var(--motion-ease) both;transition:stroke var(--motion-control) ease,opacity var(--motion-control) ease,y1 var(--motion-layout) var(--motion-ease),y2 var(--motion-layout) var(--motion-ease)}
-.bar-chart-nav{display:flex;align-items:center;justify-content:center;min-height:32px;margin:6px 0}
-.bar-chart-range{flex:1;margin:0;text-align:center;font-size:var(--text-sm);line-height:1.4;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
-/* Mouse users page earlier and later from buttons over the plot edges; touch windows scroll by finger. */
-.bar-chart-frame{position:relative}
-.button.bar-chart-edge{display:none}
 
-/* Readout: the selected date's values in fixed cells, so a new selection never moves the chart. */
-.chart-readout.chart-readout-grid{display:grid;gap:8px;align-items:start;padding:12px 0;margin-bottom:6px;border-block:1px solid var(--border)}
 .chart-readout-date{font-size:var(--text-base);font-weight:600;color:var(--ink-strong)}
-.chart-readout-grid dl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;margin:0}
-.chart-readout-grid dl>div{min-width:0}
-.chart-readout-grid dt{display:flex;align-items:center;gap:6px;font-size:var(--text-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-foreground)}
-.chart-readout-grid dd{margin:3px 0 0;font-size:var(--text-lg);font-weight:700;color:var(--ink-strong)}
-.chart-readout-grid dd small{font-weight:400;color:var(--muted-foreground)}
-.step-chart .chart-readout-grid dd small{display:block}
-.step-readout-note-placeholder{visibility:hidden}
-.chart-readout-grid dd.is-surplus{color:var(--energy)}
-.chart-readout-grid dd.is-deficit{color:var(--energy)}
 
 /* Legends show the mark itself next to its meaning. */
 .chart-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;list-style:none;margin:12px 0 0;padding:0;font-size:var(--text-sm);line-height:1.45;color:var(--muted-foreground)}
@@ -69,20 +53,15 @@
 .weight-maintenance-bound{stroke:var(--primary-ink);stroke-opacity:.65;stroke-dasharray:4 4;pointer-events:none}
 .swatch-weight-maintenance{width:16px;height:9px;border-block:1px dashed var(--primary-ink);background:var(--primary-tint);flex-shrink:0}
 .scale-dot.is-selected,.trend-dot.is-selected{stroke:var(--card);stroke-width:2}
-.weight-chart-panel .chart-readout{margin-bottom:10px}
 
 /* Latest weigh-ins: a date badge, the value with its change, and icon actions. */
-.weigh-in-list{list-style:none;margin:0;padding:0;display:grid}
+.weigh-in-list,.weigh-in-outline{list-style:none;margin:0;padding:0;display:grid}
 .weigh-in-source{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:6px;border-radius:6px;background:var(--muted);color:var(--muted-foreground);vertical-align:2px}
 .weigh-in-actions{display:flex;gap:4px}
 .weigh-in-actions .button{color:var(--muted-foreground)}
 /* Deletion already asks for date-and-weight confirmation, so the resting icon stays quiet and only reads destructive when it is about to be used. */
 
 @media(max-width:639px){
-  .chart-readout-grid dl{gap:8px}
-  /* Two lines are reserved for every value, so a longer one never pushes the chart down. */
-  .chart-readout-grid dd{min-height:2.6em;font-size:var(--text-md);line-height:1.3}
-  .chart-readout-grid dd small{display:block}
   .chart-legend{justify-content:center;gap:6px 14px;text-align:center}
   .chart-block+.chart-block{margin-top:24px;padding-top:20px}
 }
@@ -92,40 +71,6 @@
 .weigh-in-loading .weigh-in-row{grid-template-columns:auto minmax(0,1fr)}
 .weight-history-panel .card-feedback{margin-top:12px}
 @media(min-width:1024px){
-  .button.bar-chart-edge{display:inline-flex;position:absolute;z-index:2;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:999px;background:var(--card);box-shadow:var(--shadow);transition:opacity var(--motion-control) ease,background-color var(--motion-control) ease}
-  .bar-chart-edge-back{left:calc(52px + 6px)}
-  .bar-chart-edge-forward{right:6px}
-  .button.bar-chart-edge:disabled{opacity:0;pointer-events:none}
   /* Two columns fill the panel instead of leaving the right half empty. */
-  .weigh-in-list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}
+  .weigh-in-list,.weigh-in-outline{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}
 }
-
-/* Energy readout: a status chip and three cells; the cells the chart is drawing are emphasised. */
-.chart-heading{margin-bottom:14px}
-.chart-heading h3{margin:0}
-.chart-readout.energy-readout{display:grid;gap:10px;align-items:stretch;padding:14px 0 6px;margin-bottom:8px;border-block-start:1px solid var(--border)}
-.energy-readout-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
-.energy-readout-status{padding:4px 12px;border-radius:999px;background:var(--muted);font-size:var(--text-sm);font-weight:550;line-height:1.4;white-space:nowrap;color:var(--muted-foreground)}
-.energy-readout-status.is-complete{color:var(--ink-strong);font-weight:600}
-.energy-readout-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0}
-.energy-readout-cells>div{display:grid;align-content:start;gap:3px;min-width:0;padding:10px 16px 10px 0;border-top:2px solid transparent;transition:border-color var(--motion-control) ease}
-.energy-readout-cells>div+div{padding-left:16px;box-shadow:inset 1px 0 0 var(--border)}
-.energy-readout-cells dt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;font-size:var(--text-xs);font-weight:600;letter-spacing:.02em;color:var(--muted-foreground)}
-.energy-readout-cells dd{margin:0;font-size:var(--text-xl);line-height:1.25;font-weight:700;color:var(--ink-strong);overflow-wrap:anywhere}
-.energy-readout-cells dd .unit{font-size:var(--text-sm);font-weight:500}
-.energy-readout-cells dd .is-unknown{color:var(--muted-foreground)}
-.energy-readout-cells .is-surplus dd{color:var(--energy)}
-.energy-readout-cells .is-deficit dd{color:var(--energy)}
-/* Phones give each figure its own row: name and note on the left, the value on the trailing edge. */
-@media(max-width:639px){
-  .chart-readout.energy-readout{padding:12px 0 4px;gap:8px}
-  .energy-readout-head .chart-readout-date{min-height:2lh;align-content:center}
-  .energy-readout-cells{grid-template-columns:minmax(0,1fr);gap:0}
-  .energy-readout-cells>div,.energy-readout-cells>div+div{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" "note value";align-items:center;column-gap:12px;padding:10px 0;border-top:0;border-left:3px solid transparent;padding-left:10px;box-shadow:none}
-  .energy-readout-cells>div+div{box-shadow:inset 0 1px 0 var(--border)}
-  .energy-readout-cells dt{grid-area:label;flex-wrap:nowrap;gap:6px;font-size:var(--text-sm);white-space:nowrap}
-  .energy-readout-cells dd{grid-area:value;font-size:var(--text-lg);white-space:nowrap;text-align:right}
-  .energy-readout-cells small{grid-area:note;min-height:0;font-size:var(--text-xs)}
-}
-
-/* Period totals: three tiles on wider windows, a divided list on phones. */

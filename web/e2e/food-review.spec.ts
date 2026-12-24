@@ -77,7 +77,10 @@ test('previously logged search result opens review with its remembered amount an
   await page.route('**/api/foods/search?*',route=>route.fulfill({json:[milk]}));
   await openLog(page);await page.getByLabel('Search term',{exact:true}).fill('fresh milk');await page.getByLabel('Search term',{exact:true}).press('Enter');
   const row=page.locator('.food-row').first();
-  await expect(row.locator('.food-row-logged')).toBeVisible();
+  // The row states what its "+" repeats: the last portion with its own figures, not the 200 ml serving.
+  await expect(row.locator('.food-row-last-portion')).toContainText('Last: 250 ml');
+  await expect(row.locator('.food-row-last-energy')).toHaveText('150 kcal');
+  await expect(row.getByRole('group',{name:'Macros: Protein 8.5 g, Carbs 12.5 g, Fat 7 g'})).toBeVisible();
   await row.click();
   await expect(page.getByLabel('Quantity',{exact:true})).toHaveValue('250');
   await expect(page.getByRole('button',{name:'Choose unit',exact:true})).toContainText('Millilitres');

@@ -1,7 +1,9 @@
 import {useMemo,type CSSProperties} from 'react';
 import {BookOpen,Clock,PencilLine,Plus,Search,Star,Utensils,UtensilsCrossed} from 'lucide-react';
-import type {EnergyUnit,Entry,Food} from '../types';
+import type {EnergyUnit,Entry,Food,FoodSearchResult} from '../types';
 import {savedFoodKind} from '../lib/savedFoodSearch';
+import {foodToSearchResult} from '../lib/logFood';
+import type {UsualLine} from '../lib/recentFoods';
 import {displayEnergy,energyLabel} from '../lib/units';
 import {measureOf} from '../lib/portions';
 import {Button} from './ui/Button';
@@ -11,6 +13,7 @@ import {SegmentedControl} from './ui/SegmentedControl';
 import {FoodMacroSummary} from './FoodMacroSummary';
 import {RecentFoodCard} from './RecentFoodCard';
 import {AddFoodButton} from './AddFoodButton';
+import {LastPortionSummary} from './FoodSearchResults';
 
 export type SavedFilter='all'|'favourites'|'custom'|'recipes'|'recent';
 
@@ -27,6 +30,7 @@ export function LogFoodSavedFoods({
   onPickRecent,
   onAddRecent,
   onChoose,
+  usualLine,
   onAdd,
   onToggleFavourite,
   onEdit,
@@ -44,6 +48,8 @@ export function LogFoodSavedFoods({
   onPickRecent:(entry:Entry)=>void;
   onAddRecent:(entry:Entry)=>Promise<boolean>;
   onChoose:(food:Food)=>void;
+  /** The portion a food opens with and its "+" adds. */
+  usualLine:(food:FoodSearchResult)=>UsualLine;
   /** Adds a saved food to the batch at its usual portion, without a review. */
   onAdd:(food:Food)=>Promise<boolean>;
   onToggleFavourite:(food:Food)=>void;
@@ -55,6 +61,7 @@ export function LogFoodSavedFoods({
 
   // The kind parses each food's ingredients; do it once per library rather than per use per render.
   const kinds=useMemo(()=>new Map(savedFoods.map(food=>[food.id,savedFoodKind(food)])),[savedFoods]);
+  const usual=useMemo(()=>new Map(savedFoods.map(food=>[food.id,usualLine(foodToSearchResult(food))])),[savedFoods,usualLine]);
   const recipes={has:(id:string)=>kinds.get(id)==='recipe'};
 
   const foods=savedFoods.filter(food=>{
@@ -82,12 +89,12 @@ export function LogFoodSavedFoods({
         {recipes.has(food.id)&&<span className="food-badge recipe-badge">Recipe</span>}
         {kinds.get(food.id)==='custom'&&<span className="food-badge recipe-badge">Custom</span>}
       </div>
-      <div className="saved-food-meta" id={`saved-${food.id}-summary`}>
+      {usual.get(food.id)?.logged?<LastPortionSummary id={`saved-${food.id}-summary`} line={usual.get(food.id)!.line} energyUnit={energyUnit}/>:<div className="saved-food-meta" id={`saved-${food.id}-summary`}>
         <span className="saved-food-energy">{displayEnergy(food.calories,energyUnit)} {energyLabel(energyUnit)} / 100 {measureOf(food)}</span>
         {(food.protein!=null||food.carbs!=null||food.fat!=null)&&(
           <FoodMacroSummary protein={food.protein} carbs={food.carbs} fat={food.fat} className="food-macro-summary-inline"/>
         )}
-      </div>
+      </div>}
     </div>
     <div className="food-row-actions">
       <Button

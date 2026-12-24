@@ -100,7 +100,7 @@ public sealed class GoogleHealthWeightSyncService(
         work.UpdatedAt = DateTime.UtcNow;
 
         if (operation.Delete && !mapped
-            && !GoogleHealthSyncLeases.IsCreateInFlight(work.ProcessingState, work.LeaseUntil, work.GoogleResourceName, work.GoogleOperationName))
+            && !GoogleHealthSyncLeases.IsCreateInFlight(work.ProcessingState, work.GoogleResourceName, work.GoogleOperationName))
         {
             CancelWork(work);
             return;
@@ -115,11 +115,7 @@ public sealed class GoogleHealthWeightSyncService(
             return;
         }
 
-        // A lost create response is never retried implicitly: the user must acknowledge
-        // the duplicate risk before asking for another create attempt.
-        if (work.ProcessingState == "unknown" ||
-            work.ProcessingState == "processing" && work.LeaseUntil > DateTime.UtcNow ||
-            work.ProcessingState == "awaiting_operation" && !string.IsNullOrWhiteSpace(work.GoogleOperationName)) return;
+        if (GoogleHealthSyncLeases.MustSettleFirst(work.ProcessingState, work.GoogleOperationName)) return;
         if (mapped || qualifiesAsNew)
         {
             work.ProcessingState = "pending";
@@ -229,15 +225,22 @@ public sealed class GoogleHealthWeightSyncService(
         var unknown = 0;
         foreach (var candidate in candidates)
         {
-            if (DateTime.UtcNow >= deadline) break;
+            if (DateTime.UtcNow >= deadline || ct.IsCancellationRequested) break;
+            // From here the record runs to its own deadline, even past the pass budget or a closed page.
+            using var recordDeadline = new CancellationTokenSource(GoogleHealthSyncLeases.RecordDeadline);
             db.ChangeTracker.Clear();
             db.CurrentUser = candidate.UserId;
-            var lease = await LeaseAsync(candidate.UserId, candidate.Id, ct);
+            var lease = await LeaseAsync(candidate.UserId, candidate.Id, recordDeadline.Token);
             if (lease is null) continue;
             processed++;
             string result;
-            try { result = await ProcessOneAsync(lease, ct); }
-            catch (Exception ex) when (!ct.IsCancellationRequested)
+            try
+            {
+                result = lease.Verifying
+                    ? await VerifyAsync(lease, recordDeadline.Token)
+                    : await ProcessOneAsync(lease, recordDeadline.Token);
+            }
+            catch (Exception ex)
             {
                 // The row keeps its lease; once it expires, the next run recovers it.
                 logger?.LogWarning("Google Health weight sync stopped on one record: {FailureType}.", ex.GetType().Name);
@@ -261,20 +264,19 @@ public sealed class GoogleHealthWeightSyncService(
         var work = await db.GoogleHealthWeightSyncWork.SingleOrDefaultAsync(x => x.Id == workId, ct);
         if (work is null || !GoogleHealthSyncLeases.Claimable.Contains(work.ProcessingState) || work.NextAttemptAt > DateTime.UtcNow || work.LeaseUntil > DateTime.UtcNow)
             return null;
-        if (GoogleHealthSyncLeases.IsInterruptedCreate(work.ProcessingState, work.GoogleResourceName, work.GoogleOperationName, work.DesiredDeleted))
-        {
-            MarkUnknown(work);
-            await db.SaveChangesAsync(ct);
-            await gate.Commit(ct);
-            return null;
-        }
-        if (GoogleHealthSyncLeases.HasNothingToDelete(work.DesiredDeleted, work.GoogleResourceName, work.GoogleOperationName))
+        var verifying = GoogleHealthLostCreates.NeedsCheck(work);
+        if (!verifying && GoogleHealthSyncLeases.HasNothingToDelete(work.DesiredDeleted, work.GoogleResourceName, work.GoogleOperationName))
         {
             CancelWork(work);
             await db.SaveChangesAsync(ct);
             await gate.Commit(ct);
             return null;
         }
+        var timeZone = await ProfileTimeZoneAsync(userId, ct);
+        var desired = BuildDataPoint(work.DesiredDate, work.DesiredKg, timeZone);
+        var submitted = verifying ? GoogleHealthLostCreates.Read<GoogleHealthWeightDataPoint>(work) : null;
+        var sendsCreate = !work.DesiredDeleted && string.IsNullOrWhiteSpace(work.GoogleResourceName) && string.IsNullOrWhiteSpace(work.GoogleOperationName);
+        if (!verifying) GoogleHealthLostCreates.Remember(work, sendsCreate ? desired : null);
         var leaseId = Guid.NewGuid().ToString("N");
         work.ProcessingState = "processing";
         work.LeaseId = leaseId;
@@ -282,7 +284,23 @@ public sealed class GoogleHealthWeightSyncService(
         work.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         await gate.Commit(ct);
-        return new(userId, workId, leaseId, work.DesiredRevision, work.DesiredDate, work.DesiredKg, work.DesiredDeleted, work.GoogleResourceName, work.GoogleOperationName, work.ConnectionGeneration, work.GoogleIdHash);
+        return new(userId, workId, leaseId, work.DesiredRevision, desired, work.DesiredDeleted, work.GoogleResourceName, work.GoogleOperationName,
+            work.ConnectionGeneration, work.GoogleIdHash, verifying, submitted, work.CreatedAt);
+    }
+
+    /// Finds out what became of a create whose answer was lost, instead of sending it again.
+    private async Task<string> VerifyAsync(WorkLease lease, CancellationToken ct)
+    {
+        var sent = lease.Submitted?.Point ?? lease.Point;
+        var window = GoogleHealthOwnRecords.Window(sent.SampleTime, lease.Submitted is null ? lease.CreatedAt : null);
+        var result = await GoogleHealthLostCreates.CheckAsync(db, google, db.GoogleHealthWeightSyncWork,
+            new(lease.UserId, lease.WorkId, lease.LeaseId, lease.ConnectionGeneration, lease.GoogleIdHash, lease.Submitted?.SentAt),
+            WeightScope, CanDispatch,
+            (token, listCt) => GoogleHealthWeightProvider.ListOwnAsync(http, token, sent, window, listCt),
+            work => work.DesiredRevision == lease.DesiredRevision && sent == lease.Point,
+            logger, ct);
+        if (result == "succeeded") await MarkConnectionSuccessAsync(lease.UserId, ct);
+        return result;
     }
 
     private async Task<string> ProcessOneAsync(WorkLease lease, CancellationToken ct)
@@ -317,9 +335,9 @@ public sealed class GoogleHealthWeightSyncService(
                 else if (lease.Deleted)
                     return await GoogleHealthWeightProvider.DeleteAsync(http, accessToken, lease.ResourceName, ct);
                 else if (!string.IsNullOrWhiteSpace(lease.ResourceName))
-                    return await GoogleHealthWeightProvider.UpdateAsync(http, accessToken, lease.ResourceName, BuildDataPoint(lease.Date, lease.Kg, await ProfileTimeZoneAsync(lease.UserId, ct)), ct);
+                    return await GoogleHealthWeightProvider.UpdateAsync(http, accessToken, lease.ResourceName, lease.Point, ct);
                 else
-                    return await GoogleHealthWeightProvider.CreateAsync(http, accessToken, BuildDataPoint(lease.Date, lease.Kg, await ProfileTimeZoneAsync(lease.UserId, ct)), ct);
+                    return await GoogleHealthWeightProvider.CreateAsync(http, accessToken, lease.Point, ct);
             }, ct, retryDelay);
 
             if (!result.Done)
@@ -346,7 +364,7 @@ public sealed class GoogleHealthWeightSyncService(
                 }
                 if (result.UnknownCreate)
                 {
-                    await FinalizeAsync(lease, (work, _) => MarkUnknown(work), ct);
+                    await FinalizeAsync(lease, (work, _) => GoogleHealthLostCreates.Begin(work), ct);
                     return "unknown";
                 }
                 if (result.Transient)
@@ -363,6 +381,7 @@ public sealed class GoogleHealthWeightSyncService(
                 if (!string.IsNullOrWhiteSpace(result.ResourceName)) work.GoogleResourceName = result.ResourceName;
                 else if (lease.Deleted) work.GoogleResourceName = "";
                 work.GoogleOperationName = "";
+                work.SubmittedCreateJson = "";
                 work.LastSuccessfulSyncAt = DateTime.UtcNow;
                 work.LastErrorCategory = "";
                 work.LastErrorMessage = "";
@@ -389,7 +408,7 @@ public sealed class GoogleHealthWeightSyncService(
         {
             if (ex.UnknownCreate)
             {
-                await FinalizeAsync(lease, (work, _) => MarkUnknown(work), ct);
+                await FinalizeAsync(lease, (work, _) => GoogleHealthLostCreates.Begin(work), ct);
                 return "unknown";
             }
             if (ex.AuthenticationFailure)
@@ -505,16 +524,9 @@ public sealed class GoogleHealthWeightSyncService(
         work.UpdatedAt = DateTime.UtcNow;
     }
 
-    private static void MarkUnknown(GoogleHealthWeightSyncWork work)
-    {
-        work.ProcessingState = "unknown";
-        work.NextAttemptAt = DateTime.MaxValue;
-        work.LeaseUntil = null;
-        work.LeaseId = "";
-        work.LastErrorCategory = "upload_status_unknown";
-        work.LastErrorMessage = "Create response was lost. Check Google Health before retrying.";
-        work.UpdatedAt = DateTime.UtcNow;
-    }
 
-    private sealed record WorkLease(Guid UserId, Guid WorkId, string LeaseId, long DesiredRevision, DateOnly Date, double Kg, bool Deleted, string ResourceName, string OperationName, long ConnectionGeneration, string GoogleIdHash);
+    private sealed record WorkLease(
+        Guid UserId, Guid WorkId, string LeaseId, long DesiredRevision, GoogleHealthWeightDataPoint Point, bool Deleted,
+        string ResourceName, string OperationName, long ConnectionGeneration, string GoogleIdHash,
+        bool Verifying, GoogleHealthSubmittedCreate<GoogleHealthWeightDataPoint>? Submitted, DateTime CreatedAt);
 }

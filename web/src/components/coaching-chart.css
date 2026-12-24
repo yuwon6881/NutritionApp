@@ -1,7 +1,7 @@
 /* Coaching guidance: maintenance in the energy colour, the accepted target as a solid step, the coach's suggestion dashed and quieter. */
-.coaching-maintenance-line{fill:none;stroke:var(--energy);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;animation:chartTrendReveal var(--motion-layout) var(--motion-ease) both;transition:stroke var(--motion-control) ease}
-.coaching-target-line{fill:none;stroke:var(--ink-strong);stroke-width:2;stroke-linejoin:round;animation:chartTrendReveal var(--motion-layout) var(--motion-ease) both;transition:stroke var(--motion-control) ease}
-.coaching-goal-line{fill:none;stroke:var(--muted-foreground);stroke-width:2;stroke-dasharray:5 5;stroke-linecap:round;stroke-linejoin:round;animation:chartTrendReveal var(--motion-layout) var(--motion-ease) both;transition:stroke var(--motion-control) ease}
+.coaching-maintenance-line{fill:none;stroke:var(--energy);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:stroke var(--motion-control) ease}
+.coaching-target-line{fill:none;stroke:var(--ink-strong);stroke-width:2;stroke-linejoin:round;transition:stroke var(--motion-control) ease}
+.coaching-goal-line{fill:none;stroke:var(--muted-foreground);stroke-width:2;stroke-dasharray:5 5;stroke-linecap:round;stroke-linejoin:round;transition:stroke var(--motion-control) ease}
 .coaching-dot{fill:var(--card);stroke-width:2.5;transition:stroke var(--motion-control) ease,fill var(--motion-control) ease}
 .coaching-dot.is-maintenance{stroke:var(--energy)}
 .coaching-dot.is-target{stroke:var(--ink-strong)}
@@ -11,24 +11,3 @@
 .swatch-coaching-maintenance{border-top:3px solid var(--energy)}
 .swatch-coaching-target{border-top:2px solid var(--ink-strong)}
 .swatch-coaching-goal{border-top:2px dashed var(--muted-foreground)}
-.coaching-unknown{color:var(--muted-foreground);font-weight:500}
-
-/* Readout mirrors EnergyReadout: date + gap pill at top, three figures below (horizontal rows on phones). */
-.chart-readout.coaching-readout{display:grid;gap:10px;align-items:stretch;padding:14px 0 8px;margin-bottom:10px;border-block:1px solid var(--border)}
-.coaching-readout-head{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;min-height:28px}
-.coaching-gap-badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:var(--muted);font-size:var(--text-sm);font-weight:600;line-height:1.4;color:var(--ink-strong);font-variant-numeric:tabular-nums}
-:root[data-theme=dark] .coaching-gap-badge{background:var(--raised);border:1px solid var(--border)}
-.coaching-readout-cells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;margin:0}
-.coaching-readout-cells>div{min-width:0}
-.coaching-readout-cells dt{display:flex;align-items:center;gap:6px;font-size:var(--text-sm);font-weight:600;color:var(--muted-foreground);white-space:nowrap}
-.coaching-readout-cells dd{margin:3px 0 0;font-size:var(--text-lg);font-weight:700;color:var(--ink-strong);font-variant-numeric:tabular-nums}
-.coaching-readout-cells dd small{font-size:var(--text-sm);font-weight:500;color:var(--muted-foreground)}
-@media(max-width:639px){
-  .chart-readout.coaching-readout{padding:12px 0 4px;gap:8px}
-  .coaching-readout-head{display:grid;grid-template-rows:auto minmax(28px,auto);justify-items:start}
-  .coaching-readout-cells{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);gap:0}
-  .coaching-readout-cells>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0}
-  .coaching-readout-cells>div+div{border-top:1px solid var(--border)}
-  .coaching-readout-cells dt{font-size:var(--text-sm)}
-  .coaching-readout-cells dd{margin:0;font-size:var(--text-body);white-space:nowrap;text-align:right}
-}

@@ -5,6 +5,12 @@ import {useWindowTier} from './useWindowTier';
 
 export type BarViewportEdges={back:boolean;forward:boolean;first:number;last:number};
 
+/**
+ * Room at both ends of a day axis. A day can be as narrow as 5 px, so without it the first and
+ * last points would be cut in half by the edge of the plot.
+ */
+const DAY_AXIS_INSET=8;
+
 const reducedMotion=()=>typeof window!=='undefined'&&!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -24,11 +30,13 @@ export function useBarViewport(count:number,minSlot?:number,seriesKey=''){
   const anchored=useRef('');
   const revealed=useRef(Math.max(0,count-1));
   const [edges,setEdges]=useState<BarViewportEdges>({back:false,forward:false,first:0,last:Math.max(0,count-1)});
-  const slot=minSlot===undefined?barSlotWidth(width,count,visible):fitSlotWidth(width,count,minSlot);
+  const inset=minSlot===undefined?0:DAY_AXIS_INSET;
+  const slot=minSlot===undefined?barSlotWidth(width,count,visible):fitSlotWidth(width-2*inset,count,minSlot);
+  const contentWidth=slot?slot*count+2*inset:0;
 
   const readEdges=useFrameTask((element:HTMLDivElement)=>{
     const {scrollLeft,clientWidth,scrollWidth}=element;
-    const range=visibleRange(scrollLeft,clientWidth,slot,count);
+    const range=visibleRange(scrollLeft-inset,clientWidth,slot,count);
     setEdges(previous=>{
       const next={back:scrollLeft>1,forward:scrollLeft+clientWidth<scrollWidth-1,...range};
       return previous.back===next.back&&previous.forward===next.forward&&previous.first===next.first&&previous.last===next.last?previous:next;
@@ -54,11 +62,11 @@ export function useBarViewport(count:number,minSlot?:number,seriesKey=''){
     revealed.current=index;
     if(!slot)return;
     for(const element of scrollers.current){
-      const next=revealScrollLeft(index,slot,element.scrollLeft,element.clientWidth);
+      const next=revealScrollLeft(index,slot,element.scrollLeft,element.clientWidth,inset);
       if(next!==null)element.scrollLeft=next;
     }
     settle();
-  },[slot,settle]);
+  },[slot,settle,inset]);
 
   // A new series or tier opens on the latest bar; a resize keeps the selected bar in view.
   useLayoutEffect(()=>{
@@ -97,8 +105,12 @@ export function useBarViewport(count:number,minSlot?:number,seriesKey=''){
 
   return {
     slot,
-    contentWidth:slot*count,
-    scrollable:slot*count>width+1,
+    /** Where the first slot starts; a day axis keeps a little room before it and after the last. */
+    inset,
+    /** The middle of a slot, in plot coordinates. */
+    center:(index:number)=>inset+slot*(index+.5),
+    contentWidth,
+    scrollable:contentWidth>width+1,
     edges,
     reveal,
     scrollPage,

@@ -33,8 +33,7 @@ export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:Nutri
   const readoutId=useId();
   const days=useMemo(()=>coachingDays(points,state.acceptedTargetIntervals??[],rangeStart,rangeEnd),[points,state.acceptedTargetIntervals,rangeStart,rangeEnd]);
   const viewport=useBarViewport(days.length,MIN_DAY_WIDTH[tier]);
-  const {slot,contentWidth,edges}=viewport;
-  const x=(index:number)=>slot*(index+.5);
+  const {slot,inset,center:x,contentWidth,edges}=viewport;
   const known=days.flatMap(day=>[day.maintenance,day.goal,day.target].filter((value):value is number=>value!=null));
   const convert=(kcal:number)=>energyValue(kcal,energyUnit)!;
   const ticks=known.length?niceTicks(convert(Math.min(...known)-50),convert(Math.max(...known)+50),4):[0,1];
@@ -58,7 +57,7 @@ export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:Nutri
   }));
   const maintenance=series(day=>day.maintenance);
   const goal=series(day=>day.goal);
-  const target=steppedPath(days.map(day=>day.target),slot,y);
+  const target=steppedPath(days.map(day=>day.target),slot,y,inset);
   const hasGoal=goal.length>0;
   const gap=targetGapLabel(selected,convert,unit);
   const dateLabel=dateAxisStep(slot)>=91?monthYear:shortDate;
@@ -66,23 +65,23 @@ export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:Nutri
     .filter((offset,index,all)=>index===0||dateLabel(days[offset].date)!==dateLabel(days[all[index-1]].date));
   const visibleSpan=dateSpan(days[Math.min(edges.first,days.length-1)].date,days[Math.min(edges.last,days.length-1)].date);
   const axis=ticks.map(value=><text key={value} x={BAR_AXIS_WIDTH-8} y={axisY(value)+4} textAnchor="end">{number(value,0)}</text>);
-  const figure=(value:number|null)=>value==null?<span className="coaching-unknown">Unknown</span>:<>{displayEnergy(value,energyUnit)} <small>{unit}/day</small></>;
+  const figure=(value:number|null)=>value==null?<span className="is-unknown">—</span>:<>{displayEnergy(value,energyUnit)} <span className="unit">{unit}/day</span></>;
   const dots:[number|null,string][]=[[selected.target,'coaching-dot is-target'],[selected.maintenance,'coaching-dot is-maintenance']];
   return <section className="panel coaching-progress">
-    <div id={readoutId} className="chart-readout coaching-readout" aria-live="polite">
-      <div className="coaching-readout-head">
+    <div id={readoutId} className="chart-readout energy-readout" aria-live="polite">
+      <div className="energy-readout-head">
         <strong className="chart-readout-date"><time dateTime={selected.date}>{readoutDate(selected.date)}</time></strong>
-        {gap&&<span className="coaching-gap-badge">{gap}</span>}
+        {gap&&<span className="energy-readout-status is-strong coaching-gap-badge">{gap}</span>}
       </div>
-      <dl className="coaching-readout-cells">
+      <dl className="energy-readout-cells is-energy">
         <div><dt><span className="legend-line swatch-coaching-maintenance" aria-hidden="true"/>Maintenance</dt><dd>{figure(selected.maintenance)}</dd></div>
-        <div><dt><span className="legend-line swatch-coaching-target" aria-hidden="true"/>Target</dt><dd>{selected.target==null?<span className="coaching-unknown">No plan</span>:figure(selected.target)}</dd></div>
+        <div><dt><span className="legend-line swatch-coaching-target" aria-hidden="true"/>Target</dt><dd>{figure(selected.target)}</dd>{selected.target==null&&<small>No plan</small>}</div>
         {hasGoal&&<div><dt><span className="legend-line swatch-coaching-goal" aria-hidden="true"/>Suggested</dt><dd>{figure(selected.goal)}</dd></div>}
       </dl>
     </div>
     <div className="chart-scrub" role="group" aria-label="Coaching guidance chart. Touch the chart or use the left and right arrow keys to read a date." aria-describedby={readoutId} {...scrub.groupProps}>
-      <BarChartNav range={visibleSpan}/>
-      <BarChartFrame viewport={viewport} height={height} axis={axis} plotProps={scrub.svgProps} pager="days"
+      <BarChartNav range={visibleSpan} unit={unit} viewport={viewport} pager="days"/>
+      <BarChartFrame viewport={viewport} height={height} axis={axis} plotProps={scrub.svgProps}
         label={`Maintenance, accepted target${hasGoal?' and the coach\'s suggested intake':''} across ${days.length} days. Days without a figure stay unplotted.`}>
         {ticks.map(value=><line key={value} x1={0} y1={axisY(value)} x2={contentWidth} y2={axisY(value)} className="chart-grid"/>)}
         <line x1={x(selectedIndex)} x2={x(selectedIndex)} y1={TOP-6} y2={base} className="chart-crosshair"/>

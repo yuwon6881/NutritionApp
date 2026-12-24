@@ -39,6 +39,10 @@ export interface SelectProps {
   className?: string;
 }
 
+const MENU_MIN_WIDTH = 168;
+/** Six touch-height options, so an ordinary list opens whole instead of scrolling by a few pixels. */
+const MENU_MAX_HEIGHT = 296;
+
 export function Select({
   label,
   value,
@@ -97,32 +101,36 @@ export function Select({
     const viewportHeight = vv?.height ?? window.innerHeight;
     const viewportWidth = vv?.width ?? window.innerWidth;
 
-    const width = Math.min(Math.max(anchorRect.width, 140), viewportWidth - 16);
+    const width = Math.min(Math.max(anchorRect.width, MENU_MIN_WIDTH), viewportWidth - 16);
     const spaceBelow = viewportHeight - anchorRect.bottom - 6;
     const spaceAbove = anchorRect.top - 6;
 
-    const menuHeight = menu ? menu.offsetHeight : 240;
+    const menuHeight = menu ? menu.offsetHeight : MENU_MAX_HEIGHT;
     const flipAbove = spaceBelow < menuHeight && spaceAbove > spaceBelow;
 
     let top: number;
     let maxHeight: number;
 
     if (flipAbove) {
-      maxHeight = Math.min(240, Math.max(60, spaceAbove));
-      const effectiveHeight = menu ? Math.min(menu.scrollHeight + 10, maxHeight) : maxHeight;
+      maxHeight = Math.min(MENU_MAX_HEIGHT, Math.max(60, spaceAbove));
+      const effectiveHeight = menu ? Math.min(menu.scrollHeight + 2, maxHeight) : maxHeight;
       top = anchorRect.top - 6 - effectiveHeight;
     } else {
-      maxHeight = Math.min(240, Math.max(60, spaceBelow));
+      maxHeight = Math.min(MENU_MAX_HEIGHT, Math.max(60, spaceBelow));
       top = anchorRect.bottom + 6;
     }
 
-    const left = Math.max(8, Math.min(anchorRect.left, viewportWidth - width - 8));
+    // A menu wider than its control lines up with the edge the control itself sits on.
+    const trailing = anchorRect.left + anchorRect.width / 2 > viewportWidth / 2;
+    const start = trailing ? anchorRect.right - width : anchorRect.left;
+    const left = Math.max(8, Math.min(start, viewportWidth - width - 8));
 
     setMenuStyle({
       left: hostRect ? `${left - hostRect.left}px` : `${left + window.scrollX}px`,
       top: hostRect ? `${top - hostRect.top}px` : `${top + window.scrollY}px`,
       width: `${width}px`,
       maxHeight: `${maxHeight}px`,
+      transformOrigin: `${flipAbove ? 'bottom' : 'top'} ${trailing ? 'right' : 'left'}`,
     });
   };
   // Closing drops the placement so the next opening measures afresh; the menu stays hidden until then.
@@ -284,7 +292,7 @@ export function Select({
                   }}
                 >
                   <span className="option-label">{opt.label}</span>
-                  {isSelected && <Check size={14} className="option-check" aria-hidden="true" />}
+                  {isSelected && <Check size={16} strokeWidth={2.5} className="option-check" aria-hidden="true" />}
                 </li>
               );
             })}

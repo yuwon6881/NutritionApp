@@ -1,41 +1,19 @@
-import {lazy,Suspense,useEffect,useId,useRef,useState,type CSSProperties} from 'react';
-import {Camera, History, LoaderCircle, ScanBarcode, Search, Star} from 'lucide-react';
+import {lazy,Suspense,useEffect,useRef,useState} from 'react';
+import {Camera, LoaderCircle, ScanBarcode, Search} from 'lucide-react';
 import type {EnergyUnit} from '../types';
 import {api,ApiError} from '../lib/api';
-import {number} from '../lib/format';
 import {Button} from './ui/Button';
 import {Field} from './ui/Field';
 import {Form} from './ui/Form';
 import {BarcodeCamera} from './BarcodeCamera';
 import {Modal} from './ui/Modal';
-import {displayEnergy,energyLabel} from '../lib/units';
-import {isFatSecretSource,shortSource} from '../lib/foodSources';
 import {useSearchAsYouType,type SearchCache} from './useSearchAsYouType';
 import {nativeBarcodeScannerAvailable} from '../lib/barcode/nativeScannerAvailability';
 const NativeBarcodeScanner=lazy(()=>import('./NativeBarcodeScanner').then(module=>({default:module.NativeBarcodeScanner})));
-import {FoodMacroSummary} from './FoodMacroSummary';
-import {AddFoodButton} from './AddFoodButton';
-import {lineFromPer100} from '../lib/foodBasket';
-import {measureOf} from '../lib/portions';
+import {FoodSearchResults} from './FoodSearchResults';
+import type {UsualLine} from '../lib/recentFoods';
 
 type SearchResult = import('../types').FoodSearchResult;
-
-export function nutritionSummary(result:SearchResult,energyUnit:EnergyUnit='kcal'){
-  // A row whose per-100 basis the provider could not confirm shows no figures until its product is read.
-  if(result.basis!=='per100g')return 'Nutrition loads when opened';
-  const measure=measureOf(result);
-  const serving=result.portions?.[0];
-  if(serving){
-    const calories=result.servingCalories??result.calories*serving.grams/100;
-    const trimmed=serving.label.trim();
-    // "1 Bottle (330 g)" already states its amount; repeating it would read "(330 g) (330 g)".
-    const label=/^\d+(?:[.,]\d+)?\s*(?:g|ml)$/i.test(trimmed)
-      ?`${number(serving.grams,1)} ${measure}`
-      :/\d\s*(?:g|ml)\b/i.test(trimmed)?trimmed:`${trimmed} (${number(serving.grams,1)} ${measure})`;
-    return `${displayEnergy(calories,energyUnit)} ${energyLabel(energyUnit)} / ${label}`;
-  }
-  return `${displayEnergy(result.calories,energyUnit)} ${energyLabel(energyUnit)} / 100 ${measure}`;
-}
 
 export interface FoodPickerProps {
   tab:'search'|'barcode';
@@ -59,6 +37,8 @@ export interface FoodPickerProps {
   onSaveFood?:(food:SearchResult)=>void;
   isSaved?:(food:SearchResult)=>boolean;
   onToggleSave?:(food:SearchResult)=>void;
+  /** The portion a food opens with and its "+" adds. */
+  usualLine:(food:SearchResult)=>UsualLine;
   /** Adds a food at its usual portion without a review; offered once its nutrition is known. */
   onAdd?:(food:SearchResult)=>Promise<boolean>;
   run:(fn:()=>Promise<void>)=>Promise<void>;
@@ -88,6 +68,7 @@ export function FoodPicker({
   onSaveFood: _onSaveFood,
   isSaved,
   onToggleSave,
+  usualLine,
   onAdd,
   run,
   open,
@@ -96,7 +77,6 @@ export function FoodPicker({
   searchCache,
 }:FoodPickerProps){
   const requestId=useRef(0);
-  const rowId=useId();
   useEffect(()=>{requestId.current++;return()=>{requestId.current++;};},[tab,step,open]);
   const {search,searching:typeaheadSearching}=useSearchAsYouType({
     enabled:tab==='search'&&open&&step==='selection',
@@ -243,42 +223,6 @@ export function FoodPicker({
     <p role="status" aria-live="polite" className="sr-only">
       {!searching&&results.length>0?`${results.length} ${results.length===1?'result':'results'} found.`:''}
     </p>
-    {results.length>0&&<div className="food-search-results">
-      {results.map((result,index)=>{
-        const starred=isSaved?isSaved(result):false;
-        const nutrition=result.basis==='per100g'?lineFromPer100(result):null;
-        const id=`${rowId}-${index}`;
-        return <div
-          className="food-row interactive"
-          style={{'--i':Math.min(index,8)} as CSSProperties}
-          key={`${result.source}|${result.name}|${index}`}
-        >
-          {/* Covers the row so the whole card chooses the food; the star stays a separate control above it. */}
-          <Button presentation="plain" className="food-row-choose" data-food-key={`${result.source}|${result.name}|${result.code??''}`} aria-labelledby={`${id}-name`} aria-describedby={`${id}-summary`} onClick={()=>onChoose(result)}/>
-          <div className="food-description">
-            <strong id={`${id}-name`}>
-              {result.name}
-              {result.saved&&<span className="food-badge recipe-badge food-row-saved">{result.saved==='recipe'?'Recipe':'Custom'}</span>}
-              {result.logged&&<span className="food-row-logged" title="Logged before"><History size={14} aria-hidden="true"/><span className="sr-only">, logged before</span></span>}
-            </strong>
-            <small id={`${id}-summary`}>
-              {nutritionSummary(result,energyUnit)}
-              {!result.saved&&!isFatSecretSource(result.source)?` · ${shortSource(result.source)}`:''}
-            </small>
-            {nutrition&&<FoodMacroSummary protein={nutrition.protein} carbs={nutrition.carbs} fat={nutrition.fat}/>}
-          </div>
-          <Button
-            variant="tertiary"
-            className={`food-row-star ${starred?'starred':''}`}
-            aria-pressed={starred}
-            aria-label={starred?`Remove ${result.name} from saved foods`:`Save ${result.name} to your foods`}
-            onClick={()=>onToggleSave?.(result)}
-          >
-            <Star size={18} fill={starred?'currentColor':'none'} aria-hidden="true"/>
-          </Button>
-          {onAdd&&(result.basis==='per100g'?<AddFoodButton name={result.name} onAdd={()=>onAdd(result)}/>:<span className="food-add-space" aria-hidden="true"/>)}
-        </div>;
-      })}
-    </div>}
+    {results.length>0&&<FoodSearchResults results={results} energyUnit={energyUnit} usualLine={usualLine} isSaved={isSaved} onChoose={onChoose} onToggleSave={onToggleSave} onAdd={onAdd}/>}
   </>;
 }

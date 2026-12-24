@@ -228,18 +228,19 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
       <div className="body-record-form-top">
         <DatePicker id="body-date" name="date" min="2000-01-01" max={current} required label={photoSet?'Photo date':'Record date'} value={date} onChange={setDate}/>
         {!photoSet&&<div className="field body-unit-toggle-field">
-          <span>Circumference unit</span>
+          <span className="select-label">Circumference unit</span>
           <SegmentedControl<'cm'|'in'> id="body-circumference-unit" label="Circumference unit" value={unit} onChange={handleUnitToggle} options={[{value:'cm',label:'cm'},{value:'in',label:'in'}]}/>
         </div>}
       </div>
 
+      {!photoSet&&hasPreviousMeasurements&&<div className="body-copy-previous">
+        <p>Last record: {readableDate(previousRecord!.date)}</p>
+        <Button type="button" variant="secondary" disabled={busyPending} onClick={copyPreviousMeasurements}>Copy previous measurements</Button>
+      </div>}
+
       {!photoSet&&<section className="body-form-section body-composition-section">
         <div className="body-form-section-header">
           <h3>Body fat</h3>
-          <div className="body-form-section-actions">
-            {hasPreviousMeasurements&&<Button type="button" variant="secondary" size="sm" disabled={busyPending} onClick={copyPreviousMeasurements}>Copy previous measurements</Button>}
-            <span className="unit-indicator">%</span>
-          </div>
         </div>
         <div className="body-field-grid body-composition-grid">
           <Field id="body-bodyFatPercent" type="number" min="0.1" max="99.9" step="0.1" label="Body fat (%)" hint={previousBodyFatHint} value={values.bodyFatPercent} onChange={e=>{const value=e.currentTarget.value;setValues(cv=>({...cv,bodyFatPercent:value}));}}/>
@@ -251,7 +252,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
       </section>}
 
       {!photoSet&&measurementGroups.map(([group,keys])=><section className="body-form-section" key={group}>
-        <div className="body-form-section-header"><h3>{group}</h3><span className="unit-indicator">{unit}</span></div>
+        <div className="body-form-section-header"><h3>{group}</h3></div>
         <div className="body-field-grid">
           {keys.map(key=><Field key={key} id={'body-'+key} type="number" min="0.1" max={fromCentimetres(250,unit)} step="any" label={`${measurementLabel(key)} (${unit})`} hint={previousCircumferenceHint(key)} value={values[key]} onChange={e=>{const val=e.currentTarget.value;editedKeys.current.add(key);const num=Number(val);if(val.trim()!==''&&Number.isFinite(num))exactCm.current[key]=unit==='in'?num*2.54:num;else delete exactCm.current[key];setValues(cv=>({...cv,[key]:val}));}}/>)}
         </div>

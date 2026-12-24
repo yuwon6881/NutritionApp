@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {Entry,FoodSearchResult} from '../types';
-import {lineForSearchResult,lineFromEntry,rankRecentFoods} from './recentFoods';
+import {lineForSearchResult,lineFromEntry,rankRecentFoods,usualLine} from './recentFoods';
 
 let id=0;
 function entry(name:string,date:string,time:string|null,extra:Partial<Entry>={}):Entry{
@@ -101,5 +101,13 @@ describe('remembered portion for search results',()=>{
     expect(lineForSearchResult({...milk,lastPortion:{quantity:250,unit:'g',portionLabel:null,portionGrams:null,measure:'g'}},[])).toMatchObject({quantity:1,unit:'serving',portionGrams:200,calories:120});
     expect(lineForSearchResult({...milk,lastPortion:{quantity:2,unit:'serving',portionLabel:'cup',portionGrams:null,measure:'ml'}},[])).toMatchObject({quantity:1,unit:'serving',portionGrams:200,calories:120});
     expect(lineForSearchResult({...milk,logged:false,lastPortion:null},[])).toMatchObject({quantity:1,unit:'serving',portionGrams:200,calories:120});
+  });
+
+  it('says whether the portion "+" adds is the one logged last or the food\'s own',()=>{
+    expect(usualLine(milk,[])).toMatchObject({logged:true});
+    const unlogged={...milk,logged:false,lastPortion:null};
+    expect(usualLine(unlogged,[])).toEqual({line:lineForSearchResult(unlogged,[]),logged:false});
+    // An amount that cannot be repeated is never presented as the last portion.
+    expect(usualLine({...milk,lastPortion:{quantity:2,unit:'serving',portionLabel:'cup',portionGrams:null,measure:'ml'}},[]).logged).toBe(false);
   });
 });

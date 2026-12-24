@@ -5,12 +5,15 @@ import {Button} from './ui/Button';
 import {EmptyState} from './ui/EmptyState';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {SkeletonBlock,SkeletonRegion} from './ui/Skeleton';
-import {displayWeight,weightLabel} from '../lib/units';
+import {displayWeight,signedWeight,weightLabel} from '../lib/units';
+import {signedChange} from '../lib/bodyHighlights';
 import {number,readableDate} from '../lib/format';
 import {angleLabel,angles,bodyFatMethods,circumferenceUnitFor,measurementGroups,measurementLabel,photoContentUrl} from '../lib/bodyMeasurements';
 import {CompareOverlay} from './CompareOverlay';
 import {CompareRecordPicker} from './body/CompareRecordPicker';
 import {windowTier} from '../lib/breakpoints';
+
+const change=(value:number)=>signedChange(value)??'0';
 
 type CompareMode='all'|'photos'|'measurements';
 
@@ -24,7 +27,6 @@ export interface BodyCompareProps{
   onEditRecord:(record:BodyRecord)=>void;
 }
 
-const signed=(value:number,digits:number)=>(value>0?'+':'')+number(value,digits);
 
 function CompareHeading({backLabel,onBack,children}:{backLabel:string;onBack:()=>void;children?:ReactNode}){
   return <header className="page-heading photo-view-heading body-compare-heading">
@@ -85,7 +87,7 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
   const formatDelta=(key:BodyMeasurementKey)=>{
     const now=presentRecord.measurements[key];const prev=pastRecord.measurements[key];
     if(now==null||prev==null)return null;
-    return {value:now-prev,text:signed(unit==='in'?(now-prev)/2.54:now-prev,1)+' '+unit};
+    return {value:now-prev,text:change(unit==='in'?(now-prev)/2.54:now-prev)+' '+unit};
   };
   const formatBodyFat=(record:BodyRecord)=>{
     const percent=record.measurements.bodyFatPercent;
@@ -137,9 +139,9 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
     <div className="body-compare-meta-strip">
       <span className="compare-days-badge"><Calendar size={14} aria-hidden="true"/>{daysBetween} {daysBetween===1?'day':'days'} apart</span>
       <div className="compare-meta-pills">
-        {scaleDiff!=null&&<span className="compare-pill">Scale: <strong>{scaleDiff>0?'+':''}{displayWeight(scaleDiff,weightUnit,1)} {weightLabel(weightUnit)}</strong></span>}
-        {trendDiff!=null&&<span className="compare-pill">Trend: <strong>{trendDiff>0?'+':''}{displayWeight(trendDiff,weightUnit,1)} {weightLabel(weightUnit)}</strong></span>}
-        {bfDiff!=null&&<span className="compare-pill">Body fat: <strong>{signed(bfDiff,1)} pp</strong></span>}
+        {scaleDiff!=null&&<span className="compare-pill">Scale: <strong>{signedWeight(scaleDiff,weightUnit)} {weightLabel(weightUnit)}</strong></span>}
+        {trendDiff!=null&&<span className="compare-pill">Trend: <strong>{signedWeight(trendDiff,weightUnit)} {weightLabel(weightUnit)}</strong></span>}
+        {bfDiff!=null&&<span className="compare-pill">Body fat: <strong>{change(bfDiff)} pp</strong></span>}
       </div>
     </div>
 
@@ -172,7 +174,7 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
             {row('bodyFatPercent','Body fat',
               formatBodyFat(pastRecord),
               formatBodyFat(presentRecord),
-              bfDiff!=null?{value:bfDiff,text:signed(bfDiff,1)+' pp'}:null)}
+              bfDiff!=null?{value:bfDiff,text:change(bfDiff)+' pp'}:null)}
           </tbody>
         </table>
       </div>

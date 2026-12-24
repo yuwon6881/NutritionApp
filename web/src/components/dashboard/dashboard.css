@@ -10,13 +10,7 @@
 .dashboard-card-action{min-height:44px;white-space:nowrap}
 @media(min-width:1024px){.dashboard-card-action{min-height:36px}}
 .dashboard-wide-card .weight-history-panel{padding:0}
-.activity-connect .chart-description{margin-bottom:16px}
-.activity-connect{display:flex;flex-direction:column}
-.activity-connect .button{align-self:flex-end}
 .dashboard-section-body>.panel,.dashboard-section-body .panel:last-child{margin-bottom:24px}
-@media(max-width:639px){
-  .activity-connect .button{width:100%}
-}
 
 /* Enlarged text: the card title and its action wrap, and figure tiles reflow instead of overflowing. */
 .dashboard-card-head{flex-wrap:wrap}
@@ -24,9 +18,6 @@
 /* Data in these cards uses the theme's primary colour: violet in Day, lime in Night. */
 .dashboard-wide-card{--energy:var(--primary)}
 
-/* Enlarged text: readout cells wrap their labels instead of overflowing the card. */
-.dashboard-wide-card .energy-readout-cells>div{min-width:0}
-.dashboard-wide-card .energy-readout-cells dt{overflow-wrap:anywhere}
 .dashboard-conflict-review{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
 .dashboard-conflict-review h2,.conflict-review-group h3,.conflict-review-item h4{margin:0}
 .dashboard-conflict-review p,.conflict-review-item p,.conflict-review-empty p,.conflict-review-bulk p{margin:6px 0 0}

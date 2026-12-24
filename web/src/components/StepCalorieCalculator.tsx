@@ -1,4 +1,4 @@
-import {useId,useMemo,useState} from 'react';
+import {useMemo,useState} from 'react';
 import {Calculator} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {CoachResult} from '../types';
@@ -22,7 +22,6 @@ export function StepCalorieCalculator({store,variant}:{store:NutritionStore;vari
   const profile=state.profile;
   const units=unitsFor(state.settings);
   const date=today(profile?.timeZone);
-  const headingId=useId();
   const trend=useMemo(()=>cleanTrend([...(state.weightTrendSeed??[]),...state.weights.filter(w=>!w.deleted)],date).at(-1),[state.weightTrendSeed,state.weights,date]);
   const [open,setOpen]=useState(false);
   const [text,setText]=useState('');
@@ -44,13 +43,9 @@ export function StepCalorieCalculator({store,variant}:{store:NutritionStore;vari
 
   const opener=variant==='inline'
     ?<Button variant="tertiary" className="step-calculator-open" onClick={()=>setOpen(true)}><Calculator size={16} aria-hidden="true"/>Steps calculator</Button>
-    :<section className="panel step-calculator-panel" aria-labelledby={headingId}>
-      <div className="step-calculator-copy">
-        <p className="eyebrow" id={headingId}>Steps calculator</p>
-        <p className="source">Estimate extra walking steps for a calorie target.</p>
-      </div>
+    :<div className="step-calculator-row">
       <Button variant="secondary" className="step-calculator-action" onClick={()=>setOpen(true)}><Calculator size={16} aria-hidden="true"/>Steps for an energy target</Button>
-    </section>;
+    </div>;
 
   return <>
     {opener}

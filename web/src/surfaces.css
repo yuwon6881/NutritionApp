@@ -1,10 +1,13 @@
 @import './theme/dashboard.css';
 @import './theme/food.css';
 @import './theme/progress.css';
-@import './theme/progress-stats.css';
+@import './theme/chart-figures.css';
+@import './theme/chart-motion.css';
 @import './theme/coach.css';
 @import './theme/settings.css';
 @import './theme/body.css';
+@import './theme/menus.css';
+@import './theme/heading-pills.css';
 
 /* Surface layer for the Lavender (light) and Midnight Lime (dark) themes. Loaded after the feature
    sheets so the shared shell, cards, controls, and data marks read as one system; it consumes only the
@@ -87,15 +90,6 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 .goal-facts{margin:0;font-size:var(--text-md)}
 .goal-facts>div{padding:12px 0;border-top:1px solid var(--border)}
 .goal-facts>div:last-child{padding-bottom:0}
-/* A chart card's own figures use the same row; they are written as a plain list, so they carry the rules directly. */
-.energy-stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0 0 16px;padding:14px 0;border-block:1px solid var(--border)}
-.energy-stats>div{display:flex;flex-direction:column;gap:3px;min-width:0;padding-inline:14px 6px;border-inline-start:1px solid var(--border)}
-.energy-stats>div:first-child{padding-inline-start:0;border-inline-start:0}
-.energy-stats dt,.energy-stats small{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:500;line-height:1.3}
-.energy-stats dd{order:-1;margin:0 0 1px;color:var(--ink-strong);font-size:var(--text-2xl);font-weight:740;letter-spacing:-.035em;line-height:1.05;overflow-wrap:anywhere}
-.energy-stats dd .unit{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:520;letter-spacing:0}
-.energy-stats .is-surplus dd{color:var(--energy)}
-@media(max-width:639px){.energy-stats dd{font-size:var(--text-xl)}.energy-stats dt,.energy-stats small{font-size:var(--text-xs)}}
 
 /* Progress: thick rounded tracks. */
 .macro progress{height:8px;border-radius:999px}
@@ -151,8 +145,8 @@ progress::-moz-progress-bar{border-radius:999px}
 
 /* Labels read in sentence case, like the references ("Avg protein", "Under target"). Only weekday
    and month initials stay in capitals. Some feature sheets force capitals with !important. */
-.eyebrow,.stat-card .eyebrow,.check-in-calorie-label,.summary-metric-label,.chart-readout-grid dt,.body-measurement-group h4,.body-weight-context h4,.custom-time-section-label,.macro-preset-badge,.ai-chat-review-tag,.circular-slider-bound .bound-tag,.compare-table thead th,.compare-table-group-header th{text-transform:none!important;letter-spacing:-.005em!important}
-.check-in-calorie-label,.summary-metric-label,.chart-readout-grid dt{font-size:var(--text-sm)!important;font-weight:600}
+.eyebrow,.stat-card .eyebrow,.check-in-calorie-label,.summary-metric-label,.body-measurement-group h4,.body-weight-context h4,.custom-time-section-label,.macro-preset-badge,.ai-chat-review-tag,.circular-slider-bound .bound-tag,.compare-table thead th,.compare-table-group-header th{text-transform:none!important;letter-spacing:-.005em!important}
+.check-in-calorie-label,.summary-metric-label{font-size:var(--text-sm)!important;font-weight:600}
 
 /* Two-line sheet options read better as rounded cards than as pills. */
 .action-sheet-item.button{border-radius:20px}

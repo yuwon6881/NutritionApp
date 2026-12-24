@@ -1,6 +1,0 @@
-/* Progress figure tiles on phones (<640px). Loaded after progress.css. */
-/* Phones: figures sit in a list, label and note leading and the value trailing, so a long
-   value such as "-1,388 kcal" has the whole row to itself instead of a third of it. */
-
-/* The note sits under its label, so the separator is only for text that is read aloud or copied. */
-.energy-stats .energy-stat-sep { display: none; }

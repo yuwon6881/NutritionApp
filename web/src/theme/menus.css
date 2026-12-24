@@ -1,0 +1,51 @@
+/* Floating menus: a select's options, the diary's overflow menu and the calendar's month and year
+   lists share one surface. The first two open out of the control that owns them (the select sets its
+   own transform origin); the calendar's lists are centred by a transform, so they only appear. */
+@keyframes menuOpen { from { opacity: 0; transform: scale(.96); } }
+
+.custom-select-menu {
+  position: absolute;
+  z-index: 160;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 16px 40px -10px rgba(20, 12, 60, .22);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  animation: menuOpen 160ms var(--motion-ease);
+}
+.calendar-dropdown-menu { box-shadow: 0 16px 40px -10px rgba(20, 12, 60, .22); scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+:root[data-theme=dark] .calendar-dropdown-menu { background: var(--raised); box-shadow: 0 20px 48px -10px rgba(0, 0, 0, .85); }
+:root[data-theme=dark] .custom-select-menu { background: var(--raised); box-shadow: 0 20px 48px -10px rgba(0, 0, 0, .85); }
+
+.custom-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  color: var(--foreground);
+  font-size: var(--text-md);
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color var(--motion-control) ease;
+}
+.custom-select-option.focused:not(.disabled) { background: var(--muted); }
+:root[data-theme=dark] .custom-select-option.focused:not(.disabled) { background: color-mix(in srgb, var(--foreground) 8%, transparent); }
+.custom-select-option.selected, :root[data-theme=dark] .custom-select-option.selected { background: var(--primary-tint); color: var(--primary-ink); font-weight: 650; }
+/* The keyboard position stays visible on the option already chosen. */
+.custom-select-option.selected.focused { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, transparent); }
+.custom-select-option.disabled { opacity: .4; cursor: not-allowed; }
+.option-check { flex: none; color: var(--primary-ink); }
+@media (min-width: 1024px) { .custom-select-option { min-height: 38px; } }

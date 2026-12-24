@@ -16,7 +16,7 @@ export function SkeletonBlock({width='100%',height=14,radius=8,className=''}:{wi
 /**
  * Placeholder for the Dashboard while the diary opens from this device or the server. It uses the
  * real section titles and card classes (energy figures either side of the ring, three macro rings,
- * the two habit cards, then an insight card) so each card lands where its outline was.
+ * the two habit cards, then the week card) so each card lands where its outline was.
  */
 export function DashboardSkeleton({label,heading=true}:{label:string;heading?:boolean}){
   return <div className="dashboard-skeleton" aria-busy="true">
@@ -58,23 +58,23 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
       </section>
       <section className="dashboard-section">
         <p className="dashboard-section-title">Insights &amp; analytics</p>
-        <div className="panel skeleton-panel" aria-hidden="true"><SkeletonBlock width={104} height={20}/><SkeletonBlock width={150} height={34}/><SkeletonChart height={190}/></div>
+        <div className="panel week-outline">
+          <div className="week-nutrition-heading"><p className="dashboard-card-title">This week</p><SkeletonBlock width={180} height={13}/></div>
+          <div className="week-nutrition-days">{WEEK_DAYS.map((day,index)=><div key={index} className="week-day">
+            <span className="week-day-bars">{[0,1,2,3].map(bar=><span key={bar} className="week-day-bar"/>)}</span>
+            <span className="week-day-name">{day}</span>
+            <SkeletonBlock width={18} height={13} className="skeleton-centred"/>
+          </div>)}</div>
+          <div className="week-nutrition-readout">{WEEK_FIGURES.map(name=><div key={name} className="week-nutrition-figure"><SkeletonBlock width="60%" height={12}/><SkeletonBlock width="80%" height={22}/></div>)}</div>
+        </div>
       </section>
     </div>
   </div>;
 }
 
-/** A chart card still loading: a title, the view tabs, and the plot, at the real card's size. */
-export function ChartCardSkeleton(){
-  return <div className="panel skeleton-panel" aria-hidden="true">
-    <SkeletonBlock width="30%" height={22}/>
-    <SkeletonBlock width="55%" height={44}/>
-    <SkeletonBlock height={40} radius={999}/>
-    <SkeletonBlock height={214} radius={16}/>
-  </div>;
-}
-
 const MACRO_TILES=['protein','carbs','fat'];
+const WEEK_DAYS=['M','T','W','T','F','S','S'];
+const WEEK_FIGURES=['calories','protein','carbs','fat'];
 const TIMELINE_ROWS=[{title:'58%',energy:52},{title:'72%',energy:44},{title:'46%',energy:52}];
 
 /**
@@ -142,24 +142,6 @@ export function SkeletonRegion({label,className='',children}:{label:string;class
   return <div className={`skeleton-region ${className}`.trim()} aria-busy="true">
     <p className="sr-only" role="status">{label}</p>
     {children}
-  </div>;
-}
-
-/** Figure tiles (small label over a value), as in the Progress statistics. */
-export function SkeletonStats({count=3}:{count?:number}){
-  return <div className="stats-grid skeleton-stats" aria-hidden="true">
-    {Array.from({length:count},(_,index)=><div key={index} className="stat-card skeleton-panel">
-      <SkeletonBlock width="55%" height={10}/><SkeletonBlock width="40%" height={26}/>
-    </div>)}
-  </div>;
-}
-
-const CHART_BAR_HEIGHTS=[46,62,38,70,54,80,48,66,42,74,58,50];
-
-/** Bars on a baseline, at the height the chart they stand in for will occupy. */
-export function SkeletonChart({height=220}:{height?:number}){
-  return <div className="skeleton-chart" aria-hidden="true" style={{height}}>
-    {CHART_BAR_HEIGHTS.map((bar,index)=><span key={index} className="skeleton-block" style={{height:`${bar}%`}}/>)}
   </div>;
 }
 

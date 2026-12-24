@@ -1,6 +1,7 @@
 import type {BodyMeasurementKey,BodyRecord,PhysiqueAngle} from '../../types';
 import {number,readableDate} from '../../lib/format';
 import {displayWeight,weightLabel} from '../../lib/units';
+import {signedChange} from '../../lib/bodyHighlights';
 import {allMeasurementKeys,angleLabel,angles,bodyFatMethods,circumferenceUnitFor,fromCentimetres,measurementGroups,measurementLabel,photoContentUrl,type CircumferenceUnit} from '../../lib/bodyMeasurements';
 import {SegmentedControl} from '../ui/SegmentedControl';
 import {PhotoFrame} from './PhotoFrame';
@@ -41,10 +42,8 @@ export function BodyRecordViewer({records,index,angle,weightUnit,onAngle,onOlder
     return current==null||older==null?null:current-older;
   };
   const comparison=previous&&(!gallery||allMeasurementKeys.some(key=>difference(key)!=null))?`Changes since ${readableDate(previous.date)}`:null;
-  const weightNote=gallery?null:!context||context.provenance==='legacy-unavailable'?'Weight snapshot unavailable':'Weight snapshot captured when saved';
-  const headingNote=[weightNote,comparison].filter(Boolean).join(' · ');
   return <section className="panel body-viewer-panel" data-gallery={gallery||undefined}>
-    <div className="section-heading"><div><h2>{readableDate(record.date)}</h2>{headingNote&&<p>{headingNote}</p>}</div></div>
+    <div className="section-heading"><div><h2>{readableDate(record.date)}</h2>{comparison&&<p>{comparison}</p>}</div></div>
     <div className="body-viewer-layout">
       <div className="body-viewer-photo-column">
         <SegmentedControl<PhysiqueAngle> className="photo-angle-selector" label="Photo angle" value={angle} onChange={onAngle} options={angles.map(value=>({value,label:angleLabel(value)}))}/>
@@ -56,18 +55,20 @@ export function BodyRecordViewer({records,index,angle,weightUnit,onAngle,onOlder
       <div className="body-measurement-summary">
         <div className="body-summary-heading"><h3>Measurements</h3>{(!gallery||measurementGroups.some(([,keys])=>keys.some(key=>record.measurements[key]!=null)))&&<span>{unit}</span>}</div>
         {gallery&&!hasMeasurements&&<p className="source">No measurements recorded for this photo set.</p>}
+        <div className="body-measurement-groups">
         {measurementGroups.map(([group,keys])=>{
           const displayed=gallery?keys.filter(key=>record.measurements[key]!=null):keys;
           return displayed.length>0&&<div className="body-measurement-group" key={group}><h4>{group}</h4>{displayed.map(key=><MeasurementLine key={key} label={measurementLabel(key)} value={record.measurements[key]} difference={difference(key)} unit={unit}/>)}</div>;
         })}
         {(!gallery||record.measurements.bodyFatPercent!=null)&&<div className="body-measurement-group"><h4>Composition</h4><MeasurementLine label="Body fat" value={record.measurements.bodyFatPercent} difference={difference('bodyFatPercent')} suffix="%" bodyFat/>
           {record.bodyFatMethod&&<p className="source">{bodyFatMethods[record.bodyFatMethod]}</p>}</div>}
-        {(!gallery||context?.scaleKg!=null||context?.trendKg!=null)&&<div className="body-weight-context"><h4>Weight context</h4>
+        {(!gallery||context?.scaleKg!=null||context?.trendKg!=null)&&<div className="body-weight-context"><h4>Weight</h4>
           <dl className="body-weight-readings">
             <WeightReading label="Scale" kg={context?.scaleKg??null} date={context?.scaleDate??null} recordDate={record.date} weightUnit={weightUnit}/>
             <WeightReading label="Trend" kg={context?.trendKg??null} date={context?.trendDate??null} recordDate={record.date} weightUnit={weightUnit}/>
           </dl>
         </div>}
+        </div>
       </div>
     </div>
   </section>;
@@ -85,9 +86,9 @@ function WeightReading({label,kg,date,recordDate,weightUnit}:{label:string;kg:nu
 function MeasurementLine({label,value,difference,suffix='',bodyFat=false,unit}:{label:string;value:number|null;difference:number|null;suffix?:string;bodyFat?:boolean;unit?:CircumferenceUnit}){
   // Stored centimetres are shown in the person's unit; body fat is a percentage and never converted.
   const shown=(cm:number)=>unit?fromCentimetres(cm,unit):cm;
-  const delta=difference==null?'':(difference>0?'+':'')+number(shown(difference),1)+(bodyFat?' pp':'');
+  const change=signedChange(difference==null?null:shown(difference));
   return <div className="body-measurement-line"><span>{label}</span><span className="body-measurement-value">
-    {delta&&<small className="body-measurement-difference">{delta}</small>}
+    {change&&<small className="body-measurement-difference">{change}{bodyFat?' pp':''}</small>}
     <strong>{value==null?'—':number(shown(value),1)+suffix}</strong>
   </span></div>;
 }

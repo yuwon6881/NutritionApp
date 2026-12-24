@@ -5,7 +5,7 @@
 /* Sections breathe: bold sentence-case titles with room above. */
 .dashboard-cards .dashboard-section-title{margin:6px 2px 14px;font-size:var(--text-lg);font-weight:720;letter-spacing:-.02em;text-transform:none;color:var(--ink-strong)}
 .dashboard-cards .dashboard-section+.dashboard-section .dashboard-section-title{margin-top:22px}
-.dashboard-cards .today-nutrition-actions{display:flex;margin-inline-end:-10px}
+.dashboard-cards .today-nutrition-actions{display:flex;gap:2px}
 
 /* Today hero: the ring is the centrepiece, flanked by two large figures. Both panels put their
    heading row at the top edge, so "Open diary" and "Add food" share one line, and centre their

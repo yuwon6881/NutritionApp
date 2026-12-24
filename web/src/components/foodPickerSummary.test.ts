@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import type {FoodSearchResult} from '../types';
-import {nutritionSummary} from './FoodPicker';
+import {nutritionSummary} from './FoodSearchResults';
 
 const result=(extra:Partial<FoodSearchResult>):FoodSearchResult=>({
   name:'HL Low Fat Milk',calories:51,protein:4.2,fat:1,carbs:6.2,fiber:null,source:'Open Food Facts',servingGrams:100,portions:[],code:'9557305000316',basis:'per100g',...extra,

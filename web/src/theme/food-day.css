@@ -37,7 +37,7 @@
   border-color: transparent;
 }
 .food-diary-dropdown {
-  border-radius: 20px;
+  border-radius: 18px;
   padding: 6px;
   background: var(--card);
   border: 1px solid var(--border);

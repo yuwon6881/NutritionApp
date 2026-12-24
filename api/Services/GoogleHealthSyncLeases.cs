@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Nutrition.Api.Services;
@@ -11,21 +12,33 @@ internal static class GoogleHealthSyncLeases
     /// States a scheduled run may lease. A "processing" row whose lease has expired belongs to a
     /// run that stopped mid-upload: an instance shutdown, the scheduler deadline, or an
     /// unclassified error. Without it here that row would never be picked up again.
-    public static readonly string[] Claimable = ["pending", "processing", "awaiting_operation"];
+    public static readonly string[] Claimable = ["pending", "processing", "awaiting_operation", GoogleHealthLostCreates.Verifying];
 
-    /// An interrupted create may already exist in Google Health. It must become "unknown" for
-    /// explicit recovery rather than be sent again automatically.
+    /// One record's own deadline. A pass budget only stops further records from starting: cutting off a
+    /// request that has already left loses Google's answer and leaves the upload uncertain. Kept well
+    /// inside the lease so a running record is never leased twice.
+    public static readonly TimeSpan RecordDeadline = TimeSpan.FromSeconds(40);
+
+    /// An interrupted create may already exist in Google Health, so it is looked up rather than sent again.
     public static bool IsInterruptedCreate(string state, string resourceName, string operationName, bool deleted)
         => state == "processing" && !deleted
             && string.IsNullOrWhiteSpace(resourceName) && string.IsNullOrWhiteSpace(operationName);
 
-    /// A create sent to Google whose resource name is not known yet: either its request is still
-    /// leased or Google accepted it as a long-running operation. A delete queued now must wait for
-    /// that name instead of cancelling the work, or the created reading is orphaned in Google Health.
-    public static bool IsCreateInFlight(string state, DateTime? leaseUntil, string resourceName, string operationName)
+    /// A create sent to Google whose resource name is not known yet: its request is leased or was
+    /// interrupted, Google accepted it as a long-running operation, or it is being looked up. A delete
+    /// queued now must wait for that name instead of cancelling the work, or the created record is
+    /// orphaned in Google Health.
+    public static bool IsCreateInFlight(string state, string resourceName, string operationName)
         => string.IsNullOrWhiteSpace(resourceName)
-            && ((state == "processing" && leaseUntil > DateTime.UtcNow)
+            && (state is "processing" or GoogleHealthLostCreates.Verifying
                 || (state == "awaiting_operation" && !string.IsNullOrWhiteSpace(operationName)));
+
+    /// Work an edit must not restart: a request is under way or its outcome is still open, and resetting the
+    /// row would drop the resource name it is about to learn. The edit is kept on the row and sent afterwards.
+    /// An "unknown" row waits for the person, who must accept the duplicate risk first.
+    public static bool MustSettleFirst(string state, string operationName)
+        => state is "processing" or "unknown" or GoogleHealthLostCreates.Verifying
+            || (state == "awaiting_operation" && !string.IsNullOrWhiteSpace(operationName));
 
     /// The leased request was a create (or its operation poll) for work the user has since deleted.
     /// Once Google reports the created resource, the work must go round again to delete it.
@@ -46,6 +59,11 @@ internal static class GoogleHealthCreateFailure
     public static bool NeverReachedServer(HttpRequestException ex)
         => ex.HttpRequestError is HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError
             or HttpRequestError.SecureConnectionError or HttpRequestError.ProxyTunnelError;
+
+    /// Answers that do not say whether the record was saved. A 429 or 503 refuses the request outright.
+    public static bool MayHaveBeenCommitted(HttpStatusCode status)
+        => status is HttpStatusCode.RequestTimeout or HttpStatusCode.InternalServerError
+            or HttpStatusCode.BadGateway or HttpStatusCode.GatewayTimeout;
 }
 
 public sealed record GoogleHealthOutboundSyncResult(
@@ -58,7 +76,7 @@ public sealed record GoogleHealthOutboundSyncResult(
 /// both scale to zero between runs.
 public static class GoogleHealthOutboundSync
 {
-    /// Bounds the flush that rides on a user's own request so it never noticeably delays it.
+    /// Bounds the flush that rides on a user's own request: no further record starts after this long.
     public static readonly TimeSpan ActiveUserBudget = TimeSpan.FromSeconds(6);
 
     public static async Task<GoogleHealthOutboundSyncResult> RunAsync(

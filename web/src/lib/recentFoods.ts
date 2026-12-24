@@ -1,4 +1,4 @@
-import type {Entry,FoodSearchResult} from '../types';
+import type {Entry,FoodLastPortion,FoodSearchResult} from '../types';
 import {lineFromPer100,lineKey,type BasketLine} from './foodBasket';
 import {rescaleNutrients} from './nutrients';
 import {measureOf} from './portions';
@@ -94,9 +94,20 @@ const isMeasurablePortion=(portion:{quantity:number;unit:'g'|'serving';portionGr
  * catalogue's per-100 nutrients remain authoritative and are rescaled in one step.
  */
 export function lineForSearchResult(food:FoodSearchResult,entries:readonly Entry[]):BasketLine{
-  const base=lineFromPer100(food);
+  return usualLine(food,entries).line;
+}
+
+/** The batch line a food's "+" adds, and whether its portion is the one logged last. */
+export type UsualLine={line:BasketLine;logged:boolean};
+
+export function usualLine(food:FoodSearchResult,entries:readonly Entry[]):UsualLine{
+  const last=lastPortionOf(food,entries);
+  return last?{line:lineAtPortion(food,last),logged:true}:{line:lineFromPer100(food),logged:false};
+}
+
+function lastPortionOf(food:FoodSearchResult,entries:readonly Entry[]):FoodLastPortion|null{
   const targetName=normalizeFoodName(food.name);
-  if(!targetName)return base;
+  if(!targetName)return null;
   const measure=measureOf(food);
   const local=entries
     .filter(entry=>
@@ -107,12 +118,14 @@ export function lineForSearchResult(food:FoodSearchResult,entries:readonly Entry
       &&measureOf(entry)===measure
       &&isMeasurablePortion(entry))
     .sort((a,b)=>newerFirst(a,b)||(b.revision??0)-(a.revision??0))[0];
-  const last=local
-    ?{quantity:local.quantity,unit:local.unit,portionLabel:local.portionLabel??null,portionGrams:local.portionGrams??null,measure:local.measure}
-    :(food.lastPortion&&measureOf(food.lastPortion)===measure&&isMeasurablePortion(food.lastPortion)?food.lastPortion:null);
-  if(!last)return base;
+  if(local)return {quantity:local.quantity,unit:local.unit,portionLabel:local.portionLabel??null,portionGrams:local.portionGrams??null,measure:local.measure};
+  return food.lastPortion&&measureOf(food.lastPortion)===measure&&isMeasurablePortion(food.lastPortion)?food.lastPortion:null;
+}
+
+/** Rescales the catalogue's per-100 nutrients to a portion in one step. */
+function lineAtPortion(food:FoodSearchResult,last:FoodLastPortion):BasketLine{
   const per100:BasketLine={
-    ...base,
+    ...lineFromPer100(food),
     quantity:100,
     unit:'g',
     portionLabel:null,

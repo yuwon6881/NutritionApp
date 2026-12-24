@@ -2,12 +2,15 @@ import {niceStep} from './barChart';
 import type {ProgressEstimatePoint} from '../types';
 import {shiftDate} from './energyBalance';
 
-// Keep small changes visible without implying sub-calorie precision.
-export function maintenanceTicks(values:readonly number[]){
+/** The least the axis spans either side of its centre, so an estimate that barely moved reads as steady. */
+export const MIN_AXIS_RADIUS_KCAL=25;
+
+/** Round ticks around the estimate, in whichever unit the values are given. */
+export function maintenanceTicks(values:readonly number[],minRadius=MIN_AXIS_RADIUS_KCAL){
   if(!values.length)return [0,1];
   const low=Math.min(...values),high=Math.max(...values);
   const center=(low+high)/2;
-  const radius=Math.max(4,(high-low)*.6);
+  const radius=Math.max(minRadius,(high-low)*.6);
   const step=Math.ceil(niceStep(radius*2,4));
   const first=Math.floor((center-radius)/step)*step;
   const count=Math.ceil((center+radius-first)/step);

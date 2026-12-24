@@ -1,15 +1,18 @@
 import {useId, type ReactNode} from 'react';
-import {ChevronRight,Footprints} from 'lucide-react';
+import {Footprints} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
 import {number,readableDate} from '../lib/format';
 import {GoogleHealthDay, GoogleHealthFreshness, GoogleHealthStatus, calculateKnownDayAverage} from '../lib/googleHealth';
 import {niceTicks} from '../lib/barChart';
-import {bucketAxisLabel, bucketReadoutLabel, dateSpan} from '../lib/chartLabels';
+import {bucketAxisLabel, dateSpan} from '../lib/chartLabels';
 import {Button} from './ui/Button';
 import {BAR_AXIS_WIDTH, BarChartFrame, BarChartNav, SelectedSlot} from './ui/BarChartFrame';
 import {useBarViewport, useRevealBar} from './ui/useBarViewport';
 import {useChartScrub} from './ui/useChartScrub';
-import {SkeletonBlock,SkeletonChart,SkeletonRegion} from './ui/Skeleton';
+import {SkeletonRegion} from './ui/Skeleton';
+import {SkeletonChart,SkeletonReadout,SkeletonStats} from './ui/ChartSkeletons';
+import {ChartStats} from './ChartStats';
+import {SingleReadout} from './ChartReadout';
 
 interface GoogleHealthProgressChartProps {
   days: GoogleHealthDay[];
@@ -25,6 +28,13 @@ const HEIGHT = 196;
 const TOP = 12;
 const BASE = 154;
 const LABEL_Y = 172;
+
+/** A finished day against the average, in words: "1,204 above average". */
+function versusAverage(count: number, average: number) {
+  const difference = Math.round(count - average);
+  if (difference === 0) return 'at your average';
+  return `${number(Math.abs(difference))} ${difference > 0 ? 'above' : 'below'} average`;
+}
 
 const compactSteps = (value: number) => value >= 1000 ? `${number(value / 1000, 1)}k` : number(value);
 
@@ -45,17 +55,9 @@ export function GoogleHealthProgressChart({
   if (status === 'disconnected') {
     return (
       <section className="panel google-health-progress-section" aria-labelledby="gh-progress-title">
-        <div className="section-heading">
-          <div>
-            <h2 id="gh-progress-title">Google Health steps</h2>
-            <p className="chart-description">Last 30 days</p>
-          </div>
-        </div>
-        {onOpenSettings && (
-          <Button presentation="plain" className="inline-link" onClick={onOpenSettings}>
-            Connect Google Health in Settings <ChevronRight size={13} aria-hidden="true" />
-          </Button>
-        )}
+        <h2 id="gh-progress-title" className="sr-only">Google Health steps</h2>
+        <EmptyState icon={Footprints} title="Google Health not connected" description="Connect it to see your daily steps here."
+          action={onOpenSettings && <Button variant="secondary" onClick={onOpenSettings}>Open connected apps</Button>}/>
         {children}
       </section>
     );
@@ -63,7 +65,7 @@ export function GoogleHealthProgressChart({
 
   const completedDays = todayDate ? days.filter(d => d.date !== todayDate) : days;
   const average = calculateKnownDayAverage(completedDays);
-  const knownCount = completedDays.filter(d => d.count !== null && d.count !== undefined).length;
+  const known = completedDays.flatMap(d => d.count === null || d.count === undefined ? [] : [d.count]);
   const hasRenderableHistory = days.some(d => d.count !== null && d.count !== undefined);
   const selected = days[scrub.index];
   const selectedCount = selected?.count ?? null;
@@ -78,44 +80,17 @@ export function GoogleHealthProgressChart({
 
   return (
     <section className="panel google-health-progress-section" aria-labelledby="gh-progress-title">
-      <div className="section-heading">
-        <div>
-          <h2 id="gh-progress-title">Google Health steps</h2>
-          <p className="chart-description">Last 30 days</p>
-        </div>
-        {freshness === 'stale' && (
-          <span className="freshness-badge stale" title="Step totals may be stale">
-            Stale
-          </span>
-        )}
-      </div>
-
-      <div className="stats-grid google-health-stats">
-        <div className="stat-card">
-          <p className="eyebrow">Average</p>
-          <h2>
-            <span className="tabular-num">{average !== null ? number(average) : '—'}</span>{' '}
-            <span className="unit">steps / day</span>
-          </h2>
-          <p className="source">
-            {knownCount > 0
-              ? `${knownCount} of ${completedDays.length} days`
-              : 'No steps recorded'}
-          </p>
-        </div>
-      </div>
+      <h2 id="gh-progress-title" className="sr-only">Google Health steps</h2>
+      {known.length > 0 && <ChartStats items={[
+        {label: 'Daily average', value: number(average), unit: 'steps', note: freshness === 'stale' ? 'May be out of date' : undefined},
+        {label: 'Highest day', value: number(Math.max(...known)), unit: 'steps'},
+        {label: 'Days recorded', value: String(known.length), unit: `of ${completedDays.length}`},
+      ]}/>}
 
       {loading && days.length === 0 ? (
-        <SkeletonRegion label="Loading step history…" className="chart-skeleton">
-          <div className="step-chart" aria-hidden="true">
-            <div className="chart-readout chart-readout-grid">
-              <div className="chart-readout-date"><SkeletonBlock width={116}/></div>
-              <dl>
-                <div><dt><SkeletonBlock width={56} height={11}/></dt><dd><SkeletonBlock width={58} height={20}/><small><SkeletonBlock width={68} height={14}/></small></dd></div>
-                <div><dt><SkeletonBlock width={56} height={11}/></dt><dd><SkeletonBlock width={52} height={20}/></dd></div>
-              </dl>
-            </div>
-          </div>
+        <SkeletonRegion label="Loading step history…">
+          <SkeletonStats count={3}/>
+          <SkeletonReadout/>
           <SkeletonChart height={HEIGHT}/>
         </SkeletonRegion>
       ) : !hasRenderableHistory ? (
@@ -123,18 +98,12 @@ export function GoogleHealthProgressChart({
       ) : (
         <div className="chart-scrub step-chart" role="group" aria-label="Step chart. Tap a bar or use the left and right arrow keys to read a day." aria-describedby={readoutId} {...scrub.groupProps}>
           {/* The readout always holds a day, so selecting a bar never moves the chart. */}
-          <div id={readoutId} className="chart-readout chart-readout-grid" aria-live="polite">
-            <strong className="chart-readout-date">{selected ? bucketReadoutLabel(selected.date, selected.date, 'daily') : '—'}</strong>
-            <dl>
-              <div><dt>Steps</dt><dd>
-                {selectedCount === null ? 'Not recorded' : number(selectedCount)}
-                <small className={selectedCount !== null && selected?.date === todayDate ? undefined : 'step-readout-note-placeholder'}>so far today</small>
-              </dd></div>
-              <div><dt>Vs average</dt><dd>{selectedCount === null || average === null || selected?.date === todayDate ? '—' : `${selectedCount >= average ? '+' : '−'}${number(Math.abs(selectedCount - average))}`}</dd></div>
-            </dl>
-          </div>
-          <BarChartNav range={visibleSpan}/>
-          <BarChartFrame viewport={viewport} height={HEIGHT} axis={axis} plotProps={scrub.svgProps} pager="days"
+          {selected && <SingleReadout id={readoutId} date={selected.date} label="Steps" absent={selectedCount === null}
+            detail={selectedCount === null ? '' : selected.date === todayDate ? 'so far today' : average === null ? '' : versusAverage(selectedCount, average)}>
+            {selectedCount === null ? 'Not recorded' : <>{number(selectedCount)} <small>steps</small></>}
+          </SingleReadout>}
+          <BarChartNav range={visibleSpan} unit="steps" viewport={viewport} pager="days"/>
+          <BarChartFrame viewport={viewport} height={HEIGHT} axis={axis} plotProps={scrub.svgProps}
             label={`Daily step counts over the last 30 days. Average is ${average !== null ? number(average) : 'unavailable'} steps per day.`}>
             {selected && <SelectedSlot index={scrub.index} slot={slot} top={TOP - 8} bottom={HEIGHT - 2}/>}
             {ticks.map(value => <line key={value} className={value === 0 ? 'chart-baseline' : 'chart-grid'} x1={0} x2={contentWidth} y1={y(value)} y2={y(value)}/>)}
@@ -155,10 +124,10 @@ export function GoogleHealthProgressChart({
             {average !== null && <line className="average-line" x1={0} x2={contentWidth} y1={y(average)} y2={y(average)}/>}
           </BarChartFrame>
           <ul className="chart-legend" aria-label="Step chart key">
-            <li><span className="legend-swatch swatch-steps" aria-hidden="true"/>Recorded steps</li>
-            <li><span className="legend-swatch swatch-steps-partial" aria-hidden="true"/>Today so far</li>
-            <li><span className="legend-line swatch-average" aria-hidden="true"/>Average</li>
-            <li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Not recorded</li>
+            {known.length > 0 && <li><span className="legend-swatch swatch-steps" aria-hidden="true"/>Recorded steps</li>}
+            {days.some(d => d.date === todayDate && d.count != null) && <li><span className="legend-swatch swatch-steps-partial" aria-hidden="true"/>Today so far</li>}
+            {average !== null && <li><span className="legend-line swatch-average" aria-hidden="true"/>Average</li>}
+            {days.some(d => d.count == null) && <li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Not recorded</li>}
           </ul>
         </div>
       )}
