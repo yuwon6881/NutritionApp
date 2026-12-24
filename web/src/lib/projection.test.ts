@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {enqueueMutation,markForRetry,project,rebaseAfterOwnWrite,wireMutation} from './projection';
 import {trend} from './format';
-import type {AppState,LocalData,Mutation} from '../types';
+import type {AppState,LocalData,Mutation,Profile} from '../types';
 const state:AppState={id:'a',displayName:'a',revision:1,profileRevision:0,profile:null,start:'2026-01-01',end:'2026-03-01',entries:[],foods:[],weights:[],days:[{id:'d',revision:1,deleted:false,date:'2026-02-01',status:'complete'}],plans:[]};
 describe('offline projection',()=>{
 it('reuses an empty queue and only copies collections affected by a weight edit',()=>{
@@ -43,6 +43,17 @@ it('uses the latest acknowledged revision when a record edit is queued after a r
   const current={state:{...state,entries:[{...state.entries[0],id:'e1',revision:5}]},queue:[]};
   const op:Mutation={id:'m',kind:'entry',recordId:'e1',expectedRevision:4,delete:false,data:{name:'Oats'}};
   expect(enqueueMutation(current,op).queue[0].expectedRevision).toBe(5);
+});
+it('keeps a profile edit on the revision it was built from once another device has changed the profile',()=>{
+  const started={goal:'maintain',heightCm:170} as Profile;
+  const newer={goal:'lose',heightCm:171} as Profile;
+  const op:Mutation={id:'mine',kind:'profile',recordId:'a',expectedRevision:1,delete:false,data:{goal:'maintain',heightCm:165}};
+  const saved=(profile:Profile):LocalData=>({state:{...state,profile,profileRevision:3},queue:[]});
+  // A conflict review, not a silent overwrite, settles two different profiles.
+  expect(enqueueMutation(saved(newer),{...op,basedOn:started}).queue[0].expectedRevision).toBe(1);
+  expect(enqueueMutation(saved(newer),op).queue[0].expectedRevision).toBe(1);
+  // This device's own save, acknowledged before the form noticed, is still the profile being edited.
+  expect(enqueueMutation(saved(started),{...op,basedOn:started}).queue[0].expectedRevision).toBe(3);
 });
 it('never merges a new settings edit into an operation that may already have reached the server',()=>{
   const sent:Mutation={id:'settings',kind:'settings',recordId:'a',expectedRevision:26,delete:false,data:{weightUnit:'kg'},retryAt:5};

@@ -9,7 +9,7 @@ import {UnusualWeighInNote} from './UnusualWeighInNote';
 import {DatePicker} from './ui/DatePicker';
 import {Modal} from './ui/Modal';
 import {displayWeight,parseWeight,unitsFor,weightLabel} from '../lib/units';
-import {previousWeighIn,weightEntryDirty,weightEntryValues} from '../lib/weightEntry';
+import {previousWeighIn,savedWeighIn,weightEntryDirty,weightEntryValues} from '../lib/weightEntry';
 import {unusualWeighIn} from '../lib/weightSignal';
 import {previousDayUnlogged,recentIntake} from '../lib/weighInEvidence';
 import {targetsForDate} from '../lib/dailyTargets';
@@ -39,16 +39,19 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
   // The baseline never includes an Ask AI prefill: a suggested weight counts as an unsaved change
   // against the date's recorded weigh-in (or the empty form), so closing asks before dropping it.
   const [baseline,setBaseline]=useState(()=>weightEntryValues(date,current,state.weights,initial,units.weight));
+  // The weigh-ins the form opened with, so saving never picks up one from another device the user was not shown.
+  const [openedWeights,setOpenedWeights]=useState(state.weights);
   const {busy,run,pending:busyPending}=useAsyncAction();
   const [error,setError]=useState('');
 
   useEffect(()=>{
     if(!open)return;
     const opened=weightEntryValues(date,current,state.weights,initial,units.weight,initialWeightKg);
-    setValues(opened);setBaseline(weightEntryValues(date,current,state.weights,initial,units.weight));setError('');
+    setValues(opened);setBaseline(weightEntryValues(date,current,state.weights,initial,units.weight));
+    setOpenedWeights(state.weights);setError('');
   },[open,initial?.id,date,initialWeightKg]);
 
-  const existing=state.weights.find(weight=>weight.date===values.date);
+  const existing=openedWeights.find(weight=>weight.date===values.date);
   const replacesAnotherWeighIn=initial&&existing&&!existing.deleted&&existing.id!==initial.id;
   const unusual=unusualWeighIn(values.kg,units.weight,values.date,state.weights,initial?.id);
   const intake=unusual?recentIntake(state.entries,state.days,values.date):null;
@@ -66,14 +69,16 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
       // weigh-in, so a destination that already has one is updated and the record left behind is
       // removed rather than duplicated onto the new date.
       const moved=initial&&initial.date!==values.date?initial:undefined;
-      const target=existing??initial;
+      const target=savedWeighIn(initial??existing,state.weights);
+      const destination=moved&&savedWeighIn(existing,state.weights);
       await run(async()=>{
         await store.mutate({
           kind:moved?'weight_move':'weight',
-          recordId:moved?.id??target?.id??crypto.randomUUID(),
-          expectedRevision:moved?.revision??target?.revision??0,
+          recordId:target?.id??crypto.randomUUID(),
+          expectedRevision:target?.revision??0,
+          basedOn:target,
           // The server records every user write as manual; projecting it keeps the label honest before sync.
-          data:{date:values.date,kg:Math.round(parseWeight(values.kg,units.weight)*1000)/1000,context:values.context||null,source:'manual',...(moved?{sourceDate:moved.date,destinationId:existing?.id,destinationRevision:existing?.revision}:{})},
+          data:{date:values.date,kg:Math.round(parseWeight(values.kg,units.weight)*1000)/1000,context:values.context||null,source:'manual',...(moved?{sourceDate:moved.date,destinationId:destination?.id,destinationRevision:destination?.revision}:{})},
           delete:false,
         });
 

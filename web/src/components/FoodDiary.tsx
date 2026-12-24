@@ -108,7 +108,7 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
     await act(async()=>{
       ids.push(...await store.mutateMany(removing.map(entry=>{
         const currentEntry=entries.find(e=>e.id===entry.id)??entry;
-        return {kind:'entry' as const,recordId:currentEntry.id,expectedRevision:currentEntry.revision,delete:true,data:currentEntry};
+        return {kind:'entry' as const,recordId:currentEntry.id,expectedRevision:currentEntry.revision,delete:true,data:currentEntry,basedOn:currentEntry};
       }),{holdMs:UNDO_WINDOW_MS}));
     },true);
     showUndo(removing.length===1?`Deleted ${removing[0].name}`:`Deleted ${removing.length} foods`,()=>store.undo(ids),undefined,()=>void store.releaseHeld(ids));

@@ -60,13 +60,23 @@ export function indexConflictsByDate(conflicts:readonly MutationConflict[]):[str
   return [...grouped.entries()].sort(([left],[right])=>right.localeCompare(left));
 }
 
-export function reapplyEntryConflict(local:LocalData,id:string,revision:number,retryId:string):LocalData{
-  const op=local.conflicts?.find(conflict=>conflict.id===id)?.mutation;
-  if(op?.kind!=='entry'||op.delete)throw new Error('This diary edit is no longer available for retry.');
-  if(local.queue.some(item=>item.kind==='entry'&&item.recordId===op.recordId))
-    throw new Error('Another edit for this food is pending. Wait for it to sync before retrying.');
-  const retry:Mutation={id:retryId,kind:'entry',recordId:op.recordId,expectedRevision:revision,data:op.data,delete:false};
-  return {...resolveMutationConflicts(local,[id]),queue:[...local.queue,retry]};
+/** What applying a reviewed edit sends: the record and the exact revision the user was shown. */
+export type ConflictRetry=Pick<Mutation,'kind'|'recordId'|'expectedRevision'|'data'>;
+
+/** The records an edit writes. A date holds one weigh-in, so weigh-ins also count by date. */
+function touchedRecords({kind,recordId,data}:ConflictRetry):string[]{
+  if(kind!=='weight'&&kind!=='weight_move')return [`${kind}:${recordId}`];
+  const {date,sourceDate,destinationId}=(data??{}) as {date?:string;sourceDate?:string;destinationId?:string};
+  return [recordId,destinationId,date,sourceDate].filter(Boolean).map(key=>`weight:${key}`);
+}
+
+export function reapplyConflict(local:LocalData,id:string,reviewed:ConflictRetry,retryId:string):LocalData{
+  const conflict=local.conflicts?.find(item=>item.id===id);
+  if(!conflict||conflict.mutation.delete)throw new Error('This edit is no longer available for retry.');
+  const touched=new Set(touchedRecords(reviewed));
+  if(local.queue.some(item=>touchedRecords(item).some(key=>touched.has(key))))
+    throw new Error('Another edit of the same record is pending. Wait for it to sync before retrying.');
+  return {...resolveMutationConflicts(local,[id]),queue:[...local.queue,{id:retryId,...reviewed,delete:false}]};
 }
 
 export function resolveMutationConflicts(local:LocalData,ids:readonly string[]):LocalData{

@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {Weight} from '../types';
-import {previousWeighIn,weightEntryDirty,weightEntryValues} from './weightEntry';
+import {previousWeighIn,savedWeighIn,weightEntryDirty,weightEntryValues} from './weightEntry';
 
 const weight=(date:string,kg:number,deleted=false):Weight=>
   ({id:date,revision:1,deleted,date,kg}) as Weight;
@@ -72,5 +72,24 @@ describe('the weigh-in a new one is compared with',()=>{
 
   it('is unknown when nothing came before',()=>{
     expect(previousWeighIn(weights,'2026-09-08')).toBeUndefined();
+  });
+});
+
+describe('the saved weigh-in a form writes over',()=>{
+  const opened={...weight('2026-09-11',80),revision:4,context:null} as Weight;
+
+  it('takes up a newer revision only while it holds the values the form opened with',()=>{
+    expect(savedWeighIn(opened,[{...opened,revision:5}])).toMatchObject({revision:5,kg:80});
+    expect(savedWeighIn(opened,[{...opened,revision:5,kg:79}])).toBe(opened);
+    expect(savedWeighIn(opened,[{...opened,revision:5,deleted:true}])).toBe(opened);
+    expect(savedWeighIn(opened,[{...opened,revision:3}])).toBe(opened);
+    expect(savedWeighIn(opened,[])).toBe(opened);
+    expect(savedWeighIn(undefined,[opened])).toBeUndefined();
+  });
+
+  it('finds its own new weigh-in under the identity of one deleted earlier on that date',()=>{
+    const pending={...opened,id:'local',revision:0};
+    expect(savedWeighIn(pending,[{...opened,id:'restored',revision:5}])).toMatchObject({id:'restored',revision:5});
+    expect(savedWeighIn(pending,[{...opened,id:'other-device',revision:5,kg:79}])).toBe(pending);
   });
 });

@@ -257,7 +257,7 @@ export function LogFood({
       const scanFoodId=saveFood===true&&scanDraftRef.current?.status==='review'?scanDraftRef.current.id:null;
       const foodId=saveFood===true?(scanFoodId??crypto.randomUUID()):saveFood.id;
       const alreadySaved=!!scanFoodId&&store.state!.foods.some(food=>food.id===scanFoodId&&!food.deleted);
-      if(!alreadySaved)await store.mutate({kind:'food',recordId:foodId,expectedRevision:saveFood===true?0:saveFood.revision,delete:false,data:{...savedData,servingGrams:100,favourite:saveFood===true?false:saveFood.favourite,ingredientsJson:saveFood===true?'[]':saveFood.ingredientsJson,cookedYieldGrams:saveFood===true?null:saveFood.cookedYieldGrams}});
+      if(!alreadySaved)await store.mutate({kind:'food',recordId:foodId,expectedRevision:saveFood===true?0:saveFood.revision,delete:false,data:{...savedData,servingGrams:100,favourite:saveFood===true?false:saveFood.favourite,ingredientsJson:saveFood===true?'[]':saveFood.ingredientsJson,cookedYieldGrams:saveFood===true?null:saveFood.cookedYieldGrams},basedOn:saveFood===true?undefined:saveFood});
       if(scanFoodId)await removeScanDraft(date).catch(()=>setScanDraftStorageError('The reviewed scan is still saved on this device. It can be safely cleared after this food finishes saving.'));
       setSaveFood(false);setDraft(undefined);
       setLabelNote('');
@@ -287,7 +287,7 @@ export function LogFood({
         }
       }else go('selection');
     }else if(editing){
-      const id=await store.mutate({kind:'entry',recordId:editing.id,expectedRevision:editing.revision,delete:false,data:{...data,date}},{holdMs:UNDO_WINDOW_MS});
+      const id=await store.mutate({kind:'entry',recordId:editing.id,expectedRevision:editing.revision,delete:false,data:{...data,date},basedOn:editing},{holdMs:UNDO_WINDOW_MS});
       showUndo(`Edited ${editing.name}`,()=>store.undo([id]),undefined,()=>void store.releaseHeld([id]));
       onSaved();
     }else{

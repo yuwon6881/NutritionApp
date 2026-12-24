@@ -2,7 +2,7 @@ import {Form,FieldFrame,validateFields} from './ui/Form';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Check,Sliders} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
-import type {Profile,ProfileDraft,CoachResult,UnitPreferences} from '../types';
+import type {Profile,CoachResult,UnitPreferences} from '../types';
 import {number,today} from '../lib/format';
 import {normalizeProfileSex,profilesEqual} from '../lib/profile';
 import {numericInputGuards} from '../lib/numericInput';
@@ -25,6 +25,8 @@ import {defaultStartingWeightKg,formatWeeklyPaceEquivalent,calorieChangeLine} fr
 import {allocateWeeklyCalories,normaliseDistribution} from '../lib/dailyTargets';
 import {CoachLayout,CoachWait,useCoachSteps} from './ui/CoachMotion';
 import {useCoachProposal} from '../useCoachProposal';
+import {useProfileEdit} from '../useProfileEdit';
+import {coachOpensAt,isMaintenanceConfirmed,stepIn,type StepKey} from '../lib/coachPlace';
 import {MiniUnitToggle} from './ui/MiniUnitToggle';
 import {cmFromHeightParts,displayEnergy,displayHeight,displayWeight,energyLabel,heightPartsFromCm,inputEnergy,inputWeight,parseEnergy,parseWeight,unitsFor,weightLabel} from '../lib/units';
 import {useAsyncAction} from './ui/useAsyncAction';
@@ -41,49 +43,32 @@ import {trendInsight} from '../lib/trendInsight';
 import {latestWeighIns} from '../lib/weighInList';
 import {recentMaintenanceTrend} from '../lib/maintenanceGoal';
 
-const defaults:ProfileDraft={
-  age:0,
-  dateOfBirth:null,
-  heightCm:0,
-  weightKg:0,
-  sex:'',
-  activity:0,
-  goal:'',
-  maintenance:null,
-  proteinGrams:null,
-  resistanceTraining:false,
-  pregnancyOrBreastfeeding:false,
-  medicalNutrition:false,
-  timeZone:'Asia/Kuala_Lumpur',
-  phaseMode:'weight',
-  durationWeeks:8,
-  phaseStart:null,
-  targetWeightKg:null,
-  phaseStartWeightKg:null,
-  goalRatePercent:0,
-  distributionShares:null,
-  energyAdjustmentPercent:0,
-  proteinPercent:null,
-  carbsPercent:null,
-  fatPercent:null,
-  macroPreset:null
-};
-
-type StepKey='body'|'activity'|'goal'|'goal-details'|'pace'|'macros'|'macro-adjustments'|'distribution'|'review';
 type MainTab='targets'|'plan'|'history';
 const stepOrder=['body','activity','goal','goal-details','pace','macros','macro-adjustments','distribution','review'] as const;
 const tabOrder:MainTab[]=['targets','plan','history'];
+
+const balancedSplit=()=>normalise({protein:30,carbs:40,fat:30});
 
 export {goalLabel};
 const presetLabel=(id:string|null|undefined)=>macroPresets.find(p=>p.id===id)?.label??'Custom';
 
 export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?:boolean}){
   const state=store.state!;
-  const choosingNextGoal=state.profile?.goal!=='maintain'&&state.phaseDecisions?.some(decision=>
-    decision.profileRevision===state.profileRevision&&!decision.deleted&&decision.decision==='completed');
-  const [profile,setProfile]=useState<ProfileDraft>(()=>normalizeProfileSex(choosingNextGoal?{
-    ...state.profile!,goal:'maintain',phaseMode:'open',goalRatePercent:0,energyAdjustmentPercent:0,targetWeightKg:null
-  }:state.profile??defaults));
+  const [review,setReview]=useState(false);
+  const {busy:saving,run:runSave,pending:savingPending}=useAsyncAction();
+  const {profile,setProfile,prefillStartingWeight,startedOver,baseRevision,basedOn,overtaken,choosingNextGoal,submit,discard}=useProfileEdit({
+    store,paused:review||savingPending,onReplaced:(next,previous)=>{
+      setWeeklyDraft(undefined);
+      setMaintenanceConfirmed(isMaintenanceConfirmed(next.base.profile));
+      setCustomSplit(storedSplit(next.draft)??balancedSplit());
+      // Follow the plan to where Coach would open for it, unless the user has already gone somewhere else.
+      const opened=coachOpensAt(previous.base.choosingNextGoal);
+      const opens=coachOpensAt(next.base.choosingNextGoal);
+      const stillThere=mainTab===opened.tab&&(opened.tab!=='plan'||step===opened.step);
+      if(stillThere)setMainTab(opens.tab);
+      setStep(stillThere&&opens.tab!==opened.tab?opens.step:stepIn(next.draft,step));
+    }
+  });
   const [message,setMessage]=useState('');
   // The confirmation is a passing acknowledgement, not a standing banner.
   useEffect(()=>{
@@ -91,8 +76,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     const timer=window.setTimeout(()=>setMessage(''),4000);
     return()=>window.clearTimeout(timer);
   },[message]);
-  const {busy:saving,run:runSave,pending:savingPending}=useAsyncAction();
-  const [mainTab,setMainTab]=useState<MainTab>(choosingNextGoal?'plan':'targets');
+  const [mainTab,setMainTab]=useState<MainTab>(coachOpensAt(choosingNextGoal).tab);
   const previousTab=useRef<MainTab>(mainTab);
   const tabDirection=useRef<1|-1>(1);
   if(previousTab.current!==mainTab){
@@ -101,11 +85,10 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     tabDirection.current=nextIdx>=prevIdx?1:-1;
     previousTab.current=mainTab;
   }
-  const [review,setReview]=useState(false);
-  const [maintenanceConfirmed,setMaintenanceConfirmed]=useState(state.profile?.goal==='maintain'&&state.profile.targetWeightKg!=null);
+  const [maintenanceConfirmed,setMaintenanceConfirmed]=useState(isMaintenanceConfirmed(state.profile));
   const [weeklyDraft,setWeeklyDraft]=useState<number[]>();
-  const [customSplit,setCustomSplit]=useState<MacroSplit>(()=>storedSplit(profile)??normalise({protein:30,carbs:40,fat:30}));
-  const {step,go:setStep,stage}=useCoachSteps<StepKey>(choosingNextGoal?'goal-details':'body',stepOrder,`${mainTab}-${review}`);
+  const [customSplit,setCustomSplit]=useState<MacroSplit>(()=>storedSplit(profile)??balancedSplit());
+  const {step,go:setStep,stage}=useCoachSteps<StepKey>(coachOpensAt(choosingNextGoal).step,stepOrder,`${mainTab}-${review}`);
   const reviewPanel=useRef<HTMLElement>(null);
   useEffect(()=>{if(review)reviewPanel.current?.focus({preventScroll:true});},[review]);
 
@@ -138,17 +121,13 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const pending=store.local!.queue.length>0;
   const changed=!profilesEqual(profile,store.state!.profile);
   // Creating or editing a plan starts from the latest weigh-in rather than the weight saved with the
-  // previous plan. It runs on entry only, and never over a form that already holds other edits, so
-  // a weight typed or a unit switched afterwards is left alone.
+  // previous plan. It runs on entry (and when a newer saved plan starts the form over), and never over a
+  // form that already holds other edits, so a weight typed or a unit switched afterwards is left alone.
   useEffect(()=>{
     const latest=defaultStartingWeightKg(latestKg,units.weight);
     if(latest==null||!isInitialSetup&&mainTab!=='plan')return;
-    setProfile(current=>{
-      const saved=store.state!.profile;
-      if(saved&&!profilesEqual({...current,weightKg:saved.weightKg},saved))return current;
-      return current.weightKg===latest?current:{...current,weightKg:latest};
-    });
-  },[mainTab,isInitialSetup]);
+    prefillStartingWeight(latest);
+  },[mainTab,isInitialSetup,startedOver]);
   const proposalFlow=useCoachProposal({store,draft:profile,changed,
     onAccepted:refreshed=>{setMessage('Plan active.');if(refreshed){setReview(false);setMainTab('targets');}}});
   const {proposal,operation:proposalOperation,setOperation,error,setError,setProposal,setWantsProposal,acceptProposal,retryRefresh:refreshTargets,
@@ -254,6 +233,11 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     setStep(needsMaintenanceConfirmation&&stepOrder.indexOf(target)>stepOrder.indexOf('goal-details')?'goal-details':target);
   };
 
+  const discardEdits=()=>{
+    if(locked.current||acceptance.current)return;
+    invalidate();setReview(false);setError('');discard();
+  };
+
   const CARBS_BLOCKED_MESSAGE=carbsBlockedMessage(profile);
   const submitProfile=async()=>{
     if(locked.current||step!=='review')return;
@@ -267,13 +251,14 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     locked.current=true;setError('');
     try{
     const submittedProfile=prepareCoachingProfile(profile,current,currentGoalWeight);
-    setProfile(submittedProfile);
+    submit(submittedProfile);
     await runSave(()=>store.mutate({
         kind:'profile',
         recordId:store.state!.id,
-        expectedRevision:store.state!.profileRevision,
+        expectedRevision:baseRevision,
         data:submittedProfile,
-        delete:false
+        delete:false,
+        basedOn
       }));
     setProposal(undefined);
     setReview(true);
@@ -574,6 +559,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       {step==='distribution'&&<div className="step-content">
         <p className="step-description">Keep the same weekly calorie budget while choosing how it lands across the week.</p>
         <WeeklyProgramSetup
+          key={startedOver}
           budget={live.weeklyCalories}
           values={weeklyValues}
           energyUnit={units.energy}
@@ -693,6 +679,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       onChange={value=>{setMessage('');setMainTab(value);}}/>}
 
     {message&&<p className="status-banner coach-success" role="status"><Check size={18} aria-hidden="true"/>{message}</p>}
+    {overtaken&&!busy&&<CardFeedback tone="warning" title="Plan changed on another device" message="Your unsaved edits started from the earlier plan. Saving them keeps the newer plan and holds your edits for review." action={{label:'Discard edits',onClick:discardEdits,disabled:!!acceptance.current}}/>}
     {error&&operation!=='error'&&operation!=='refresh-error'&&<CardFeedback title="Coach update needs attention" message={error}/>}
 
     <MotionPanel

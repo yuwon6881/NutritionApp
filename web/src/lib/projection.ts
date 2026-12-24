@@ -1,13 +1,16 @@
-import type { AppState, CoachingSettings, LocalData, Mutation, Profile } from '../types';
+import type { AppState, CoachingSettings, LocalData, Mutation, Profile, ProfileDraft } from '../types';
+import { profilesEqual } from './profile';
+import { sameRecord, type RecordEdit } from './recordEdit';
 import { isViewChoice } from './viewChoice';
 const collection={entry:'entries',food:'foods',weight:'weights',day:'days'} as const;
-function knownRecordRevision(current:LocalData,kind:Mutation['kind'],recordId:string):number|undefined{
-  if(kind==='settings')return current.state.settings?.revision;
-  if(kind==='profile')return current.state.profileRevision;
-  const key=collection[(kind==='weight_move'?'weight':kind) as keyof typeof collection];
-  return key?(current.state[key] as Array<{id:string;revision:number}>).find(item=>item.id===recordId)?.revision:undefined;
+/** The saved revision an edit may move up to: only one that still holds the version the edit was built from. */
+function followedRevision(state:AppState,op:Mutation,basedOn:RecordEdit['basedOn']):number|undefined{
+  if(op.kind==='profile')return profilesEqual(basedOn as ProfileDraft|null|undefined,state.profile)?state.profileRevision:undefined;
+  const key=collection[(op.kind==='weight_move'?'weight':op.kind) as keyof typeof collection];
+  const saved=(state[key] as Array<{id:string;revision:number}>).find(item=>item.id===op.recordId);
+  return saved&&(!basedOn||sameRecord(basedOn,saved))?saved.revision:undefined;
 }
-export function enqueueMutation(current:LocalData,op:Mutation):LocalData{
+export function enqueueMutation(current:LocalData,{basedOn,...op}:Mutation&Pick<RecordEdit,'basedOn'>):LocalData{
   if(op.kind==='settings'){
     // A settings operation that already failed after dispatch (retryAt) may have reached the server
     // under its idempotency key; merging new data into it would replay that key with a different body.
@@ -18,9 +21,10 @@ export function enqueueMutation(current:LocalData,op:Mutation):LocalData{
     const expectedRevision=current.state.settings?.revision??op.expectedRevision;
     return {...current,queue:[...current.queue,{...op,expectedRevision}]};
   }
-  // A record can change again before React receives the preceding acknowledgement.
-  const known=knownRecordRevision(current,op.kind,op.recordId);
-  const expectedRevision=known!==undefined?Math.max(op.expectedRevision,known):op.expectedRevision;
+  // A record can change again before React receives the preceding acknowledgement, so an edit follows this device's own
+  // save. Different values came from another device: that edit keeps its revision and reaches conflict review.
+  const followed=followedRevision(current.state,op,basedOn);
+  const expectedRevision=followed!==undefined?Math.max(op.expectedRevision,followed):op.expectedRevision;
   return {...current,queue:[...current.queue,{...op,expectedRevision}]};
 }
 export function project(state:AppState,queue:Mutation[]):AppState{

@@ -1,17 +1,39 @@
 import {describe,expect,it} from 'vitest';
 import type {AppState,LocalData,Mutation} from '../types';
-import {extractLegacyMutationConflicts,hasOutdatedConflicts,indexConflictsByDate,reapplyEntryConflict,resolveMutationConflicts,retainMutationConflict} from './mutationConflicts';
+import {extractLegacyMutationConflicts,hasOutdatedConflicts,indexConflictsByDate,reapplyConflict,resolveMutationConflicts,retainMutationConflict} from './mutationConflicts';
 
 const state:AppState={id:'a',displayName:'A',revision:1,profileRevision:0,profile:null,start:'2026-01-01',end:'2026-01-02',entries:[],foods:[],weights:[],days:[],plans:[]};
 const mutation=(id:string,date:string):Mutation=>({id,kind:'weight',recordId:`weight-${id}`,expectedRevision:1,delete:false,data:{date,kg:81}});
 
-it('retries only a retained diary edit with the revision reviewed by the user',()=>{
-  const op:Mutation={...mutation('conflict','2026-01-02'),kind:'entry',expectedRevision:1};
-  const local=retainMutationConflict({state,queue:[]},op,'Conflict',1);
-  const next=reapplyEntryConflict(local,op.id,3,'retry');
-  expect(next.conflicts).toEqual([]);
-  expect(next.queue).toEqual([{...op,id:'retry',expectedRevision:3}]);
-  expect(()=>reapplyEntryConflict({...local,queue:[op]},op.id,3,'retry')).toThrow(/pending/i);
+describe('applying a reviewed edit',()=>{
+  const weightRetry={kind:'weight',recordId:'saved',expectedRevision:9,data:{date:'2026-01-02',kg:81}} as const;
+  const conflicted=(op:Mutation)=>retainMutationConflict({state,queue:[]},op,'Conflict',1);
+
+  it('queues it against exactly the revision the user was shown',()=>{
+    const op:Mutation={...mutation('conflict','2026-01-02'),kind:'entry',expectedRevision:1};
+    // A newer copy already on this device does not move the retry past the version that was reviewed.
+    const local={...conflicted(op),state:{...state,entries:[{id:op.recordId,revision:8} as AppState['entries'][number]]}};
+    const next=reapplyConflict(local,op.id,{kind:'entry',recordId:op.recordId,expectedRevision:3,data:op.data},'retry');
+    expect(next.conflicts).toEqual([]);
+    expect(next.queue).toEqual([{...op,id:'retry',expectedRevision:3}]);
+  });
+
+  it('refuses a deletion or an edit that is no longer held for review',()=>{
+    const op={...mutation('conflict','2026-01-02'),delete:true};
+    expect(()=>reapplyConflict(conflicted(op),op.id,weightRetry,'retry')).toThrow(/no longer available/i);
+    expect(()=>reapplyConflict({state,queue:[]},'gone',weightRetry,'retry')).toThrow(/no longer available/i);
+  });
+
+  it('waits for a queued edit that touches the same record, or the same weigh-in date',()=>{
+    const op=mutation('conflict','2026-01-02'),local=conflicted(op);
+    const queued=(changes:Partial<Mutation>)=>()=>reapplyConflict({...local,queue:[{...mutation('later','2026-01-09'),...changes}]},op.id,weightRetry,'retry');
+    expect(queued({recordId:'saved'})).toThrow(/pending/i);
+    expect(queued({data:{date:'2026-01-02',kg:80}})).toThrow(/pending/i);
+    expect(queued({kind:'weight_move',data:{date:'2026-01-08',kg:80,sourceDate:'2026-01-02'}})).toThrow(/pending/i);
+    expect(queued({kind:'weight_move',data:{date:'2026-01-08',kg:80,destinationId:'saved'}})).toThrow(/pending/i);
+    expect(queued({})().queue).toHaveLength(2);
+    expect(queued({kind:'food',recordId:'saved'})().queue).toHaveLength(2);
+  });
 });
 
 describe('card view choices',()=>{

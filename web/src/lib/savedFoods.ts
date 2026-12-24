@@ -1,11 +1,12 @@
-import type {Food,FoodSearchResult,Mutation} from '../types';
+import type {Food,FoodSearchResult} from '../types';
 import {barcodeValue} from './logFood';
 import {serializePortions} from './portions';
+import type {RecordEdit} from './recordEdit';
 
-export function favouriteMutation(foods:Food[],candidate:FoodSearchResult):Omit<Mutation,'id'|'holdUntil'>{
+export function favouriteMutation(foods:Food[],candidate:FoodSearchResult):RecordEdit{
   const existing=findSavedFood(foods,candidate);
   if(existing){
-    return {kind:'food',recordId:existing.id,expectedRevision:existing.revision,delete:false,data:{...existing,favourite:!existing.favourite}};
+    return {kind:'food',recordId:existing.id,expectedRevision:existing.revision,delete:false,data:{...existing,favourite:!existing.favourite},basedOn:existing};
   }
   return {kind:'food',recordId:crypto.randomUUID(),expectedRevision:0,delete:false,data:{...candidate,
     barcode:barcodeValue(candidate.code),portionsJson:serializePortions(candidate.portions??[]),

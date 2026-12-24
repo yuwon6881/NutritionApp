@@ -1,8 +1,9 @@
 import {useCallback,useRef,type RefObject} from 'react';
-import type {Food,FoodSearchResult,LocalData,Mutation} from './types';
+import type {Food,FoodSearchResult,LocalData} from './types';
+import type {RecordEdit} from './lib/recordEdit';
 import {favouriteMutation} from './lib/savedFoods';
 
-export function useFoodFavourite(ref:RefObject<LocalData|undefined>,loadSavedFoods:(force?:boolean)=>Promise<Food[]>,mutate:(mutation:Omit<Mutation,'id'|'holdUntil'>)=>Promise<unknown>){
+export function useFoodFavourite(ref:RefObject<LocalData|undefined>,loadSavedFoods:(force?:boolean)=>Promise<Food[]>,mutate:(edit:RecordEdit)=>Promise<unknown>){
   const favouriteWrites=useRef<Promise<unknown>>(Promise.resolve());
   const toggleFoodFavourite=useCallback((candidate:FoodSearchResult)=>{
     const accountId=ref.current?.state.id;

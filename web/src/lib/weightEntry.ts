@@ -1,4 +1,5 @@
 import type {Weight,WeightContextCode,WeightUnit} from '../types';
+import {sameRecord} from './recordEdit';
 import {inputWeight} from './units';
 
 export interface WeightEntryValues {date:string;kg:string;context:WeightContextCode|''}
@@ -24,6 +25,16 @@ export function weightEntryValues(
 
 export function weightEntryDirty(values:WeightEntryValues,baseline:WeightEntryValues){
   return values.date!==baseline.date||values.kg!==baseline.kg||values.context!==baseline.context;
+}
+
+/**
+ * The saved copy of the weigh-in a form opened with, for as long as it holds the same values: this device's own save
+ * may have been acknowledged meanwhile, under the identity of a weigh-in deleted earlier on that date. Other values
+ * came from another device, so the form keeps the version it opened with and its save reaches conflict review.
+ */
+export function savedWeighIn(opened:Weight|undefined,weights:readonly Weight[]):Weight|undefined{
+  const saved=opened&&(weights.find(weight=>weight.id===opened.id)??weights.find(weight=>weight.date===opened.date));
+  return saved&&saved.revision>opened.revision&&sameRecord(opened,saved)?saved:opened;
 }
 
 /** The weigh-in recorded most recently before a date, leaving out the one being edited. */

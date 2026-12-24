@@ -10,6 +10,7 @@ import {isSavedFoodsCacheUsable} from './lib/savedFoods';
 import {useSavedFoods} from './useSavedFoods';
 import { today } from './lib/format';
 import { enqueueMutation, project } from './lib/projection';
+import type { RecordEdit } from './lib/recordEdit';
 import { releaseHeldMutations, undoHeldMutations } from './lib/heldMutations';
 import { sharedDiaryCoordinator } from './lib/diaryCoordinator';
 import { pollNutritionRevisions } from './lib/revisions';
@@ -306,9 +307,9 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
     return () => window.removeEventListener('nutrition:imported-weights', imported);
   }, [refresh]);
 
-  const mutate = useCallback(async (op: Omit<Mutation, 'id' | 'holdUntil'>, options?: { holdMs?: number }) => {
+  const mutate = useCallback(async ({ basedOn, ...op }: RecordEdit, options?: { holdMs?: number }) => {
     const fullOp: Mutation = { ...op, id: crypto.randomUUID(), ...(options?.holdMs ? { holdUntil: Date.now() + options.holdMs } : {}) };
-    await commit(current => {validateFoodDestination(current.state,fullOp);return enqueueMutation(current,fullOp);});
+    await commit(current => {validateFoodDestination(current.state,fullOp);return enqueueMutation(current,{...fullOp,basedOn});});
     if (op.kind === 'entry') {
       const entryData = op.data as {date?:string}|null;
       if (entryData?.date) sharedDiaryCoordinator.projectDate(entryData.date, [fullOp]);
@@ -318,7 +319,7 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
     return fullOp.id;
   }, [commit, drain, markSyncQueued]);
 
-  const mutateMany=useCallback(async(operations:Omit<Mutation,'id'|'holdUntil'>[],options?:{holdMs?:number})=>{
+  const mutateMany=useCallback(async(operations:RecordEdit[],options?:{holdMs?:number})=>{
     const full=operations.map(op=>({...op,id:crypto.randomUUID(),...(options?.holdMs?{holdUntil:Date.now()+options.holdMs}:{})}));
     await commit(current=>{full.forEach(op=>validateFoodDestination(current.state,op));return full.reduce((data,op)=>enqueueMutation(data,op),current);});
     if(full.length){markSyncQueued(full[0].kind);void drain();}

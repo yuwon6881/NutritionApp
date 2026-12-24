@@ -1,4 +1,5 @@
-import type {Entry,Mutation} from '../types';
+import type {Entry} from '../types';
+import type {RecordEdit} from './recordEdit';
 import type {FoodScanDraft} from './foodScans';
 
 export function mealTime(zone='Asia/Kuala_Lumpur',at:Date|number=new Date()){
@@ -98,9 +99,9 @@ export function moveTargets(groups:{time:string;label:string;entries:Entry[]}[],
   }));
 }
 
-export function moveEntry(entry:Entry,time:string|null,date=entry.date):Omit<Mutation,'id'>|undefined{
+export function moveEntry(entry:Entry,time:string|null,date=entry.date):RecordEdit|undefined{
   if((entry.time??null)===time&&entry.date===date)return undefined;
-  return {kind:'entry',recordId:entry.id,expectedRevision:entry.revision,delete:false,data:{...entry,date,time}};
+  return {kind:'entry',recordId:entry.id,expectedRevision:entry.revision,delete:false,data:{...entry,date,time},basedOn:entry};
 }
 
 export function moveAnnouncement(count:number,time:string|null):string{

@@ -4,7 +4,7 @@ import type {LocalData, BodyDraft} from './types';
 import {saveLocalAndRetireFoodBatch} from './lib/local';
 import type {RetiredFoodBatch} from './lib/localSnapshot';
 import {queueEntries, type SyncKind} from './lib/nutritionDrafts';
-import {reapplyEntryConflict,resolveMutationConflicts} from './lib/mutationConflicts';
+import {reapplyConflict,resolveMutationConflicts,type ConflictRetry} from './lib/mutationConflicts';
 
 type Persist = (account: string, data: LocalData, previous: LocalData) => Promise<void>;
 type Commit = (change: (data: LocalData) => LocalData, persist?: Persist) => Promise<void>;
@@ -18,10 +18,10 @@ export function useNutritionStoreActions(
 ) {
   return useMemo(() => ({
     resolveConflicts: (ids:readonly string[])=>commit(current=>resolveMutationConflicts(current,ids)),
-    reapplyEntryConflict: async (id:string,revision:number) => {
+    reapplyConflict: async (id:string,reviewed:ConflictRetry) => {
       const retryId=crypto.randomUUID();
-      await commit(current=>reapplyEntryConflict(current,id,revision,retryId));
-      markSyncQueued('entry');
+      await commit(current=>reapplyConflict(current,id,reviewed,retryId));
+      markSyncQueued(reviewed.kind);
       void drain();
     },
     logEntries: async (entries: unknown[], options?: {retireFoodBatch?: RetiredFoodBatch;holdMs?:number}) => {
