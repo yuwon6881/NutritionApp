@@ -1,0 +1,138 @@
+/*
+ * AI logging: describe, meal photo, nutrition label. One stage holds the input and stays put while the
+ * request runs, so what was sent, what is happening and what comes next are read in one place.
+ */
+.ai-logging-form { display: flex; flex: 1 0 auto; flex-direction: column; min-width: 0; }
+
+/* Ways in: three tiles, distinct from the method tabs above them. The tinted tile slides to the choice. */
+.segmented-control.ai-mode-choice { gap: 10px; margin-bottom: 16px; padding: 0; overflow: visible; border-radius: 0; background: transparent; }
+.segmented-control.ai-mode-choice .selection-indicator-marker, :root[data-theme=dark] .segmented-control.ai-mode-choice .selection-indicator-marker { border: 1.5px solid var(--primary); border-radius: 14px; background: var(--primary-tint); box-shadow: none; }
+:root[data-theme] .segmented-control.ai-mode-choice > .button[data-selection-key] { flex-direction: column; gap: 6px; height: auto; min-height: 66px; padding: 10px 6px; border: 1px solid var(--border); border-radius: 14px; font-size: var(--text-sm); line-height: 1.2; }
+:root[data-theme] .segmented-control.ai-mode-choice > .button[data-selection-key].segment-active { border-color: transparent; color: var(--primary-ink); }
+.ai-mode-text > span { display: block; }
+.ai-mode-text > small { display: none; }
+
+/* While a request runs the choice is made, so its tiles fold away and the stage takes the room. */
+.ai-modes { display: grid; flex: none; grid-template-rows: 1fr; transition: grid-template-rows var(--motion-layout) var(--motion-ease), opacity var(--motion-exit) ease; }
+.ai-modes > .segmented-control { min-height: 0; }
+.ai-modes[data-hidden] { grid-template-rows: 0fr; opacity: 0; }
+.ai-modes[data-hidden] > .segmented-control { margin-bottom: 0; overflow: hidden; }
+
+/* The stage. */
+.ai-stage { display: flex; flex: 1 0 auto; flex-direction: column; gap: 14px; }
+.ai-stage-main { position: relative; display: flex; flex-direction: column; min-width: 0; animation: dialogFade var(--motion-panel) ease; }
+.ai-stage[data-state=empty] > .ai-stage-main { flex: 1 0 auto; }
+.ai-stage-side { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.ai-stage-side:empty { display: none; }
+.ai-stage .field { margin-bottom: 0; }
+.ai-stage .card-feedback { margin: 0; }
+.ai-stage .card-feedback-content { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ai-stage .card-feedback .button { justify-self: start; min-height: 44px; }
+.ai-stage .card-feedback.error { border-color: color-mix(in srgb, var(--destructive) 26%, var(--border)); background: color-mix(in srgb, var(--destructive) 4%, var(--card)); animation: dialogRise var(--motion-panel) var(--motion-ease); }
+
+/* Describe. */
+.ai-description-field{position:relative}
+.ai-description-field.is-analyzing textarea,.ai-details-field.is-analyzing textarea{opacity:1;color:var(--foreground);border-color:color-mix(in srgb,var(--primary) 42%,var(--border));background:var(--muted)}
+/* One light rides the textarea's own bottom border (no second track line); the mask fades it out before the rounded corners. */
+.ai-description-progress{position:absolute;left:16px;right:16px;bottom:-6px;height:13px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.ai-description-progress::before,.ai-description-progress::after{content:'';position:absolute;left:0;width:42%;transform:translateX(-100%);animation:aiDescriptionSweep 2.8s cubic-bezier(.45,0,.25,1) infinite}
+.ai-description-progress::before{top:0;bottom:0;background:radial-gradient(50% 50% at 50% 50%,color-mix(in srgb,var(--primary) 30%,transparent),transparent);filter:blur(2px)}
+.ai-description-progress::after{top:6px;height:1px;background:linear-gradient(90deg,transparent,var(--primary) 50%,transparent)}
+@keyframes aiDescriptionSweep{0%{transform:translateX(-100%)}72%,100%{transform:translateX(238%)}}
+@media(prefers-reduced-motion:reduce){
+  .ai-description-progress::before,.ai-description-progress::after{animation:none;transform:translateX(69%)}
+  .ai-description-progress::before{opacity:.6}
+}
+.ai-stage[data-mode=description] textarea { min-height: 148px; padding: 14px 16px; border-radius: 16px; line-height: 1.55; transition: min-height var(--motion-layout) var(--motion-ease), border-color var(--motion-control) ease, background-color var(--motion-control) ease; }
+.ai-stage[data-mode=description][data-state=working] textarea { min-height: 84px; }
+.ai-tip, .ai-form-hint { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.45; }
+.ai-tip svg { flex: none; color: var(--carbs-fill); }
+.ai-details-toggle { justify-self: start; margin-inline-start: -10px; color: var(--primary-ink); }
+
+/* Nothing chosen yet: the frame to fill. */
+.ai-capture, .ai-capture-drop { display: flex; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.ai-capture { min-height: 250px; border-radius: 20px; background: var(--muted); }
+.ai-capture > :not(.ai-capture-drop) { margin-inline: 24px; }
+.ai-capture strong { margin-top: 20px; color: var(--ink-strong); font-size: var(--text-body); font-weight: 700; }
+.ai-capture p { max-width: 34ch; margin: 5px 0 0; font-size: var(--text-md); }
+.ai-capture .ai-form-hint { margin-top: 14px; color: var(--primary-ink); font-weight: 600; }
+.ai-guide { position: relative; display: grid; place-items: center; width: 150px; height: 132px; color: var(--primary); animation: dialogIn var(--motion-layout) var(--motion-ease); }
+.ai-guide > svg { width: 96px; height: 96px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: .5; }
+.ai-guide > i { position: absolute; width: 24px; height: 24px; border: 3px solid currentColor; }
+.ai-guide > i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 10px 0 0; }
+.ai-guide > i:nth-child(2) { top: 0; right: 0; border-bottom: 0; border-left: 0; border-radius: 0 10px 0 0; }
+.ai-guide > i:nth-child(3) { right: 0; bottom: 0; border-top: 0; border-left: 0; border-radius: 0 0 10px; }
+.ai-guide > i:nth-child(4) { bottom: 0; left: 0; border-top: 0; border-right: 0; border-radius: 0 0 0 10px; }
+.ai-capture-drop { align-self: stretch; padding: 24px; border: 1.5px dashed color-mix(in srgb, var(--control-border) 60%, transparent); border-radius: 20px; cursor: pointer; outline-offset: 3px; transition: border-color var(--motion-control) ease, background-color var(--motion-control) ease; }
+.ai-capture-drop:focus-visible { outline: 2px solid var(--ring); }
+.ai-capture-drop.dragging { border-color: var(--primary); background: var(--primary-tint); }
+.ai-capture-drop.disabled { cursor: progress; }
+.ai-capture-choose { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: 18px; padding: 0 20px; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font-size: var(--text-md); font-weight: 680; }
+@media (hover: hover) and (pointer: fine) {
+  .ai-capture-drop:not(.disabled):hover { border-color: var(--primary); }
+}
+.ai-capture-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* The photo, with its controls on it. Fixed camera tokens: a photograph is the same in either theme. */
+.ai-photo-preview { position: relative; isolation: isolate; display: flex; aspect-ratio: 8 / 7; max-height: min(42svh, 400px); margin: 0; overflow: hidden; border-radius: 20px; background: var(--camera-surface); }
+.ai-photo-preview > img { width: 100%; height: 100%; object-fit: cover; animation: photoIn var(--motion-layout) var(--motion-ease); }
+.ai-photo-preview[data-mode=label] > img { position: relative; object-fit: contain; }
+.ai-photo-backdrop { position: absolute; inset: -28px; background-position: center; background-size: cover; filter: blur(20px) brightness(.6); }
+.ai-photo-preview-bar { position: absolute; inset: auto 0 0; z-index: 2; display: flex; gap: 8px; padding: 34px 12px 12px; background: linear-gradient(to top, rgb(0 0 0 / .5), transparent); }
+.ai-photo-preview-bar > .button, :root[data-theme] .ai-photo-preview-bar > .button.secondary { min-height: 44px; border: 0; background: rgb(0 0 0 / .56); color: var(--camera-ink); }
+.ai-photo-preview-bar > .button.ai-photo-remove { width: 44px; margin-inline-start: auto; padding: 0; }
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme] .ai-photo-preview-bar > .button.secondary:hover:not(:disabled) { background: rgb(0 0 0 / .78); }
+}
+
+/* Under way: what is done, what is happening, what comes next. */
+.ai-progress { display: grid; gap: 14px; padding: 18px; border-radius: 20px; background: var(--muted); animation: dialogRise var(--motion-layout) var(--motion-ease); }
+.ai-progress ol { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.ai-progress li { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; padding-bottom: 16px; color: var(--muted-foreground); font-size: var(--text-md); line-height: 1.45; }
+.ai-progress li:last-child { padding-bottom: 0; }
+.ai-progress li:not(:last-child)::before { content: ''; position: absolute; top: 28px; bottom: 2px; left: 12px; width: 2px; border-radius: 2px; background: var(--border); }
+.ai-progress li[data-state=done]:not(:last-child)::before { background: var(--primary); }
+.ai-progress li > span:last-child { padding-top: 2px; }
+.ai-progress strong { display: block; color: var(--ink-strong); font-size: var(--text-body); font-weight: 700; line-height: 1.35; }
+.ai-progress small { display: block; margin-top: 1px; font-size: var(--text-sm); }
+.ai-progress-mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--card); color: var(--muted-foreground); box-shadow: inset 0 0 0 1.5px var(--border); }
+li[data-state=done] > .ai-progress-mark { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+li[data-state=current] > .ai-progress-mark { background: var(--primary-tint); color: var(--primary-ink); box-shadow: none; }
+.ai-progress > .ai-form-hint { padding-top: 14px; border-top: 1px solid var(--border); }
+.ai-logging-form .button.primary.is-working:disabled { border-color: transparent; background: var(--primary-tint); color: var(--primary-ink); opacity: 1; }
+
+/* An unknown barcode leads here. */
+.ai-barcode-context { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.ai-barcode-context h3 { margin: 0; }
+.ai-barcode-context p { margin: 1px 0 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+
+/* The answer keeps the photo it came from in view. */
+.ai-result { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; animation: dialogRise var(--motion-layout) var(--motion-ease); }
+.ai-result-thumb { position: relative; display: grid; flex: none; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: var(--primary-tint); color: var(--primary-ink); }
+.ai-result-thumb > img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.ai-result-tick { position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: 24px; height: 24px; border: 3px solid var(--card); border-radius: 50%; background: var(--primary); color: var(--on-primary); animation: resultTick var(--motion-layout) var(--motion-ease) 120ms backwards; }
+.ai-result strong { color: var(--ink-strong); font-size: var(--text-lg); font-weight: 740; letter-spacing: -.02em; }
+.ai-result p { margin: 1px 0 0; font-size: var(--text-md); }
+@keyframes photoIn { from { opacity: 0; transform: scale(1.04); } }
+@keyframes resultTick { from { opacity: 0; transform: scale(.3); } 70% { transform: scale(1.12); } }
+
+@media (max-width: 639px) {
+  /* A failed photo gives way so what went wrong, and what to do, read without scrolling. */
+  .ai-stage:has(.card-feedback.error) .ai-photo-preview { aspect-ratio: 8 / 5; }
+}
+@media (min-width: 640px) {
+  .segmented-control.ai-mode-choice { max-width: none; }
+  :root[data-theme] .segmented-control.ai-mode-choice > .button[data-selection-key] { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 64px; padding: 10px 16px; font-size: var(--text-body); text-align: start; }
+  .ai-mode-text > small { display: block; margin-top: 2px; font-size: var(--text-sm); font-weight: 500; }
+  /* The photo keeps the leading side; everything about it reads beside it. */
+  .ai-stage:not([data-mode=description]):not([data-state=empty]) { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 22px; }
+  .ai-stage[data-mode=description] textarea { min-height: 168px; }
+  .ai-stage[data-state=empty] .ai-capture { min-height: 300px; }
+}
+@media (min-width: 640px) and (max-height: 620px) {
+  .ai-stage[data-state=empty] .ai-capture { min-height: 0; }
+  .ai-guide { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-stage[data-mode=description] textarea, .ai-modes { transition: none; }
+}

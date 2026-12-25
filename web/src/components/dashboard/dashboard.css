@@ -20,20 +20,27 @@
 
 .dashboard-conflict-review{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
 .dashboard-conflict-review h2,.conflict-review-group h3,.conflict-review-item h4{margin:0}
-.dashboard-conflict-review p,.conflict-review-item p,.conflict-review-empty p,.conflict-review-bulk p{margin:6px 0 0}
+.dashboard-conflict-review p,.conflict-review-item p,.conflict-review-bulk p{margin:6px 0 0}
 .dashboard-conflict-review>.button{align-self:flex-end}
 .conflict-review-content{display:grid;gap:20px}
 .conflict-review-group{display:grid;gap:10px}
-.conflict-review-list{display:grid;gap:12px;margin:0;padding:0;list-style:none}
-.conflict-review-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:16px;padding:12px 0}
+.conflict-review-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.conflict-review-group h3{color:var(--muted-foreground);font-size:var(--text-md);letter-spacing:0}
+.conflict-review-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:12px 14px 12px 18px;border:1px solid var(--border);border-radius:18px}
+.conflict-review-item[data-open]{grid-template-columns:minmax(0,1fr);padding:18px}
+.conflict-review-versions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.conflict-review-versions>p{margin:0;padding:14px 16px;border-radius:14px;background:var(--muted);color:var(--foreground);font-size:var(--text-md);overflow-wrap:anywhere}
+.conflict-review-versions>p:first-child{background:var(--primary-tint)}
+.conflict-review-versions strong{display:block;margin-bottom:4px;font-size:var(--text-sm);font-weight:700}
 .conflict-review-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
 .conflict-review-confirm-copy{font-weight:600}
 .conflict-review-loading{display:grid;gap:10px;margin-top:10px}
-.conflict-review-bulk,.conflict-review-empty{display:grid;justify-items:end;gap:12px}
+.conflict-review-bulk{display:grid;justify-items:end;gap:12px}
 @media(max-width:639px){
   .dashboard-conflict-review{align-items:stretch;flex-direction:column}
   .dashboard-conflict-review>.button{align-self:stretch;width:100%}
-  .conflict-review-item{grid-template-columns:minmax(0,1fr)}
+  .conflict-review-item{grid-template-columns:minmax(0,1fr);padding:16px}
+  .conflict-review-versions{grid-template-columns:minmax(0,1fr)}
   .conflict-review-actions{width:100%}
   .conflict-review-actions>.button{flex:1 1 auto}
 }

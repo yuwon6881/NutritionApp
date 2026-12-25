@@ -122,6 +122,7 @@
   .body-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .body-field-grid.body-composition-grid{grid-template-columns:1fr}
+@media (min-width:640px){.body-field-grid.body-composition-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.body-composition-grid>.body-fat-estimate{grid-column:1/-1}}
 
 /* AI body-fat estimate, beside the body-fat field. */
 .body-fat-estimate{display:grid;gap:10px}

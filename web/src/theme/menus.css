@@ -9,6 +9,7 @@
   isolation: isolate;
   box-sizing: border-box;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 2px;
   margin: 0;
@@ -38,6 +39,7 @@
   color: var(--foreground);
   font-size: var(--text-md);
   font-weight: 550;
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition: background-color var(--motion-control) ease;
 }

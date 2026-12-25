@@ -1,3 +1,4 @@
+import {Trash2} from 'lucide-react';
 import {useEffect,useRef,useState,type ChangeEvent,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {BodyDraft,BodyFatMethod,BodyMeasurementKey,BodyRecord,BodyWeightContext,PhysiqueAngle,PhysiquePhoto} from '../types';
@@ -290,7 +291,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
         <Button type="submit" variant="primary" disabled={busyPending||Boolean(record&&!dirty)}>{busy?'Saving…':photoSet?'Save photo set':'Save body record'}</Button>
       </div>
     </Form>
-    <Modal open={confirmDelete} onClose={()=>setConfirmDelete(false)} preventDismiss={busyPending} title={photoSet?'Delete photo set?':'Delete Body record?'} description={record?`${readableDate(record.date)} · ${photoSet&&keepsMeasurements?'Remove all photo views and keep the measurements.':'Remove the record and its private photo views.'}`:undefined} width="sm">
+    <Modal open={confirmDelete} onClose={()=>setConfirmDelete(false)} preventDismiss={busyPending} mark={<Trash2 size={21}/>} title={photoSet?'Delete photo set?':'Delete Body record?'} description={record?`${readableDate(record.date)} · ${photoSet&&keepsMeasurements?'Remove all photo views and keep the measurements.':'Remove the record and its private photo views.'}`:undefined} width="sm">
       {error&&<p role="alert" className="error">{error}</p>}
       <div className="modal-actions">
         <Button variant="secondary" disabled={busyPending} onClick={()=>setConfirmDelete(false)}>{photoSet?'Keep photo set':'Keep record'}</Button>

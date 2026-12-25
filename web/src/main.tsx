@@ -13,6 +13,7 @@ import './check-in.css';
 import './progress.css';
 import './barcode.css';
 import './surfaces.css';
+import './dialogs.css';
 import './accessibility.css';
 import {measurePerformance} from './lib/performance';
 import {ErrorBoundary} from './components/ui/ErrorBoundary';

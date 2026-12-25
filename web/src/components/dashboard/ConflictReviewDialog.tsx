@@ -4,8 +4,10 @@ import {indexConflictsByDate,type ConflictRetry} from '../../lib/mutationConflic
 import {discardPrompt,hasComparison,type ConflictReview} from '../../lib/conflictReview';
 import {loadConflictReview} from '../../lib/loadConflictReview';
 import {longDate} from '../../lib/format';
+import {CheckCheck} from 'lucide-react';
 import {Button} from '../ui/Button';
 import {CardFeedback} from '../ui/CardFeedback';
+import {EmptyState} from '../ui/EmptyState';
 import {Modal} from '../ui/Modal';
 import {SkeletonBlock} from '../ui/Skeleton';
 
@@ -20,8 +22,10 @@ function changeTitle({kind,data}:Mutation):string{
 function Comparison({op,comparison,loading}:{op:Mutation;comparison?:ConflictReview;loading:boolean}){
   if(!hasComparison(op))return <p className="conflict-review-confirm-copy">{discardPrompt(op)}</p>;
   if(comparison)return <>
-    <p>My edit · {comparison.mine}</p>
-    <p>Saved version · {comparison.saved}</p>
+    <div className="conflict-review-versions">
+      <p><strong>My edit</strong><span className="sr-only"> · </span>{comparison.mine}</p>
+      <p><strong>Saved version</strong><span className="sr-only"> · </span>{comparison.saved}</p>
+    </div>
     {comparison.replaces&&<p>Also replaced by mine · {comparison.replaces}</p>}
     {comparison.blocked&&<p className="conflict-review-confirm-copy">{comparison.blocked}</p>}
   </>;
@@ -68,13 +72,13 @@ export function ConflictReviewDialog({conflicts,onResolve,onReapply,onClose,unit
   return <Modal open onClose={onClose} title="Review sync conflicts"
     description={conflicts.length?'Unsent edits stay on this device until reviewed.':undefined} width="lg" preventDismiss={saving}>
     {conflicts.length===0
-      ?<div className="conflict-review-empty"><p>All edits reviewed.</p><div className="conflict-review-actions"><Button variant="primary" onClick={onClose}>Done</Button></div></div>
+      ?<><EmptyState size="compact" icon={CheckCheck} title="All edits reviewed." description="Nothing on this device is waiting for an answer."/><div className="modal-actions"><Button variant="primary" onClick={onClose}>Done</Button></div></>
       :<div className="conflict-review-content">
         {error&&<CardFeedback title="Could not update conflict" message={error}/>}
         {groups.map(([date,items])=><section className="conflict-review-group" key={date} aria-label={date==='undated'?'Other changes':longDate(date)}>
           <h3>{date==='undated'?'Other changes':longDate(date)}</h3>
           <ul className="conflict-review-list">
-            {items.map(conflict=><li className="conflict-review-item" key={conflict.id}>
+            {items.map(conflict=><li className="conflict-review-item" data-open={confirmingId===conflict.id||undefined} key={conflict.id}>
               <div><h4>{changeTitle(conflict.mutation)}</h4>
                 {confirmingId===conflict.id&&<Comparison op={conflict.mutation} comparison={comparison} loading={saving}/>}
               </div>

@@ -1,3 +1,4 @@
+import {Trash2} from 'lucide-react';
 import {useState} from 'react';
 import {clearUserCache,countAccountLocalWork,type AccountLocalWorkCounts} from '../lib/local';
 import {Button} from './ui/Button';
@@ -61,7 +62,7 @@ export function LocalDataSettings({accountId,onLogout}:{accountId:string;onLogou
       <Button variant="destructive" disabled={busyPending} onClick={review}>Remove local data…</Button>
     </SettingRow>
     {error&&<CardFeedback title="Local data unavailable" message={error}/>}
-    <Modal open={open} onClose={()=>{if(!busyPending)setOpen(false);}} title="Remove local Nutrition data?" description="This removes Nutrition data for this account from this browser and signs you out." width="sm" preventDismiss={busyPending}>
+    <Modal open={open} onClose={()=>{if(!busyPending)setOpen(false);}} title="Remove local Nutrition data?" description="This removes Nutrition data for this account from this browser and signs you out." mark={<Trash2 size={21}/>} width="sm" preventDismiss={busyPending}>
       <div className="local-data-dialog">
         <p>Device-only pending work will be removed. Server-synced Nutrition data stays in your account. Other accounts and notification revocation work on this device are kept.</p>
         {counts&&<>
@@ -71,7 +72,7 @@ export function LocalDataSettings({accountId,onLogout}:{accountId:string;onLogou
           </dl>
         </>}
         {notice&&<CardFeedback tone={notice.startsWith('Local data could not')?'error':'warning'} message={notice}/>}
-        <div className="actions">
+        <div className="modal-actions">
           <Button variant="secondary" disabled={busyPending} onClick={()=>setOpen(false)}>Keep local data</Button>
           <Button variant="destructive" disabled={busyPending||!counts} onClick={confirm}>{busy?'Removing…':'Remove local data & sign out'}</Button>
         </div>

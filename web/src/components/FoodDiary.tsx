@@ -43,6 +43,8 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
   const [selectionRestoreFocus,setSelectionRestoreFocus]=useState<HTMLElement|null>(null);
   const [isMenuOpen,setIsMenuOpen]=useState(false);
   const [confirmingClearDay,setConfirmingClearDay]=useState(false);
+  // The menu's own Back entry has to leave history first, or its removal closes the question at once.
+  const askToClearDay=useAfterLayersSettle<undefined>(()=>setConfirmingClearDay(true),{waitForExit:false});
   const menuAnchorRef=useRef<HTMLDivElement>(null);
   const menuRef=useRef<HTMLDivElement>(null);
   useDismissablePopover(isMenuOpen,[menuAnchorRef,menuRef],()=>setIsMenuOpen(false));
@@ -190,7 +192,7 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
               className="food-diary-dropdown-item food-diary-dropdown-item-danger"
               role="menuitem"
               disabled={entries.length===0}
-              onClick={()=>{setIsMenuOpen(false);setConfirmingClearDay(true);}}
+              onClick={()=>{setIsMenuOpen(false);askToClearDay(undefined);}}
             >
               <Trash2 size={16} aria-hidden="true"/>
               <span>Clear day</span>
@@ -358,6 +360,7 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
       open={confirmingClearDay}
       onClose={()=>setConfirmingClearDay(false)}
       title="Clear day?"
+      mark={<Trash2 size={21}/>}
       description={`Remove all ${entries.length} food ${entries.length===1?'entry':'entries'} logged for ${longDate(date)}?`}
       width="sm"
     >

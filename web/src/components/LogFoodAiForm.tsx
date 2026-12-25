@@ -1,16 +1,25 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {ArrowLeft, Camera, Clock, Images, LoaderCircle, MessageSquareText, Plus, ScanText, UploadCloud, X} from 'lucide-react';
+import {Camera, Lightbulb, LoaderCircle, MessageSquareText, Plus, ScanText, Sparkles} from 'lucide-react';
 import type {FoodScanDraft} from '../lib/foodScans';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
-import {AiPhotoPicker} from './AiPhotoPicker';
+import {AiCaptureButtons, AiPhotoPicker} from './AiPhotoPicker';
+import {AiPhotoPreview} from './AiPhotoPreview';
+import {AiProgress} from './AiProgress';
 import {TextArea} from './ui/Field';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {Form} from './ui/Form';
-import {ScanOverlay} from './ui/ScanOverlay';
+import {ModalBack} from './ui/modalParts';
 import {backCoordinator} from '../lib/appHistory';
 import {isNativeApp} from '../lib/nativeApp';
 import type {AiMode, PendingBarcode} from './useFoodScanDraft';
+import './ai-logging.css';
+
+const modes = [
+  {value: 'description', label: 'Describe', hint: 'Type what you ate', ariaLabel: 'Describe meal', Icon: MessageSquareText},
+  {value: 'photo', label: 'Photo', hint: 'Show your plate', ariaLabel: 'Meal photo', Icon: Camera},
+  {value: 'label', label: 'Label', hint: 'Read a package', ariaLabel: 'Nutrition label', Icon: ScanText},
+] as const;
 
 const useIsMobile = () => {
   const [isMobile, setIsMobile] = useState(() => {
@@ -38,9 +47,9 @@ const useIsMobile = () => {
 /** AI logging from a description, meal photo, or nutrition label; results stay editable drafts. */
 export function LogFoodAiForm({
   date,
-  busy,
+  busy:shownBusy,
   preparingPhoto=false,
-  pending:actionPending=busy||preparingPhoto,
+  pending:actionPending=shownBusy||preparingPhoto,
   pendingBarcode,
   mode,
   onModeChange,
@@ -84,11 +93,13 @@ export function LogFoodAiForm({
   onBackToBarcode:()=>void;
   onQuickAdd?:()=>void;
 }){
+  // The action reports busy after a short delay; a request already sent is running, not waiting to be resumed.
+  const busy=shownBusy||actionPending&&scanDraft?.status==='submitted';
   const pending=actionPending||scanDraft?.status==='submitted';
   const isMobile = useIsMobile();
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Optional details stay out of the way until asked for, but never hide text already typed.
-  const [detailsOpen, setDetailsOpen] = useState(() => description.trim().length > 0);
+  const [detailsOpen, setDetailsOpen] = useState(() => !isMobile || description.trim().length > 0);
   useEffect(() => {
     if (description.trim()) setDetailsOpen(true);
   }, [description]);
@@ -170,10 +181,6 @@ export function LogFoodAiForm({
     if (file) onPhotoFile(file);
   };
 
-  const handleCancel = (e: React.SyntheticEvent) => {
-    e.stopPropagation();
-    disarmCameraGuard();
-  };
 
   const inputMatchesDraft = scanDraft?.date === date
     && scanDraft.mode === mode
@@ -181,6 +188,7 @@ export function LogFoodAiForm({
   const failed = inputMatchesDraft && scanDraft?.status === 'failed' && !!scanDraft.error;
   const interrupted = failed && scanDraft?.error === 'Upload interrupted. Try again.';
   const activeError = busy ? '' : (error || (failed ? scanDraft!.error! : ''));
+  const photoInputLabel = mode === 'label' ? 'Photograph the nutrition label' : 'Photograph your food';
   const failedTitle = mode === 'label' ? 'Could not read label'
     : mode === 'photo' ? 'Could not analyze photo'
     : 'Could not estimate meal';
@@ -190,144 +198,76 @@ export function LogFoodAiForm({
     : scanDraft?.status === 'submitted' ? 'Resume analysis'
     : mode === 'label' ? 'Analyze label' : 'Analyze meal';
 
+  const photoMode = mode === 'description' ? null : mode;
+  const submitted = scanDraft?.status === 'submitted';
+  // Until there is something to send, taking or choosing the photo is the step's one action.
+  const awaitingPhoto = !!photoMode && !photo && !hasSavedReview && !submitted;
+
   return <Form onSubmit={onSubmit} className="ai-logging-form">
-    {pendingBarcode && <>
-      <div className="editor-back-nav">
-        <Button type="button" variant="tertiary" size="sm" className="subpage-back-button" onClick={onBackToBarcode}><ArrowLeft size={16} aria-hidden="true"/>Back to barcode</Button>
-      </div>
+    {pendingBarcode ? <>
+      <ModalBack label="Back to barcode" onClick={onBackToBarcode}/>
       <div className="ai-barcode-context">
-        <h3>Scan nutrition label</h3>
-        <p>Barcode {pendingBarcode.code}</p>
+        <span className="modal-mark" aria-hidden="true"><ScanText size={20}/></span>
+        <div><h3>Scan nutrition label</h3><p>Barcode {pendingBarcode.code}</p></div>
       </div>
-    </>}
-    {!pendingBarcode && <h3>Analyze meal</h3>}
-    {!pendingBarcode && (
-      <SegmentedControl<AiMode>
+    </> : <>
+      <h3 className="sr-only">Analyze meal</h3>
+      <div className="ai-modes" data-hidden={pending || undefined} inert={pending || undefined}><SegmentedControl<AiMode>
         id="ai-log-mode"
         layout="equal"
         className="ai-mode-choice"
         label="How would you like to log?"
         value={mode}
         onChange={value => { if (!pending) onModeChange(value); }}
-        options={[
-          {value:'description', label:<><MessageSquareText size={18} aria-hidden="true"/><span>Describe</span></>, ariaLabel:'Describe meal', disabled:pending&&mode!=='description'},
-          {value:'photo', label:<><Camera size={18} aria-hidden="true"/><span>Photo</span></>, ariaLabel:'Meal photo', disabled:pending&&mode!=='photo'},
-          {value:'label', label:<><ScanText size={18} aria-hidden="true"/><span>Label</span></>, ariaLabel:'Nutrition label', disabled:pending&&mode!=='label'},
-        ]}
-      />
-    )}
+        options={modes.map(({value, label, hint, ariaLabel, Icon}) => ({
+          value, ariaLabel, disabled: pending && mode !== value,
+          label: <><Icon size={20} aria-hidden="true"/><span className="ai-mode-text"><span>{label}</span><small aria-hidden="true">{hint}</small></span></>,
+        }))}
+      /></div>
+    </>}
 
-    {mode === 'description' && (
-      <div className={busy ? 'ai-description-field is-analyzing' : 'ai-description-field'} aria-busy={busy || undefined}>
-        <TextArea
-          id="ai-meal-description"
-          name="description"
-          disabled={pending}
-          required
-          label="Meal description and portions"
-          maxLength={3000}
-          value={description}
-          onChange={event => onDescriptionChange(event.target.value)}
-          placeholder="150 g coconut rice, one egg, sambal, cucumber, peanuts…"
-        />
-        {busy && <span className="ai-description-progress" aria-hidden="true" />}
+    <div className="ai-stage" data-mode={mode} data-state={busy ? 'working' : photoMode && !photo ? 'empty' : 'ready'}>
+      <div className="ai-stage-main">
+        {mode === 'description' && <div className={busy ? 'ai-description-field is-analyzing' : 'ai-description-field'} aria-busy={busy || undefined}>
+          <TextArea
+            id="ai-meal-description"
+            name="description"
+            disabled={pending}
+            required
+            label="Meal description and portions"
+            maxLength={3000}
+            value={description}
+            onChange={event => onDescriptionChange(event.target.value)}
+            placeholder="150 g coconut rice, one egg, sambal, cucumber, peanuts…"
+          />
+          {busy && <span className="ai-description-progress" aria-hidden="true" />}
+        </div>}
+        {photoMode && <>
+          <label htmlFor="ai-photo-input" className="file-input-label sr-only">
+            <span>{photoInputLabel}</span>
+          </label>
+          <input
+            ref={fileInputRef}
+            id="ai-photo-input"
+            name="photo"
+            type="file"
+            accept="image/*"
+            aria-label={photoInputLabel}
+            capture={isMobile ? 'environment' : undefined}
+            disabled={pending}
+            className="accessible-native-file"
+            tabIndex={-1}
+            onChange={handleFileChange}
+          />
+          {photo
+            ? <AiPhotoPreview photo={photo} mode={photoMode} busy={busy} pending={pending} isMobile={isMobile} onCamera={triggerCamera} onGallery={triggerGallery} onClear={onClearPhoto}/>
+            : <AiPhotoPicker mode={photoMode} isMobile={isMobile} pending={pending} preparing={preparingPhoto} onGallery={triggerGallery} onFile={onPhotoFile}/>}
+        </>}
       </div>
-    )}
 
-    {mode !== 'description' && (
-      <>
-        <label htmlFor="ai-photo-input" className="file-input-label sr-only">
-          <span>{mode === 'label' ? 'Photograph the nutrition label' : 'Photograph your food'}</span>
-        </label>
-        <input
-          ref={fileInputRef}
-          id="ai-photo-input"
-          name="photo"
-          type="file"
-          accept="image/*"
-          aria-label={mode === 'label' ? 'Photograph the nutrition label' : 'Photograph your food'}
-          capture={isMobile ? 'environment' : undefined}
-          disabled={pending}
-          className="accessible-native-file"
-          tabIndex={-1}
-          onChange={handleFileChange}
-        />
-
-        {!photo ? (
-          <AiPhotoPicker isMobile={isMobile} pending={pending} onCamera={triggerCamera} onGallery={triggerGallery} onFile={onPhotoFile} />
-        ) : (
-          <div className="ai-photo-card">
-            <figure className={busy ? 'ai-photo-preview is-scanning' : 'ai-photo-preview'}>
-              <div className="ai-photo-image-frame">
-                <img
-                  src={`data:image/jpeg;base64,${photo}`}
-                  alt={mode === 'label' ? 'Selected nutrition label photo' : 'Selected meal photo'}
-                />
-                <ScanOverlay active={busy} label={mode === 'label' ? 'Reading label' : 'Scanning meal'} />
-                {onClearPhoto && !busy && (
-                  <Button
-                    type="button"
-                    variant="tertiary"
-                    size="icon"
-                    className="ai-photo-overlay-remove"
-                    disabled={pending}
-                    onClick={onClearPhoto}
-                    aria-label="Remove photo"
-                    title="Remove photo"
-                  >
-                    <X size={15} aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
-              <div className="ai-photo-preview-bar">
-                <div className="ai-photo-actions-row">
-                  <div className="ai-photo-action-group">
-                    {isMobile ? (
-                      <>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          className="ai-photo-action-btn"
-                          disabled={pending}
-                          onClick={triggerCamera}
-                        >
-                          <Camera size={14} aria-hidden="true" />
-                          <span>Retake</span>
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          className="ai-photo-action-btn"
-                          disabled={pending}
-                          onClick={triggerGallery}
-                        >
-                          <Images size={14} aria-hidden="true" />
-                          <span>Replace</span>
-                        </Button>
-                      </>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        className="ai-photo-action-btn"
-                        disabled={pending}
-                        onClick={triggerGallery}
-                      >
-                        <UploadCloud size={14} aria-hidden="true" />
-                        <span>Change photo</span>
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </figure>
-          </div>
-        )}
-
-        {detailsOpen ? (
+      <div className="ai-stage-side">
+        {mode === 'description' && !pending && !activeError && <p className="ai-tip"><Lightbulb size={16} aria-hidden="true"/>Amounts, sauces and drinks make the estimate closer.</p>}
+        {photoMode && (photo || description.trim()) && (detailsOpen ? (
           <div className={busy ? 'ai-details-field is-analyzing' : 'ai-details-field'}>
             <TextArea
               id="ai-photo-details"
@@ -341,63 +281,49 @@ export function LogFoodAiForm({
               placeholder={mode === 'photo' ? 'e.g. dish name, large bowl, extra oil/sauce, or half eaten' : 'e.g. per-serving column or 2 servings eaten'}
             />
           </div>
-        ) : (
-          <Button
-            type="button"
-            variant="tertiary"
-            size="sm"
-            className="ai-details-toggle"
-            disabled={pending}
-            onClick={() => setDetailsOpen(true)}
-          >
+        ) : !pending && (
+          <Button type="button" variant="tertiary" size="sm" className="ai-details-toggle" onClick={() => setDetailsOpen(true)}>
             <Plus size={16} aria-hidden="true" />
             Add details
           </Button>
+        ))}
+        {!storageError && !activeError && submitted && <AiProgress mode={mode} active={busy}/>}
+        {!storageError && !activeError && hasSavedReview && (
+          <CardFeedback tone="success" title="Analysis ready" message="Your saved estimate is ready to review." />
         )}
-      </>
-    )}
-
-    {!storageError && !activeError && hasSavedReview && (
-      <CardFeedback tone="success" title="Analysis ready" message="Your saved estimate is ready to review." />
-    )}
-    {busy && (mode === 'description' || !photo) && (
-      <span className="sr-only" role="status">
-        {mode === 'label' ? 'Analyzing label…' : 'Analyzing meal…'}
-      </span>
-    )}
-    {storageError && <CardFeedback tone="error" title="Could not save on this device" message={storageError} />}
-    {!storageError && activeError && (
-      interrupted && !error
-        ? <CardFeedback tone="warning" title="Upload interrupted" message="Your photo is saved on this device. Retry to resume." />
-        : <CardFeedback
-            tone="error"
-            title={failedTitle}
-            message={activeError}
-            action={!interrupted && onQuickAdd ? { label: 'Quick add', onClick: onQuickAdd } : undefined}
-          />
-    )}
-    <div className="modal-actions">
-      {preparingPhoto && (
-        <p className="ai-form-hint" role="status">
-          <LoaderCircle size={15} className="spin-icon" aria-hidden="true" />
-          <span>Preparing photo…</span>
-        </p>
-      )}
-      {!storageError && !activeError && !preparingPhoto && scanDraft?.status === 'submitted' && (
-        <p className="ai-form-hint">
-          <Clock size={15} aria-hidden="true" />
-          <span>You can leave and return later.</span>
-        </p>
-      )}
-      {onStartAnother && !storageError && scanDraft?.status === 'submitted' && (
-        <Button type="button" variant="secondary" onClick={onStartAnother}>
-          {mode === 'description' ? 'Describe another' : 'Scan another'}
-        </Button>
-      )}
-      <Button variant="primary" disabled={actionPending || !!storageError} type="submit">
-        {busy && <LoaderCircle size={18} className="spin-icon" aria-hidden="true" />}
-        {submitLabel}
-      </Button>
+        {photo && preparingPhoto && <p className="ai-form-hint" role="status"><LoaderCircle size={15} className="spin-icon" aria-hidden="true" /><span>Preparing photo…</span></p>}
+        {busy && (mode === 'description' || !photo) && (
+          <span className="sr-only" role="status">
+            {mode === 'label' ? 'Analyzing label…' : 'Analyzing meal…'}
+          </span>
+        )}
+        {storageError && <CardFeedback tone="error" title="Could not save on this device" message={storageError} />}
+        {!storageError && activeError && (
+          interrupted && !error
+            ? <CardFeedback tone="warning" title="Upload interrupted" message="Your photo is saved on this device. Retry to resume." />
+            : <CardFeedback
+                tone="error"
+                title={failedTitle}
+                message={activeError}
+                action={!interrupted && onQuickAdd ? { label: 'Quick add', onClick: onQuickAdd } : undefined}
+              />
+        )}
+        {photoMode && !photo && !awaitingPhoto && isMobile && <div className="ai-capture-inline"><AiCaptureButtons pending={pending} primary={false} onCamera={triggerCamera} onGallery={triggerGallery}/></div>}
+      </div>
     </div>
+
+    {(!awaitingPhoto || isMobile) && <div className="modal-actions">
+      {awaitingPhoto ? <AiCaptureButtons pending={pending} primary onCamera={triggerCamera} onGallery={triggerGallery}/> : <>
+        {onStartAnother && !storageError && submitted && (
+          <Button type="button" variant="secondary" onClick={onStartAnother}>
+            {mode === 'description' ? 'Describe another' : 'Scan another'}
+          </Button>
+        )}
+        <Button variant="primary" className={busy ? 'is-working' : undefined} disabled={actionPending || !!storageError} type="submit">
+          {busy ? <LoaderCircle size={18} className="spin-icon" aria-hidden="true" /> : !failed && !hasSavedReview && !submitted && <Sparkles size={18} aria-hidden="true"/>}
+          {submitLabel}
+        </Button>
+      </>}
+    </div>}
   </Form>;
 }

@@ -1,16 +1,14 @@
-/* Compact keeps the date full-width so it never truncates while capping the weight input;
-   from 640 px the date and weight sit side by side at one height. */
+/* One number, read at a glance: on a phone it leads, centred; from 640 px it sits beside its date at one height. */
 .weight-entry-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 0 14px; }
-.weight-entry-group { min-width: 0; max-width: 10.5rem; }
-.weight-entry-group input {
-  color: var(--ink-strong);
-  font-size: var(--text-xl);
-  font-weight: 700;
-  line-height: 1.5rem;
-  font-variant-numeric: tabular-nums;
-}
+.weight-entry-group { min-width: 0; }
+.weight-entry-group input { color: var(--ink-strong); font-size: var(--text-xl); font-weight: 720; line-height: 1.5rem; font-variant-numeric: tabular-nums; }
 .weight-entry-group small { white-space: nowrap; }
+@media (max-width: 639px) {
+  .weight-entry-group > .field { align-items: center; margin-bottom: 24px; text-align: center; }
+  .weight-entry-group > .field > label { justify-content: center; }
+  .weight-entry-group .field input { width: 180px; height: auto; min-height: 72px; padding: 2px 0; border-width: 0 0 1px; border-radius: 0; background: transparent; font-size: var(--text-6xl); font-weight: 760; letter-spacing: -.045em; line-height: 1.2; text-align: center; }
+  .weight-entry-group .field input:is(:focus, :focus-visible) { border-color: var(--primary); background: transparent; outline: none; box-shadow: 0 1px 0 var(--primary); }
+}
 @media (min-width: 640px) {
-  .weight-entry-grid { grid-template-columns: minmax(0, 1fr) 8.75rem; }
-  .weight-entry-group { max-width: none; }
+  .weight-entry-grid { grid-template-columns: 9rem minmax(0, 1fr); }
 }

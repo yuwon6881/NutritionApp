@@ -1,8 +1,13 @@
 import {useCallback,useEffect,useId,useRef,useState,type ReactNode} from 'react';
-import {X} from 'lucide-react';
+import {TriangleAlert,X} from 'lucide-react';
 import {Button} from './Button';
 import {GUARD_KEY,MODAL_KEY,modalStack,readState,withModalEntry} from '../../lib/appHistory';
 import {isEditable} from '../../lib/virtualKeyboard';
+import {ModalBackSlot,ModalMark,type ModalTone} from './modalParts';
+import {useModalSurface} from './useModalSurface';
+
+/** Matches the closing keyframes in dialogs.css. */
+const CLOSE_MS=200;
 
 export type ModalWidth='sm'|'md'|'lg'|'xl';
 
@@ -22,6 +27,9 @@ export interface ModalProps {
   preventDismiss?:boolean;
   hideCloseButton?:boolean;
   keepMounted?:boolean;
+  /** Heads a short confirmation: the mark, then the question, then its two answers. */
+  mark?:ReactNode;
+  tone?:ModalTone;
   /** Fires once after the close transition has completed. */
   onCloseComplete?:()=>void;
   className?:string;
@@ -55,11 +63,15 @@ export function Modal({
   preventDismiss=false,
   hideCloseButton=false,
   keepMounted=false,
+  mark,
+  tone='danger',
   onCloseComplete,
   className='',
   children,
 }:ModalProps){
   const dialog=useRef<HTMLDialogElement>(null);
+  const surface=useRef<HTMLDivElement>(null);
+  const [backSlot,setBackSlot]=useState<HTMLElement|null>(null);
   const backdropPointer=useRef<number|null>(null);
   const backdropClick=useRef(false);
   const previousFocus=useRef<HTMLElement|null>(null);
@@ -129,7 +141,7 @@ export function Modal({
           complete();
         });
       }else complete();
-    },reduceMotion?0:180);
+    },reduceMotion?0:CLOSE_MS);
     return()=>window.clearTimeout(timer);
   },[open,present,restoreFocus,reduceMotion]);
 
@@ -183,6 +195,7 @@ export function Modal({
   },[dirty,onClose]);
 
   requestCloseRef.current=requestClose;
+  useModalSurface({surface,present,open,canDismiss:!dirty,onDismiss:preventDismiss||confirming?undefined:()=>requestClose('close')});
 
   // A standalone PWA still receives Android/browser back as a history event.
   // Keep one in-app history entry per open modal so Back dismisses the active
@@ -257,7 +270,7 @@ export function Modal({
     hidden={!present}
     tabIndex={-1}
     style={{outline:'none'}}
-    className={`modal-shell modal-width-${width} modal-${phase} ${className}`.trim()}
+    className={`modal-shell modal-width-${width} modal-${phase} ${mark?'modal-confirm':''} ${className}`.trim()}
     aria-labelledby={titleId}
     aria-describedby={ariaDescribedBy ?? (description ? descriptionId : undefined)}
     onCancel={event=>{
@@ -295,25 +308,28 @@ export function Modal({
       if(dismiss)requestClose('close');
     }}
   >
-    <div className="modal-surface">
+    <div ref={surface} className="modal-surface">
       <div className={`modal-content ${confirming||phase==='closing'?'modal-content-inert':''}`} inert={confirming||phase==='closing'||undefined}>
         <header className="modal-header">
+          <span ref={setBackSlot} className="modal-back-slot"/>
+          {mark&&<ModalMark tone={tone}>{mark}</ModalMark>}
           <div className="modal-heading">
             <h2 id={titleId} tabIndex={-1}>{title}</h2>
             {description&&<p id={descriptionId}>{description}</p>}
           </div>
           {headerActions&&<div className="modal-header-actions">{headerActions}</div>}
-          {!hideCloseButton&&<Button data-modal-dismiss variant="tertiary" size="icon" aria-label={closeLabel} onClick={()=>requestClose('close')}><X size={19} aria-hidden="true"/></Button>}
+          {!hideCloseButton&&<Button data-modal-dismiss variant="tertiary" size="icon" className="modal-round-button" aria-label={closeLabel} onClick={()=>requestClose('close')}><X size={19} aria-hidden="true"/></Button>}
         </header>
-        <div className="modal-body">{children}</div>
+        <div className="modal-body"><ModalBackSlot.Provider value={backSlot}>{children}</ModalBackSlot.Provider></div>
       </div>
       {confirming&&<div ref={confirmation} className="modal-confirmation-layer">
         <div className="modal-confirmation" role="alertdialog" aria-modal="true" aria-labelledby={`${titleId}-confirm-title`} aria-describedby={`${titleId}-confirm-description`}>
+          <ModalMark tone="danger"><TriangleAlert size={20}/></ModalMark>
           <div>
             <h3 id={`${titleId}-confirm-title`}>Discard changes?</h3>
             <p id={`${titleId}-confirm-description`}>Your entered values will be lost.</p>
           </div>
-          <div className="actions">
+          <div className="modal-confirmation-actions">
             <Button ref={keepEditing} onClick={keepEditingAction}>Keep editing</Button>
             <Button variant="destructive" onClick={()=>{const source=dismissSourceRef.current;clearDismissIntent();confirmationOrigin.current=null;wasConfirming.current=false;setConfirming(false);if(onDiscardRef.current)onDiscardRef.current(source);else if(source==='cancel'&&onCancelRef.current)onCancelRef.current();else onClose();}}>Discard changes</Button>
           </div>

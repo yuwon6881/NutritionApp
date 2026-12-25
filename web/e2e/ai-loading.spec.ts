@@ -96,7 +96,10 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
   await expect(page.locator('.ai-describe-progress')).toHaveCount(0);
   await expect(page.locator('.ai-logging-form .notice')).toHaveCount(0);
   await expect(page.getByText(/Estimating nutrients/)).toHaveCount(0);
-  await expect(page.locator('.ai-logging-form .modal-actions .ai-form-hint')).toContainText('You can leave and return later.');
+  const progress = page.locator('.ai-progress');
+  await expect(progress).toContainText('You can leave and return later.');
+  await expect(progress.locator('li[data-state=done]')).toHaveText('Description saved on this device');
+  await expect(progress.locator('li[data-state=current]')).toContainText('Estimating your meal');
   await expect(page.getByRole('button', { name: 'Analyzing meal…', exact: true })).toBeVisible();
 
   // Verify the progress light rides the textarea's own bottom border (centred on it, not a second line above it) and stays inside its rounded corners.
@@ -123,13 +126,10 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
       await page.waitForTimeout(260);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (width === 390 || width === 1440) {
-        const hint = (await page.locator('.ai-logging-form .modal-actions .ai-form-hint').boundingBox())!;
+        // The whole account of the request reads above the action row, with nothing behind it.
+        const steps = (await progress.boundingBox())!;
         const submit = (await page.getByRole('button', { name: 'Analyzing meal…', exact: true }).boundingBox())!;
-        if (width === 390) expect(hint.y + hint.height).toBeLessThanOrEqual(submit.y + 1);
-        else {
-          expect(hint.x + hint.width).toBeLessThan(submit.x);
-          expect(Math.abs((hint.y + hint.height / 2) - (submit.y + submit.height / 2))).toBeLessThan(12);
-        }
+        expect(steps.y + steps.height).toBeLessThanOrEqual(submit.y + 1);
         await debugScreenshot(page,{ path: `artifacts/ai-describe-loading-${width}-${theme}.png` });
       }
     }
@@ -169,6 +169,9 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
   releaseScan!();
   releaseScan = null;
   await expect(page.getByRole('heading', { name: 'Batch (2 foods)' })).toBeVisible();
+  // The answer arrives with the photo it came from.
+  await expect(page.locator('.ai-result')).toContainText('1 food found');
+  await expect(page.locator('.ai-result img')).toBeVisible();
 });
 
 test('a meal photo finishes after the page closes and joins the batch once, without logging', async ({ page, context }) => {

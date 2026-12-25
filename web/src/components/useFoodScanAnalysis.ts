@@ -24,7 +24,7 @@ export function useFoodScanAnalysis({open,accountId,date,inView,scan,basket,pend
   zone:string|undefined;
   resetAction:()=>void;
   onLabel:(food:AiFood,request:FoodScanDraft)=>void;
-  onBatch:()=>void;
+  onBatch:(request:FoodScanDraft,count:number)=>void;
 }){
   const [action,setAction]=useState<'prepare'|'analyze'|null>(null);
   const attempt=useRef(0);
@@ -70,7 +70,7 @@ export function useFoodScanAnalysis({open,accountId,date,inView,scan,basket,pend
         // Null means the inbox or another tab already moved these foods; the batch on disk has them either way.
         await deliverFoodScan(accountId,requestDraft,mealTimeFor);
         await basket.reload();
-        onBatch();
+        onBatch(requestDraft,estimate.foods.length);
       }
       handled=true;
       hapticTick('success');

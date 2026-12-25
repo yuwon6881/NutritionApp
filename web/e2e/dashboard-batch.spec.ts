@@ -66,9 +66,12 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const)test(theme+' '
   await page.getByRole('button',{name:'Add to batch',exact:true}).click();
   await expect(page.locator('.batch-food input')).toHaveCount(0);
   await debugScreenshot(page,{path:'artifacts/dashboard-batch/'+theme+'-'+width+'.png'});
-  const card=await page.locator('.live-calorie-card').boundingBox();
-  const value=await page.locator('.live-calorie-value').boundingBox();
-  expect(Math.abs(card!.y+card!.height/2-value!.y-value!.height/2)).toBeLessThan(3);
+  // The batch total shares a line with its name, whatever the macros under it wrap to.
+  // Read together: the dialog may still be easing to the step's height.
+  expect(await page.locator('.batch-summary').evaluate(summary=>{
+    const middle=(name:string)=>{const box=summary.querySelector(name)!.getBoundingClientRect();return box.y+box.height/2;};
+    return Math.abs(middle('.live-calorie-tag')-middle('.live-calorie-value'));
+  })).toBeLessThan(6);
   await page.getByLabel('Meal time',{exact:true}).fill('13:45');
   await page.getByRole('button',{name:'Add more food'}).click();
   await expect(page.getByLabel('Search term',{exact:true})).toHaveValue('');

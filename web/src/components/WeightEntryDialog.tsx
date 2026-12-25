@@ -97,13 +97,13 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
   >
     <Form onSubmit={save} className="dialog-form">
       <div className="weight-entry-grid">
-        <DatePicker id="weight-entry-date" name="date" min="2000-01-01" label="Weigh-in date" value={values.date} max={current} required
-          hint={replacesAnotherWeighIn?'Replaces the weigh-in on this date.':undefined} onChange={next=>setValues(previous=>({...previous,date:next,context:''}))}/>
         <div className="weight-entry-group">
           <Field id="weight-entry-kg" name="kg" enterKeyHint="done" label={`Weight (${weightLabel(units.weight)})`} type="number" min={bounds.min} max={bounds.max} step="0.01" required
             hint={previous?`Last: ${displayWeight(previous.kg,units.weight)} ${weightLabel(units.weight)}, ${shortDate(previous.date)}`:undefined}
             value={values.kg} onChange={event=>setValues(previous=>({...previous,kg:event.target.value,context:''}))}/>
         </div>
+        <DatePicker id="weight-entry-date" name="date" min="2000-01-01" label="Weigh-in date" value={values.date} max={current} required
+          hint={replacesAnotherWeighIn?'Replaces the weigh-in on this date.':undefined} onChange={next=>setValues(previous=>({...previous,date:next,context:''}))}/>
       </div>
       {unusual&&<UnusualWeighInNote unusual={unusual} weightUnit={units.weight} energyUnit={units.energy} intake={intake} target={target} unloggedBefore={unloggedBefore}
         outcome={trendOutcome(parseWeight(values.kg,units.weight),values.date,values.context,state.weights,initial?.id)}

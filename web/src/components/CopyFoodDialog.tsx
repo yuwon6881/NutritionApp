@@ -1,5 +1,6 @@
 import {shiftDate} from '../lib/energyBalance';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {Calendar} from 'lucide-react';
 import type {Entry} from '../types';
 import {normalizeTime,timeLabel} from '../lib/foodDiary';
 import {Button} from './ui/Button';
@@ -72,8 +73,9 @@ export function CopyFoodDialog({open,entry,currentDate,onClose,onCopy,restoreFoc
     dirty={dirty}
   >
     <div className="copy-food-dialog">
-      {entry.date!==currentDate&&<div className="action-sheet-options" style={{marginBottom:18}}>
+      {entry.date!==currentDate&&<div className="action-sheet-options modal-shortcut">
         <Button type="button" variant="secondary" size="lg" className="action-sheet-item" onClick={()=>void copyToToday()} disabled={busyPending}>
+          <span className="action-sheet-item-icon"><Calendar size={20} aria-hidden="true"/></span>
           <span className="action-sheet-item-text">
             <strong>Copy to today</strong>
             <small>{entry.time?`Keep ${timeLabel(entry.time)}`:'No meal time'}</small>

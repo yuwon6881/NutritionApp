@@ -24,8 +24,6 @@ h2{font-weight:680;letter-spacing:-.022em}
 
 /* Cards: flat, one hairline, no lift. Only layers that float over the page (dialogs, the dock, popovers) cast a shadow. */
 .panel{border-color:var(--border);border-radius:var(--radius)}
-.modal-surface{border-color:transparent;border-radius:28px;box-shadow:0 30px 80px -20px rgba(16,14,28,.35)}
-:root[data-theme=dark] .modal-surface{border-color:var(--border);box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
 
 /* Buttons: flat, on the one control radius. */
 .button{border-radius:var(--radius-control);font-weight:620}
@@ -47,7 +45,7 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 .segmented-control>.segment-active svg{color:var(--primary-ink)}
 @media (hover:hover) and (pointer:fine){.segmented-control>.button[data-selection-key]:hover:not(:disabled){color:var(--ink-strong);transform:none}}
 /* Icon over label on narrower windows, so four methods keep whole labels at 360 px. */
-@media(max-width:1023px){:root[data-theme] .segmented-control:is(.food-methods,.ai-mode-choice)>.button[data-selection-key]{flex-direction:column;gap:3px;height:54px;min-height:54px;padding:6px 2px;font-size:var(--text-xs);line-height:1.15}}
+@media(max-width:1023px){:root[data-theme] .segmented-control.food-methods>.button[data-selection-key]{flex-direction:column;gap:3px;height:54px;min-height:54px;padding:6px 2px;font-size:var(--text-xs);line-height:1.15}}
 /* Page tabs fit their labels once there is room to. */
 @media(min-width:640px){.segmented-control.section-segments[data-layout]{display:inline-grid;width:auto}:root[data-theme] .segmented-control.section-segments[data-layout]>.button[data-selection-key]{min-width:112px}}
 
@@ -137,18 +135,11 @@ progress::-moz-progress-bar{border-radius:999px}
 .eyebrow,.stat-card .eyebrow,.check-in-calorie-label,.summary-metric-label,.body-measurement-group h4,.body-weight-context h4,.custom-time-section-label,.macro-preset-badge,.ai-chat-review-tag,.circular-slider-bound .bound-tag,.compare-table thead th,.compare-table-group-header th{text-transform:none!important;letter-spacing:-.005em!important}
 .check-in-calorie-label,.summary-metric-label{font-size:var(--text-sm)!important;font-weight:600}
 
-/* Two-line sheet options read better as rounded cards than as pills. */
-.action-sheet-item.button{border-radius:20px}
 
 @media(min-width:1024px){
   .sidebar{padding-bottom:20px}
 }
 
-/* Dialog scrims are a flat dim layer. A backdrop blur re-blurs the whole page on every animation
-   frame, which made opening Ask AI (and other dialogs) stutter on wide windows. ::backdrop cannot
-   read theme custom properties in every engine, so the scrim colour is written out. */
-.modal-shell::backdrop{background:rgba(10,8,20,.6);backdrop-filter:none;-webkit-backdrop-filter:none}
-.modal-confirmation-layer{backdrop-filter:none;-webkit-backdrop-filter:none}
 
 /* Selection marks stay flat: a neutral lift instead of a coloured glow. */
 .circular-slider.is-dragging .circular-slider-thumb{filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
@@ -166,10 +157,6 @@ progress::-moz-progress-bar{border-radius:999px}
 :root[data-theme=dark] .disclosure[open]>summary .disclosure-chevron,:root[data-theme=dark] [aria-expanded=true]>.disclosure-chevron:not(.disclosure-chevron-static),:root[data-theme=dark] .disclosure-chevron.is-open{color:var(--primary)}
 @keyframes disclosureReveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.disclosure-chevron{transition:none}.disclosure[open]>*:not(summary){animation:none}}
-/* A dialog's only action fills its line on a phone. */
-@media(max-width:639px){.modal-body .modal-actions:has(>.button.primary:only-child){display:flex}.modal-body .modal-actions>.button.primary:only-child{flex:1 1 100%;min-height:50px}}
 .goal-ends .goal-percent{font-size:var(--text-sm)}
 :root[data-theme=dark] .panel .segmented-control{background:var(--background)}
 @media(max-width:639px){.food-log-page .food-diary-toolbar{gap:4px;margin-bottom:12px}}
-.modal-header{align-items:center}
-.modal-header>.button[data-modal-dismiss]{margin-block:-6px;margin-inline-end:-8px}

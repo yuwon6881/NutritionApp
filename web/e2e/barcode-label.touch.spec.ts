@@ -18,6 +18,8 @@ test('a label photo after an unknown barcode keeps Log food open',async({page})=
   await logFood.getByRole('button',{name:'Scan barcode with camera'}).click();
   const camera=page.getByRole('dialog',{name:'Scan barcode',exact:true});
   await expect(camera).toBeVisible();
+  // The two boxes are read one after the other, so wait for the sheet to stop moving.
+  await camera.locator('.modal-surface').evaluate(surface=>Promise.all(surface.getAnimations().map(animation=>animation.finished)).then(()=>undefined));
   // The corner brackets sit on the frame's rounded edge, not outside it.
   const frame=await camera.locator('.barcode-frame').boundingBox();
   const corner=await camera.locator('.barcode-frame>i').first().boundingBox();

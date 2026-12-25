@@ -1,5 +1,5 @@
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
-import {Camera, LoaderCircle, ScanBarcode, Search} from 'lucide-react';
+import {Camera, LoaderCircle, Search} from 'lucide-react';
 import type {EnergyUnit} from '../types';
 import {api,ApiError} from '../lib/api';
 import {Button} from './ui/Button';
@@ -126,7 +126,7 @@ export function FoodPicker({
     {/* The method tab already names this panel; the heading remains for screen-reader structure. */}
     <h3 className="food-search-heading sr-only">{tab==='barcode'?'Packaged food':'Food search'}</h3>
     {tab==='barcode'&&<div className="barcode-scan-hero">
-      <span className="barcode-scan-hero-icon" aria-hidden="true"><ScanBarcode size={28}/></span>
+      <span className="barcode-scan-hero-icon" aria-hidden="true"><i/><i/><i/><i/><svg viewBox="0 0 96 48"><path d="M6 4v40M14 4v40M20 4v40M30 4v40M36 4v40M46 4v40M52 4v40M58 4v40M68 4v40M76 4v40M82 4v40M90 4v40"/></svg></span>
       <div className="barcode-scan-hero-text">
         <strong>Scan a barcode or QR code</strong>
         <small>Or type the digits below.</small>
@@ -187,22 +187,10 @@ export function FoodPicker({
             <span className="food-search-spinner" role="status" aria-label="Searching">
               <LoaderCircle size={18} aria-hidden="true"/>
             </span>
-          ):tab==='barcode'?(
-            <Button
-              type="button"
-              variant="tertiary"
-              size="icon"
-              className={`barcode-camera-btn ${camera?'active':''}`}
-              aria-label={camera?'Stop barcode camera':'Scan barcode with camera'}
-              title={camera?'Stop barcode camera':'Scan barcode with camera'}
-              onClick={()=>setCamera(value=>!value)}
-            >
-              <Camera size={18} aria-hidden="true"/>
-            </Button>
           ):null}
           // Text search runs as the person types (and on the keyboard's search key); barcode
           // digits are looked up only when asked, because a partial code is never a product.
-          action={tab==='barcode'?<Button variant="primary" type="submit" disabled={pending}>{busy?'Searching…':'Search'}</Button>:undefined}
+          action={tab==='barcode'?<Button variant="secondary" type="submit" disabled={pending}>{busy?'Searching…':'Search'}</Button>:undefined}
         />
       </div>
     </Form>
@@ -215,7 +203,6 @@ export function FoodPicker({
     /></Suspense>}
     {scanning&&scanner==='in-page'&&<Modal open={camera} onClose={()=>setCamera(false)} width="sm" title="Scan barcode" closeLabel="Stop barcode camera">
       <div className="barcode-scanner-modal">
-        <p className="source">Align the barcode or product QR code in the frame.</p>
         <BarcodeCamera onDetected={detected} onError={cameraFailed}/>
       </div>
     </Modal>}

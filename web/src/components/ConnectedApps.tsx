@@ -211,6 +211,7 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
         open={disconnectOpen}
         onClose={() => setDisconnectOpen(false)}
         title="Disconnect Workout?"
+        mark={<Unlink size={21}/>}
         description="Nutrition loses access to Workout training summaries, and cached summaries are cleared."
         width="sm"
       >

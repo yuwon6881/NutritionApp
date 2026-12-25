@@ -162,7 +162,7 @@ form>.button,.panel>.button{display:flex;margin-left:auto}
 .selected-text.placeholder{color:var(--muted-foreground)}
 .select-chevron{color:var(--muted-foreground);transition:transform .2s ease;flex-shrink:0;margin-left:8px}
 .select-chevron.rotated{transform:rotate(180deg);color:var(--primary)}
-.option-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.option-label{flex:1;min-width:0;overflow-wrap:anywhere}
 .accessible-native-select{position:absolute;width:100%;height:100%;top:0;left:0;opacity:.001;pointer-events:none;z-index:-1}
 input[type=number]{appearance:textfield;-moz-appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{display:none;-webkit-appearance:none;appearance:none;margin:0}
@@ -217,14 +217,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .file-clear-btn:hover{color:var(--destructive)}}
 .accessible-native-file{position:absolute;width:1px;height:1px;opacity:.001;pointer-events:none;clip:rect(0 0 0 0)}
 
-/* Shared adaptive modal and action-sheet surface. */
-.modal-shell{position:fixed;inset:0;z-index:150;width:min(100% - 32px,720px);max-width:calc(100% - 32px);max-height:none;margin:auto;padding:0;border:0;background:transparent;overflow:visible;color:var(--foreground)}
-.modal-shell::backdrop{background:rgba(12,16,22,.58)}
-.modal-surface{position:relative;display:flex;flex-direction:column;max-height:min(90dvh,900px);overflow:hidden;overflow:clip;background:var(--card);border:1px solid var(--border);border-radius:22px;box-shadow:0 22px 72px rgba(0,0,0,.28);opacity:1;transform:translateY(0) scale(1);transition:opacity .18s ease,transform .18s cubic-bezier(.16,1,.3,1)}
-.modal-opening .modal-surface{opacity:0;transform:translateY(8px) scale(.985)}
-.modal-closing .modal-surface{opacity:0;transform:translateY(8px) scale(.985)}
-.modal-width-sm{width:min(100% - 32px,480px)}.modal-width-md{width:min(100% - 32px,620px)}.modal-width-lg{width:min(100% - 32px,820px)}.modal-width-xl{width:min(100% - 32px,1040px)}
-.modal-content{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}.modal-content-inert{pointer-events:none;user-select:none;opacity:.45}.modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:22px 24px 16px;border-bottom:1px solid var(--border);flex-shrink:0}.modal-heading{min-width:0}.modal-heading h2{margin:0;font-size:var(--text-xl)}.modal-heading p{margin:5px 0 0;font-size:var(--text-md)}.modal-header>.button{flex:0 0 auto}.modal-body{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;flex:1 1 auto;padding:22px 24px calc(24px + env(safe-area-inset-bottom));min-height:0}.dialog-step{min-width:0}.dialog-step>p:last-child{margin-bottom:0}.dialog-toolbar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:20px}.dialog-form{display:flex;flex-direction:column}.modal-body:has(.modal-actions){padding-bottom:0}.modal-actions{position:sticky;bottom:0;z-index:2;display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:20px calc(-1 * var(--modal-pad-x,24px)) 0;padding:16px var(--modal-pad-x,24px) calc(20px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--border)}.modal-actions.body-fat-estimate-actions{position:static;margin:4px 0 0;padding:0;background:transparent;border-top:0}.body-history-panel .modal-actions{position:static;margin-inline:0;margin-bottom:0;padding:16px 0 0;background:transparent}.modal-confirmation-layer{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--background) 68%,transparent)}.modal-confirmation{position:relative;width:min(100%,420px);padding:22px;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.25)}.modal-confirmation h3{margin:0 0 5px}.modal-confirmation p{margin-bottom:14px;font-size:var(--text-md)}.modal-confirmation .actions{justify-content:flex-end}.action-sheet-options{display:flex;flex-direction:column;gap:10px}.action-sheet-item{width:100%;justify-content:flex-start;text-align:left;padding:14px 16px;border-radius:14px;min-height:64px}@media (hover:hover) and (pointer:fine){.action-sheet-item:hover{border-color:var(--primary);transform:translateY(-1px)}}.action-sheet-item-icon{width:42px;height:42px;border-radius:12px;background:var(--primary-tint);color:var(--primary-ink);display:grid;place-items:center;flex-shrink:0}.action-sheet-item-text{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.action-sheet-item-text strong{font-size:var(--text-base);color:var(--ink-strong)}.action-sheet-item-text small{font-size:var(--text-xs);color:var(--muted-foreground)}.action-sheet-item-chevron{color:var(--muted-foreground);flex-shrink:0}
+/* Steps and toolbars inside dialogs; the shell itself is in dialogs.css. */
+.dialog-step{min-width:0}.dialog-step>p:last-child{margin-bottom:0}.dialog-toolbar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:20px}.dialog-form{display:flex;flex-direction:column}
 
 /* Centered add button styling in mobile bottom navigation */
 @media(max-width:1023px){
@@ -241,8 +235,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 
 /* Collapsible chart methodology in Progress & charts */
 
-@media(min-width:640px){.modal-shell{top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);margin:0}.modal-opening,.modal-closing{transform:translate(-50%,-50%)}.food-modal .modal-surface{height:min(85dvh,720px);min-height:min(85dvh,720px)}}
-@media(max-width:639px){.modal-shell{left:0;right:0;top:auto;bottom:0;width:100%;max-width:none;margin:0;transform:none}.modal-surface{max-height:calc(100dvh - env(safe-area-inset-top));border-radius:22px 22px 0 0}.modal-opening .modal-surface{transform:translateY(100%)}.modal-closing .modal-surface{transform:translateY(100%)}.modal-header{padding:18px 18px 14px}.modal-body{--modal-pad-x:18px;padding:18px 18px calc(22px + env(safe-area-inset-bottom));scrollbar-gutter:auto}.modal-confirmation-layer{padding:16px}.modal-confirmation{width:100%;padding:20px 18px}.modal-width-sm,.modal-width-md,.modal-width-lg,.modal-width-xl{width:100%}.food-modal .modal-surface{height:calc(100dvh - env(safe-area-inset-top) - 16px);min-height:calc(100dvh - env(safe-area-inset-top) - 16px)}}
 .nav-desktop-items .nav-add-desktop{justify-content:center;margin-bottom:10px}
 
 /* Shared typography and compact review surface. */
@@ -300,7 +292,7 @@ summary{cursor:pointer}
 .goal-summary progress::-moz-progress-bar{background:var(--weight);border-radius:999px}
 
 /* Application motion foundation. Values describe intent, not artificial waits. */
-:root{--motion-control:120ms;--motion-exit:180ms;--motion-panel:240ms;--motion-layout:300ms;--motion-ease:cubic-bezier(.2,.8,.2,1)}
+:root{--motion-control:120ms;--motion-exit:180ms;--motion-panel:240ms;--motion-layout:300ms;--motion-sheet:340ms;--motion-sheet-ease:cubic-bezier(.32,.72,0,1);--motion-ease:cubic-bezier(.2,.8,.2,1)}
 .motion-scene,.motion-panel{min-width:0}
 .selection-indicator{position:relative;isolation:isolate}
 .selection-indicator-marker{position:absolute;z-index:0;top:0;left:0;pointer-events:none;border:0;border-radius:999px;background:transparent;transition:transform var(--motion-layout) var(--motion-ease),width var(--motion-layout) var(--motion-ease),height var(--motion-layout) var(--motion-ease),opacity var(--motion-control) ease}
@@ -537,8 +529,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
   .dialog-toolbar>.button{min-height:44px;padding:10px 12px;font-size:var(--text-sm);justify-content:center;text-align:center;width:100%}
   .food-search-heading{margin:4px 0 14px;font-size:var(--text-body)}
 }
-.actions>.button,.modal-actions>.button,.step-actions>.button{align-self:stretch;height:auto;min-height:44px}
-.modal-actions{align-items:stretch}
+.actions>.button,.step-actions>.button{align-self:stretch;height:auto;min-height:44px}
 @media(max-width:1023px){
   .segmented-control[data-layout=scroll]>.button{flex:1 0 auto;white-space:nowrap;overflow-wrap:normal}
   .segmented-control.chart-view-toggle{flex-basis:auto}
@@ -861,10 +852,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 
 /* Keep keyboard focus visible inside compact tab controls without letting a scroll box clip it. */
 .segmented-control[data-layout=equal],.segmented-control[data-layout=wrap]{overflow:visible}
-.modal-body{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
-.modal-body::-webkit-scrollbar{width:10px}
-.modal-body::-webkit-scrollbar-track{background:transparent}
-.modal-body::-webkit-scrollbar-thumb{background:var(--border);border:3px solid transparent;border-radius:999px;background-clip:content-box}
 
 /* Empty history should explain the state without reserving a large blank action row. */
 
@@ -1080,7 +1067,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 
 /* Activity Tab */
 
-.ai-logging-form .modal-actions{margin-top:4px;padding-top:0;border-top:0}
 
 
 /* Server feedback is deliberately stable: fast requests still get a readable state transition. */
@@ -1106,7 +1092,7 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .food-basket details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 
 /* Batch review keeps energy and controls in stable columns. */
-.modal-header-actions{display:flex;align-items:center;flex-shrink:0}.modal-header:has(.modal-header-actions){align-items:center;justify-content:flex-start;gap:12px}.modal-header:has(.modal-header-actions)>[data-modal-dismiss]{margin-left:auto}.modal-header:has(.modal-header-actions) .modal-heading{flex:0 1 auto;min-width:0}.batch-header-button{min-height:44px;white-space:nowrap;padding:9px 13px;font-size:var(--text-sm);gap:7px;border-color:var(--border);background:var(--muted);color:var(--ink-strong);font-variant-numeric:tabular-nums}@media (hover:hover) and (pointer:fine){.batch-header-button:hover{background:var(--primary-tint);border-color:var(--primary);color:var(--primary-ink)}}.batch-header-separator{color:var(--muted-foreground)}.batch-header-count{min-width:1.1em;text-align:center;color:var(--primary-ink);font-weight:700}
+.batch-header-button{min-height:44px;white-space:nowrap;padding:9px 13px;font-size:var(--text-sm);gap:7px;border-color:var(--border);background:var(--muted);color:var(--ink-strong);font-variant-numeric:tabular-nums}@media (hover:hover) and (pointer:fine){.batch-header-button:hover{background:var(--primary-tint);border-color:var(--primary);color:var(--primary-ink)}}.batch-header-separator{color:var(--muted-foreground)}.batch-header-count{min-width:1.1em;text-align:center;color:var(--primary-ink);font-weight:700}
 
 /* Field input insideAction and embedded button */
 .field-input-wrapper{position:relative;display:flex;align-items:center;width:100%;min-width:0;flex:1}
@@ -1150,11 +1136,7 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 
 /* Shared recipe selection and barcode recovery surfaces */
 /* Phones and tablets give every recovery path an equal target instead of a ragged wrap. */
-.ai-barcode-context{margin-bottom:16px}
-.ai-barcode-context h3{margin-bottom:4px}
-.ai-barcode-context p{margin:0;font-size:var(--text-sm);overflow-wrap:anywhere}
 /* Per-100 saved foods keep Protein|Carbs and Fat|Fiber side by side on phones instead of five stacked fields. */
-.form-grid.nutrient-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* The last row's field bottom margin is 0 on phones, so the button needs its own gap from the input above. */
 .portion-definitions>.button{display:flex;width:fit-content;margin-left:auto;margin-top:16px}
 .portion-definitions>.portion-definition-row:last-of-type .field{margin-bottom:0}
@@ -1162,19 +1144,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 @media(max-width:480px){.portion-definition-row+.portion-definition-row{margin-top:16px;padding-top:16px}}
 .recipe-ingredients-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .recipe-ingredients-heading p{margin:0;font-size:var(--text-sm);color:var(--muted-foreground)}
-.recipe-ingredient-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--border)}
-.recipe-ingredient-info{flex:1;min-width:0}
-.recipe-ingredient-info strong{display:block;font-size:var(--text-md);color:var(--ink-strong);overflow-wrap:anywhere}
-.recipe-ingredient-info small{display:block;font-size:var(--text-xs);color:var(--muted-foreground);font-variant-numeric:tabular-nums;margin-top:2px}
-.recipe-ingredient-actions{display:flex;align-items:flex-end;gap:8px;flex-shrink:0}
-.recipe-ingredient-actions .field{margin-bottom:0;width:124px}
-.recipe-ingredient-actions .button{margin-bottom:0;min-height:44px}
-.recipe-nutrition-card{margin:18px 0;padding:18px;border-radius:14px;animation:fadeIn var(--motion-panel) ease-out}
-@media(max-width:639px){
-  .recipe-ingredient-row{flex-direction:column;align-items:stretch;gap:8px}
-  .recipe-ingredient-actions{width:100%;justify-content:space-between}
-  .recipe-ingredient-actions .field{flex:1}
-}
 
 /* ==========================================================================
    Google Health Integration Styles
@@ -1280,13 +1249,13 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .steps-provenance .source{margin-bottom:0}
 .steps-panel-compact>.card-feedback{grid-column:1/-1;margin-top:8px}
 /* Steps-for-energy calculator: a button that opens a dialog, in the steps card and on Activity. */
-.steps-panel-compact>.step-calculator-open{grid-column:1/-1;justify-self:end;margin-top:8px;font-size:var(--text-sm);color:var(--primary-ink)}
+.steps-panel-compact>.step-calculator-open{grid-column:1/-1;justify-self:stretch;min-height:48px;margin-top:18px;background:var(--primary-tint);color:var(--primary-ink);font-weight:680}
 .step-calculator-row{display:flex;justify-content:flex-end;margin-top:18px}
 @media(max-width:639px){.step-calculator-action{width:100%}}
 .step-calculator-body{display:grid;gap:8px}
 .step-calculator-result .source,.step-calculator-basis{margin:0}
-.step-calculator-value{margin:0;font-size:var(--text-2xl);font-weight:600;color:var(--ink-strong);line-height:1.2}
-.step-calculator-value .unit{font-size:var(--text-sm);font-weight:500;color:var(--muted-foreground)}
+.step-calculator-value{margin:6px 0 0;color:var(--ink-strong);font-size:var(--text-6xl);font-weight:760;letter-spacing:-.045em;line-height:1.1}
+.step-calculator-value .unit{font-size:var(--text-body);font-weight:500}
 .step-calculator-basis{font-size:var(--text-xs);line-height:1.45}
 .inline-link{display:inline-flex;align-items:center;gap:3px;background:transparent;border:0;padding:0;color:var(--primary-ink);font-weight:600;font-size:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @media (hover:hover) and (pointer:fine){
@@ -1352,14 +1321,12 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .chart-skeleton{padding:8px 0}
 
 /* Disclosure Dialog */
-.google-health-disclosure{display:flex;flex-direction:column;gap:12px}
-.disclosure-item{background:var(--muted);padding:12px 14px;border-radius:10px;border:1px solid var(--border)}
-.disclosure-item strong{display:block;font-size:var(--text-sm);margin-bottom:4px;color:var(--ink-strong)}
+.google-health-disclosure{display:flex;flex-direction:column}
+.disclosure-item{padding:16px 0;border-top:1px solid var(--border)}.disclosure-item .check-row{flex-direction:row-reverse;gap:20px}
+.disclosure-item strong{display:block;color:var(--ink-strong);font-size:var(--text-base);font-weight:680}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 /* Native mobile shell: keep the app bar and bottom navigation inside device safe areas. */
 html,body{min-height:100dvh;-webkit-text-size-adjust:100%;overscroll-behavior-x:none}
-.modal-body{-webkit-overflow-scrolling:touch}
-.food-modal .modal-body{overflow-x:clip}
 .inline-link{min-height:44px;padding-block:10px;touch-action:manipulation}
 @media(max-width:639px){
   .main-content{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
@@ -1377,8 +1344,6 @@ html,body{min-height:100dvh;-webkit-text-size-adjust:100%;overscroll-behavior-x:
     backdrop-filter:blur(16px);
   }
   .sidebar{padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-right))}
-  .modal-surface::before{content:'';position:absolute;z-index:2;top:8px;left:50%;width:36px;height:4px;border-radius:999px;background:var(--border);transform:translateX(-50%);pointer-events:none}
-  .modal-header{padding-top:28px}
 }
 @media(min-width:640px) and (max-width:1023px){
   /* A phone in landscape, a foldable, or a tablet: the status bar, a camera cutout, or a side

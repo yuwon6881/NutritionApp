@@ -1,10 +1,11 @@
 import {Form} from './ui/Form';
-import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {Trash2,Plus,ArrowLeft} from 'lucide-react';
+import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
+import {Trash2,Plus} from 'lucide-react';
 import type {EnergyUnit,Entry,Food,Measure,Nutrients} from '../types';
 import {blankNutrients} from '../types';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
+import {ModalBack} from './ui/modalParts';
 import {Field,SelectField,TimePicker} from './ui/Field';
 
 import {describeServing,nutrientRescaleWarning,rescaleNutrients} from '../lib/nutrients';
@@ -57,6 +58,7 @@ export function FoodEditor({
   initial,
   onSave,
   onClose,
+  banner,
   title='Review your food',
   onDirtyChange,
   labelNote,
@@ -64,7 +66,10 @@ export function FoodEditor({
 }:{
   initial?:FoodEditorInitial;
   onSave:(draft:FoodDraft)=>Promise<void>;
-  onClose:()=>void;
+  /** Leaves for the step this came from; an entry opened on its own closes with its dialog instead. */
+  onClose?:()=>void;
+  /** Heads the form when the values were read for the person, e.g. from a label photo. */
+  banner?:ReactNode;
   title?:string;
   onDirtyChange?:(dirty:boolean)=>void;
   labelNote?:string;
@@ -177,12 +182,8 @@ export function FoodEditor({
 
   return <div className="dialog-step editor">
     <Form onSubmit={save}>
-      <div className="editor-back-nav">
-        <Button type="button" variant="tertiary" size="sm" className="subpage-back-button" onClick={onClose}>
-          <ArrowLeft size={16} aria-hidden="true"/>
-          Back
-        </Button>
-      </div>
+      {onClose&&<ModalBack onClick={onClose}/>}
+      {banner}
       {isProviderFood ? (
         <>
           <div className="review-food-pinned">
@@ -222,8 +223,7 @@ export function FoodEditor({
       ) : (
         <>
           <Field id="food-name" name="name" autoComplete="off" data-modal-autofocus={isBatchEdit ? '' : undefined} label="Food name" required maxLength={160} value={draft.name} onChange={event=>set('name',event.target.value)}/>
-          {!isSaveFood&&!isBatchEdit&&<TimePicker id="food-time" name="time" label="Meal time" value={draft.time??''} onChange={val=>set('time',val||null)}/>}
-          <div className={showBasisFields?'form-grid':'form-grid nutrient-grid'}>
+          <div className="form-grid editor-amount">
             {showBasisFields&&<>
               <Field id="food-quantity" name="quantity" readOnly={isSaveFood} label="Quantity" type="number" min="0.001" max="100000" step="any" required value={typedValue('quantity',inputAmount(draft.quantity,3))} onChange={event=>setTypedAmount('quantity',event.target.value,Number(event.target.value))}/>
               <SelectField id="food-unit" name="unit" disabled={isSaveFood} label="Unit" value={unitChoice} onChange={value=>{
@@ -236,9 +236,15 @@ export function FoodEditor({
               }} options={unitOptions}/>
             </>}
             {isSaveFood&&<SelectField id="food-measure" name="measure" className="form-grid-span-all" label="Measured in" value={measure} onChange={value=>set('measure',value==='ml'?'ml':'g')} options={[{value:'g',label:'Grams (g)'},{value:'ml',label:'Millilitres (ml)'}]} hint={showBasisFields?"Match the food's label: drinks are usually per 100 ml.":`Nutrients below are per 100 ${measure}. Drinks are usually per 100 ml.`}/>}
-            <Field id="food-calories" name="calories" className={showBasisFields?undefined:'form-grid-span-all'} label={`Calories (${energyLabel(energyUnit)})`} type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={typedValue('calories',inputAmount(energyValue(draft.calories,energyUnit),1))} onChange={event=>setTypedAmount('calories',event.target.value,event.target.value===''?NaN:parseEnergy(event.target.value,energyUnit))}/>
-            {(['protein','carbs','fat','fiber'] as const).map(key=><Field id={`food-${key}`} name={key} key={key} className={key==='fiber'&&showBasisFields?'form-grid-span-all':undefined} label={`${key[0].toUpperCase()+key.slice(1)} (g)`} type="number" min="0" max="3000" step="any" value={typedValue(key,inputAmount(draft[key]))} placeholder="Unknown" onChange={event=>setTypedAmount(key,event.target.value,event.target.value===''?null:Number(event.target.value))}/>)}
+            {!isSaveFood&&!isBatchEdit&&<TimePicker id="food-time" name="time" className="editor-time" label="Meal time" value={draft.time??''} onChange={val=>set('time',val||null)}/>}
           </div>
+          <section className="editor-nutrition" aria-labelledby="editor-nutrition-title">
+            <h4 id="editor-nutrition-title">Nutrition <small>{isSaveFood&&!showBasisFields?`per 100 ${measure}`:'for this amount'}</small></h4>
+            <div className="form-grid nutrient-grid">
+            <Field id="food-calories" name="calories" className="energy-field" label={`Calories (${energyLabel(energyUnit)})`} type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={typedValue('calories',inputAmount(energyValue(draft.calories,energyUnit),1))} onChange={event=>setTypedAmount('calories',event.target.value,event.target.value===''?NaN:parseEnergy(event.target.value,energyUnit))}/>
+            {(['protein','carbs','fat','fiber'] as const).map(key=><Field id={`food-${key}`} name={key} key={key} className={`macro-field ${key}`} label={`${key[0].toUpperCase()+key.slice(1)} (g)`} type="number" min="0" max="3000" step="any" value={typedValue(key,inputAmount(draft[key]))} placeholder="Unknown" onChange={event=>setTypedAmount(key,event.target.value,event.target.value===''?null:Number(event.target.value))}/>)}
+            </div>
+          </section>
         </>
       )}
       {labelNote&&<CardFeedback tone="info" title="Label note" message={labelNote}/>}

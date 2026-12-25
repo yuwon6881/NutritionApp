@@ -11,8 +11,9 @@ Phones are the primary surface. This document narrows `UI_UX_DESIGN_PRINCIPLES.m
 
 ## 2. Reachability and touch
 
+- A sheet is pulled down from its header to close, in addition to the close button, Back, Escape and the backdrop. The content below scrolls as usual and never drags the sheet. Work that would be lost makes the sheet resist, return and ask.
 - Every target is at least 44 px (48–58 px for the primary action and method tabs). Adjacent targets keep 8 px between them.
-- The most likely action on a phone gets the biggest control. The barcode tab leads with a full-width "Scan barcode" card below 1024 px; typing digits is the fallback, and the small in-field camera icon returns only on expanded layouts. Exactly one of the two is displayed, so the accessible name stays unique.
+- The most likely action on a phone gets the biggest control. The barcode tab leads with a scan panel; typing digits is the fallback, and there is one camera control.
 - Photo inputs default to the camera and always offer "Choose from gallery" (`FileInput libraryOption`): `capture` alone hides the library on Android, which blocks logging a meal photographed earlier.
 - Method choices with 3–4 options are a sunken track with a raised selected card, icon over label, never a native `<select>`.
 

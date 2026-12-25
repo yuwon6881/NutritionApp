@@ -3,8 +3,9 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import {mealTime} from '../lib/foodDiary';
 import {lineFromQuickAdd,type BasketLine} from '../lib/foodBasket';
-import {ArrowLeft,ChevronDown} from 'lucide-react';
+import {ChevronDown} from 'lucide-react';
 import {Button} from './ui/Button';
+import {ModalBack} from './ui/modalParts';
 import {Field,TimePicker} from './ui/Field';
 import {energyLabel,inputAmount,inputEnergy,parseEnergy,unitsFor} from '../lib/units';
 import {hapticTick} from '../lib/haptics';
@@ -122,11 +123,7 @@ export function QuickAdd({
   const submitLabel=inBatch?(busy?'Adding…':'Add to batch'):busy?'Saving…':(hasMacros||label.trim())?'Add entry':'Add calories';
 
   return <div className="dialog-step editor quick-add"><Form onSubmit={save}>
-    {onBack&&<div className="editor-back-nav">
-      <Button type="button" variant="tertiary" size="sm" className="subpage-back-button" onClick={onBack}>
-        <ArrowLeft size={16} aria-hidden="true"/>Back
-      </Button>
-    </div>}
+    {onBack&&<ModalBack onClick={onBack}/>}
     <Field id="quick-add-calories" name="calories" className="quick-add-calories" placeholder="0" enterKeyHint="done" label={`Calories (${energyLabel(energyUnit)})`} hint={inBatch?'Joins your current batch. Meal time is set on the batch review.':undefined} type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={calories} onChange={event=>setCalories(event.target.value)}/>
     <Field id="quick-add-label" name="label" label="Label (optional)" maxLength={160} placeholder="Quick add (e.g. Restaurant lunch)" value={label} onChange={event=>setLabel(event.target.value)}/>
     {!inBatch&&<TimePicker id="quick-add-time" name="time" label="Meal time" required value={time} onChange={setTime}/>}

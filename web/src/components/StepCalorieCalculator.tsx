@@ -56,10 +56,11 @@ export function StepCalorieCalculator({store,variant}:{store:NutritionStore;vari
         <div className="step-calculator-result" role="status" aria-live="polite">
           {estimate?<>
             <p className="step-calculator-value"><span className="tabular-num">{number(estimate.steps)}</span> <span className="unit">extra steps</span></p>
-            <p className="source">
-              {distance} · {number(estimate.minutes)} min walking
-              {share!=null&&` · ${number(share*100)}% of maintenance`}
-            </p>
+            <dl className="modal-figures">
+              <div><dt>Distance</dt><dd>{distance}</dd></div>
+              <div><dt>Walking</dt><dd>{number(estimate.minutes)} min</dd></div>
+              {share!=null&&<div><dt>Maintenance</dt><dd>{number(share*100)}%</dd></div>}
+            </dl>
           </>:missing&&<p className="source">{missing}</p>}
         </div>
         {estimate&&<p className="source step-calculator-basis">

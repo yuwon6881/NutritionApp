@@ -108,7 +108,7 @@ test('reviews a conflicting diary edit from Food Log and applies it against the 
 test('custom date controls receive first-invalid focus without opening their popover',async({page,context})=>{
   await context.addCookies(session.cookies);await page.goto('/');
   await page.getByRole('button',{name:'Add entry',exact:true}).first().click();await page.getByRole('dialog',{name:'Add',exact:true}).getByRole('button',{name:'Log weight',exact:true}).click();
-  await page.getByLabel('Weigh-in date',{exact:true}).fill('');await page.getByRole('button',{name:'Save weigh-in'}).click();
+  await page.locator('#weight-entry-kg').fill('80');await page.getByLabel('Weigh-in date',{exact:true}).fill('');await page.getByRole('button',{name:'Save weigh-in'}).click();
   await expect(page.getByRole('button',{name:'Choose weigh-in date',exact:true})).toBeFocused();
   await expect(page.locator('.custom-calendar-popover')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Choose weigh-in date',exact:true})).toHaveAttribute('aria-invalid','true');

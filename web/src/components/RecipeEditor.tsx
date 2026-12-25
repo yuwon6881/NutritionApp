@@ -1,9 +1,10 @@
+import {CookingPot,Trash2} from 'lucide-react';
 import {Form,FieldFrame} from './ui/Form';
 import {useState} from 'react';
 import type {FoodSearchResult} from '../types';
 import type {NutritionStore} from '../useNutritionStore';
-import {ArrowLeft} from 'lucide-react';
 import {Button} from './ui/Button';
+import {ModalBack} from './ui/modalParts';
 import {Field,SelectField} from './ui/Field';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {displayEnergy,energyLabel,inputAmount,unitsFor} from '../lib/units';
@@ -147,9 +148,7 @@ export function RecipeEditor({
           <h3 id="recipe-quantity-title">Set ingredient quantity</h3>
           <p>{selected.name}</p>
         </div>
-        <Button type="button" variant="tertiary" className="subpage-back-button" onClick={onCancelIngredient}>
-          <ArrowLeft size={16} aria-hidden="true"/>Back to recipe
-        </Button>
+        <ModalBack label="Back to recipe" onClick={onCancelIngredient}/>
       </div>
 
       <div className="live-calorie-card">
@@ -212,18 +211,13 @@ export function RecipeEditor({
           value={quantity.grams}
           onChange={event=>onQuantityChange({...quantity,grams:Number(event.target.value),selectedPortionLabel:'g'})}
         />
-        <Button variant="primary" type="submit">Add ingredient</Button>
+        <div className="modal-actions"><Button variant="primary" type="submit">Add ingredient</Button></div>
       </Form>
     </div>;
   }
 
   return <div className="dialog-step recipe-editor">
-    <div className="editor-back-nav">
-      <Button type="button" variant="tertiary" size="sm" className="subpage-back-button" onClick={onClose}>
-        <ArrowLeft size={16} aria-hidden="true"/>Back
-      </Button>
-    </div>
-
+    <ModalBack onClick={onClose}/>
     <Form onSubmit={()=>void save()}>
       <Field id="recipe-name" name="name" autoComplete="off" label="Recipe name" required maxLength={160} value={draft.name} onChange={event=>onDraftChange({...draft,name:event.target.value})}/>
       <FieldFrame label="Ingredients" validate={()=>!draft.items.length?'Add at least one ingredient.':JSON.stringify(draft.items).length>12000?'This recipe has too many ingredients. Remove an ingredient before saving.':undefined}>
@@ -231,6 +225,7 @@ export function RecipeEditor({
           <p data-validation-focus tabIndex={-1}>Ingredients · {draft.items.length}</p>
           <Button type="button" variant="secondary" onClick={onBeginIngredient}>Add ingredient</Button>
         </div>
+        {!draft.items.length&&<p className="recipe-ingredients-empty"><CookingPot size={22} aria-hidden="true"/>Add each ingredient by weight. Nutrition per serving is worked out from them.</p>}
         <ul className="recipe-list">
           {draft.items.map((item,index)=>{
             const itemCalories=item.food.calories!=null?Math.round(item.food.calories*item.grams/100):0;
@@ -255,7 +250,8 @@ export function RecipeEditor({
                   value={item.grams}
                   onChange={event=>onDraftChange({...draft,items:draft.items.map((value,itemIndex)=>itemIndex===index?{...value,grams:Number(event.target.value)}:value)})}
                 />
-                <Button type="button" variant="tertiary" aria-label={`Remove ingredient ${index+1}`} onClick={()=>onDraftChange({...draft,items:draft.items.filter((_,itemIndex)=>itemIndex!==index)})}>Remove</Button>
+                <span className="recipe-ingredient-unit" aria-hidden="true">{measureOf(item.food)}</span>
+                <Button type="button" variant="tertiary" size="icon" aria-label={`Remove ingredient ${index+1}`} onClick={()=>onDraftChange({...draft,items:draft.items.filter((_,itemIndex)=>itemIndex!==index)})}><Trash2 size={17} aria-hidden="true"/></Button>
               </div>
             </li>;
           })}
@@ -273,8 +269,8 @@ export function RecipeEditor({
         </div>
       </div>}
 
-      <Field id="recipe-servings" name="servings" validate={validateServing} required label="Servings in cooked yield" type="number" min="0.1" max="10000" step="any" value={draft.servings} onChange={event=>onDraftChange({...draft,servings:Number(event.target.value)})}/>
-      <Field id="recipe-cooked-yield" name="yieldGrams" validate={()=>{for(const key of ['calories','protein','fat','carbs','fiber'] as const){if(draft.items.some(item=>item.food[key]==null))continue;const value=draft.items.reduce((sum,item)=>sum+item.food[key]!*item.grams/100,0)/draft.yieldGrams*100;if(!Number.isFinite(value)||value>(key==='calories'?20000:3000))return 'Increase the yield or reduce ingredients to keep per-100 g nutrients within the supported range.';}return undefined;}} required label="Cooked yield (grams)" type="number" min="1" max="100000" value={draft.yieldGrams} onChange={event=>onDraftChange({...draft,yieldGrams:Number(event.target.value)})}/>
+      <div className="recipe-yield"><Field id="recipe-servings" name="servings" validate={validateServing} required label="Servings in cooked yield" type="number" min="0.1" max="10000" step="any" value={draft.servings} onChange={event=>onDraftChange({...draft,servings:Number(event.target.value)})}/>
+      <Field id="recipe-cooked-yield" name="yieldGrams" validate={()=>{for(const key of ['calories','protein','fat','carbs','fiber'] as const){if(draft.items.some(item=>item.food[key]==null))continue;const value=draft.items.reduce((sum,item)=>sum+item.food[key]!*item.grams/100,0)/draft.yieldGrams*100;if(!Number.isFinite(value)||value>(key==='calories'?20000:3000))return 'Increase the yield or reduce ingredients to keep per-100 g nutrients within the supported range.';}return undefined;}} required label="Cooked yield (grams)" type="number" min="1" max="100000" value={draft.yieldGrams} onChange={event=>onDraftChange({...draft,yieldGrams:Number(event.target.value)})}/></div>
       {error&&<p className="error" role="alert">{error}</p>}
       <div className="modal-actions"><Button variant="primary" disabled={busyPending} type="submit">{busy?'Saving…':'Save recipe'}</Button></div>
     </Form>

@@ -102,23 +102,23 @@ export function MoveFoodDialog({
     <div className="move-food-dialog">
       {mode==='options'?(
         <>
-          <div className="action-sheet-options" style={{marginBottom:18}}>
+          <div className="action-sheet-options">
             {entries.some(entry=>entry.date!==currentDate)&&<Button type="button" variant="secondary" size="lg" className="action-sheet-item" onClick={()=>void moveToToday()} disabled={busyPending}>
-              <span className="action-sheet-item-icon"><Calendar size={22} aria-hidden="true"/></span>
+              <span className="action-sheet-item-icon"><Calendar size={20} aria-hidden="true"/></span>
               <span className="action-sheet-item-text">
                 <strong>Move to today</strong>
                 <small>{timeSummary}</small>
               </span>
             </Button>}
             {entries.some(entry=>entry.date!==latestDate)&&<Button type="button" variant="secondary" size="lg" className="action-sheet-item" onClick={()=>void moveToTomorrow()} disabled={busyPending}>
-              <span className="action-sheet-item-icon"><CalendarPlus size={22} aria-hidden="true"/></span>
+              <span className="action-sheet-item-icon"><CalendarPlus size={20} aria-hidden="true"/></span>
               <span className="action-sheet-item-text">
                 <strong>Move to tomorrow</strong>
                 <small>{timeSummary}</small>
               </span>
             </Button>}
             <Button type="button" variant="secondary" size="lg" className="action-sheet-item" onClick={()=>setMode('custom')} disabled={busyPending}>
-              <span className="action-sheet-item-icon"><Clock size={22} aria-hidden="true"/></span>
+              <span className="action-sheet-item-icon"><Clock size={20} aria-hidden="true"/></span>
               <span className="action-sheet-item-text">
                 <strong>Date and time</strong>
               </span>
@@ -127,7 +127,7 @@ export function MoveFoodDialog({
           </div>
           {error&&<p className="error" role="alert">{error}</p>}
           <div className="modal-actions">
-            <Button type="button" variant="secondary" fullWidth onClick={onClose} disabled={busyPending}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={onClose} disabled={busyPending}>Cancel</Button>
           </div>
         </>
       ):(
@@ -143,7 +143,7 @@ export function MoveFoodDialog({
             validate={()=>validDate?undefined:'Choose a date from 2000 through tomorrow.'}
             onChange={value=>{setDestinationDate(value);setError('');}}
           />
-          {entries.length>1&&destinationDate!==sourceDate&&<div className="checks" style={{marginBottom:14}}>
+          {entries.length>1&&destinationDate!==sourceDate&&<div className="checks">
             <label className="check-row">
               <input
                 type="checkbox"

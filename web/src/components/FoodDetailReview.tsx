@@ -1,6 +1,7 @@
-import {ArrowLeft,LoaderCircle} from 'lucide-react';
+import {LoaderCircle} from 'lucide-react';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
+import {ModalBack} from './ui/modalParts';
 import {SkeletonBlock} from './ui/Skeleton';
 import type {FoodDetailState} from './useFoodDetail';
 import {isFatSecretSource} from '../lib/foodSources';
@@ -14,11 +15,7 @@ export function FoodDetailReview({detail,onBack,onRetry,onManual}:{
   onManual?:()=>void;
 }){
   return <div className="dialog-step food-detail-review">
-    <div className="editor-back-nav">
-      <Button variant="tertiary" size="sm" className="subpage-back-button" data-modal-autofocus onClick={onBack}>
-        <ArrowLeft size={16} aria-hidden="true"/>Back to results
-      </Button>
-    </div>
+    <ModalBack label="Back to results" autoFocus onClick={onBack}/>
     <div className="review-food-heading">
       <h3>{detail.food.name}</h3>
       {!isFatSecretSource(detail.food.source)&&<small className="source">{detail.food.source}</small>}

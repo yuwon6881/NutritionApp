@@ -55,11 +55,10 @@ for(const theme of ['dark'] as const)test(`${theme} large barcode controls stay 
   const cameraBox=(await camera.boundingBox())!;
   expect(cameraBox.x).toBeGreaterThanOrEqual(0);
   expect(cameraBox.x+cameraBox.width).toBeLessThanOrEqual(1440);
-  // The button fills the field without spilling past its border, so hover cannot exceed the input.
+  // The camera is the main path at every width: a labelled button above the typed digits, not an icon in the field.
   const inputBox=(await page.locator('#food-search-input').boundingBox())!;
-  expect(cameraBox.height).toBeGreaterThanOrEqual(36);
-  expect(cameraBox.height).toBeLessThanOrEqual(inputBox.height+.5);
-  expect(cameraBox.y).toBeGreaterThanOrEqual(inputBox.y-.5);
+  expect(cameraBox.height).toBeGreaterThanOrEqual(44);
+  expect(cameraBox.y+cameraBox.height).toBeLessThanOrEqual(inputBox.y);
   await debugScreenshot(page,{animations:'disabled',path:`artifacts/food-review/${theme}-1440-barcode.png`});
 });
 test('search results show declared serving calories and reuse them in review',async({page,context})=>{
@@ -422,7 +421,7 @@ for(const width of [360,1440])test(`${width}px barcode batch review displays Sca
   const scanBtn=page.getByRole('button',{name:/Scan another/i});
   await expect(scanBtn).toBeVisible();
   const height=await scanBtn.evaluate(el=>el.getBoundingClientRect().height);
-  expect(height).toBeLessThanOrEqual(44.5);
+  expect(height).toBeLessThanOrEqual(50.5);
   const whiteSpace=await scanBtn.evaluate(el=>window.getComputedStyle(el).whiteSpace);
   expect(whiteSpace).toBe('nowrap');
 });

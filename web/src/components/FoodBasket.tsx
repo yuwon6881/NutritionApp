@@ -1,11 +1,12 @@
 import {useLayoutEffect,useRef,useState,type FormEvent} from 'react';
-import {ScanBarcode} from 'lucide-react';
+import {ScanBarcode,Trash2} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
 import {number} from '../lib/format';
 import {mealTime} from '../lib/foodDiary';
 import {basketTotals,basketEntries,foodAmountError,MAX_BATCH_FOODS} from '../lib/foodBasket';
 import type {FoodBasketHook} from '../useFoodBasket';
 import {BatchFoodRow} from './BatchFoodRow';
+import {AiResultBanner,type AiArrival} from './AiResultBanner';
 import {Button} from './ui/Button';
 import {Modal} from './ui/Modal';
 import {TimePicker} from './ui/Field';
@@ -30,6 +31,8 @@ export interface FoodBasketProps {
   onTimeChange?:(time:string)=>void;
   /** Offered after a barcode item so a pantry of packages can be scanned one after another. */
   onScanAnother?:()=>void;
+  /** The AI request whose foods just arrived; heads the review until the dialog closes. */
+  arrival?:AiArrival|null;
 }
 
 export function FoodBasket({
@@ -41,6 +44,7 @@ export function FoodBasket({
   initialTime,
   onTimeChange,
   onScanAnother,
+  arrival,
 }:FoodBasketProps){
   const [time,setTime]=useState(initialTime??(()=>mealTime(store.state!.profile?.timeZone)));
   const {busy,run,pending:busyPending}=useAsyncAction();
@@ -63,6 +67,7 @@ export function FoodBasket({
   useBackLayer(editingKey!==undefined,()=>setEditingKey(undefined));
 
   const totals=basketTotals(basket.lines);
+  const arrived=arrival&&basket.lines.some(line=>arrival.keys.includes(line.key))?arrival:null;
   const invalid=basket.lines.find(line=>foodAmountError(line));
 
   const submitBatch=async(event:FormEvent)=>{
@@ -86,6 +91,8 @@ export function FoodBasket({
   if(editing)return <div ref={root}><FoodEditor initial={editing} title="Edit batch food" energyUnit={units.energy} onClose={()=>setEditingKey(undefined)} onSave={async data=>{await basket.replaceLine(editing.key,{...editing,...data,portions:parsePortions(data.portionsJson)});setEditingKey(undefined);}}/></div>;
   return <div ref={root} className="dialog-step food-basket">
     {announcement&&<p role="status" className="sr-only">{announcement}</p>}
+    {arrived&&<AiResultBanner arrival={arrived}/>}
+    <div className="batch-summary">
     <div className="live-calorie-card">
       <div className="live-calorie-header">
         <span className="live-calorie-tag">This batch</span>
@@ -95,13 +102,14 @@ export function FoodBasket({
       </div>
       <div className="live-calorie-meta">
         <span className="live-macros">
-          Protein {number(totals.protein,1)} g ·
-          Carbs {number(totals.carbs,1)} g ·
-          Fat {number(totals.fat,1)} g
+          <span className="protein">Protein {number(totals.protein,1)} g</span>
+          <span className="carbs">Carbs {number(totals.carbs,1)} g</span>
+          <span className="fat">Fat {number(totals.fat,1)} g</span>
         </span>
       </div>
     </div>
     <DayEnergyPreview store={store} date={date} batchCalories={totals.calories}/>
+    </div>
 
     <Form onSubmit={submitBatch}>
       <TimePicker id="batch-time" name="time" label="Meal time" required value={time} onChange={value=>{setTime(value);onTimeChange?.(value);}}/>
@@ -118,7 +126,7 @@ export function FoodBasket({
           <p data-validation-focus tabIndex={-1} className="food-basket-title">Foods</p>
           {basket.lines.length>0&&<Button type="button" size="sm" variant="tertiary" onClick={()=>setConfirmClear(true)} disabled={busyPending}>Clear batch</Button>}
         </div>
-        {basket.lines.some(line=>line.source==='AI estimate')&&<p className="muted food-basket-hint">Portions from a photo or description are estimates. Check them before logging.</p>}
+        {!arrived&&basket.lines.some(line=>line.source==='AI estimate')&&<p className="muted food-basket-hint">Portions from a photo or description are estimates. Check them before logging.</p>}
 
         <div className="batch-food-list">
           {basket.lines.map(line=><BatchFoodRow key={line.key} line={line} energyUnit={units.energy} open={actionsKey===line.key} onOpen={open=>setActionsKey(open?line.key:undefined)} onEdit={()=>{setActionsKey(undefined);setEditingKey(line.key);}} onRemove={()=>{void basket.removeLine(line.key).then(()=>{setActionsKey(undefined);setAnnouncement('Removed '+line.name+' from batch.');}).catch(()=>setActionsKey(undefined));}}/>)}
@@ -135,7 +143,7 @@ export function FoodBasket({
         </Button>
       </div>
     </Form>
-    <Modal open={confirmClear} onClose={()=>setConfirmClear(false)} title="Clear this batch?" description={`${basket.lines.length===1?'1 food that has':`${basket.lines.length} foods that have`} not been logged will be removed.`} width="sm">
+    <Modal open={confirmClear} onClose={()=>setConfirmClear(false)} title="Clear this batch?" description={`${basket.lines.length===1?'1 food that has':`${basket.lines.length} foods that have`} not been logged will be removed.`} mark={<Trash2 size={21}/>} width="sm">
       <div className="modal-actions">
         <Button variant="secondary" onClick={()=>setConfirmClear(false)}>Keep foods</Button>
         <Button variant="destructive" onClick={()=>{setConfirmClear(false);void basket.clear().then(onBack).catch(()=>{ /* The batch reports that it could not be saved. */ });}}>Clear batch</Button>

@@ -118,14 +118,6 @@
 .body-context-switches { display: flex; gap: 20px; flex-wrap: wrap; padding-top: 4px; }
 @media (max-width: 639px) { .body-context-switches { flex-direction: column; gap: 8px; } }
 
-/* Modal action rows on the trailing edge */
-.modal-actions {
-  display: flex; gap: 10px; align-items: center; justify-content: flex-end;
-  margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border);
-}
-.modal-actions:has(.button.destructive:first-child) { justify-content: space-between; }
-.modal-actions .button { border-radius: var(--radius-control) !important; min-height: 44px; font-weight: 680; padding-inline: 20px; }
-
 /* ==========================================================================
    4. OPEN HISTORY (Records List & Record Viewer)
    ========================================================================== */
@@ -359,7 +351,7 @@
   border: 1.5px dashed color-mix(in srgb, var(--control-border) 50%, transparent) !important;
 }
 
-/* Photo upload dialog: three compact tiles in one row on all widths */
+/* Photo upload dialog: three portrait frames in one row on all widths */
 .photo-upload-dialog .physique-upload-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 10px !important;
@@ -380,6 +372,7 @@
   padding: 10px 4px !important;
   min-height: 76px;
   border-radius: 14px !important;
+  aspect-ratio: 3 / 4; max-height: 260px; border-radius: 18px;
 }
 .photo-upload-dialog .dropzone-icon {
   margin-bottom: 2px;

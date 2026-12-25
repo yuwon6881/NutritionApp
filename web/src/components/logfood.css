@@ -12,8 +12,7 @@
 /* Method choices sit in a sunken track; the raised card slides between them. */
 @media (max-width:1023px){
   /* Icon over label reads like Android navigation and keeps each label whole at 360 px. */
-  .food-selection .segmented-control.food-methods>.button,
-  .ai-logging-form .segmented-control.ai-mode-choice>.button{flex-direction:column;gap:3px;height:54px;min-height:54px;padding:6px 2px;font-size:var(--text-xs);line-height:1.15;font-weight:600}
+  .food-selection .segmented-control.food-methods>.button{flex-direction:column;gap:3px;height:54px;min-height:54px;padding:6px 2px;font-size:var(--text-xs);line-height:1.15;font-weight:600}
 }
 
 /* Search and barcode panels. */
@@ -21,69 +20,11 @@
 .food-modal .search-line .field>label{font-size:var(--text-sm)}
 .food-modal .food-search-results{gap:8px;margin-top:14px}
 
-/* Barcode: the camera is the main path on phones, so it gets the thumb-sized action. */
-@media (max-width:1023px){
-  /* The hero replaces the in-field camera icon at these widths; one control, one name. */
-  .food-modal .search-line .field-inside-action:has(.barcode-camera-btn){display:none}
-}
-
 /* Your foods. */
 @media (max-width:639px){
   .food-modal .saved-filter-segments{margin-bottom:12px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
 }
 
-/* AI logging. */
-.ai-logging-form>h3{margin-bottom:14px}
-.ai-description-field{position:relative;margin-bottom:16px}
-.ai-description-field>.field{margin-bottom:0}
-.ai-description-field.is-analyzing textarea,.ai-details-field.is-analyzing textarea{opacity:1;color:var(--foreground);border-color:color-mix(in srgb,var(--primary) 42%,var(--border));background:var(--muted)}
-/* One light rides the textarea's own bottom border (no second track line); the mask fades it out before the rounded corners. */
-.ai-description-progress{position:absolute;left:14px;right:14px;bottom:-6px;height:13px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
-.ai-description-progress::before,.ai-description-progress::after{content:'';position:absolute;left:0;width:42%;transform:translateX(-100%);animation:aiDescriptionSweep 2.8s cubic-bezier(.45,0,.25,1) infinite}
-.ai-description-progress::before{top:0;bottom:0;background:radial-gradient(50% 50% at 50% 50%,color-mix(in srgb,var(--primary) 30%,transparent),transparent);filter:blur(2px)}
-.ai-description-progress::after{top:6px;height:1px;background:linear-gradient(90deg,transparent,var(--primary) 50%,transparent)}
-@keyframes aiDescriptionSweep{0%{transform:translateX(-100%)}72%,100%{transform:translateX(238%)}}
-@media(prefers-reduced-motion:reduce){
-  .ai-description-progress::before,.ai-description-progress::after{animation:none;transform:translateX(69%)}
-  .ai-description-progress::before{opacity:.6}
-}
-.ai-photo-card{margin:0 0 12px}
-.ai-photo-preview{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--border);background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.04);transition:border-color var(--motion-control) ease}
-:root[data-theme=dark] .ai-photo-preview{background:var(--raised);border-color:var(--border);box-shadow:none}
-.ai-photo-preview.is-scanning,:root[data-theme=dark] .ai-photo-preview.is-scanning{border-color:color-mix(in srgb,var(--primary) 42%,var(--border))}
-.ai-photo-image-frame{position:relative;width:100%;max-height:200px;overflow:hidden;background:var(--muted);display:flex;align-items:center;justify-content:center}
-.ai-photo-preview img{display:block;width:100%;height:164px;object-fit:cover;background:var(--muted);animation:logFoodRise var(--motion-panel) var(--motion-ease) both}
-:root .button.ai-photo-overlay-remove{position:absolute!important;top:10px!important;right:10px!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;max-width:32px!important;max-height:32px!important;aspect-ratio:1!important;padding:0!important;gap:0!important;line-height:0!important;border-radius:50%!important;background:rgba(15,23,42,.65)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2)!important;color:#fff!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;z-index:2;cursor:pointer;transition:transform 120ms ease,background-color 120ms ease!important}
-@media (hover:hover) and (pointer:fine){
-  :root .button.ai-photo-overlay-remove:hover:not(:disabled){background:rgba(15,23,42,.85)!important;transform:scale(1.08)}
-}
-:root .button.ai-photo-overlay-remove:active:not(:disabled){transform:scale(.95)}
-@media (pointer:coarse){
-  :root .button.ai-photo-overlay-remove::after{content:'';position:absolute;inset:-6px}
-}
-.ai-photo-preview-bar{display:flex;align-items:center;padding:10px 14px;background:var(--card);border-top:1px solid var(--border)}
-:root[data-theme=dark] .ai-photo-preview-bar{background:var(--raised)}
-.ai-photo-actions-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;width:100%}
-.ai-photo-action-group{display:flex;align-items:center;gap:8px}
-:root .button.ai-photo-action-btn{min-height:34px!important;padding:4px 12px!important;font-size:var(--text-sm)!important;font-weight:600!important;gap:6px!important;border-radius:8px!important;background:var(--muted)!important;border:1px solid var(--border)!important;color:var(--foreground)!important}
-:root[data-theme=dark] .button.ai-photo-action-btn{background:color-mix(in srgb,var(--primary) 10%,var(--raised))!important;border-color:var(--border)!important;color:var(--ink-strong)!important}
-@media (hover:hover) and (pointer:fine){
-  :root .button.ai-photo-action-btn:hover:not(:disabled){background:var(--primary-tint)!important;border-color:color-mix(in srgb,var(--primary) 35%,var(--border))!important;color:var(--primary-ink)!important}
-}
-.ai-logging-form>.ai-details-toggle{align-self:flex-start;margin:0 0 8px}
-@media (max-width:639px){
-  .ai-photo-preview img{height:190px}
-  .ai-photo-preview-bar{padding:8px 10px}
-  :root .button.ai-photo-action-btn{min-height:36px!important;padding:4px 10px!important}
-}
-.ai-logging-form .card-feedback{margin:4px 0 12px}
-.ai-logging-form .modal-actions{align-items:center;gap:10px 16px}
-.ai-form-hint{display:inline-flex;align-items:center;gap:7px;margin:0 auto 0 0;font-size:var(--text-sm);line-height:1.4;color:var(--muted-foreground)}
-.ai-form-hint svg{flex-shrink:0;color:var(--muted-foreground)}
-@media (max-width:1023px){
-  .ai-logging-form .modal-actions{gap:10px}
-  .ai-form-hint{flex:1 1 100%;order:0;margin:0;justify-content:center;text-align:center}
-}
 .file-input-library{margin-top:8px;align-self:flex-start}
 @media (max-width:1023px){.file-input-library{min-height:44px}}
 .spin-icon{animation:spin 900ms linear infinite}
@@ -95,51 +36,9 @@
 @media (min-width:1024px){.quick-add-macros-toggle{min-height:36px}}
 .quick-add-macros-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media (max-width:639px){.quick-add-macros-grid{grid-template-columns:1fr}}
-.food-modal .quick-add .modal-actions,.quick-add .modal-actions{border-top:0;padding-top:0}
-.food-modal .modal-actions>.button{white-space:nowrap}
 
 /* Batch review: the total responds when a food joins or leaves. */
 .food-basket .live-calorie-value{animation:logFoodPop var(--motion-layout) var(--motion-ease) both}
-
-/*
- * Compact and medium: the step's commit action stays in the thumb zone while
- * long forms scroll. It returns to the flow while the keyboard is open so it
- * never covers the focused field.
- */
-@media (max-width:1023px){
-  .food-modal .modal-actions{position:sticky;bottom:0;z-index:3;margin-inline:-18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--border)}
-  .food-modal .modal-body:has(.modal-actions){padding-bottom:0}
-  html[data-keyboard='open'] .food-modal .modal-actions{position:static;padding-bottom:12px}
-  html[data-keyboard='open'] .food-modal .modal-body:has(.modal-actions){padding-bottom:22px}
-  /* Secondary actions share a row; the commit action takes the full bottom row, nearest the thumb. */
-  .food-modal .modal-actions{display:flex;flex-wrap:wrap;gap:8px}
-  .food-modal .modal-actions>.button{flex:1 1 0;min-width:0;padding-inline:12px;gap:6px;white-space:nowrap}
-  .food-modal .modal-actions>.button.primary{flex:1 1 100%;order:1;min-height:50px;font-size:var(--text-base);font-weight:600}
-  .food-modal .quick-add .modal-actions{border-top:0}
-}
-@media (min-width:640px) and (max-width:1023px){
-  .food-modal .modal-actions{margin-inline:-24px;padding-inline:24px}
-}
-
-/* Food review & editor: Back (secondary) on the left, primary Add action taking remaining width side by side. */
-.editor .modal-actions,
-.food-modal .editor .modal-actions,
-.food-detail-review .modal-actions,
-.food-modal .food-detail-review .modal-actions{display:flex;flex-wrap:nowrap;gap:8px}
-.editor .modal-actions>.button,
-.food-modal .editor .modal-actions>.button,
-.food-detail-review .modal-actions>.button,
-.food-modal .food-detail-review .modal-actions>.button{flex:0 0 auto}
-.editor .modal-actions>.button.primary,
-.food-modal .editor .modal-actions>.button.primary,
-.food-detail-review .modal-actions>.button.primary,
-.food-modal .food-detail-review .modal-actions>.button.primary{flex:1 1 auto;min-width:0;order:0}
-@media (max-width:1023px){
-  .editor .modal-actions>.button,
-  .food-modal .editor .modal-actions>.button,
-  .food-detail-review .modal-actions>.button,
-  .food-modal .food-detail-review .modal-actions>.button{min-height:50px}
-}
 
 /*
  * Review food step: food name and live calories stay pinned while scrolling.

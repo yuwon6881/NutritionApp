@@ -71,11 +71,11 @@ export function CheckInDialog({open,store,onClose,restoreFocus}:CheckInDialogPro
       <CheckInDetails evidence={proposal.evidence??result?.evidence} explanation={explanation} energyUnit={units.energy}/>
       {(error||declineError)&&<p className="error" role="alert">{error||declineError}</p>}
       <div className="modal-actions">
-        <Button variant="primary" disabled={busy||decliningPending||!online||pending||!proposal.canAccept||!!acceptance.current} onClick={()=>void acceptProposal()}>
-          {operation==='accepting'?'Accepting…':confirm}
-        </Button>
         <Button variant="secondary" disabled={busy||decliningPending||!online||pending||!!acceptance.current} onClick={()=>void decline()}>
           {declining?'Declining…':'Decline'}
+        </Button>
+        <Button variant="primary" disabled={busy||decliningPending||!online||pending||!proposal.canAccept||!!acceptance.current} onClick={()=>void acceptProposal()}>
+          {operation==='accepting'?'Accepting…':confirm}
         </Button>
       </div>
     </div>}

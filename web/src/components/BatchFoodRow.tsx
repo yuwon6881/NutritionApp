@@ -1,4 +1,5 @@
 import {memo,useId,useRef,useState,type CSSProperties} from 'react';
+import {Sparkles,Trash2} from 'lucide-react';
 import type {BasketLine} from '../lib/foodBasket';
 import type {EnergyUnit} from '../types';
 import {displayPortion} from '../lib/portions';
@@ -134,7 +135,7 @@ export const BatchFoodRow=memo(function BatchFoodRow({
       >
         <div className="batch-food-description">
           <strong>{line.name}</strong>
-          <small>{displayPortion(line)}{line.source.startsWith('AI')?' · AI estimate':''}</small>
+          <small>{displayPortion(line)}{line.source.startsWith('AI')&&<span className="batch-food-estimate"><Sparkles size={12} aria-hidden="true"/>AI estimate</span>}</small>
           <FoodMacroSummary className="batch-food-macros" protein={line.protein} carbs={line.carbs} fat={line.fat}/>
         </div>
 
@@ -143,11 +144,11 @@ export const BatchFoodRow=memo(function BatchFoodRow({
         </span>
 
         <div className="batch-food-desktop-actions">
-          <Button size="sm" variant="secondary" data-batch-actions={line.key} onClick={onEdit}>
+          <Button size="sm" variant="tertiary" data-batch-actions={line.key} onClick={onEdit}>
             Edit
           </Button>
-          <Button size="sm" variant="destructive" aria-label={'Remove '+line.name} onClick={onRemove}>
-            Remove
+          <Button size="icon" variant="tertiary" aria-label={'Remove '+line.name} title="Remove" onClick={onRemove}>
+            <Trash2 size={17} aria-hidden="true"/>
           </Button>
         </div>
       </div>

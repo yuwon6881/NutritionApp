@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {Trash2} from 'lucide-react';
 import type {Weight} from '../types';
 import {readoutDate} from '../lib/format';
 import {displayWeight,weightLabel,type WeightUnit} from '../lib/units';
@@ -35,7 +36,7 @@ export function WeightDeleteDialog({weight,unit,restoreFocus,onClose,onDelete}:{
       setSaving(false);
     }
   };
-  return <Modal open={open} title="Delete weigh-in?" width="sm" restoreFocus={restoreFocus} onClose={close} onCloseComplete={finishClose} preventDismiss={saving}
+  return <Modal open={open} title="Delete weigh-in?" mark={<Trash2 size={21}/>} width="sm" restoreFocus={restoreFocus} onClose={close} onCloseComplete={finishClose} preventDismiss={saving}
     description={`${displayWeight(weight.kg,unit,1)} ${weightLabel(unit)} · ${readoutDate(weight.date)}`}>
     <p>This removes the weigh-in from your weight history. You can undo for five seconds after deleting.</p>
     {error&&<CardFeedback title="Weigh-in not deleted" message={error}/>}

@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
-import {Search,ScanBarcode,Zap,PencilLine,Star,ArrowLeft,ListChecks,Microscope} from 'lucide-react';
+import {Search,ScanBarcode,Zap,PencilLine,Star,ListChecks,Sparkles} from 'lucide-react';
 import type {LogFoodProps} from './LogFoodProps';
 import type {Entry,Food} from '../types';
 import {prepareImage} from '../lib/image';
@@ -9,6 +9,7 @@ import {aiFoodLineKey,lineFromPer100,lineKey,type BasketLine} from '../lib/foodB
 import {serializePortions,parsePortions} from '../lib/portions';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
+import {useHeldView,useScanHandover} from './useHeldView';
 import {LogFoodSkeleton} from './LogFoodSkeleton';
 import {FoodEditor,type FoodDraft} from './FoodEditor';
 import {RecipeEditor} from './RecipeEditor';
@@ -22,6 +23,8 @@ import {useHistoryWindow} from '../useHistoryWindow';
 import {useFoodBasket} from '../useFoodBasket';
 import {useBackLayer} from '../lib/useBackLayer';
 import {Modal} from './ui/Modal';
+import {ModalBack} from './ui/modalParts';
+import {AiResultBanner,type AiArrival} from './AiResultBanner';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {MotionPanel} from './ui/Motion';
 import {useOpeningFrame} from './ui/useOpeningFrame';
@@ -87,6 +90,7 @@ export function LogFood({
   const [draft,setDraft]=useState<Partial<Entry&Food>|undefined>(editing);
   const [saveFood,setSaveFood]=useState<Food|true|false>(false);
   const [labelNote,setLabelNote]=useState('');
+  const [arrival,setArrival]=useState<AiArrival|null>(null);
   const [error,setError]=useState('');
   const standaloneLabelScan=useRef<string|null>(null);
   const {busy,run:runAction,pending:busyPending,reset:resetAction}=useAsyncAction();
@@ -116,6 +120,7 @@ export function LogFood({
       setDraft(editing);
       setSaveFood(false);
       setLabelNote('');
+      setArrival(null);
       setError('');
       setCamera(false);
       searchCache.current.clear();
@@ -155,6 +160,7 @@ export function LogFood({
     zone:store.state!.profile?.timeZone,resetAction,
     onLabel:(food,request)=>{
       const barcodeContext=request.pendingBarcode;
+      setArrival({mode:'label',photo:request.imageBase64,count:1,keys:[]});
       setLabelNote(food.notes||'');
       if(barcodeContext){
         setSaveFood(true);
@@ -168,7 +174,7 @@ export function LogFood({
       }
       go('editor');
     },
-    onBatch:()=>{setDescription('');setPhoto(null);setLabelNote('');go('batch');},
+    onBatch:(request,count)=>{setArrival({mode:request.mode,photo:request.imageBase64,count,keys:Array.from({length:count},(_,index)=>aiFoodLineKey(request.id,index))});setDescription('');setPhoto(null);setLabelNote('');go('batch');},
   });
   // Opened from a finished label: go straight to its review instead of asking for one more tap.
   const reviewedScan=useRef(false);
@@ -381,12 +387,12 @@ export function LogFood({
   const hasSavedScanReview=scan.hasSavedReview;
 
   const selection=<div ref={selectionRef} className="dialog-step food-selection">
-    {selectionPurpose==='recipe'&&<div className="editor-back-nav"><Button type="button" variant="tertiary" size="sm" className="subpage-back-button" onClick={cancelRecipeIngredient}><ArrowLeft size={16} aria-hidden="true"/>Back to recipe</Button></div>}
+    {selectionPurpose==='recipe'&&<ModalBack label="Back to recipe" onClick={cancelRecipeIngredient}/>}
     <SegmentedControl<'search'|'saved'|'barcode'|'ai'> layout="equal" className="section-segments food-methods" label="Food logging method" value={tab} options={[
       {value:'search',label:<><Search size={16}/><span>Search</span></>,ariaLabel:'Search'},
       {value:'saved',label:<><Star size={16}/><span>Your foods</span></>,ariaLabel:'Your foods'},
       {value:'barcode',label:<><ScanBarcode size={16}/><span>Barcode</span></>,ariaLabel:'Barcode'},
-      ...(selectionPurpose==='log'?[{value:'ai' as const,label:<><Microscope size={16}/><span>Analyze</span></>,ariaLabel:'Analyze'}]:[]),
+      ...(selectionPurpose==='log'?[{value:'ai' as const,label:<><Sparkles size={16}/><span>Analyze</span></>,ariaLabel:'Analyze'}]:[]),
     ]} onChange={selectTab}/>
     {basket.arrivals.length>0&&<CardFeedback tone="success" title="Estimate added to your batch" message={openBatchLabel(basket.arrivals)} action={{label:'View batch',onClick:()=>go('batch')}}/>}
     <MotionPanel motionKey={tab} axis="fade" className="food-method-panel">
@@ -440,7 +446,7 @@ export function LogFood({
   </div>;
 
   const child=step==='batch'
-    ?<FoodBasket basket={basket} store={store} date={date} onBack={()=>{selectTab('search');go('selection');}} onSaved={onSaved} initialTime={basket.time} onTimeChange={basket.setTime} onScanAnother={tab==='barcode'?()=>{selectTab('barcode');go('selection');setCamera(true);}:undefined}/>
+    ?<FoodBasket arrival={arrival&&arrival.mode!=='label'?arrival:null} basket={basket} store={store} date={date} onBack={()=>{selectTab('search');go('selection');}} onSaved={onSaved} initialTime={basket.time} onTimeChange={basket.setTime} onScanAnother={tab==='barcode'?()=>{selectTab('barcode');go('selection');setCamera(true);}:undefined}/>
     :step==='detail'&&detailLookup.detail?<FoodDetailReview detail={detailLookup.detail} onBack={leaveDetail} onRetry={()=>void detailLookup.load(detailLookup.detail!.food)} onManual={selectionPurpose==='log'?()=>{
       const food=detailLookup.detail!.food;
       detailLookup.cancel();setSaveFood(false);setDraft({name:food.name,quantity:100,unit:'g',time:newTime()});go('editor');
@@ -455,25 +461,30 @@ export function LogFood({
       onBack={()=>go('selection')}
       onDirtyChange={setStepDirty}
     />
-    :step==='editor'&&draft?<FoodEditor key={JSON.stringify(draft)} initial={draft} title={saveFood?'Save food · per 100 g or ml':editing?'Edit entry':'Review'} labelNote={labelNote} energyUnit={energyUnit} onSave={log} onClose={()=>{if(editing)onClose();else leaveEditor();}} onDirtyChange={setStepDirty}/>
+    :step==='editor'&&draft?<FoodEditor key={JSON.stringify(draft)} initial={draft} title={saveFood?'Save food · per 100 g or ml':editing?'Edit entry':'Review'} labelNote={labelNote} banner={arrival?.mode==='label'&&(standaloneLabelScan.current||pendingBarcode)?<AiResultBanner arrival={arrival}/>:undefined} energyUnit={energyUnit} onSave={log} onClose={editing?undefined:leaveEditor} onDirtyChange={setStepDirty}/>
     :step==='recipe'?<RecipeEditor
       store={store} draft={recipe.draft} onDraftChange={recipe.setDraft} selected={recipe.selected} quantity={recipe.quantity}
       onQuantityChange={recipe.setQuantity} onAddIngredient={recipe.addIngredient} onBeginIngredient={beginRecipeIngredient}
       onCancelIngredient={cancelRecipeIngredient} onClose={cancelRecipe} onSaved={finishRecipe}
     />
     :selection;
+  const handingOver=useScanHandover(analysis.action==='analyze',scan.scanDraft?.status==='submitted')&&step==='selection';
+  const shownChild=useHeldView(child,handingOver);
   const steps:FoodStep[]=['selection','detail','quick','editor','recipe','batch'];
   const previousStep=useRef(step);
   const stepDirection:1|-1=steps.indexOf(step)>=steps.indexOf(previousStep.current)?1:-1;
   useEffect(()=>{previousStep.current=step;},[step]);
-  const animatedChild=<MotionPanel motionKey={step==='detail'?'editor':step} direction={stepDirection} axis="fade">{child}</MotionPanel>;
+  const animatedChild=<MotionPanel motionKey={step==='detail'?'editor':step} direction={stepDirection} axis="fade">{shownChild}</MotionPanel>;
 
   const historyUnavailable=history.error
     ?<div className="dialog-step"><CardFeedback tone="warning" title="Diary date unavailable" message="This date is not on this device yet. Connect to load its history." action={{label:'Retry',onClick:history.retry}}/></div>
     :<LogFoodSkeleton label="Opening this diary date…"/>;
   const readyContent=!basket.ready?<LogFoodSkeleton label="Restoring your unfinished food batch…"/>:basket.storageError?<div className="dialog-step"><CardFeedback title="Could not save batch on this device" message={basket.storageError} action={{label:'Retry saving this batch',onClick:()=>void basket.retrySave().catch(()=>{})}}/>{animatedChild}</div>:animatedChild;
   const resolvedContent=history.state?readyContent:historyUnavailable;
+  const batchAction=step==='selection'&&!handingOver&&basket.lines.length>0?<Button className="batch-header-button" variant="secondary" aria-label={`View batch, ${basket.lines.length} ${basket.lines.length===1?'food':'foods'}`} onClick={()=>go('batch')}><ListChecks size={16} aria-hidden="true"/><span>Batch</span><span className="batch-header-separator" aria-hidden="true">·</span><span className="batch-header-count">{basket.lines.length}</span></Button>:undefined;
+  // Closing resets the draft beneath the dialog; what was on screen leaves with it.
+  const shown=useHeldView({title,description:descriptionText,actions:batchAction,content:resolvedContent},!open);
   return <>
-    <Modal open={open} onClose={onClose} onCancel={cancel} onDiscard={discard} restoreFocus={restoreFocus} title={title} description={descriptionText} headerActions={step==='selection'&&basket.lines.length>0?<Button className="batch-header-button" variant="secondary" aria-label={`View batch, ${basket.lines.length} ${basket.lines.length===1?'food':'foods'}`} onClick={()=>go('batch')}><ListChecks size={16} aria-hidden="true"/><span>Batch</span><span className="batch-header-separator" aria-hidden="true">·</span><span className="batch-header-count">{basket.lines.length}</span></Button>:undefined} dirty={stepDirty||recipeDirty} width="lg" className="food-modal">{resolvedContent}</Modal>
+    <Modal open={open} onClose={onClose} onCancel={cancel} onDiscard={discard} restoreFocus={restoreFocus} title={shown.title} description={shown.description} headerActions={shown.actions} dirty={stepDirty||recipeDirty} width="lg" className="food-modal">{shown.content}</Modal>
   </>;
 }

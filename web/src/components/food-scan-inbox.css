@@ -1,2 +1,16 @@
-.food-scan-inbox{display:grid;gap:10px;margin-bottom:16px}
-.food-scan-inbox .card-feedback{margin:0}
+/* Estimates that finish while the person is elsewhere: one compact card each, its next step tinted. */
+.food-scan-inbox { display: grid; gap: 10px; margin-bottom: 16px; }
+.food-scan-inbox .card-feedback { position: relative; align-items: center; margin: 0; padding: 14px 16px; overflow: hidden; border-radius: var(--radius); animation: dialogRise var(--motion-layout) var(--motion-ease); }
+.food-scan-inbox .card-feedback-icon { width: 40px; height: 40px; flex-basis: 40px; border-radius: 13px; }
+.food-scan-inbox .card-feedback-copy { gap: 1px; }
+.food-scan-inbox .card-feedback strong { font-size: var(--text-base); font-weight: 700; }
+.food-scan-inbox .card-feedback p { line-height: 1.45; }
+.food-scan-inbox .card-feedback :is(.card-feedback-content > .button, .card-feedback-actions > .button:last-child) { border-color: transparent; background: var(--primary-tint); color: var(--primary-ink); }
+/* Under way: a light along the card's lower edge, still under reduced motion. */
+.food-scan-inbox .card-feedback.info:not(:has(.button))::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg, transparent, var(--primary), transparent) 0 0 / 42% 100% no-repeat; animation: scanInboxRun 2.2s ease-in-out infinite; }
+@keyframes scanInboxRun { from { background-position: -80% 0; } to { background-position: 180% 0; } }
+@media (max-width: 639px) {
+  .food-scan-inbox .card-feedback { align-items: flex-start; }
+  .food-scan-inbox .card-feedback-content { gap: 10px; }
+  .food-scan-inbox .card-feedback .button, .food-scan-inbox .card-feedback-actions { justify-self: start; }
+}

@@ -64,6 +64,7 @@ export function IncomingPhoto({ accountId, displayName, initialDate, blocked, on
   const [open, setOpen] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [preview, setPreview] = useState<string>();
   const current = useRef(true);
 
   useEffect(() => {
@@ -132,6 +133,19 @@ export function IncomingPhoto({ accountId, displayName, initialDate, blocked, on
     return () => window.clearTimeout(timer);
   }, [image?.id, image?.createdAt]);
 
+  // Only a browser share is already a file here; a native one stays on its side of the bridge until attached.
+  useEffect(() => {
+    if (image?.source !== 'pwa') return;
+    let url: string | undefined;
+    let active = true;
+    void readPwaIncomingFile(image.id).then(file => {
+      if (!active) return;
+      url = URL.createObjectURL(file);
+      setPreview(url);
+    }).catch(() => undefined);
+    return () => { active = false; setPreview(undefined); if (url) URL.revokeObjectURL(url); };
+  }, [image?.id, image?.source]);
+
   const discard = async () => {
     if (!image) return;
     setBusy(true);
@@ -167,15 +181,15 @@ export function IncomingPhoto({ accountId, displayName, initialDate, blocked, on
   if (!image) return error ? <CardFeedback title="Shared photo" message={error}/> : null;
   if (blocked || !open) return <CardFeedback tone="info" title="Shared photo waiting" message="Close the food editor to confirm its account, date and scan type."
     action={{ label: 'Review photo', disabled: blocked, onClick: () => setOpen(true) }}/>;
-  return <Modal open={open} title="Attach shared photo" onClose={() => setOpen(false)} preventDismiss={busy} width="sm">
-    <p>Destination account: <strong>{displayName}</strong></p>
+  return <Modal open={open} title="Attach shared photo" description={`For ${displayName}’s diary`} onClose={() => setOpen(false)} preventDismiss={busy} width="sm">
+    {preview && <figure className="shared-photo"><img src={preview} alt="The shared photo" onError={() => setPreview(undefined)}/></figure>}
     <DatePicker label="Diary date" value={date} onChange={setDate} disabled={busy}/>
     <SegmentedControl label="Use image as" value={mode} onChange={setMode}
       options={[{ value: 'photo', label: 'Meal photo', disabled: busy }, { value: 'label', label: 'Nutrition label', disabled: busy }]}/>
-    <p>The image stays on this device until you request an estimate or label reading in the food editor.</p>
-    {replaces && <p>This date already has a saved scan draft. Replace it only if you no longer need it.</p>}
+    <p className="source">The image stays on this device until you request an estimate or label reading in the food editor.</p>
+    {replaces && <CardFeedback tone="warning" message="This date already has a saved scan draft. Replace it only if you no longer need it."/>}
     {error && <CardFeedback title="Photo not attached" message={error}/>}
-    <div className="actions">
+    <div className="modal-actions">
       <Button variant="secondary" disabled={busy} onClick={() => void discard()}>{replaces ? 'Keep existing' : 'Discard'}</Button>
       <Button variant="primary" disabled={busy || !checked} onClick={() => void attach()}>{busy ? 'Attaching…' : replaces ? 'Replace draft' : 'Attach photo'}</Button>
     </div>
