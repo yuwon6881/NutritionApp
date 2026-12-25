@@ -70,8 +70,13 @@ test('food, recipe and image actions explain invalid drafts without queuing writ
   await expect(page.getByText('Enter recipe name.')).toBeVisible();await expect(page.getByText('Add at least one ingredient.')).toBeVisible();expect(writes).toBe(1);
   await page.reload();await food(page);await page.getByRole('button',{name:'Analyze',exact:true}).click();
   await page.getByRole('button',{name:'Analyze meal'}).click();await expect(page.getByText('Enter meal description and portions.')).toBeVisible();
-  await page.getByRole('group',{name:'How would you like to log?',exact:true}).getByRole('button',{name:'Nutrition label',exact:true}).click();await page.getByRole('button',{name:'Analyze label'}).click();
-  await expect(page.getByText('Choose a photo before continuing.')).toBeVisible();
+  await page.getByRole('group',{name:'How would you like to log?',exact:true}).getByRole('button',{name:'Nutrition label',exact:true}).click();
+  // With no photo there is nothing to analyze yet: the dialog offers the two ways to add one instead.
+  const dialog=page.getByRole('dialog',{name:'Log food',exact:true});
+  await expect(dialog.getByRole('button',{name:'Take photo',exact:true})).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Upload photo',exact:true})).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Analyze label'})).toHaveCount(0);
+  expect(writes).toBe(1);
 });
 
 test('reviews a conflicting diary edit from Food Log and applies it against the saved revision',async({page,context})=>{
