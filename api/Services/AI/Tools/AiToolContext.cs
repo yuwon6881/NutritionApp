@@ -30,6 +30,7 @@ public sealed class AiEvidenceLedger
 {
     public const string Food = "food";
     public const string FoodLog = "foodLog";
+    public const string FoodNames = "foodName";
     public const string Weight = "weight";
     public const string Fasting = "fasting";
     public const string Coaching = "coaching";
@@ -51,7 +52,7 @@ public sealed class AiEvidenceLedger
     public void RecordFood(string id, string name)
     {
         Record(Food, id);
-        Record("foodName", name);
+        Record(FoodNames, name);
         Record($"foodName:{id}", name);
     }
 

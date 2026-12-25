@@ -69,7 +69,7 @@ public sealed class GetCoachingHistoryTool(AppDb db) : IAiTool
                 date = p.Date.ToString("yyyy-MM-dd"),
                 decision = p.Decision switch
                 {
-                    "completed" => "goal phase completed; moved to maintenance",
+                    "completed" => "goal phase completed; targets stay until the next plan is accepted",
                     "await-trend" => "goal weight reached on the scale; waiting for the trend to confirm",
                     _ => p.Decision
                 },
@@ -110,8 +110,8 @@ public sealed class GetCoachingHistoryTool(AppDb db) : IAiTool
             trackingMode = profile.PhaseMode,
             phaseStart = profile.PhaseStart?.ToString("yyyy-MM-dd"),
             durationWeeks = profile.DurationWeeks,
-            targetWeight = Weight(profile.TargetWeightKg, context),
-            phaseStartWeight = Weight(profile.PhaseStartWeightKg, context),
+            targetWeight = AiNutritionValues.Weight(profile.TargetWeightKg, context),
+            phaseStartWeight = AiNutritionValues.Weight(profile.PhaseStartWeightKg, context),
             goalRatePercentPerWeek = profile.GoalRatePercent,
             activityLevel = profile.ActivityLevel is { } level ? ActivityLevels.Label(level) : null,
             sex = string.IsNullOrEmpty(profile.Sex) ? null : profile.Sex,
@@ -128,7 +128,4 @@ public sealed class GetCoachingHistoryTool(AppDb db) : IAiTool
     }
 
     private static double? Round(double? value) => value.HasValue ? Math.Round(value.Value) : null;
-
-    private static double? Weight(double? kg, AiToolContext context) => kg is not { } value ? null
-        : Math.Round(context.WeightUnit.Equals("lb", StringComparison.OrdinalIgnoreCase) ? value * 2.20462 : value, 1);
 }

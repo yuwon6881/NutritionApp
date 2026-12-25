@@ -75,7 +75,9 @@ public sealed class AskAiCoachingHistoryTests
             Assert.Equal(Math.Round(2700 * 4.184), plans[0]!["estimatedExpenditure"]!.GetValue<double>());
             Assert.Equal("lose", plans[0]!["goal"]!.GetValue<string>());
             Assert.Equal("kept current targets", node["checkInDecisions"]![0]!["decision"]!.GetValue<string>());
-            Assert.StartsWith("goal phase completed", node["phaseDecisions"]![0]!["decision"]!.GetValue<string>());
+            // Completing a goal keeps the current targets until the next plan is accepted.
+            Assert.Equal("goal phase completed; targets stay until the next plan is accepted",
+                node["phaseDecisions"]![0]!["decision"]!.GetValue<string>());
 
             var goal = node["goal"]!;
             Assert.Equal(Math.Round(80 * 2.20462, 1), goal["targetWeight"]!.GetValue<double>());

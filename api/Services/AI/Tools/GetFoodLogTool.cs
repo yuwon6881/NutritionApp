@@ -53,6 +53,8 @@ public sealed class GetFoodLogTool : IAiTool
         }
 
         context.Evidence.RecordAll(AiEvidenceLedger.FoodLog, entries.Select(e => e.Id.ToString()));
+        // "Log yesterday's lunch again" opens a food search for a name the user logged, so those names are evidence too.
+        context.Evidence.RecordAll(AiEvidenceLedger.FoodNames, entries.Select(e => e.Name));
 
         var items = entries.Select(e => new
         {

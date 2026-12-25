@@ -11,10 +11,11 @@ internal static class AiNutritionValues
     public static double? Energy(double? kcal, AiToolContext context) =>
         kcal.HasValue ? Math.Round(kcal.Value * (context.EnergyUnit == "kj" ? 4.184 : 1)) : null;
 
+    public static double? Weight(double? kg, AiToolContext context, int decimals = 1) => kg is not { } value ? null
+        : Math.Round(context.WeightUnit.Equals("lb", StringComparison.OrdinalIgnoreCase) ? value * 2.20462 : value, decimals);
+
     public static double? Sum(IReadOnlyList<DiaryEntry> entries, Func<DiaryEntry, double?> nutrient) =>
         entries.Any(e => !nutrient(e).HasValue) ? null : Math.Round(entries.Sum(e => nutrient(e) ?? 0), 1);
-
-
 }
 
 public sealed class GetDailySummaryTool(AppDb db) : IAiTool

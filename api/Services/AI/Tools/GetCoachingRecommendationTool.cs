@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Nutrition.Api.Domain;
 using Nutrition.Api.Services;
 
 namespace Nutrition.Api.Services.AI.Tools;
@@ -13,7 +14,7 @@ public sealed class GetCoachingRecommendationTool : IAiTool
     }
 
     public string Name => "get_coaching_recommendation";
-    public string Description => "Get current coaching status, check-in preview, and recommended calorie/macro adjustments.";
+    public string Description => "Get current coaching status, the check-in proposal with its calorie/macro changes, estimated expenditure, and the evidence behind it. targetLimit says a limit set the target: weekly_step (at most 100 kcal a week, so more may follow) or minimum (the lowest target allowed).";
 
     public JsonObject ParametersSchema => new()
     {
@@ -30,7 +31,7 @@ public sealed class GetCoachingRecommendationTool : IAiTool
         {
             preview = await _coachingService.Preview(cancellationToken);
         }
-        catch (Nutrition.Api.Domain.DomainException)
+        catch (DomainException)
         {
             return AiToolResult.Of(new
             {
@@ -49,11 +50,16 @@ public sealed class GetCoachingRecommendationTool : IAiTool
             available = true,
             eligible = result.Eligible,
             explanation = result.Explanation,
-            evidence = result.Evidence,
+            evidence = Evidence(result.Evidence, context),
             adaptive = result.Adaptive,
             energyUnit = context.EnergyUnit,
+            weightUnit = context.WeightUnit,
+            estimatedExpenditure = AiNutritionValues.Energy(result.Expenditure, context),
             effectiveGoal = result.EffectiveGoal,
+            goalRatePercent = result.GoalRatePercent,
             targetCalories = AiNutritionValues.Energy(result.Calories, context),
+            targetLimit = result.TargetLimit,
+            dailyTargetCalories = Weekdays(result.DailyCalories, context),
             targetProtein = result.Protein.HasValue ? Math.Round(result.Protein.Value) : (double?)null,
             targetFat = result.Fat.HasValue ? Math.Round(result.Fat.Value) : (double?)null,
             targetCarbs = result.Carbs.HasValue ? Math.Round(result.Carbs.Value) : (double?)null,
@@ -65,6 +71,8 @@ public sealed class GetCoachingRecommendationTool : IAiTool
             {
                 previousCalories = AiNutritionValues.Energy(diff.PreviousCalories, context),
                 proposedCalories = AiNutritionValues.Energy(diff.ProposedCalories, context),
+                previousExpenditure = AiNutritionValues.Energy(diff.PreviousExpenditure, context),
+                proposedExpenditure = AiNutritionValues.Energy(diff.ProposedExpenditure, context),
                 previousProtein = diff.PreviousProtein.HasValue ? Math.Round(diff.PreviousProtein.Value) : (double?)null,
                 proposedProtein = diff.ProposedProtein.HasValue ? Math.Round(diff.ProposedProtein.Value) : (double?)null,
                 previousCarbs = diff.PreviousCarbs.HasValue ? Math.Round(diff.PreviousCarbs.Value) : (double?)null,
@@ -74,4 +82,38 @@ public sealed class GetCoachingRecommendationTool : IAiTool
             }
         });
     }
+
+    // Stored evidence is in kcal and kg; the model is told one unit pair, so every figure follows it.
+    private static object? Evidence(EnergyEvidence? evidence, AiToolContext context) => evidence == null ? null : new
+    {
+        windowDays = evidence.WindowDays,
+        loggedDays = evidence.LoggedDays,
+        coverage = Math.Round(evidence.Coverage, 2),
+        weighIns = evidence.WeighIns,
+        weighInSpanDays = evidence.WeighInSpanDays,
+        meanIntake = evidence.LoggedDays == 0 ? null : AiNutritionValues.Energy(evidence.MeanIntake, context),
+        weightTrendPerWeek = AiNutritionValues.Weight(evidence.SlopeKgPerDay * 7, context, 2),
+        weightNoise = AiNutritionValues.Weight(evidence.NoiseKg, context, 2),
+        waterFlaggedDays = evidence.WaterFlaggedDays,
+        confidence = Math.Round(evidence.Confidence, 2),
+        contextExcluded = evidence.ContextExcluded,
+        contextReinstated = evidence.ContextReinstated,
+        contextSettling = evidence.ContextSettling,
+        unloggedDays = evidence.UnloggedDays,
+        unloggedMeanIntake = AiNutritionValues.Energy(evidence.UnloggedMeanIntake, context),
+        unloggedTrendGap = AiNutritionValues.Energy(evidence.UnloggedTrendGap, context),
+        lowLoggedDays = evidence.LowLoggedDays
+    };
+
+    // The coach stores seven targets from Monday; name them so a model cannot start the week on another day.
+    private static object? Weekdays(IReadOnlyList<int>? daily, AiToolContext context) => daily is not { Count: 7 } ? null : new
+    {
+        monday = AiNutritionValues.Energy(daily[0], context),
+        tuesday = AiNutritionValues.Energy(daily[1], context),
+        wednesday = AiNutritionValues.Energy(daily[2], context),
+        thursday = AiNutritionValues.Energy(daily[3], context),
+        friday = AiNutritionValues.Energy(daily[4], context),
+        saturday = AiNutritionValues.Energy(daily[5], context),
+        sunday = AiNutritionValues.Energy(daily[6], context)
+    };
 }

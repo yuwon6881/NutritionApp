@@ -14,7 +14,7 @@ public sealed class GetWeightTrendTool : IAiTool
     }
 
     public string Name => "get_weight_trend";
-    public string Description => "Get scale weigh-ins and smoothed trend weights (the same trend the Progress screen charts) over a recent time period.";
+    public string Description => "Get scale weigh-ins and smoothed trend weights (the same trend the Progress screen charts) over a recent time period. A weigh-in left out of the trend has outsideTrend instead of trendWeight: the temporary factor the user marked, or \"outlier\"; the trend itself is still current.";
 
     public JsonObject ParametersSchema => new()
     {
@@ -45,7 +45,7 @@ public sealed class GetWeightTrendTool : IAiTool
         // show the same value for a date. The stored coach snapshot is a point-in-time input, not this.
         var chart = (await WeightHistory.Compute(_db, fromDate, context.Today,
                 history => (ProgressSummaryService.WeightPoints(history, fromDate), (DateOnly?)fromDate), cancellationToken))
-            .ToDictionary(point => point.Date, point => point.TrendKg);
+            .ToDictionary(point => point.Date);
 
         context.Evidence.RecordAll(AiEvidenceLedger.Weight, weights.Select(w => w.Id.ToString()));
 
@@ -53,8 +53,9 @@ public sealed class GetWeightTrendTool : IAiTool
         {
             id = w.Id.ToString(),
             date = w.Date.ToString("yyyy-MM-dd"),
-            scaleWeight = ConvertWeight(w.Kg, context.WeightUnit),
-            trendWeight = chart.GetValueOrDefault(w.Date) is double trend ? ConvertWeight(trend, context.WeightUnit) : (double?)null,
+            scaleWeight = AiNutritionValues.Weight(w.Kg, context),
+            trendWeight = AiNutritionValues.Weight(chart.GetValueOrDefault(w.Date)?.TrendKg, context),
+            outsideTrend = chart.GetValueOrDefault(w.Date)?.OutsideTrend,
             context = w.Context
         }).ToList();
 
@@ -67,12 +68,5 @@ public sealed class GetWeightTrendTool : IAiTool
             currentTrendWeight = currentTrend,
             points
         });
-    }
-
-    private static double ConvertWeight(double weightKg, string unit)
-    {
-        if (unit.Equals("lb", StringComparison.OrdinalIgnoreCase))
-            return Math.Round(weightKg * 2.20462, 1);
-        return Math.Round(weightKg, 1);
     }
 }

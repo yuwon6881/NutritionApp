@@ -13,7 +13,7 @@ public sealed class GetExpenditureTrendTool : IAiTool
     }
 
     public string Name => "get_expenditure_trend";
-    public string Description => "Get daily energy expenditure (TDEE) estimates, calorie targets, and goal trajectory.";
+    public string Description => "Get daily energy expenditure (TDEE) estimates. suggestedCalories is advisory, what the estimate alone would suggest that day; the targets the user follows come from get_daily_summary. held marks days the estimate could not update. The goal is listed on the first day and where it changes.";
 
     public JsonObject ParametersSchema => new()
     {
@@ -43,14 +43,18 @@ public sealed class GetExpenditureTrendTool : IAiTool
 
         var latest = filtered.LastOrDefault() ?? estimates.LastOrDefault();
 
-        var points = filtered.Select(e => new
+        // Ninety days must fit one bounded result, so a value that repeats is stated only where it changes.
+        bool GoalStarts(int index) => index == 0 || filtered[index].EffectiveGoal != filtered[index - 1].EffectiveGoal
+            || Math.Abs(filtered[index].GoalRatePercent - filtered[index - 1].GoalRatePercent) > 1e-9;
+        var points = filtered.Select((e, index) => new
         {
             date = e.Date.ToString("yyyy-MM-dd"),
             expenditure = AiNutritionValues.Energy(e.Expenditure, context),
             suggestedCalories = AiNutritionValues.Energy(e.SuggestedCalories, context),
             confidence = Math.Round(e.Confidence, 2),
-            effectiveGoal = e.EffectiveGoal,
-            goalRatePercent = Math.Round(e.GoalRatePercent, 2)
+            held = e.HoldReason != null ? true : (bool?)null,
+            effectiveGoal = GoalStarts(index) ? e.EffectiveGoal : null,
+            goalRatePercent = GoalStarts(index) ? Math.Round(e.GoalRatePercent, 2) : (double?)null
         }).ToList();
 
         return AiToolResult.Of(new

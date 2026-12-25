@@ -92,7 +92,7 @@ public sealed class AiActionProposer(AiToolContext toolContext) : IAiActionPropo
                             ?? throw new AiToolArgumentException("Supply a verified food name as query for this foodId.");
                     if (query != null)
                     {
-                        if (!_toolContext.Evidence.Contains("foodName", query))
+                        if (!_toolContext.Evidence.Contains(AiEvidenceLedger.FoodNames, query))
                             throw new AiToolArgumentException("query must be a food name returned by a tool this turn.");
                         payload["query"] = query;
                     }
