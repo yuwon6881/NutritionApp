@@ -73,5 +73,5 @@
 .weight-history-panel .card-feedback{margin-top:12px}
 @media(min-width:1024px){
   /* Two columns fill the panel instead of leaving the right half empty. */
-  .weigh-in-list,.weigh-in-outline{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}
+  .weigh-in-list,.weigh-in-outline{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
 }
