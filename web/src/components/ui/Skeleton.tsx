@@ -59,13 +59,16 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
       <section className="dashboard-section">
         <p className="dashboard-section-title">Insights &amp; analytics</p>
         <div className="panel week-outline">
-          <div className="week-nutrition-heading"><p className="dashboard-card-title">This week</p><SkeletonBlock width={180} height={13}/></div>
+          <p className="dashboard-card-title week-nutrition-title">This week</p>
           <div className="week-nutrition-days">{WEEK_DAYS.map((day,index)=><div key={index} className="week-day">
             <span className="week-day-bars">{[0,1,2,3].map(bar=><span key={bar} className="week-day-bar"/>)}</span>
             <span className="week-day-name">{day}</span>
             <SkeletonBlock width={18} height={13} className="skeleton-centred"/>
           </div>)}</div>
-          <div className="week-nutrition-readout">{WEEK_FIGURES.map(name=><div key={name} className="week-nutrition-figure"><SkeletonBlock width="60%" height={12}/><SkeletonBlock width="80%" height={22}/></div>)}</div>
+          <div className="week-nutrition-readout">
+            <div className="week-nutrition-caption"><SkeletonBlock width={96} height={14}/></div>
+            <div className="week-nutrition-figures">{WEEK_FIGURES.map(name=><div key={name} className="week-nutrition-figure"><SkeletonBlock width="60%" height={12}/><SkeletonBlock width="80%" height={22}/></div>)}</div>
+          </div>
         </div>
       </section>
     </div>

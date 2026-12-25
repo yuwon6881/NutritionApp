@@ -84,6 +84,19 @@ export function cleanTrend(points:readonly SignalPoint[],today:string,windowDays
   return trend(counted.filter(point=>!flags.has(point.date)));
 }
 
+export type TrendOutcome='counted'|'until-confirmed'|'unless-confirmed';
+
+/**
+ * What saving this weigh-in does to the trend: a temporary reason leaves the day out unless later weigh-ins stay
+ * there; otherwise the outlier filter may hold it back until they do.
+ */
+export function trendOutcome(kg:number,date:string,context:WeightContextCode|'',weights:readonly Weight[],excludeId?:string):TrendOutcome{
+  const entered={date,kg,context:context||null};
+  const points=[...weights.filter(weight=>!weight.deleted&&weight.id!==excludeId&&weight.date!==date),entered];
+  if(!countedWeighIns(points).includes(entered))return 'unless-confirmed';
+  return outlierDates(countedWeighIns(points),points.reduce((latest,point)=>point.date>latest?point.date:latest,date)).has(date)?'until-confirmed':'counted';
+}
+
 /**
  * The unusual weigh-in check against the weigh-ins that count toward the trend. An unconfirmed marked
  * day (bloating, a salty meal) is not the level to expect next, or a normal return would read as a drop.

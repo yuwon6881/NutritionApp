@@ -36,6 +36,7 @@
 .swatch-surplus{background:var(--energy)}
 .swatch-deficit{background:var(--muted-foreground)}
 .swatch-scale{background:var(--muted-foreground)}
+.swatch-outside{border:1.5px dashed var(--muted-foreground)}
 .swatch-trend{border-color:var(--weight);border-top-width:3px}
 
 /* Energy: two charts of one period, one scroll position. */

@@ -62,8 +62,12 @@ test('unusual weigh-ins collect an optional context and let the user revise it',
   const salty=chips.getByRole('button',{name:'Salty food',exact:true});
   await expect(chips.getByRole('button',{name:'Dehydration'})).toHaveCount(0);
   await expect(salty).toHaveAttribute('aria-pressed','false');
+  // The note ends with what the trend will do, and follows the chosen reason.
+  const outcome=dialog.locator('.weight-context-outcome');
+  await expect(outcome).toHaveText('Left out of your trend until it lasts a few days.');
   await salty.click();
   await expect(salty).toHaveAttribute('aria-pressed','true');
+  await expect(outcome).toHaveText('Left out of your trend unless it lasts a few days.');
   await salty.click();
   await expect(salty).toHaveAttribute('aria-pressed','false');
   await salty.click();

@@ -7,7 +7,7 @@ import {displayWeight,weightLabel,weightValue} from '../lib/units';
 import {dateAxisOffsets,dateAxisStep,niceTicks} from '../lib/barChart';
 import {dateSpan} from '../lib/chartLabels';
 import {monthYear,shortDate} from '../lib/format';
-import {interpolateWeightTrend} from '../lib/progress';
+import {interpolateWeightTrend,scaleLineRuns} from '../lib/progress';
 import {maintenanceBandKg} from '../lib/maintenanceGoal';
 import {BAR_AXIS_WIDTH,BarChartFrame,BarChartNav} from './ui/BarChartFrame';
 import {useBarViewport,useRevealBar,type BarViewport} from './ui/useBarViewport';
@@ -62,16 +62,23 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
   const line=(points:ProgressWeightPoint[],field:'scaleKg'|'trendKg')=>points.map(point=>`${x(point.date)},${y(point[field]!)}`).join(' ');
   const area=(points:ProgressWeightPoint[])=>`M${x(points[0].date)} ${base} ${points.map(point=>`L${x(point.date)} ${y(point.trendKg!)}`).join(' ')} L${x(points.at(-1)!.date)} ${base} Z`;
   const positions=useMemo(()=>Array.from({length:totalDays+1},(_,index)=>center(index)),[totalDays,slot]);
-  const pointsByDate=useMemo(()=>new Map(interpolateWeightTrend(series).map(point=>[point.date,point])),[series]);
+  const plotted=useMemo(()=>interpolateWeightTrend(series),[series]);
+  const pointsByDate=useMemo(()=>new Map(plotted.map(point=>[point.date,point])),[plotted]);
+  // Newer readings outside the trend leave it where it was: it is held to the last of them, drawn apart from the calculated line.
+  const lastTrend=trendPoints.at(-1);
+  const lastPlotted=plotted.filter(point=>point.trendKg!==null).at(-1);
+  const held=lastTrend&&lastPlotted&&lastPlotted.date>lastTrend.date?[lastTrend,lastPlotted]:null;
+  const scaleRuns=useMemo(()=>scaleLineRuns(series),[series]);
+  const hasOutside=series.some(point=>point.outsideTrend);
   const scrub=useChartScrub(positions,{tapToSelect:true,selectedIndex,onSelectIndex});
   const selectedDate=isoDay(start+scrub.index*DAY);
   const selected=pointsByDate.get(selectedDate);
-  const interpolated=selected?.trendKg!=null&&series.some(point=>point.date===selectedDate&&point.trendKg===null);
+  const interpolated=selected?.trendKg!=null&&!(held&&selectedDate>held[0].date)&&series.some(point=>point.date===selectedDate&&point.trendKg===null);
   const noWeighIn=completeHistory?'No weigh-in':'No weigh-in shown';
   useRevealBar(viewport,scrub.index);
   // Dots shrink with the day width so neighbouring weigh-ins never merge into a smear.
   const dotRadius=Math.max(1.75,Math.min(2.75,slot*.42));
-  const dot=(point:ProgressWeightPoint,isSelected:boolean)=><circle key={`scale-${point.date}`} cx={x(point.date)} cy={y(point.scaleKg)} r={isSelected?5:dotRadius} className={isSelected?'scale-dot is-selected':'scale-dot'}/>;
+  const dot=(point:ProgressWeightPoint,isSelected:boolean)=><circle key={`scale-${point.date}`} cx={x(point.date)} cy={y(point.scaleKg)} r={isSelected?5:dotRadius} className={`scale-dot${point.outsideTrend?' is-outside':''}${isSelected?' is-selected':''}`}/>;
   // Up to 400 dots: scrubbing swaps only the selected one, so React skips the unchanged elements.
   // x and y derive only from these values.
   const dots=useMemo(()=>series.map(point=>dot(point,false)),[series,slot,start,low,high,weightUnit]);
@@ -101,14 +108,15 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
         {[band.low,band.high].map(bound=><line key={bound} className="weight-maintenance-bound" x1={0} x2={contentWidth} y1={y(bound)} y2={y(bound)}/>)}
       </>}
       {ticks.map(value=><line key={value} x1={0} y1={valueY(value)} x2={contentWidth} y2={valueY(value)} className="chart-grid"/>)}
-      {view!=='scale'&&trendPoints.length>1&&<path d={area(trendPoints)} fill={`url(#${gradientId})`} className="trend-area"/>}
+      {view!=='scale'&&trendPoints.length>1&&<path d={area(held?[...trendPoints,held[1]]:trendPoints)} fill={`url(#${gradientId})`} className="trend-area"/>}
       <line x1={x(selectedDate)} x2={x(selectedDate)} y1={TOP-6} y2={base} className="chart-crosshair"/>
       {view!=='trend'&&<>
-        <polyline points={line(series,'scaleKg')} className="scale-line"/>
+        <g className="scale-lines">{scaleRuns.map(run=><polyline key={run.points[0].date} points={line(run.points,'scaleKg')} className={run.loose?'scale-line is-loose':'scale-line'}/>)}</g>
         {series.map((point,index)=>point.date===selectedDate?dot(point,true):dots[index])}
       </>}
       {view!=='scale'&&<>
         {trendPoints.length>1&&<polyline points={line(trendPoints,'trendKg')} className="trend-line"/>}
+        {held&&<polyline points={line(held,'trendKg')} className="trend-held-line"/>}
         {trendPoints.length===1&&trendPoints[0].date!==selectedDate&&<circle cx={x(trendPoints[0].date)} cy={y(trendPoints[0].trendKg!)} r={2.75} className="trend-dot"/>}
         {selected?.trendKg!=null&&<circle cx={x(selected.date)} cy={y(selected.trendKg)} r={5.5} className="trend-dot is-selected"/>}
       </>}
@@ -118,9 +126,10 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
       })}
     </BarChartFrame>
     {view==='trend'&&trendPoints.length===0&&<p className="chart-plot-note">No trend to show yet. Scale weight has the readings.</p>}</div>
-    {(!fixedView||view==='both'||band)&&<ul className="chart-legend" aria-label="Weight chart key">
+    {(!fixedView||view==='both'||band||hasOutside&&view==='scale')&&<ul className="chart-legend" aria-label="Weight chart key">
       {view!=='trend'&&(!fixedView||view==='both')&&<li><span className="legend-dot swatch-scale" aria-hidden="true"/>Scale weigh-in</li>}
       {view!=='scale'&&(!fixedView||view==='both')&&<li><span className="legend-line swatch-trend" aria-hidden="true"/>Trend</li>}
+      {hasOutside&&view!=='trend'&&<li><span className="legend-dot swatch-outside" aria-hidden="true"/>Not in trend</li>}
       {band&&<li><span className="swatch-weight-maintenance" aria-hidden="true"/>Current maintenance range <strong>{rangeLabel}</strong></li>}
     </ul>}</>:<EmptyState icon={Scale} title="No weigh-ins yet" description="Log your weight to see your trend here."/>}
   </section>;

@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {interpolateWeightTrend,progressPeriodOptions,progressRange,projectProgressWeightSummary,projectedProgressRange} from './progress';
+import {interpolateWeightTrend,scaleLineRuns,progressPeriodOptions,progressRange,projectProgressWeightSummary,projectedProgressRange} from './progress';
 import type {Mutation,ProgressWeightSummary,Weight} from '../types';
 
 it('bridges filtered weigh-ins by calendar distance and leaves unbounded trends unknown',()=>{
@@ -10,6 +10,20 @@ it('bridges filtered weigh-ins by calendar distance and leaves unbounded trends 
   expect(series[2].trendKg).toBeNull();
   const pending=series.map(point=>({...point,trendKg:null}));
   expect(interpolateWeightTrend(pending)).toEqual(pending);
+});
+
+it('holds the trend through newest readings outside it, and no further than a trend still being calculated',()=>{
+  const day=(date:number,trendKg:number|null,outsideTrend?:string)=>({date:`2026-03-0${date}`,scaleKg:70,trendKg,outsideTrend});
+  const series=[day(1,null,'stress'),day(2,65),day(3,66),day(4,null,'poor_sleep'),day(5,null,'outlier'),day(6,null)];
+  expect(interpolateWeightTrend(series).map(point=>point.trendKg)).toEqual([null,65,66,66,66,null]);
+});
+
+it('sets the scale line to and from a reading outside the trend apart from the rest',()=>{
+  const series=['2026-03-01','2026-03-02','2026-03-03','2026-03-04','2026-03-05'].map((date,index)=>
+    ({date,scaleKg:70,trendKg:index===2?null:70,...(index===2?{outsideTrend:'outlier'}:{})}));
+  expect(scaleLineRuns(series).map(run=>[run.loose,...run.points.map(point=>point.date.slice(-1))]))
+    .toEqual([[false,'1','2'],[true,'2','3','4'],[false,'4','5']]);
+  expect(scaleLineRuns(series.slice(0,1))).toEqual([]);
 });
 
 describe('progress periods',()=>{
@@ -61,6 +75,22 @@ describe('projectProgressWeightSummary',()=>{
     expect(projected.statistics.trendPending).toBeUndefined();
     expect(projected.statistics.latestTrendKg).toBe(80.2);
     expect(projected.statistics).toMatchObject({count:1,averageKg:80.5,minimumKg:80.5,maximumKg:80.5,trendChangeKg:null});
+  });
+
+  it('keeps the trend figures when the newest reading left in the range is outside the trend',()=>{
+    const summary:ProgressWeightSummary={...baseSummary,statistics:{...baseSummary.statistics,count:3},
+      series:[...baseSummary.series,{date:'2026-03-25',scaleKg:82.4,trendKg:null,outsideTrend:'poor_sleep'}]};
+    const rolled=projectProgressWeightSummary({start:'2026-03-09',end:'2026-03-25'},{...summary,series:[{date:'2026-03-08',scaleKg:79,trendKg:79},...summary.series],
+      statistics:{...summary.statistics,count:4}},[])!;
+    expect(rolled.statistics).toMatchObject({latestKg:82.4,latestTrendKg:80.2});
+    expect(rolled.statistics.trendChangeKg).toBeCloseTo(.2);
+  });
+
+  it('marks a queued weigh-in outside the trend from its temporary reason, and clears the mark with the reason',()=>{
+    const op=(context:string|null)=>({id:'op',kind:'weight',recordId:'w3',expectedRevision:0,delete:false,data:{date:'2026-03-25',kg:82.4,context}}) as Mutation;
+    const newest=(context:string|null)=>projectProgressWeightSummary(range,baseSummary,[op(context)])!.series.at(-1);
+    expect(newest('poor_sleep')).toEqual({date:'2026-03-25',scaleKg:82.4,trendKg:null,outsideTrend:'poor_sleep'});
+    expect(newest('genuine_change')).toEqual({date:'2026-03-25',scaleKg:82.4,trendKg:null});
   });
 
   it('preserves acknowledged edits and deletions until the ranged summary refreshes',()=>{

@@ -10,7 +10,7 @@ import {DatePicker} from './ui/DatePicker';
 import {Modal} from './ui/Modal';
 import {displayWeight,parseWeight,unitsFor,weightLabel} from '../lib/units';
 import {previousWeighIn,savedWeighIn,weightEntryDirty,weightEntryValues} from '../lib/weightEntry';
-import {unusualWeighIn} from '../lib/weightSignal';
+import {trendOutcome,unusualWeighIn} from '../lib/weightSignal';
 import {previousDayUnlogged,recentIntake} from '../lib/weighInEvidence';
 import {targetsForDate} from '../lib/dailyTargets';
 import {weightBounds} from '../lib/weightStepper';
@@ -106,6 +106,7 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
         </div>
       </div>
       {unusual&&<UnusualWeighInNote unusual={unusual} weightUnit={units.weight} energyUnit={units.energy} intake={intake} target={target} unloggedBefore={unloggedBefore}
+        outcome={trendOutcome(parseWeight(values.kg,units.weight),values.date,values.context,state.weights,initial?.id)}
         value={values.context} onChange={context=>setValues(previous=>({...previous,context}))}/>}
       {initial?.source==='google_health'&&<p className="source">Edits stay in Nutrition. Google Health keeps its original.</p>}
       {error&&<p role="alert" className="error">{error}</p>}

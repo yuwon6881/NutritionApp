@@ -76,8 +76,11 @@
   .chart-readout-single dd.is-absent,.chart-readout-single .maintenance-status{font-size:var(--text-sm)}
 }
 
-/* Weight reads one figure on one line; Trend and scale puts its three beside the day once there is room. */
-.weight-chart-panel .chart-readout-single{min-height:52px}
+/* Weight reads one figure on one line, with room for the reason a reading is outside the trend, so no day is
+   taller than another. Trend and scale puts its three figures beside the day once there is room. */
+.weight-chart-panel .chart-readout-single{padding-block:6px}
+.weight-chart-panel .chart-readout-when{gap:0}
+.weight-chart-panel .chart-readout-detail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(min-width:768px){
   .weight-chart-panel .chart-readout.energy-readout{display:flex;align-items:center;justify-content:space-between;gap:24px}
   .weight-chart-panel .energy-readout-head{justify-content:flex-start}

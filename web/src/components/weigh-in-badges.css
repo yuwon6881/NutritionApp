@@ -27,13 +27,7 @@
 }
 
 .weigh-in-change.is-flat {
-  background: var(--muted);
-  border-color: var(--border);
   color: var(--muted-foreground);
-}
-
-:root[data-theme=dark] .weigh-in-change.is-flat {
-  background: var(--raised);
 }
 
 .weigh-in-context {
@@ -63,8 +57,10 @@
   color: var(--weight);
 }
 
-/* "Unsure" is a deliberate non-answer, so it reads as an open outline rather than a filled tag. */
-.weigh-in-context.is-unsure {
+/* "Unsure" is a deliberate non-answer, and a reading outside the trend is the filter's note rather than the
+   person's, so both read as an open outline rather than a filled tag. */
+.weigh-in-context.is-unsure,
+.weigh-in-context.is-outside-trend {
   background: transparent;
   border: 1px dashed var(--control-border);
   color: var(--muted-foreground);

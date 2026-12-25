@@ -6,21 +6,33 @@
   --week-gap: 8px;
 }
 
-.week-nutrition-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
-  margin-bottom: 16px;
+.week-nutrition .week-nutrition-title,
+.week-outline .week-nutrition-title {
+  margin: 0 0 16px;
 }
 
+/* Names the figures it stands over: the average, or the chosen day. One line, so no choice moves them. */
 .week-nutrition-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  min-height: 1.45em;
   margin: 0;
-  font-size: var(--text-md);
+  font-size: var(--text-base);
+  font-weight: 650;
   line-height: 1.45;
-  color: var(--muted-foreground);
+  white-space: nowrap;
+  color: var(--ink-strong);
   font-variant-numeric: tabular-nums;
+}
+
+.week-nutrition-caption small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted-foreground);
 }
 
 .week-nutrition-days {
@@ -147,11 +159,18 @@
 
 .week-nutrition-readout {
   display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.week-nutrition-figures {
+  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin: 18px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+  margin: 0;
 }
 
 .week-nutrition-figure {
@@ -207,25 +226,31 @@
   .week-outline {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr);
-    grid-template-areas: "heading heading" "days readout";
+    grid-template-areas: "title readout" "days readout";
+    grid-template-rows: auto 1fr;
     column-gap: 32px;
     align-items: start;
   }
 
-  .week-nutrition-heading { grid-area: heading; }
+  .week-nutrition-title { grid-area: title; }
   .week-nutrition-days { grid-area: days; }
   .week-nutrition-readout {
     grid-area: readout;
     align-self: stretch;
-    align-content: center;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 20px;
+    align-content: start;
+    gap: 14px;
     margin: 0;
     padding: 0 0 0 28px;
     border-top: 0;
     border-left: 1px solid var(--border);
   }
 
+  /* On the title's baseline, so the card's two halves start level. */
+  .week-nutrition-caption { padding-top: 4px; }
+  .week-nutrition-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+  }
 }
 
 /* Landing cascade: bars grow from the left after their card rises; no transform outlives it. */
@@ -247,13 +272,14 @@
      into it with no gaps, and each day keeps its own inner spacing so the bars stay apart. */
   .week-nutrition,
   .week-outline { --week-gap: 0px; }
-  .week-nutrition-heading { display: grid; }
-  .week-nutrition-heading { gap: 2px; margin-bottom: 8px; }
+  .week-nutrition .week-nutrition-title,
+  .week-outline .week-nutrition-title { margin-bottom: 8px; }
   .week-nutrition-days { margin-inline: -12px; }
   .week-day { padding: 10px 6px 6px; gap: 5px; }
   .week-day-bars { gap: 3px; }
   .week-day-bar { height: 5px; }
-  .week-nutrition-readout { gap: 8px; margin-top: 14px; padding-top: 14px; }
+  .week-nutrition-readout { gap: 10px; margin-top: 14px; padding-top: 12px; }
+  .week-nutrition-figures { gap: 8px; }
   .week-nutrition-figure strong { font-size: var(--text-body); }
   .week-nutrition-figure dd { flex-direction: column; align-items: flex-start; }
   .week-nutrition-figure small { white-space: normal; font-size: var(--text-xs); }

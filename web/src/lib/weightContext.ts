@@ -41,13 +41,16 @@ const quickPickCodes:Record<'up'|'down'|'either',readonly WeightContextCode[]>={
   either:['illness','travel','digestion','genuine_change'],
 };
 
-/** Quick picks are the first chips read, so the longer rule labels get short forms here. The rules keep the full text. */
-const quickPickLabels:Partial<Record<WeightContextCode,string>>={
+/** Short forms for the first chips and the chart readout, where the longer rule labels do not fit. The rules keep the full text. */
+const shortLabels:Partial<Record<WeightContextCode,string>>={
   high_carb:'High-carb day',
   dehydration:'Dehydration',
   low_carb:'Low-carb day',
   digestion:'Digestion',
   genuine_change:'A genuine change',
+  hard_training:'Hard training',
+  bloating:'Bloating',
+  other_temporary:'Temporary factor',
 };
 
 export interface WeightContextChoices {
@@ -60,7 +63,7 @@ export function weightContextChoicesFor(direction:'up'|'down'|'either'):WeightCo
   const options=weightContextOptionsFor(direction);
   const quickCodes=quickPickCodes[direction];
   return {
-    quick:quickCodes.flatMap(code=>options.some(option=>option.value===code)?[{value:code,label:quickPickLabels[code]??weightContextLabel(code)}]:[]),
+    quick:quickCodes.flatMap(code=>options.some(option=>option.value===code)?[{value:code,label:shortLabels[code]??weightContextLabel(code)}]:[]),
     more:options.filter(option=>!quickCodes.includes(option.value)),
   };
 }
@@ -148,4 +151,9 @@ export function unusualWeightDifference(
 
 export function weightContextLabel(context:WeightContextCode|undefined|null){
   return weightContextRule(context)?.label??'';
+}
+
+/** Names why a weigh-in is outside the trend: the reason saved with it, or that it stood apart from its neighbours. */
+export function outsideTrendLabel(reason:string){
+  return shortLabels[reason as WeightContextCode]??(weightContextLabel(reason as WeightContextCode)||'Unusual reading');
 }

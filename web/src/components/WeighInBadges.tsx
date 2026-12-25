@@ -1,4 +1,4 @@
-import {Check,CircleHelp,Clock,Minus,TrendingDown,TrendingUp} from 'lucide-react';
+import {Check,CircleDashed,CircleHelp,Clock,Minus,TrendingDown,TrendingUp} from 'lucide-react';
 import type {WeightContextCode} from '../types';
 import {number} from '../lib/format';
 import {weightContextRule} from '../lib/weightContext';
@@ -14,6 +14,14 @@ export function WeighInChange({change,unit}:{change:number;unit:string}){
     <Icon size={12} strokeWidth={2.5} aria-hidden="true"/>
     <span className="weigh-in-change-amount">{`${up?'+':'−'}${amount} ${unit}`}</span>
     <span className="sr-only"> from the previous weigh-in</span>
+  </span>;
+}
+
+/** A reading the outlier filter holds back until later weigh-ins confirm it. One with a saved reason shows that instead. */
+export function WeighInOutsideTrend(){
+  return <span className="weigh-in-badge weigh-in-context is-outside-trend">
+    <CircleDashed size={12} strokeWidth={2.25} aria-hidden="true"/>
+    <span className="weigh-in-context-label">Not in trend</span>
   </span>;
 }
 

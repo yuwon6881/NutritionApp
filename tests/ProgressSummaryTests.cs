@@ -251,4 +251,35 @@ public sealed class ProgressSummaryTests
         var all=await service.Get("all",default);
         Assert.Null(all.Weight.Previous);
     }
+
+    [Theory]
+    [InlineData("poor_sleep","poor_sleep")]
+    [InlineData(null,WeightSignal.OutlierReason)]
+    [InlineData("genuine_change",WeightSignal.OutlierReason)]
+    public async Task A_newest_weigh_in_outside_the_trend_says_why_and_keeps_the_latest_trend(string? context,string reason)
+    {
+        await using var connection=new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db=new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var user=await TestUsers.CreateAsync(db,"outside-trend-user");
+        user.ProfileJson=Json.Write(new Profile{Age=30,HeightCm=175,WeightKg=68,Sex="male",Activity=1.4,Goal="maintain",Maintenance=2400,TimeZone="Asia/Kuala_Lumpur"});
+        user.Revision=1;db.CurrentUser=user.Id;
+        var current=ProfileClock.Today(user.ProfileJson);
+        // The period's first day is outside the trend as well: the change is measured between known trend values.
+        for(var i=20;i>0;i--)
+            db.Weights.Add(new Weight{Id=Guid.NewGuid(),UserId=user.Id,Date=current.AddDays(-i),Kg=68-i*.02,Context=i==6?"stress":null,Revision=1});
+        db.Weights.Add(new Weight{Id=Guid.NewGuid(),UserId=user.Id,Date=current,Kg=69.8,Context=context,Revision=1});
+        await db.SaveChangesAsync();
+        using var cache=new MemoryCache(new MemoryCacheOptions{SizeLimit=32});
+        var weight=(await new ProgressSummaryService(db,new ExpenditureTrajectoryService(db),cache).Get("week",default)).Weight;
+
+        var newest=weight.Series[^1];
+        Assert.Equal((69.8,(double?)null,reason),(newest.ScaleKg,newest.TrendKg,newest.OutsideTrend));
+        Assert.Equal(69.8,weight.Statistics.LatestKg);
+        Assert.Equal(weight.Series[^2].TrendKg!.Value,weight.Statistics.LatestTrendKg!.Value,9);
+        var known=weight.Series.Where(point=>point.TrendKg.HasValue).ToArray();
+        Assert.All(known,point=>Assert.Null(point.OutsideTrend));
+        Assert.Equal(known[^1].TrendKg!.Value-known[0].TrendKg!.Value,weight.Statistics.TrendChangeKg!.Value,9);
+    }
 }

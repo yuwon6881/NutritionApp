@@ -2,6 +2,7 @@ import type {ReactNode} from 'react';
 import type {ProgressWeightPoint,WeightUnit} from '../types';
 import {readoutDate} from '../lib/format';
 import {displayWeight,signedWeight,weightLabel} from '../lib/units';
+import {outsideTrendLabel} from '../lib/weightContext';
 import {SingleReadout} from './ChartReadout';
 import type {WeightChartView} from './WeightChart';
 
@@ -10,7 +11,7 @@ export function WeightReadout({id,date,point,interpolated,view,weightUnit,noWeig
   id:string;
   date:string;
   point?:ProgressWeightPoint;
-  /** The trend was read between the surrounding weigh-ins rather than calculated for this day. */
+  /** The trend was read between the surrounding weigh-ins rather than calculated for this day or held from the last one. */
   interpolated:boolean;
   view:WeightChartView;
   weightUnit:WeightUnit;
@@ -19,13 +20,15 @@ export function WeightReadout({id,date,point,interpolated,view,weightUnit,noWeig
   const unit=weightLabel(weightUnit);
   const approx=interpolated?'≈ ':'';
   const trendKg=point?.trendKg;
-  if(view==='scale')return <SingleReadout id={id} date={date} label="Scale" absent={!point}>
+  // A reading outside the trend says why, so a trend that did not follow it never looks broken.
+  const outside=point?.outsideTrend?`${outsideTrendLabel(point.outsideTrend)} · not in trend`:undefined;
+  if(view==='scale')return <SingleReadout id={id} date={date} detail={outside} label="Scale" absent={!point}>
     {point?`${displayWeight(point.scaleKg,weightUnit,1)} ${unit}`:noWeighIn}
   </SingleReadout>;
-  if(view==='trend')return <SingleReadout id={id} date={date} label={interpolated?'Trend (interpolated)':'Trend'} absent={trendKg==null}>
+  if(view==='trend')return <SingleReadout id={id} date={date} detail={outside} label={interpolated?'Trend (interpolated)':'Trend'} absent={trendKg==null}>
     {trendKg!=null?`${approx}${displayWeight(trendKg,weightUnit,1)} ${unit}`:point?'Trend unavailable':noWeighIn}
   </SingleReadout>;
-  const status=!point?noWeighIn:trendKg==null?'Trend unavailable':interpolated?'Trend estimated':null;
+  const status=!point?noWeighIn:outside?<><span className="tab-label-full">{outside}</span><span className="tab-label-short">Not in trend</span></>:trendKg==null?'Trend unavailable':interpolated?'Trend estimated':null;
   const cell=(value:string|null):ReactNode=><dd className={value===null?'is-unknown':undefined}>{value===null?'—':`${value} ${unit}`}</dd>;
   return <div id={id} className="chart-readout energy-readout" aria-live="polite">
     <div className="energy-readout-head">

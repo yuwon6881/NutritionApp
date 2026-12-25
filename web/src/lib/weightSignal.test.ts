@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import type {WeightContextCode} from '../types';
 import {weightContextRules} from './weightContext';
-import {cleanTrend,countedWeighIns,outlierDates,unusualWeighIn,weightSignalPolicy,type SignalPoint} from './weightSignal';
+import {cleanTrend,countedWeighIns,outlierDates,trendOutcome,unusualWeighIn,weightSignalPolicy,type SignalPoint} from './weightSignal';
 
 type Fixture={
   policy:Record<string,number>;
@@ -29,6 +29,24 @@ describe('shared weigh-in context contract',()=>{
       expect(counted.filter(date=>!clean.some(point=>point.date===date))).toEqual(item.outlierDates);
       expect(clean.at(-1)?.kg).toBeCloseTo(item.finalTrendKg,9);
     }
+  });
+});
+
+describe('what saving a weigh-in does to the trend',()=>{
+  const weights=series(()=>80).map(point=>({...point,id:point.date,revision:1,deleted:false}));
+  const today=day(28);
+
+  it('follows the reason: a temporary one leaves the day out, any other waits for the spike to last',()=>{
+    expect(trendOutcome(81.6,today,'poor_sleep',weights)).toBe('unless-confirmed');
+    expect(trendOutcome(81.6,today,'genuine_change',weights)).toBe('until-confirmed');
+    expect(trendOutcome(81.6,today,'',weights)).toBe('until-confirmed');
+    expect(trendOutcome(80.4,today,'',weights)).toBe('counted');
+  });
+
+  it('counts a past reading the later weigh-ins already confirm, and never compares an edit with itself',()=>{
+    const shifted=weights.map((point,index)=>({...point,kg:index<20?80:81.6}));
+    expect(trendOutcome(81.6,day(20),'stress',shifted,day(20))).toBe('counted');
+    expect(trendOutcome(81.6,day(20),'',shifted,day(20))).toBe('counted');
   });
 });
 

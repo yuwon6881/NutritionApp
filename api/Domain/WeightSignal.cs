@@ -129,6 +129,8 @@ public static class WeightSignal
     public const double ThresholdSigma = 3;
     public const double NoiseFloorKg = .3;
     public const double MadScale = 1.4826;
+    /// <summary>The reason given for a weigh-in the statistical filter leaves out of the trend.</summary>
+    public const string OutlierReason = "outlier";
     private const double MinimumDisagreementKgPerWeek = .15;
 
     public static WeightSignalResult Analyze(IReadOnlyList<WeightPoint> weights, DateOnly today, int windowDays = 28)
@@ -176,6 +178,10 @@ public static class WeightSignal
         var flags = LocalOutliers(candidates, windowDays);
         return Coach.Trend(candidates.Where(point => !flags.Contains(point.Date)).Select(point => point with { Context = null }).ToArray());
     }
+
+    /// <summary>Why <see cref="CleanTrend"/> left a weigh-in out: the temporary context saved with it, or the outlier filter.</summary>
+    public static string ReasonOutsideTrend(WeightPoint point)
+        => WeightContextPolicy.IsTemporary(point.Context) ? point.Context! : OutlierReason;
 
     private static List<(DateOnly Date, double Value)> Residuals(IReadOnlyList<WeightPoint> points)
     {

@@ -2,7 +2,7 @@ import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type APIRequestContext,type Locator} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signInApi} from './signIn';
-import {longDate} from '../src/lib/format';
+import {longDate,shortDate,weekdayShort} from '../src/lib/format';
 
 const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
 const headers={Origin:origin,'X-Nutrition-Request':'1'};
@@ -60,11 +60,10 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     }));
 
     // The card opens on the average of the week's past logged days, with today boxed but not selected.
+    // On Monday there is nothing to average yet, so it opens on today.
     const pressed=days.and(page.locator('[aria-pressed="true"]'));
-    await expect(pressed).toHaveCount(0);
-    await expect(caption).toHaveText(weekdayOffset>0
-      ?`Daily average · ${weekdayOffset} logged ${weekdayOffset===1?'day':'days'} before today`
-      :'Daily average · logged days before today appear here');
+    await expect(pressed).toHaveCount(weekdayOffset>0?0:1);
+    await expect(caption).toHaveText(weekdayOffset>0?'Daily average':'Today');
     const initialLayout=await weekLayout();
     const todayButton=week.locator(`[data-selection-key="${current}"]`);
     await expect(todayButton).toHaveAttribute('data-today','true');
@@ -72,7 +71,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     // A tap shows that day's intake against its accepted target.
     await todayButton.click();
     await expect(todayButton).toHaveAttribute('aria-pressed','true');
-    await expect(caption).toHaveText(`Today · ${longDate(current)}`);
+    await expect(caption).toHaveText('Today');
     await expect(card.locator('.week-nutrition-figure.calories strong')).toHaveText('380');
 
     if(weekdayOffset>0){
@@ -81,16 +80,16 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
       await expect(monday).toHaveAccessibleName(new RegExp(`^${longDate(daysAgo(weekdayOffset))}: 380 of no target`));
       await monday.click();
       await expect(monday).toHaveAttribute('aria-pressed','true');
-      await expect(caption).toHaveText(longDate(daysAgo(weekdayOffset)));
+      await expect(caption).toHaveText(`${weekdayShort(daysAgo(weekdayOffset))}, ${shortDate(daysAgo(weekdayOffset))}`);
       await expect(card.locator('.week-nutrition-figure.calories small')).toHaveText('kcal');
       // Selecting the same day again shows the average of the week's past logged days.
       await monday.click();
       await expect(pressed).toHaveCount(0);
-      await expect(caption).toHaveText(`Daily average · ${weekdayOffset} logged ${weekdayOffset===1?'day':'days'} before today`);
+      await expect(caption).toHaveText('Daily average');
       await expect(card.locator('.week-nutrition-figure.calories strong')).toHaveText('380');
     }else{
       await todayButton.click();
-      await expect(caption).toHaveText('Daily average · logged days before today appear here');
+      await expect(caption).toHaveText('Today');
     }
     const selectedLayout=await weekLayout();
     expect(selectedLayout.chartTop).toBeCloseTo(initialLayout.chartTop,1);

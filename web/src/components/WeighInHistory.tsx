@@ -5,7 +5,7 @@ import {displayWeight,weightLabel,type unitsFor} from '../lib/units';
 import {readoutDate,shortDate,weekdayShort} from '../lib/format';
 import {changeSincePrevious,mergeWeighInRows} from '../lib/weighInList';
 import {weightContextLabel} from '../lib/weightContext';
-import {WeighInChange,WeighInContext} from './WeighInBadges';
+import {WeighInChange,WeighInContext,WeighInOutsideTrend} from './WeighInBadges';
 import {Button} from './ui/Button';
 import {EmptyState} from './ui/EmptyState';
 import {ActionSheet,type ActionSheetOption} from './ui/ActionSheet';
@@ -32,6 +32,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
       ?[previous,...series]
       :series;
   },[summary.weight.previous,summary.weight.series,summary.start]);
+  const outliers=useMemo(()=>new Set(summary.weight.series.filter(point=>point.outsideTrend==='outlier').map(point=>point.date)),[summary.weight.series]);
   const [showAll,setShowAll]=useState(false);
   // The period's weigh-in count says whether older rows exist before any page has been read.
   const canLoad=history.hasMore&&(stats.count==null||editable.length<stats.count);
@@ -65,6 +66,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
       {editable.length?<><ul className="weigh-in-list">{shown.map(weight=>{
         const change=changeSincePrevious(comparisonSeries,weight.date,weight.kg,units.weight);
         const context=weightContextLabel(weight.context);
+        const outlier=outliers.has(weight.date);
         const spoken=readoutDate(weight.date);
         return <li className="weigh-in-row" key={weight.id}>
           <time className="weigh-in-date" dateTime={weight.date}><strong>{shortDate(weight.date)}</strong> <span>{weekdayShort(weight.date)}</span></time>
@@ -75,9 +77,10 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
               {weight.source==='google_health'&&<span className="weigh-in-source" title="From Google Health"><CloudDownload size={13} aria-hidden="true"/><span className="sr-only">, from Google Health</span></span>}
             </p>
             {/* Only the earliest weigh-in ever recorded has nothing to compare with, so it shows no change badge. */}
-            {(change!=null||context)&&<p className="weigh-in-meta">
+            {(change!=null||context||outlier)&&<p className="weigh-in-meta">
               {change!=null&&<WeighInChange change={change} unit={unit}/>}
               {context&&<WeighInContext context={weight.context} label={context}/>}
+              {outlier&&<WeighInOutsideTrend/>}
             </p>}
           </div>
           <div className="weigh-in-actions">

@@ -191,7 +191,42 @@ test('the Weight chart bridges filtered scale readings and reads the trend on bo
     const readout=slide.locator('.chart-readout');
     await expect(readout.locator('time')).toHaveAttribute('datetime',daysAgo(offset));
     await expect(readout.locator('dd')).toHaveText(['77 kg',/^≈ 80(?:\.\d)? kg$/, /^−3(?:\.\d)? kg$/]);
+    await expect(readout.locator('.energy-readout-status')).toContainText('Dehydration · not in trend');
     await expect(chart.locator('.trend-dot.is-selected')).toBeVisible();
+  }
+});
+
+test('a newest weigh-in outside the trend holds the trend, says why, and moves nothing',async({page,context})=>{
+  const state=await (await context.request.get('/api/state')).json();
+  const newest=state.weights.find((weight:{date:string})=>weight.date===todayInTestZone());
+  const saved=await context.request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'weight',recordId:newest.id,expectedRevision:newest.revision,
+    delete:false,data:{date:newest.date,kg:82.5,context:'poor_sleep'}}});
+  expect(saved.ok(),await saved.text()).toBeTruthy();
+  await page.reload();
+  const card=page.locator('.weight-progress-card');
+  await expect(card).toBeVisible();
+  const slide=activeSlide(card);
+  const chart=slide.getByRole('group',{name:/^Weight chart\./});
+  const readout=slide.locator('.chart-readout');
+  for(const [width,theme] of [[320,'light'],[390,'dark'],[1440,'dark']] as const){
+    await page.setViewportSize({width,height:900});
+    await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
+    for(const view of [0,1,2]){
+      await showView(card,view);
+      await chart.press('End');
+      await expect(readout.locator('time')).toHaveAttribute('datetime',todayInTestZone());
+      // The figures keep the trend the other weigh-ins give; the reading itself stays in Scale.
+      if(view!==1)await expect(slide.locator('.energy-stats > div').filter({hasText:'Trend weight'}).locator('dd')).toHaveText(/^80\.\d kg$/);
+      if(view===2)await expect(readout.locator('dd')).toHaveText(['82.5 kg',/^80\.\d kg$/,/^\+1\.\d kg$/]);
+      else await expect(readout.locator('.chart-readout-detail')).toHaveText('Poor sleep · not in trend');
+      await expect(chart.locator('.trend-held-line')).toHaveCount(view===1?0:1);
+      await expect(chart.locator('.scale-dot.is-outside.is-selected')).toHaveCount(view===0?0:1);
+      const height=(await readout.boundingBox())!.height;
+      await chart.press('ArrowLeft');
+      await expect(readout.locator('time')).toHaveAttribute('datetime',daysAgo(1));
+      expect((await readout.boundingBox())!.height).toBeCloseTo(height,1);
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
 });
 

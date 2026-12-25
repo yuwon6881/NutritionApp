@@ -6,7 +6,8 @@ using Nutrition.Api.Domain;
 namespace Nutrition.Api.Services;
 
 public sealed record ProgressGrouping(string Weight, string Energy);
-public sealed record ProgressWeightPoint(DateOnly Date, double ScaleKg, double? TrendKg);
+/// <summary>A weigh-in and its trend. <c>OutsideTrend</c> says why a reading has none: its temporary context, or "outlier".</summary>
+public sealed record ProgressWeightPoint(DateOnly Date, double ScaleKg, double? TrendKg, string? OutsideTrend = null);
 public sealed record ProgressWeightStatistics(int Count, double? AverageKg, double? MinimumKg, double? MaximumKg, double? FirstKg, double? LatestKg, double? LatestTrendKg, double? TrendChangeKg);
 public sealed record ProgressWeightSummary(ProgressWeightStatistics Statistics, IReadOnlyList<ProgressWeightPoint> Series, IReadOnlyList<Weight> EditableWeighIns, ProgressWeightPoint? Previous = null);
 public sealed record ProgressEnergyBucket(DateOnly Date, DateOnly End, double? Intake, double? Maintenance, double? Balance, bool Complete, int Days, int LoggedDays, int BalanceDays = 0, double? RecordedBalance = null);
@@ -173,6 +174,8 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
                 .FirstOrDefaultAsync(ct);
         }
         var values = points.Select(item => item.ScaleKg).ToArray();
+        // A newest or oldest reading outside the trend leaves the trend where the others put it; it is not unknown.
+        var trends = points.Where(item => item.TrendKg.HasValue).Select(item => item.TrendKg!.Value).ToArray();
         var statistics = new ProgressWeightStatistics(
             values.Length,
             values.Length == 0 ? null : values.Average(),
@@ -180,8 +183,8 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
             values.Length == 0 ? null : values.Max(),
             values.Length == 0 ? null : values[0],
             values.Length == 0 ? null : values[^1],
-            points.Count == 0 ? null : points[^1].TrendKg,
-            points.Count < 2 ? null : points[^1].TrendKg - points[0].TrendKg);
+            trends.Length == 0 ? null : trends[^1],
+            trends.Length < 2 ? null : trends[^1] - trends[0]);
         var editable = await db.Weights.AsNoTracking()
             .Where(item => !item.Deleted && item.Date >= start && item.Date <= end)
             .OrderByDescending(item => item.Date)
@@ -280,6 +283,8 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         var span = points[^1].Date.DayNumber - points[0].Date.DayNumber + 1;
         var width = (int)Math.Ceiling(span / 99d);
         var keep = new HashSet<ProgressWeightPoint> { points[0], points[^1] };
+        // The chart holds this value through newer readings outside the trend, so it must match the figure above it.
+        if (points.LastOrDefault(p => p.TrendKg.HasValue) is { } latestTrend) keep.Add(latestTrend);
         foreach (var window in points.GroupBy(p => (p.Date.DayNumber - points[0].Date.DayNumber) / width))
         {
             keep.Add(window.MinBy(p => p.ScaleKg)!);
@@ -326,14 +331,15 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
 
     private static DateOnly Monday(DateOnly date) => date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
 
-    /// Show every scale reading and return computed trend values only on dates that contribute to the trend.
+    /// Show every scale reading, with a trend value only on dates that contribute to it and the reason on the others.
     internal static List<ProgressWeightPoint> WeightPoints(IReadOnlyList<WeightPoint> history, DateOnly start)
     {
         if (history.Count == 0) return [];
         using var timing = PerformanceMetrics.Measure("progress.trend");
         var trend = WeightSignal.CleanTrend(history, history[^1].Date).ToDictionary(point => point.Date, point => point.Kg);
-        return history.Where(point => point.Date >= start).Select(point => new ProgressWeightPoint(
-            point.Date, point.Kg, trend.TryGetValue(point.Date, out var kilograms) ? kilograms : null)).ToList();
+        return history.Where(point => point.Date >= start).Select(point => trend.TryGetValue(point.Date, out var kilograms)
+            ? new ProgressWeightPoint(point.Date, point.Kg, kilograms)
+            : new ProgressWeightPoint(point.Date, point.Kg, null, WeightSignal.ReasonOutsideTrend(point))).ToList();
     }
     private sealed record EntryTotal(DateOnly Date, double Calories, int Count);
     private sealed record PlanPoint(DateOnly Date, long Revision, string ResultJson);

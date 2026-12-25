@@ -1,8 +1,8 @@
 /* Charts arrive once, when their card mounts: lines draw from the oldest day to today, bars rise from
    the zero line, and what sits behind them fades in. Nothing repeats, and reduced motion shows the
    finished chart at once (the global rule in index.css). */
-.trend-line,.scale-line,.maintenance-line,.maintenance-trend-line,.coaching-maintenance-line,.coaching-target-line,.coaching-goal-line{animation:chartLineDraw 520ms var(--motion-ease) backwards}
-.trend-area{animation:chartTrendReveal var(--motion-layout) var(--motion-ease) 180ms backwards}
+.trend-line,.scale-lines,.maintenance-line,.maintenance-trend-line,.coaching-maintenance-line,.coaching-target-line,.coaching-goal-line{animation:chartLineDraw 520ms var(--motion-ease) backwards}
+.trend-area,.trend-held-line{animation:chartTrendReveal var(--motion-layout) var(--motion-ease) 180ms backwards}
 .energy-intake,.energy-surplus,.bar-rect{transform-box:fill-box;transform-origin:bottom;animation:chartBarRise var(--motion-layout) var(--motion-ease) backwards}
 .energy-deficit{transform-box:fill-box;transform-origin:top;animation:chartBarRise var(--motion-layout) var(--motion-ease) backwards}
 /* The outsets keep a round cap, and a line that is perfectly flat, clear of the clip. */

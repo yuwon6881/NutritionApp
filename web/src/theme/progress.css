@@ -218,8 +218,13 @@
 .scale-line { stroke: var(--muted-foreground) !important; stroke-width: 1.5px !important; opacity: 0.7 !important; }
 :root[data-theme=dark] .scale-line { opacity: 0.65 !important; }
 
+/* A reading outside the trend stands apart: a loose line to it and an open, broken ring. */
+.scale-line.is-loose { stroke-dasharray: 2 5; stroke-linecap: round; opacity: 0.55 !important; }
+.trend-held-line { fill: none; stroke: var(--weight); stroke-width: 3px; stroke-linecap: round; stroke-dasharray: 1 7; }
+
 .scale-dot { fill: var(--card) !important; stroke: var(--muted-foreground) !important; stroke-width: 2px !important; }
 .trend-dot { fill: var(--weight) !important; stroke: var(--card) !important; stroke-width: 2px !important; }
+.scale-dot.is-outside:not(.is-selected) { stroke-width: 1.5px !important; stroke-dasharray: 2 1.6; opacity: 0.8; }
 .scale-dot.is-selected, .trend-dot.is-selected { stroke: var(--ink-strong) !important; stroke-width: 2.5px !important; }
 
 .maintenance-line, .average-line { stroke: var(--ink-strong) !important; stroke-width: 2px !important; }

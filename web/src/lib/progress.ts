@@ -1,7 +1,12 @@
 import type {Mutation, ProgressPeriod, ProgressWeightPoint, ProgressWeightStatistics, ProgressWeightSummary, Weight} from '../types';
 import {shiftDate} from './energyBalance';
+import {weightContextRule} from './weightContext';
 
-/** Match the line between known trend points without adding filtered scale readings to the trend. */
+/**
+ * The trend as the chart draws it, without adding filtered scale readings to it: a straight line between known
+ * points, then the last known value held through newer readings left outside the trend. A trend still being
+ * calculated stays unknown.
+ */
 export function interpolateWeightTrend(series:readonly ProgressWeightPoint[]):ProgressWeightPoint[]{
   const plotted=[...series];
   let previous:ProgressWeightPoint|undefined;
@@ -19,6 +24,8 @@ export function interpolateWeightTrend(series:readonly ProgressWeightPoint[]):Pr
     previous=point;
     previousIndex=index;
   }
+  if(previous)for(let held=previousIndex+1;held<series.length&&series[held].outsideTrend;held++)
+    plotted[held]={...series[held],trendKg:previous.trendKg};
   return plotted;
 }
 export const progressPeriodOptions:readonly {value:ProgressPeriod;label:string}[]=[
@@ -28,6 +35,25 @@ export const progressPeriodOptions:readonly {value:ProgressPeriod;label:string}[
   {value:'year',label:'One year'},
   {value:'all',label:'All time'},
 ];
+
+/** A saved temporary context keeps a day outside the trend before the server says so. */
+const outsideTrend=(context:Weight['context'])=>weightContextRule(context)?.temporary?{outsideTrend:context}:{};
+
+/**
+ * The scale line in drawing order: solid runs between readings the trend counts, and loose runs to and from
+ * readings outside it, so a one-off spike reads as set apart without breaking the line.
+ */
+export function scaleLineRuns(series:readonly ProgressWeightPoint[]):{loose:boolean;points:ProgressWeightPoint[]}[]{
+  const runs:{loose:boolean;points:ProgressWeightPoint[]}[]=[];
+  for(let index=1;index<series.length;index++){
+    const [from,to]=[series[index-1],series[index]];
+    const loose=Boolean(from.outsideTrend||to.outsideTrend);
+    const run=runs.at(-1);
+    if(run?.loose===loose)run.points.push(to);
+    else runs.push({loose,points:[from,to]});
+  }
+  return runs;
+}
 
 function calendarShift(date:string,months:number){
   const source=new Date(`${date}T00:00:00Z`);
@@ -69,6 +95,8 @@ function weightStatistics(series:readonly ProgressWeightPoint[],complete:boolean
   const values=series.map(point=>point.scaleKg);
   const first=series[0];
   const last=series.at(-1);
+  // Readings outside the trend do not make it unknown: the figures come from the days that have one, as on the server.
+  const trends=trendPending?[]:series.flatMap(point=>point.trendKg===null?[]:[point.trendKg]);
   return {
     count:complete?values.length:null,
     averageKg:complete&&values.length?values.reduce((sum,kg)=>sum+kg,0)/values.length:null,
@@ -76,8 +104,8 @@ function weightStatistics(series:readonly ProgressWeightPoint[],complete:boolean
     maximumKg:complete&&values.length?Math.max(...values):null,
     firstKg:complete?first?.scaleKg??null:null,
     latestKg:complete?last?.scaleKg??null:null,
-    latestTrendKg:trendPending?null:last?.trendKg??null,
-    trendChangeKg:complete&&!trendPending&&series.length>1&&first?.trendKg!=null&&last?.trendKg!=null?last.trendKg-first.trendKg:null,
+    latestTrendKg:trends.at(-1)??null,
+    trendChangeKg:complete&&trends.length>1?trends.at(-1)!-trends[0]:null,
     trendPending
   };
 }
@@ -122,7 +150,8 @@ export function projectProgressWeightSummary(
     const series: ProgressWeightPoint[] = periodWeights.map(w => ({
       date: w.date,
       scaleKg: w.kg,
-      trendKg: null
+      trendKg: null,
+      ...outsideTrend(w.context)
     }));
     const priorWeight = [...localWeights.values()]
       .filter(w => !w.deleted && w.date < range.start)
@@ -139,7 +168,7 @@ export function projectProgressWeightSummary(
   }
 
   const editableMap = new Map<string, Weight>(base.editableWeighIns.map(w => [w.id, { ...w }]));
-  const seriesMap = new Map<string, { scaleKg: number; trendKg: number|null }>(base.series.map(p => [p.date, { scaleKg: p.scaleKg, trendKg: p.trendKg }]));
+  const seriesMap = new Map<string, Omit<ProgressWeightPoint,'date'>>(base.series.map(({date,...point}) => [date, point]));
   if (base.previous && !seriesMap.has(base.previous.date)) {
     seriesMap.set(base.previous.date, { scaleKg: base.previous.scaleKg, trendKg: base.previous.trendKg });
   }
@@ -163,7 +192,7 @@ export function projectProgressWeightSummary(
       invalidateFrom(oldDate);
     }
     if(!row.deleted&&row.date<=range.end){
-      seriesMap.set(row.date,{scaleKg:row.kg,trendKg:null});
+      seriesMap.set(row.date,{scaleKg:row.kg,trendKg:null,...outsideTrend(row.context)});
       editableMap.set(row.id,row);
       invalidateFrom(row.date);
     }
@@ -188,16 +217,13 @@ export function projectProgressWeightSummary(
       const targetKg = data.kg ?? existing?.kg;
       if (targetDate && targetKg != null) {
         invalidateFrom(targetDate);
-        const currentSeries = seriesMap.get(targetDate);
-        seriesMap.set(targetDate, {
-          scaleKg: targetKg,
-          trendKg: currentSeries ? currentSeries.trendKg : null
-        });
+        const context = 'context' in data ? data.context ?? null : existing?.context ?? null;
+        seriesMap.set(targetDate, {scaleKg: targetKg, trendKg: seriesMap.get(targetDate)?.trendKg ?? null, ...outsideTrend(context)});
         editableMap.set(op.recordId, {
           id: op.recordId,
           date: targetDate,
           kg: targetKg,
-          context: 'context' in data ? data.context ?? null : existing?.context ?? null,
+          context,
           revision: op.expectedRevision,
           deleted: false
         });
@@ -219,7 +245,7 @@ export function projectProgressWeightSummary(
   const series: ProgressWeightPoint[] = Array.from(seriesMap.entries())
     .filter(([date]) => date >= range.start && date <= range.end)
     .sort(([d1], [d2]) => d1.localeCompare(d2))
-    .map(([date, val]) => ({ date, scaleKg: val.scaleKg, trendKg: affectedFrom && date >= affectedFrom ? null : val.trendKg }));
+    .map(([date, val]) => ({ date, ...val, trendKg: affectedFrom && date >= affectedFrom ? null : val.trendKg }));
   const priorEntry = Array.from(seriesMap.entries())
     .filter(([date]) => date < range.start)
     .sort(([d1], [d2]) => d1.localeCompare(d2))

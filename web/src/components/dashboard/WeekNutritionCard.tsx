@@ -1,6 +1,6 @@
 import {useMemo,useState,type CSSProperties} from 'react';
 import type {AppState,EnergyUnit} from '../../types';
-import {longDate,number,weekdayShort} from '../../lib/format';
+import {longDate,number,shortDate,weekdayShort} from '../../lib/format';
 import {displayEnergy,energyLabel} from '../../lib/units';
 import {resolveWeekSelection,targetShare,WEEK_AVERAGE,weekAverage,weekNutrition,WEEK_NUTRIENTS,type WeekDay,type WeekNutrient} from '../../lib/weekNutrition';
 import {Button} from '../ui/Button';
@@ -16,6 +16,13 @@ function amount(key:WeekNutrient,value:number|null,energyUnit:EnergyUnit){
 
 function unit(key:WeekNutrient,energyUnit:EnergyUnit){
   return key==='calories'?energyLabel(energyUnit):'g';
+}
+
+/** What the figures cannot say about the chosen day: why they are missing, or why calories have no target yet. */
+function dayNote(day:WeekDay,checkInDue:boolean,current:string){
+  if(day.status==='unknown')return 'Not on this device';
+  if(day.status==='missing')return 'Nothing logged';
+  return checkInDue&&day.date>=current?'Calorie target after check-in':'';
 }
 
 function dayStatusText(day:WeekDay){
@@ -40,9 +47,9 @@ function dayName(day:WeekDay,current:string,energyUnit:EnergyUnit){
 
 /**
  * Nutrition against targets for each day of this Monday-based week, after the
- * MacroFactor dashboard: four bars per day, today boxed. It opens on the average of the
- * week's past logged days, because the card above already gives today's figures; selecting
- * a day shows that day, and selecting it again returns to the average.
+ * MacroFactor dashboard: four bars per day, today boxed. The figures carry their own name: they
+ * open on the average of the week's past logged days, because the card above already gives today's
+ * figures; selecting a day shows that day, and selecting it again returns to the average.
  * Unknown and unlogged days keep empty tracks and say so; nothing reads as zero.
  */
 export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{state:AppState;current:string;energyUnit:EnergyUnit;checkInDue?:boolean}){
@@ -53,15 +60,10 @@ export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{s
   const selected=resolveWeekSelection(choice??(average.days?WEEK_AVERAGE:null),week,current);
   const day=week.find(item=>item.date===selected);
   const readout=day??{intake:average.intake,target:average.target,status:average.days?'known':'missing'};
-  const caption=day
-    ?`${day.date===current?'Today · ':''}${longDate(day.date)}`
-    :average.days?`Daily average · ${average.days} logged ${average.days===1?'day':'days'} before today`:'Daily average';
-  const note=day?dayStatusText(day)||(checkInDue&&day.date>=current?'calorie targets appear after your check-in':''):average.days?'':'logged days before today appear here';
+  const caption=!day?'Daily average':day.date===current?'Today':`${weekdayShort(day.date)}, ${shortDate(day.date)}`;
+  const note=day&&dayNote(day,checkInDue,current);
   return <article className="panel week-nutrition" aria-labelledby="week-nutrition-title">
-    <div className="week-nutrition-heading">
-      <h3 id="week-nutrition-title" className="dashboard-card-title">This week</h3>
-      <p className="week-nutrition-caption" aria-live="polite">{caption}{note&&` · ${note}`}</p>
-    </div>
+    <h3 id="week-nutrition-title" className="dashboard-card-title week-nutrition-title">This week</h3>
     <SelectionIndicator active={selected} className="week-nutrition-days" role="group" ariaLabel="Days this week">
       {week.map(item=>{
         const pressed=item.date===selected;
@@ -74,7 +76,7 @@ export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{s
           className="week-day"
           aria-pressed={pressed}
           aria-label={dayName(item,current,energyUnit)}
-          onClick={()=>setChoice(pressed?WEEK_AVERAGE:item.date)}
+          onClick={()=>setChoice(!pressed?item.date:average.days?WEEK_AVERAGE:null)}
         >
           <span className="week-day-bars" aria-hidden="true">
             {WEEK_NUTRIENTS.map(key=>{
@@ -91,14 +93,17 @@ export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{s
         </Button>;
       })}
     </SelectionIndicator>
-    <dl className="week-nutrition-readout">
-      {WEEK_NUTRIENTS.map(key=><div key={key} className={`week-nutrition-figure ${key}`} data-untargeted={readout.target[key]==null||undefined}>
-        <dt>{LABELS[key]}</dt>
-        <dd>
-          <strong>{readout.status==='future'?'—':amount(key,readout.intake[key],energyUnit)}</strong>
-          <small>{readout.target[key]==null?` ${unit(key,energyUnit)}`:` / ${amount(key,readout.target[key],energyUnit)} ${unit(key,energyUnit)}`}</small>
-        </dd>
-      </div>)}
-    </dl>
+    <div className="week-nutrition-readout">
+      <p className="week-nutrition-caption" aria-live="polite">{caption}{note&&<> <small>{note}</small></>}</p>
+      <dl className="week-nutrition-figures">
+        {WEEK_NUTRIENTS.map(key=><div key={key} className={`week-nutrition-figure ${key}`} data-untargeted={readout.target[key]==null||undefined}>
+          <dt>{LABELS[key]}</dt>
+          <dd>
+            <strong>{readout.status==='future'?'—':amount(key,readout.intake[key],energyUnit)}</strong>
+            <small>{readout.target[key]==null?` ${unit(key,energyUnit)}`:` / ${amount(key,readout.target[key],energyUnit)} ${unit(key,energyUnit)}`}</small>
+          </dd>
+        </div>)}
+      </dl>
+    </div>
   </article>;
 }

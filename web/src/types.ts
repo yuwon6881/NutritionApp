@@ -67,7 +67,8 @@ export type BodyDraft={id:string;date:string;measurements:Partial<Record<BodyMea
 export type BodyDraftStep={path:string;input:unknown;revision?:number};
 export type ProgressPeriod='week'|'month'|'six-months'|'year'|'all';
 export type ProgressGrouping={weight:'daily';energy:'daily'|'weekly'|'monthly'};
-export type ProgressWeightPoint={date:string;scaleKg:number;trendKg:number|null};
+/** `outsideTrend` says why a reading has no trend of its own: its temporary context code, or `outlier`. */
+export type ProgressWeightPoint={date:string;scaleKg:number;trendKg:number|null;outsideTrend?:string|null};
 export type ProgressWeightStatistics={count:number|null;averageKg:number|null;minimumKg:number|null;maximumKg:number|null;firstKg:number|null;latestKg:number|null;latestTrendKg:number|null;trendChangeKg:number|null;trendPending?:boolean};
 export type ProgressWeightSummary={statistics:ProgressWeightStatistics;series:ProgressWeightPoint[];editableWeighIns:Weight[];previous?:ProgressWeightPoint|null;historyUnavailable?:boolean};
 export type ProgressEnergyBucket={balanceDays?:number;recordedBalance?:number|null;date:string;end:string;intake:number|null;maintenance:number|null;balance:number|null;complete:boolean;days:number;loggedDays:number};

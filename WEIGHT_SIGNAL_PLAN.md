@@ -11,7 +11,6 @@ Status: implemented 2026-09-29 (Coach 2.2.0, trajectory v6-robust-signal) except
 
 ## Remaining
 
-- Progress chart trend (`ProgressSummaryService` plus client projection) still uses the raw EWMA; switching needs both surfaces and their pending-projection tests updated together.
 - Multi-select contexts and a modelled glycogen compartment (instead of the settle-window approach) were not implemented.
 - F11 is addressed by unlogged-day estimation (see "Unlogged days — 2026-10-18"); confidence still uses the existing coverage factor.
 
