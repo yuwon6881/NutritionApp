@@ -50,6 +50,32 @@ public sealed class MaintenanceGoalTests
         Assert.Equal(75, hold.GoalProgress!.TargetWeight);
     }
 
+    [Theory]
+    [InlineData(2520, 2500)] // drift inside the 50 kcal dead band is noise, as it already is for a cut or bulk
+    [InlineData(2465, 2500)]
+    [InlineData(2560, 2560)]
+    public void Small_expenditure_drift_keeps_the_maintenance_target(double expenditure, double expected)
+    {
+        var result = Coach.Calculate(Profile, [], Weights(75), new(2500, 2500) { GoalRatePercent = 0 }, Today,
+            expenditure, adaptiveOverride: true);
+        Assert.Equal(expected, result.Calories);
+    }
+
+    [Fact]
+    public void A_correction_that_ends_or_is_still_stepping_reaches_its_exact_target()
+    {
+        var ended = Coach.Calculate(Profile, [], Weights(75), new(2475, 2500) { GoalRatePercent = -.15 }, Today, 2500, adaptiveOverride: true);
+        Assert.Equal(2500, ended.Calories);
+
+        var firstStep = Coach.Calculate(Profile, [], Weights(76), new(2500, 2500) { GoalRatePercent = 0 }, Today, 2500, adaptiveOverride: true);
+        Assert.Equal((2400d, Coach.LimitWeeklyStep), (firstStep.Calories!.Value, firstStep.TargetLimit));
+        var secondStep = Coach.Calculate(Profile, [], Weights(76), new(firstStep.Calories!.Value, 2500)
+        {
+            GoalRatePercent = firstStep.GoalRatePercent, TargetLimit = firstStep.TargetLimit
+        }, Today, 2500, adaptiveOverride: true);
+        Assert.Equal((2375d, (string?)null), (secondStep.Calories!.Value, secondStep.TargetLimit));
+    }
+
     private static WeightPoint[] Weights(double kg, int latestDaysAgo = 0) =>
         Enumerable.Range(latestDaysAgo, 7).Select(daysAgo => new WeightPoint(Today.AddDays(-daysAgo), kg)).ToArray();
 }

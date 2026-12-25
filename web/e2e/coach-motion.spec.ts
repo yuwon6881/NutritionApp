@@ -388,6 +388,8 @@ test('weekly check-in card and dialog settle across themes and responsive widths
     await expect(dialog.locator('.check-in-calorie')).toHaveClass(/is-revealed/);
     await expect(dialog.getByText('New daily calories',{exact:true})).toBeVisible();
     await expect(dialog.locator('.check-in-calorie-delta')).toContainText('Unchanged');
+    // This account has almost no diary, so the estimate was held: the dialog says what is missing.
+    await expect(dialog.locator('.check-in-context')).toHaveText('Your target stays the same. Coach needs more logged days before it can update it.');
     await debugScreenshot(page,{path:`artifacts/check-in-${theme}-${width}-dialog.png`,fullPage:true});
     await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(launcher).toBeFocused();
   }

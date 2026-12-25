@@ -1,6 +1,7 @@
 import {niceStep} from './barChart';
 import type {ProgressEstimatePoint} from '../types';
 import {shiftDate} from './energyBalance';
+import {holdKind,type HoldKind} from './estimateHold';
 
 /** The least the axis spans either side of its centre, so an estimate that barely moved reads as steady. */
 export const MIN_AXIS_RADIUS_KCAL=25;
@@ -17,9 +18,6 @@ export function maintenanceTicks(values:readonly number[],minRadius=MIN_AXIS_RAD
   return Array.from({length:count+1},(_,index)=>first+index*step);
 }
 
-/** Why the server held its maintenance estimate on a day, grouped into the few causes a person can act on. */
-export type HoldKind='logging'|'weighIns'|'intakeChange'|'weightShift'|'unlogged'|'review'|'other';
-
 export const holdLabel:Record<HoldKind,string>={
   logging:'Log more days',
   weighIns:'More weigh-ins',
@@ -29,22 +27,6 @@ export const holdLabel:Record<HoldKind,string>={
   review:'Check entries',
   other:'Holding'
 };
-
-// Ordered checks against the server's hold sentences in Domain/Expenditure.cs; the first match wins.
-const holdPatterns:readonly [RegExp,HoldKind][]=[
-  [/Holding: need at least \d+ logged days/,'logging'],
-  [/retained weigh-ins spanning/,'weighIns'],
-  [/Water and glycogen shift/,'intakeChange'],
-  [/slopes disagree|do not cover both ends/,'weightShift'],
-  [/across unlogged days/,'unlogged'],
-  [/outside the supported range/,'review']
-];
-
-/** The hold cause for a trajectory point, or null when the estimate was free to move that day. */
-export function holdKind(reason:string|null):HoldKind|null{
-  if(reason==null)return null;
-  return holdPatterns.find(([pattern])=>pattern.test(reason))?.[1]??'other';
-}
 
 export type MaintenanceDay={date:string;kcal:number|null;hold:HoldKind|null};
 export type HoldRun={from:number;to:number;kind:HoldKind};

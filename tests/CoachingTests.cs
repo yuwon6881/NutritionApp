@@ -52,6 +52,22 @@ public class CoachingTests
         var result = Coach.Calculate(Profile(goal) with { ResistanceTraining = lifts }, [], [], null, Today);
         Assert.Equal(grams, result.Protein);
     }
+    [Fact] public void A_limited_target_says_which_limit_applied()
+    {
+        var pace = Profile("lose") with { GoalRatePercent = -.5 };
+        var stepped = Coach.Calculate(pace, [], [], new(2500, 2500), Today, 2500, adaptiveOverride: true);
+        Assert.Equal((2400d, Coach.LimitWeeklyStep), (stepped.Calories!.Value, stepped.TargetLimit));
+        Assert.Contains("at most 100 kcal a week", stepped.Explanation);
+
+        var minimum = Coach.Calculate(pace with { GoalRatePercent = -1.5 }, [], [], null, Today, 1500, adaptiveOverride: true);
+        Assert.Equal((1000d, Coach.LimitMinimum), (minimum.Calories!.Value, minimum.TargetLimit));
+        Assert.Contains("lowest target", minimum.Explanation);
+
+        var free = Coach.Calculate(pace, [], [], null, Today, 2500, adaptiveOverride: true);
+        Assert.Null(free.TargetLimit);
+        Assert.DoesNotContain("at most 100 kcal", free.Explanation);
+    }
+
     [Fact] public void Mifflin_equation_matches_reference_example() => Assert.Equal(1748.75, Coach.Resting(Profile()));
     [Fact] public void Starting_profile_requires_explicit_basic_information()
     {

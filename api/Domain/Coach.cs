@@ -34,7 +34,11 @@ public sealed record Profile
 }
 public record WeightPoint(DateOnly Date, double Kg, string? Context = null);
 public record NutritionDay(DateOnly Date, string Status, double Calories);
-public record PreviousPlan(double Calories, double Expenditure, bool PhaseComplete = false);
+public record PreviousPlan(double Calories, double Expenditure, bool PhaseComplete = false)
+{
+    public double? GoalRatePercent { get; init; }
+    public string? TargetLimit { get; init; }
+}
 public record CoachResult(bool Eligible, bool Adaptive, double? Calories, double? Expenditure,
     double? Protein, double? Fat, double? Carbs, string Explanation, string Version = Coach.Version)
 {
@@ -46,11 +50,19 @@ public record CoachResult(bool Eligible, bool Adaptive, double? Calories, double
     public GoalProgress? GoalProgress { get; init; }
     public EnergyEvidence? Evidence { get; init; }
     public bool ProteinFixed { get; init; }
+    /// Coach.LimitWeeklyStep or Coach.LimitMinimum when that limit set the target; null when it was free.
+    public string? TargetLimit { get; init; }
 }
 
 public static class Coach
 {
-    public const string Version = "2.5.0";
+    public const string Version = "2.6.0";
+    public const string LimitWeeklyStep = "weekly_step";
+    public const string LimitMinimum = "minimum";
+    private const double WeeklyStepKcal = 100;
+    /// A smaller weekly change is within the estimate's own noise, so the accepted target stays.
+    private const double DeadBandKcal = 50;
+    private const double MinimumPaceTargetKcal = 1000;
     public static double Resting(Profile p) => 10 * p.WeightKg + 6.25 * p.HeightCm - 5 * p.Age + (p.Sex == "male" ? 5 : -161);
 
     /// A stored date of birth is authoritative so age advances with the calendar; Age remains the fallback for profiles saved before it existed.
@@ -65,7 +77,7 @@ public static class Coach
     public static CoachResult Calculate(Profile p, IReadOnlyList<NutritionDay> days,
         IReadOnlyList<WeightPoint> weights, PreviousPlan? previous, DateOnly today, double? startingExpenditure = null,
         bool allowAdaptation = true, PhaseDecision? phaseDecision = null, string weightGoalMetric = "scale",
-        bool? adaptiveOverride = null)
+        bool? adaptiveOverride = null, string? estimateReason = null)
     {
         p = p with { Age = AgeAt(p, today) };
         if (p.Age < 18 || p.PregnancyOrBreastfeeding || p.MedicalNutrition)
@@ -84,11 +96,12 @@ public static class Coach
         var reason = p.Maintenance is not null
             ? "Starting from your supplied maintenance estimate. Log complete days and weigh regularly to calibrate it."
             : $"Estimated resting energy: {Math.Round(Resting(p))} kcal/day using Mifflin–St Jeor. {(p.ActivityLevel is { } level ? $"Activity: {ActivityLevels.Label(level)} (multiplier {p.Activity})." : $"Your approximate activity multiplier is {p.Activity}.")} This is a starting estimate, not a metabolic measurement. Log complete days and weigh regularly to calibrate it.";
-        if(startingExpenditure!=null)reason="Carrying your learned maintenance estimate into this phase, scaled only for an explicit activity change. Your selected pace sets the new target.";
         // An override marks a result adaptive that was computed with adaptation off (the trajectory
         // already adapted), so the estimate's "holding the accepted estimate" note does not apply.
         if (adaptive || previous != null || startingExpenditure != null)
             reason = adaptiveOverride == true && !allowAdaptation ? estimate.Reason.Replace(Expenditure.HoldAccepted, "") : estimate.Reason;
+        // The trajectory decided the estimate, so its own hold reason replaces the one computed here.
+        reason = estimateReason ?? reason;
         if (adaptive) expenditure = estimate.Expenditure;
 
         var maintenanceTarget = p.Goal == "maintain" ? p.TargetWeightKg : null;
@@ -111,21 +124,36 @@ public static class Coach
         // A selected pace resolves to the nearest kcal; the legacy percentage path keeps 25 kcal steps.
         var targetStep = p.GoalRatePercent is not null || maintenanceTarget.HasValue ? 1 : 25;
         var target = Math.Round((expenditure + change) / targetStep, MidpointRounding.AwayFromZero) * targetStep;
+        string? limit = null;
         if (previous != null && !progress.Complete)
         {
-            if (!adaptive) target = previous.Calories;
-            else if (!maintenanceTarget.HasValue && Math.Abs(target - previous.Calories) < 50) target = previous.Calories;
-            else target = Math.Clamp(target, previous.Calories - 100, previous.Calories + 100);
+            // A maintenance correction is itself close to the dead band, so it is followed exactly while it
+            // starts, ends or is still being stepped in; ordinary expenditure drift is not.
+            var correctionMoved = maintenanceTarget.HasValue && (previous.GoalRatePercent is not {} previousRate
+                || Math.Abs(previousRate - rate) > 1e-9 || previous.TargetLimit == LimitWeeklyStep);
+            if (!adaptive || !correctionMoved && Math.Abs(target - previous.Calories) < DeadBandKcal) target = previous.Calories;
+            else
+            {
+                var stepped = Math.Clamp(target, previous.Calories - WeeklyStepKcal, previous.Calories + WeeklyStepKcal);
+                if (stepped != target) limit = LimitWeeklyStep;
+                target = stepped;
+            }
         }
         // Safety boundaries take precedence over the ordinary weekly step limit.
-        if (p.GoalRatePercent is null || maintenanceTarget.HasValue)
+        var minimum = p.GoalRatePercent is null || maintenanceTarget.HasValue
+            ? Math.Ceiling(Math.Max(1500, expenditure * .75) / 25) * 25
+            : MinimumPaceTargetKcal;
+        if (target < minimum)
         {
-            target = Math.Max(target, Math.Ceiling(Math.Max(1500, expenditure * .75) / 25) * 25);
+            target = minimum;
+            limit = LimitMinimum;
         }
-        else
+        reason += limit switch
         {
-            target = Math.Max(target, 1000);
-        }
+            LimitWeeklyStep => " Targets move by at most 100 kcal a week, so more of this change may follow at later check-ins.",
+            LimitMinimum => $" This is the lowest target Coach sets for this plan ({target:0} kcal/day), so weight may change more slowly than planned.",
+            _ => ""
+        };
         if (progress.Complete) reason += " Phase complete: review a maintenance target before accepting the transition.";
         if (maintenanceTarget is {} anchor && (previous == null || adaptive))
             reason += " " + MaintenanceGoal.Explanation(maintenanceTrend, rate, anchor);
@@ -169,7 +197,8 @@ public static class Coach
                 ? DailyTargets.Allocate(weekly, p.DistributionShares)
                 : null,
             GoalRatePercent=rate,
-            ProteinFixed=proteinFixed
+            ProteinFixed=proteinFixed,
+            TargetLimit=limit
         };
     }
 

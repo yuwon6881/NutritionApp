@@ -188,6 +188,22 @@ public class CoachingPersistenceTests
         Assert.Equal(2200,result.Calories);
     }
 
+    [Fact] public async Task A_held_proposal_for_a_new_goal_explains_the_hold_and_the_chosen_pace()
+    {
+        await using var connection=new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");await connection.OpenAsync();
+        await using var db=new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options);await db.Database.EnsureCreatedAsync();
+        var user=await TestUsers.CreateAsync(db,"held-new-goal");db.CurrentUser=user.Id;
+        user.ProfileJson=Json.Write(new Profile { Age=30,HeightCm=175,WeightKg=80,Sex="male",Activity=1.4,Goal="lose",Maintenance=2500,GoalRatePercent=-.5,TimeZone="UTC" });
+        user.ProfileRevision=1;user.Revision=1;
+        await db.SaveChangesAsync();
+
+        var result=(await new CoachingService(db,new ExpenditureTrajectoryService(db)).Preview(default)).Result;
+
+        Assert.False(result.Adaptive);
+        Assert.Contains("Holding: need at least 14 logged days",result.Explanation);
+        Assert.Contains("Selected 0.5% bodyweight per week",result.Explanation);
+    }
+
     [Fact] public async Task A_second_week_limits_an_adaptive_target_to_one_hundred_calories()
     {
         await using var connection=new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");await connection.OpenAsync();

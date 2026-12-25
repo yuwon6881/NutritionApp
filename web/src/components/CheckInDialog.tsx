@@ -57,7 +57,8 @@ export function CheckInDialog({open,store,onClose,restoreFocus}:CheckInDialogPro
   const changed=previous==null||proposed==null||Math.round(previous)!==Math.round(proposed);
   const confirm=confirmLabel({changed,calories:proposed,unit:units.energy,defaultLabel:'Accept'});
   const explanation=(proposal?.holdReason||result?.explanation)?.trim()||adjusted||undefined;
-  const headline=checkInHeadline({holdReason:proposal?.holdReason,changed});
+  const headline=checkInHeadline({holdReason:proposal?.holdReason,changed,adaptive:result?.adaptive,
+    reason:result?.explanation,limit:result?.targetLimit,energyUnit:units.energy});
   return <Modal open={open} onClose={onClose} restoreFocus={restoreFocus} width="md" title="Weekly check-in">
     {!proposal?<div className="check-in-loading" role={error?'alert':'status'}>
       <p>{error||operation==='error'?'Could not prepare this check-in yet.':operation==='refresh-error'?'Your plan is active. The latest view could not be loaded.':'Preparing your check-in…'}</p>

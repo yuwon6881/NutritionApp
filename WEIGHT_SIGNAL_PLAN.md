@@ -92,6 +92,14 @@ Source and unit-test review plus web references; the .NET suite and browser test
 Sources: Hall et al., Lancet 2011 (PMC3880593); Frankenfield et al. systematic review of resting-energy equations (PubMed 15883556); MacroFactor help centre (weight trend).
 
 
+## Closed-loop review — 2026-12-25
+
+Weekly check-ins were simulated for 24 weeks on diaries with a known true expenditure (scale noise, water spikes, a glycogen shift, a starting estimate 300 kcal too high, 14–16 diaries per case).
+
+- A maintenance weight skipped the 50 kcal dead band, so its target changed in 21 of 24 weeks and reversed direction 7 times, against 4–5 changes for a cut or bulk. The dead band now applies (Coach 2.6.0): 11 changes, mostly the correction of the wrong start.
+- The estimate settles within about 100 kcal of the truth on a long cut, where expenditure keeps falling, and within about 35 kcal at maintenance. A 300 kcal starting error takes two to four months to close. Doubling the learning rate for the first 28 days was measured and rejected: the week-8 error rose from ±42–72 to ±190–226 kcal.
+- Intake-step holds covered 4–12% of days and slope disagreement about 1%, so the evidence rules rarely block a well-logged diary.
+
 ## Unlogged days — 2026-10-18
 
 Problem: unlogged days were dropped from mean intake while the weight slope still contained their effect, which implicitly ate them at the logged average. An untracked weekend eaten above the weekdays therefore read as a lower expenditure (about −400 kcal/day for 2,000 kcal weekdays and 3,500 kcal weekends at a true 2,500), lowering targets and compounding the pattern.

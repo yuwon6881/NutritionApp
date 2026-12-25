@@ -1,16 +1,42 @@
-import type {EnergyEvidence,EnergyUnit} from '../types';
+import type {EnergyEvidence,EnergyUnit,TargetLimit} from '../types';
+import {holdKind,type HoldKind} from './estimateHold';
 import {displayEnergy,energyLabel} from './units';
 
 export type CheckInFigureKind='logged'|'unlogged'|'weighIns';
 export interface CheckInFigure {kind:CheckInFigureKind;label:string;value:string;note?:string}
 
-/** One plain sentence for the check-in headline; the full server explanation stays available as detail. */
-export function checkInHeadline({holdReason,changed}:{holdReason?:string|null;changed:boolean}):string{
+/** The most a target moves at one check-in; mirrors Coach.WeeklyStepKcal. */
+const WEEKLY_STEP_KCAL=100;
+
+/** What to do about an estimate the server held, by cause. */
+const heldHeadlines:Record<HoldKind,string>={
+  logging:'Your target stays the same. Coach needs more logged days before it can update it.',
+  weighIns:'Your target stays the same. Coach needs more weigh-ins before it can update it.',
+  intakeChange:'Your target stays the same while your weight settles after a change in how much you eat.',
+  weightShift:'Your target stays the same until a recent shift in your weight settles.',
+  unlogged:'Your target stays the same. Your weight moved differently on unlogged days, so log those days to update it.',
+  review:'Your target stays the same. Your food logs and weigh-ins do not add up, so check them for mistakes.',
+  other:'Your target stays the same. There is not enough recent data to update it.'
+};
+
+/**
+ * Plain words for why the target moved or stayed. A held estimate names what is missing: it is unknown whether
+ * needs moved, so it never reads as "barely moved".
+ */
+export function checkInHeadline({holdReason,changed,adaptive=true,reason,limit,energyUnit='kcal'}:{
+  holdReason?:string|null;changed:boolean;adaptive?:boolean;reason?:string|null;limit?:TargetLimit|null;energyUnit?:EnergyUnit;
+}):string{
   const hold=holdReason?.trim();
   if(hold)return hold;
-  return changed
-    ?'Updated from your recent food logs and weigh-ins.'
-    :'Your estimated needs barely moved, so your target stays the same.';
+  if(limit==='minimum')return 'This is the lowest target Coach sets, so your weight may change more slowly than you planned.';
+  if(!adaptive)return changed
+    ?'Set from your goal and current estimate. Coach will adjust it as you log food and weigh in.'
+    :heldHeadlines[holdKind(reason??'')??'other'];
+  if(!changed)return 'Your estimated needs barely moved, so your target stays the same.';
+  const updated='Updated from your recent food logs and weigh-ins.';
+  return limit==='weekly_step'
+    ?`${updated} Targets move at most ${displayEnergy(WEEKLY_STEP_KCAL,energyUnit)} ${energyLabel(energyUnit)} a week, so more may follow.`
+    :updated;
 }
 
 /**

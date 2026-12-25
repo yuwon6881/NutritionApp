@@ -6,8 +6,27 @@ const evidence={windowDays:28,loggedDays:17,coverage:.6,weighIns:19,weighInSpanD
 describe('check-in summary',()=>{
   it('prefers a hold reason, then states whether the target moved',()=>{
     expect(checkInHeadline({holdReason:' Holding: more logs needed. ',changed:true})).toBe('Holding: more logs needed.');
-    expect(checkInHeadline({changed:false})).toMatch(/stays the same/);
-    expect(checkInHeadline({changed:true})).toMatch(/Updated/);
+    expect(checkInHeadline({changed:false,adaptive:true})).toBe('Your estimated needs barely moved, so your target stays the same.');
+    expect(checkInHeadline({changed:true,adaptive:true})).toBe('Updated from your recent food logs and weigh-ins.');
+  });
+  it('says what is missing when the estimate was held, never that needs barely moved',()=>{
+    const held=(reason:string)=>checkInHeadline({changed:false,adaptive:false,reason});
+    expect(held('9 of 28 days logged. Holding: need at least 14 logged days, 60% coverage, and four logged days in the most recent seven.')).toMatch(/needs more logged days/);
+    expect(held('Holding: need eight retained weigh-ins spanning 21 days')).toMatch(/needs more weigh-ins/);
+    expect(held('Holding: your intake changed by about 400 kcal/day around Dec 1. Water and glycogen shift for about a week')).toMatch(/change in how much you eat/);
+    expect(held('Holding: the trend and endpoint slopes disagree by more than 0.15 kg per week')).toMatch(/shift in your weight/);
+    expect(held('Holding: your weight trend rose about 400 kcal/day more across unlogged days')).toMatch(/log those days/);
+    expect(held('Holding: the observed estimate is outside the supported range.')).toMatch(/check them for mistakes/);
+    expect(held('something new')).toMatch(/not enough recent data/i);
+    for(const reason of ['Holding: need at least 14 logged days','something new'])expect(held(reason)).not.toMatch(/barely moved/);
+  });
+  it('credits the goal, not recent logs, when a held estimate still produced a new target',()=>{
+    expect(checkInHeadline({changed:true,adaptive:false,reason:'Holding: need at least 14 logged days'})).toBe('Set from your goal and current estimate. Coach will adjust it as you log food and weigh in.');
+  });
+  it('explains a target that a limit stopped short',()=>{
+    expect(checkInHeadline({changed:true,adaptive:true,limit:'weekly_step'})).toBe('Updated from your recent food logs and weigh-ins. Targets move at most 100 kcal a week, so more may follow.');
+    expect(checkInHeadline({changed:true,adaptive:true,limit:'weekly_step',energyUnit:'kj'})).toMatch(/at most 418 kJ a week/);
+    expect(checkInHeadline({changed:false,adaptive:true,limit:'minimum'})).toBe('This is the lowest target Coach sets, so your weight may change more slowly than you planned.');
   });
   it('shows evidence as short figures and omits unknown ones',()=>{
     expect(checkInFigures(evidence,'kcal')).toEqual([

@@ -58,11 +58,10 @@ public sealed class CoachingService(AppDb db, ExpenditureTrajectoryService? traj
         // A check-in needs a full week of data after the plan it would replace.
         var newWeek = last != null && today >= CheckInWeek.NextCheckIn(last.Date, weekday);
         var adaptationDue = last == null || last.ProfileRevision != user.ProfileRevision || newWeek;
-        var result = Coach.Calculate(profile, days, weights,
-            previous?.Calories is {} calories && previous.Expenditure is {} expenditure
-                ? new PreviousPlan(calories, expenditure)
-                : null,
-            today, seed, adaptationDue, phaseDecision, user.WeightGoalMetric ?? "scale");
+        var previousPlan = previous?.Calories is {} calories && previous.Expenditure is {} expenditure
+            ? new PreviousPlan(calories, expenditure) { GoalRatePercent = previous.GoalRatePercent, TargetLimit = previous.TargetLimit }
+            : null;
+        var result = Coach.Calculate(profile, days, weights, previousPlan, today, seed, adaptationDue, phaseDecision, user.WeightGoalMetric ?? "scale");
         var trajectoryPoint = trajectory == null ? null
             : rebuildTrajectory ? await trajectory.LatestUnderLock(ct)
             : await db.ExpenditureEstimates.AsNoTracking().OrderByDescending(item => item.Date).FirstOrDefaultAsync(ct);
@@ -73,20 +72,12 @@ public sealed class CoachingService(AppDb db, ExpenditureTrajectoryService? traj
             // must come from one calculation. The advisory snapshot contributes only its adaptation
             // state and hold reason: its own suggestion reads profile.Goal directly and would both
             // desynchronise the macros and reinstate a deficit on a completed phase.
-            var provisional = Coach.Calculate(profile, days, weights,
-                previous?.Calories is {} previousCalories && previous.Expenditure is {} previousExpenditure
-                    ? new PreviousPlan(previousCalories, previousExpenditure)
-                    : null,
-                today, trajectoryPoint.Expenditure, false, phaseDecision, user.WeightGoalMetric ?? "scale",
-                trajectoryPoint.SuggestedCalories != null);
+            var provisional = Coach.Calculate(profile, days, weights, previousPlan, today, trajectoryPoint.Expenditure, false, phaseDecision, user.WeightGoalMetric ?? "scale",
+                trajectoryPoint.SuggestedCalories != null, trajectoryPoint.HoldReason);
             // An ineligible result keeps its own reason: the trajectory's adaptation state and hold
             // reason describe a target this profile cannot be given.
             result = provisional.Eligible
-                ? provisional with
-                {
-                    Adaptive = trajectoryPoint.SuggestedCalories != null,
-                    Explanation = trajectoryPoint.HoldReason ?? provisional.Explanation
-                }
+                ? provisional with { Adaptive = trajectoryPoint.SuggestedCalories != null }
                 : provisional;
         }
         // Explicit completion makes the next-plan review due separately from the check-in cadence.

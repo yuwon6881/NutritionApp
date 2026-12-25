@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import type {TrajectoryPoint} from '../types';
-import {holdKind,holdRuns,lineRuns,maintenanceDays,maintenanceTicks} from './maintenanceTrend';
+import {holdKind} from './estimateHold';
+import {holdRuns,lineRuns,maintenanceDays,maintenanceTicks} from './maintenanceTrend';
 
 it('keeps a small change small on a whole-calorie scale and constant estimates readable',()=>{
   const ticks=maintenanceTicks([2223,2220,2221]);
@@ -24,6 +25,7 @@ describe('holdKind',()=>{
     expect(holdKind(null)).toBeNull();
     expect(holdKind(logging)).toBe('logging');
     expect(holdKind(weighIns)).toBe('weighIns');
+    expect(holdKind(' Holding: after an intake change the shorter window needs at least 85% of days logged.')).toBe('logging');
     expect(holdKind(' Holding: your intake changed by about 400 kcal/day around Oct 2. Water and glycogen shift for about a week after that.')).toBe('intakeChange');
     expect(holdKind(' Holding: the trend and endpoint slopes disagree by more than 0.5 kg per week.')).toBe('weightShift');
     expect(holdKind(' Holding: your weight trend rose about 120 kcal/day more across unlogged days than logged days.')).toBe('unlogged');
