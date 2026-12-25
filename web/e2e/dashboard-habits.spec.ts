@@ -53,7 +53,7 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
     await page.setViewportSize({width,height:900});
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
     await page.goto('/');
-    for(const name of ['Today','Habits','Insights & analytics'])await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+    for(const name of ['Today','Habits','Trends'])await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
 
     const food=page.getByRole('button',{name:/^Food Logging: /});
     const weight=page.getByRole('button',{name:/^Weigh-ins: /});
@@ -73,14 +73,16 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
     await page.evaluate(()=>document.fonts.ready);
     // The landing cascade staggers the two cards; measure once it settles.
     await expect.poll(()=>page.evaluate(()=>document.getAnimations().filter(animation=>animation.playState==='running').length)).toBe(0);
-    // Both cards sit side by side at every width, sized to their content, with 44 px targets.
+    // The cards sit side by side, and stack beside This week on wide windows, with 44 px targets.
     const foodBox=(await food.boundingBox())!;
     const weightBox=(await weight.boundingBox())!;
-    expect(Math.abs(foodBox.y-weightBox.y)).toBeLessThanOrEqual(1);
+    if(width<1280)expect(Math.abs(foodBox.y-weightBox.y)).toBeLessThanOrEqual(1);
+    else expect(Math.abs(foodBox.x-weightBox.x)).toBeLessThanOrEqual(1);
     // The two thirty-day grids line up even when one title wraps on a phone.
     const foodGrid=(await food.locator('.habit-grid-compact').boundingBox())!;
     const weightGrid=(await weight.locator('.habit-grid-compact').boundingBox())!;
-    expect(Math.abs(foodGrid.y-weightGrid.y)).toBeLessThanOrEqual(1);
+    if(width<1280)expect(Math.abs(foodGrid.y-weightGrid.y)).toBeLessThanOrEqual(1);
+    else expect(Math.abs(foodGrid.x-weightGrid.x)).toBeLessThanOrEqual(1);
     expect(foodBox.height).toBeGreaterThanOrEqual(44);
     // The medium navigation rail leaves room for an extra wrapped summary line.
     expect(foodBox.height).toBeLessThan(width<640?260:width<1024?216:200);

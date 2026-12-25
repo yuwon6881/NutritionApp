@@ -121,7 +121,7 @@ test('Google Health disclosure cancels cleanly and empty history stays readable'
   // The chip sits inside the Today heading row, which already holds its height.
   const chip=page.locator('.steps-chip');
   await expect(chip).toBeVisible();
-  const headRow=await page.locator('.dashboard-section-head').boundingBox();
+  const headRow=await page.locator('.dashboard-heading').boundingBox();
   const chipBox=await chip.boundingBox();
   expect(headRow && chipBox).toBeTruthy();
   expect(chipBox!.y).toBeGreaterThanOrEqual(headRow!.y-1);

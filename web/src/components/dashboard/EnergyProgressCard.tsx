@@ -38,9 +38,9 @@ export function EnergyProgressCard({store,period,onPeriod,progress:energy}:{stor
   const balance=(view:'intake'|'balance')=><EnergyBalance store={store} view={view} summary={energy.summary} error={energy.error} viewport={viewport} selectedIndex={scrubIndex} onSelectIndex={index=>setSelection({rangeKey,index})} mode={mode} onMode={setMode}/>;
   const slides:CarouselSlide[]=[
     {id:'intake',ariaLabel:'Intake',content:balance('intake')},
-    {id:'balance',ariaLabel:'Surplus or deficit',content:balance('balance')},
+    {id:'balance',ariaLabel:'Balance',content:balance('balance')},
     {id:'maintenance',ariaLabel:'Maintenance',content:<MaintenanceChart key={rangeKey} points={estimates} energyUnit={units.energy} rangeStart={range.start} rangeEnd={range.end}/>},
-    {id:'coaching',ariaLabel:'Coaching guidance',content:<CoachingProgress key={rangeKey} store={store} points={estimates} rangeStart={range.start} rangeEnd={range.end}/>},
+    {id:'coaching',ariaLabel:'Coaching',content:<CoachingProgress key={rangeKey} store={store} points={estimates} rangeStart={range.start} rangeEnd={range.end}/>},
   ];
   const groupedEnergy=Boolean(energy.summary&&energy.summary.grouping.energy!=='daily');
   const infoNote=activeView==='maintenance'
@@ -54,9 +54,12 @@ export function EnergyProgressCard({store,period,onPeriod,progress:energy}:{stor
         <h3 id="dashboard-energy-title" className="dashboard-card-title">Energy</h3>
         {infoNote&&<InfoHint label={infoNote.label} text={infoNote.text}/>}
       </div>
+      <div className="dashboard-card-tools">
+        <SelectField className="select-compact" label="Energy history period" value={period} onChange={value=>onPeriod(value as ProgressPeriod)}>
+            {progressPeriodOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+          </SelectField>
+      </div>
     </div>
-    <SwipeCarousel label="Energy view" slides={slides} activeId={activeView} onChange={handleViewChange} toolbar={<SelectField className="select-compact" label="Energy history period" value={period} onChange={value=>onPeriod(value as ProgressPeriod)}>
-      {progressPeriodOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
-    </SelectField>}/>
+    <SwipeCarousel label="Energy view" slides={slides} activeId={activeView} onChange={handleViewChange}/>
   </section>;
 }

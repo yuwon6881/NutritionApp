@@ -26,8 +26,8 @@ const sampleEntries:Entry[]=[
   }
 ];
 
-describe('TodayNutritionCard Remaining and Current views',()=>{
-  it('renders EnergyOverview with left/logged swapped cleanly between Remaining and Current views',()=>{
+describe('TodayNutritionCard Remaining and Logged views',()=>{
+  it('renders EnergyOverview with left/logged swapped cleanly between Remaining and Logged views',()=>{
     const remainingHtml=renderToStaticMarkup(
       createElement(EnergyOverview,{total:1320,target:2409,energyUnit:'kcal',intro:false,view:'remaining'})
     );
@@ -67,7 +67,7 @@ describe('TodayNutritionCard Remaining and Current views',()=>{
     expect(batchPreview).toContain('1,720 of 2,409 kcal after logging');
   });
 
-  it('renders TodayMacros in Remaining and Current views including over, on-target, no-target, and unknown states',()=>{
+  it('renders TodayMacros in Remaining and Logged views including over, on-target, no-target, and unknown states',()=>{
     const targets={protein:133,carbs:289,fat:80};
     const remainingHtml=renderToStaticMarkup(
       createElement(TodayMacros,{entries:sampleEntries,savedDay:undefined,targets,view:'remaining'})
@@ -103,7 +103,7 @@ describe('TodayNutritionCard Remaining and Current views',()=>{
     expect(edgeCurrent).not.toContain('macro-ring-check');
   });
 
-  it('wraps Energy and Macronutrients in a SwipeCarousel with Remaining active by default and Current when saved',()=>{
+  it('wraps Energy and Macronutrients in a SwipeCarousel with Remaining active by default and Logged when saved',()=>{
     const makeStore=(todayNutritionView?:'remaining'|'current')=>({
       state:{
         id:'user-1',
@@ -144,8 +144,8 @@ describe('TodayNutritionCard Remaining and Current views',()=>{
       })
     );
     expect(defaultHtml).toContain('aria-label="Today nutrition view"');
-    expect(defaultHtml).toContain('Previous view: Current');
-    expect(defaultHtml).toContain('Next view: Current');
+    expect(defaultHtml).toMatch(/aria-pressed="true"[^>]*>Remaining</);
+    expect(defaultHtml).toMatch(/aria-pressed="false"[^>]*>Logged</);
 
     const currentHtml=renderToStaticMarkup(
       createElement(TodayNutritionCard,{
@@ -163,7 +163,7 @@ describe('TodayNutritionCard Remaining and Current views',()=>{
         onOpenGoal:()=>{},
       })
     );
-    expect(currentHtml).toContain('Previous view: Remaining');
-    expect(currentHtml).toContain('Next view: Remaining');
+    expect(currentHtml).toMatch(/aria-pressed="true"[^>]*>Logged</);
+    expect(currentHtml).toMatch(/aria-pressed="false"[^>]*>Remaining</);
   });
 });

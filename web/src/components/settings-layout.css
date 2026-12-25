@@ -36,12 +36,11 @@
   .setting-row-control > .segmented-control:has(> .button:nth-of-type(2):last-of-type) { width: auto; }
 }
 @media (min-width: 1024px) {
-  .settings-page { max-width: 1080px; }
   .settings-shell { grid-template-columns: 264px minmax(0, 1fr); align-items: start; }
   .settings-nav { position: sticky; top: 24px; }
   .settings-nav-list { gap: 2px; padding: 0; border: 0; background: transparent; }
-  .settings-nav-list > .settings-nav-row { min-height: 56px; padding: 8px 12px; border: 0; border-radius: 14px; }
-  .settings-nav-list > .selection-indicator-marker { display: block; border-radius: 14px; background: var(--muted); box-shadow: none; }
+  .settings-nav-list > .settings-nav-row { min-height: 56px; padding: 8px 12px; border: 0; border-radius: var(--radius-control); }
+  .settings-nav-list > .selection-indicator-marker { display: block; border-radius: var(--radius-control); background: var(--well); box-shadow: none; }
   .settings-nav-chevron { display: none; }
 }
 @media (hover: hover) and (pointer: fine) {

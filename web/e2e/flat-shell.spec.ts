@@ -48,14 +48,15 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
     const dateTrigger=page.getByRole('button',{name:'Choose food date'});
     await expect(dateTrigger).toContainText(/^[A-Z][a-z]{2} \d{1,2}, 20\d{2}/);
     await expect(dateTrigger).not.toContainText(/\d{2}\/\d{2}\/\d{4}/);
-    // A slot's "+" hangs below its time label instead of overlapping it, with a mouse (shown on hover) or touch.
+    // A slot's "+" never overlaps its time: under it beside the rail, at the end of its line on a phone.
     const slotRow=page.locator('.food-time-row').first();
     await slotRow.hover();
     const slotAdd=slotRow.locator('.food-slot-add').first();
     await expect(slotAdd).toBeVisible();
     await expect(slotAdd).toHaveCSS('opacity','1');
     const [labelBox,addBox]=[await slotRow.locator('.food-time-label-main').boundingBox(),await slotAdd.boundingBox()];
-    expect(addBox!.y).toBeGreaterThanOrEqual(labelBox!.y+labelBox!.height-1);
+    if(width<640)expect(addBox!.x).toBeGreaterThanOrEqual(labelBox!.x+labelBox!.width);
+    else expect(addBox!.y).toBeGreaterThanOrEqual(labelBox!.y+labelBox!.height-1);
     await noHorizontalOverflow(page);
 
     // Dashboard weigh-ins: flat rows in their own card, and the more icon is not red at rest.

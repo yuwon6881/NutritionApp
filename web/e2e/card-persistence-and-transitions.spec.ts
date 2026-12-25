@@ -18,7 +18,7 @@ async function saveProfileAndAccept(request:APIRequestContext,userId:string,expe
 
 const activeSlide=(card:Locator)=>card.locator('.swipe-carousel-slide:not([inert])');
 
-test('Energy card Coaching guidance choice survives mid-tween tap, resize, navigation, and reload',async({page,request,context})=>{
+test('Energy card Coaching choice survives mid-tween tap, resize, navigation, and reload',async({page,request,context})=>{
   const session=await signInApi(request,'energy-view-persist');
   expect(session.ok(),await session.text()).toBeTruthy();
   const state=await (await request.get('/api/state')).json();
@@ -38,27 +38,27 @@ test('Energy card Coaching guidance choice survives mid-tween tap, resize, navig
   const energy=page.locator('.energy-progress-card');
   await expect(energy).toBeVisible();
   await energy.scrollIntoViewIfNeeded();
-  // Walk to Coaching guidance using the Previous arrow (wraps cleanly from Intake to Coaching guidance).
-  await energy.getByRole('button',{name:'Previous view: Coaching guidance'}).click();
-  await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching guidance');
+  // Open the last view straight from the first.
+  await energy.getByRole('button',{name:'Coaching'}).click();
+  await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching');
   // Tap inside the chart immediately while the tween may still be in flight; it must not cancel and revert.
   const box=(await energy.locator('.coaching-progress').boundingBox())!;
   await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
-  await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching guidance');
+  await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching');
   await expect.poll(async()=>(await (await request.get('/api/state')).json()).settings?.energyChartView).toBe('coaching');
 
   for(const width of [768,390,1440]){
     await page.setViewportSize({width,height:844});
-    await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching guidance');
+    await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching');
   }
   await page.getByRole('button',{name:'Food Log',exact:true}).first().click();
   await expect(page.getByRole('heading',{name:'Food Log',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Dashboard',exact:true}).first().click();
-  await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching guidance');
+  await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching');
 
   await page.reload();
   await expect(energy).toBeVisible();
-  await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching guidance');
+  await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching');
 });
 
 async function openDashboardAccount(request:APIRequestContext,username:string){
@@ -77,7 +77,7 @@ test('a card keeps its view when the window shrinks to nothing and comes back',a
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
   const today=page.getByRole('group',{name:'Today nutrition view'});
-  await today.getByRole('button',{name:'Next view: Current'}).click();
+  await today.getByRole('button',{name:'Logged'}).click();
   await expect.poll(async()=>(await (await request.get('/api/state')).json()).settings?.todayNutritionView).toBe('current');
 
   // Split screen, a minimised window or a resuming app can pass through a zero-width layout.
@@ -86,7 +86,7 @@ test('a card keeps its view when the window shrinks to nothing and comes back',a
     await page.waitForTimeout(pause);
     await page.setViewportSize({width:390,height:844});
     await page.waitForTimeout(900);
-    await expect(today.locator('.swipe-carousel-title')).toHaveText('Current');
+    await expect(today.locator('.swipe-carousel-title')).toHaveText('Logged');
     expect(await today.locator('.swipe-carousel-track').evaluate(track=>Math.round(track.scrollLeft/track.clientWidth))).toBe(1);
   }
   expect((await (await request.get('/api/state')).json()).settings.todayNutritionView).toBe('current');
@@ -105,12 +105,12 @@ test('two devices picking card views never ask for a review',async({page,request
   await Promise.all([page.goto('/'),second.goto('/')]);
   await expect(card(second)).toBeVisible();
 
-  await card(page).getByRole('button',{name:'Next view: Current'}).click();
+  await card(page).getByRole('button',{name:'Logged'}).click();
   await expect.poll(async()=>(await saved())?.todayNutritionView).toBe('current');
   const sync=second.waitForResponse(response=>response.url().endsWith('/api/sync'));
-  await second.getByRole('group',{name:'Weight view'}).getByRole('button',{name:/^Next view/}).click();
+  await second.getByRole('group',{name:'Weight view'}).getByRole('button',{name:'Scale weight'}).click();
   expect((await sync).status()).toBe(200);
-  await expect(card(second).locator('.swipe-carousel-title')).toHaveText('Current');
+  await expect(card(second).locator('.swipe-carousel-title')).toHaveText('Logged');
   await expect(second.getByRole('region',{name:'Changes to review'})).toHaveCount(0);
   expect((await saved()).todayNutritionView).toBe('current');
   await other.close();

@@ -3,15 +3,14 @@
 @import './week-nutrition.css';
 
 /* Cards that carry several swipeable views of one measure (weight, energy, activity). */
-.dashboard-wide-card{margin-bottom:24px}
 .lazy-card-failed>.card-feedback{margin:0}
-.dashboard-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.dashboard-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;min-height:44px}
 .dashboard-card-title-row{display:inline-flex;align-items:center;gap:4px;min-width:0}
 .dashboard-card-title{margin:0;font-size:var(--text-xl)}
+.dashboard-card-tools{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
 .dashboard-card-action{min-height:44px;white-space:nowrap}
-@media(min-width:1024px){.dashboard-card-action{min-height:36px}}
+@media(min-width:1024px){.dashboard-card-action{min-height:36px}.dashboard-card-head{min-height:36px}}
 .dashboard-wide-card .weight-history-panel{padding:0}
-.dashboard-section-body>.panel,.dashboard-section-body .panel:last-child{margin-bottom:24px}
 
 /* Enlarged text: the card title and its action wrap, and figure tiles reflow instead of overflowing. */
 .dashboard-card-head{flex-wrap:wrap}

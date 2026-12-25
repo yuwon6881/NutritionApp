@@ -1,266 +1,118 @@
-/* Today nutrition layout: unified daily grid, energy overview, and macronutrients. */
-
-/* ==========================================================================
-   Dominant Today Nutrition Surface (.today-nutrition-card + .daily-grid)
-   ========================================================================== */
-.today-nutrition-card {
-  padding: 22px 28px 16px;
-}
-
-.today-nutrition-card .swipe-carousel-bar {
-  margin-bottom: 8px;
-}
-
-.today-nutrition-card .swipe-carousel-footer {
-  margin-top: 8px;
-}
+/* Today card: calories own the ring, each macro is one bar. The loading outline shares every rule. */
+.today-nutrition-card { padding: 18px 24px 26px; }
+.today-nutrition-card .swipe-carousel-bar { margin-bottom: 20px; }
+.today-nutrition-actions { display: flex; align-items: center; gap: 2px; }
+.narrow-icon { display: none; }
 
 .daily-grid {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  align-items: stretch;
-  gap: 0;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  margin-bottom: 0;
-  overflow: visible;
-}
-
-.daily-grid > .panel {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  border-radius: 0;
-  padding: 6px 28px 6px 2px;
-  margin: 0;
-}
-
-/* Energy panel: row layout for due check-in (orb button on right, text on left) */
-.daily-grid > .energy-panel {
-  display: flex;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 48px;
 }
+.daily-grid > .panel { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 
-/* Overview mode: column layout with eyebrow atop the 3-column energy overview */
-.daily-grid > .energy-panel-overview {
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-}
+/* A due check-in or a reached goal takes the ring's place: the words lead, the round button follows. */
+.daily-grid > .energy-prompt { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
-.daily-grid > .macros,
-.daily-grid > .panel + .panel {
-  border-left: 1px solid var(--border);
-  padding: 6px 6px 6px 28px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-/* Skeleton placeholder loading inside .daily-grid: match unified bounds and child padding */
-.dashboard-skeleton .daily-grid > .skeleton-panel {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 12px;
-}
-
-/* Energy overview triplet: left/over on left, ring in middle, target on right */
+/* The ring, then what it does not say itself: logged (or left) over the target. */
 .energy-overview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "ring first" "ring target";
   align-items: center;
-  gap: 16px;
-  width: 100%;
+  gap: 18px 28px;
 }
-
-.daily-grid .energy-overview .energy-ring,
-.energy-panel .energy-overview .energy-ring,
-.energy-overview .energy-ring {
-  width: 120px;
-  height: 120px;
-  max-width: none;
-  min-width: 44px;
-  min-height: 44px;
-  flex-shrink: 0;
-}
-
-.energy-side {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.energy-side.energy-target {
-  text-align: right;
-  align-items: flex-end;
-}
-
+.energy-overview .energy-ring { grid-area: ring; width: 172px; height: 172px; max-width: none; }
+.energy-side { display: grid; grid-area: first; align-self: end; gap: 2px; min-width: 0; margin: 0; }
+.energy-side.energy-target { grid-area: target; align-self: start; }
 .energy-side strong {
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
   color: var(--ink-strong);
+  font-size: var(--text-2xl);
+  font-weight: 720;
+  letter-spacing: -.035em;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.energy-side.energy-target strong { font-weight: 600; color: var(--muted-foreground); }
+.energy-side span { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; line-height: 1.35; }
+.energy-ring .ring-value { font-size: 24px; }
+.energy-ring .ring-label { font-size: 9.5px; fill: var(--muted-foreground); }
+.energy-ring .ring-over, .energy-side .energy-over { color: var(--energy); fill: var(--energy); }
 
-.energy-side .energy-over,
-.energy-side strong.energy-over {
-  color: var(--energy);
+/* Macros: name and logged / target on the left, what is left on the right, the bar underneath. */
+.daily-grid > .macros { display: grid; gap: 22px; }
+.macro {
+  --macro: var(--energy);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "name eaten figure" "bar bar bar";
+  align-items: baseline;
+  align-content: start;
+  gap: 9px 10px;
+  min-width: 0;
+}
+.macro.protein { --macro: var(--protein-fill); }
+.macro.carbs { --macro: var(--carbs-fill); }
+.macro.fat { --macro: var(--fat-fill); }
+.macro-name { grid-area: name; color: var(--ink-strong); font-size: var(--text-md); font-weight: 640; }
+.macro-eaten { grid-area: eaten; min-width: 0; text-align: start; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
+.macro-figure { display: flex; grid-area: figure; align-items: baseline; gap: 4px; min-height: 1.25rem; color: var(--ink-strong); line-height: 1.1; white-space: nowrap; }
+.macro-figure strong { font-size: var(--text-lg); font-weight: 720; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.macro-figure small { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; }
+.macro.is-over .macro-figure small { color: var(--energy); font-weight: 640; }
+.macro.is-on .macro-figure small { color: var(--success); font-weight: 640; }
+.macro-bar { position: relative; grid-area: bar; display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--track); }
+.macro-bar > span { position: absolute; inset: 0; border-radius: inherit; background: var(--macro); transform-origin: left center; transition: width var(--motion-layout) var(--motion-ease); }
+.macro-bar-fill { width: calc(var(--fill) * 100%); }
+/* Past the target the bar is full, and its deeper end is the share beyond it. */
+.macro-bar > .macro-bar-overflow { inset-inline-start: auto; width: calc(var(--overflow) * 100%); background: color-mix(in srgb, var(--macro) 55%, var(--ink-strong)); }
+
+@media (min-width: 900px) and (max-width: 1279px) {
+  .daily-grid { gap: 32px; }
+  .energy-overview { column-gap: 20px; }
+  .energy-overview .energy-ring { width: 148px; height: 148px; }
+}
+@media (max-width: 899px) {
+  .daily-grid { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .energy-overview { grid-template-columns: auto minmax(0, 14rem); justify-content: center; column-gap: 32px; }
+  /* Three short columns, so the whole day reads without scrolling. */
+  .daily-grid > .macros { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .macro { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "figure" "bar" "eaten"; gap: 6px; }
+  .macro-figure { flex-wrap: wrap; white-space: normal; }
+}
+@media (max-width: 639px) {
+  .wide-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .narrow-icon { display: block; }
+  .today-nutrition-card { padding: 12px 16px 20px; }
+  .today-nutrition-card .swipe-carousel-bar { flex-wrap: nowrap; margin-bottom: 16px; }
+  .daily-grid { gap: 22px; }
+  .energy-overview { grid-template-columns: auto minmax(0, 1fr); gap: 14px 22px; }
+  .energy-overview .energy-ring { width: min(156px, 44vw); height: auto; }
+  .daily-grid > .macros { gap: 14px; }
+  .macro-name { font-size: var(--text-sm); }
+  .macro-bar { height: 6px; }
+  .macro-eaten { font-size: var(--text-xs); }
+}
+@media (max-width: 379px) {
+  .energy-overview { column-gap: 14px; }
+  .daily-grid > .macros { gap: 10px; }
+  .energy-side strong { font-size: var(--text-xl); }
 }
 
-.energy-side span {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--muted-foreground);
-  line-height: 1.35;
-}
-
-/* Macronutrient rings live in theme/dashboard.css with the rest of the Today card treatment. */
-
-/* The Today heading row reserves a touch target's height, so the steps chip that arrives late never
-   changes the row's height or moves anything below it. */
-.dashboard-cards .dashboard-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  margin: 6px 2px 14px;
-}
-.dashboard-cards .dashboard-section-head .dashboard-section-title { margin: 0; }
+/* Dashboard heading: the date under the page's name, today's steps on the trailing edge. */
+.dashboard-heading { align-items: center; min-height: 48px; }
+.page-heading .dashboard-date { margin: 4px 0 0; color: var(--muted-foreground); font-size: var(--text-md); }
 .steps-chip { flex: none; gap: 6px; font-variant-numeric: tabular-nums; }
 .steps-chip-unit { color: var(--muted-foreground); font-weight: 500; }
-.steps-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--carbs); }
+.steps-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--carbs-fill); }
+@media (max-width: 639px) {
+  .page-heading.dashboard-heading { flex-direction: row; align-items: center; justify-content: space-between; }
+  .page-heading.dashboard-heading > div { width: auto; }
+  .page-heading > .button.steps-chip { width: auto; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .steps-chip { animation: stepsChipIn var(--motion-control) ease-out; }
 }
 @keyframes stepsChipIn { from { opacity: 0; } to { opacity: 1; } }
-
-@media (min-width: 640px) and (max-width: 899px) {
-  /* Tablet stacked Today card with 3-column macros under eyebrow */
-  .dashboard-section-today .today-nutrition-card,
-  .dashboard-skeleton .today-nutrition-card {
-    padding: 20px 24px 14px;
-  }
-
-  .dashboard-section-today .daily-grid,
-  .dashboard-skeleton .daily-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .dashboard-section-today .daily-grid > .panel,
-  .dashboard-skeleton .daily-grid > .panel {
-    padding: 6px 6px 20px 2px;
-  }
-
-  .dashboard-section-today .daily-grid > .panel + .panel,
-  .dashboard-skeleton .daily-grid > .panel + .panel {
-    border-left: none;
-    border-top: 1px solid var(--border);
-    padding: 20px 6px 6px 2px;
-  }
-
-  .dashboard-section-today .daily-grid > .panel.macros,
-  .dashboard-skeleton .daily-grid > .panel.macros {
-    border-left: none;
-    border-top: 1px solid var(--border);
-    padding: 20px 6px 6px 2px;
-  }
-
-  .dashboard-skeleton .daily-grid > .skeleton-panel:last-child {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 18px;
-  }
-}
-
-@media (min-width: 900px) and (max-width: 1279px) {
-  /* The side-by-side Today card leaves the energy panel about 390 px: a smaller ring and figures keep each value on one line. */
-  .energy-overview {
-    gap: 10px;
-  }
-
-  .daily-grid .energy-overview .energy-ring,
-  .energy-panel .energy-overview .energy-ring,
-  .energy-overview .energy-ring {
-    width: 104px;
-    height: 104px;
-  }
-
-  .energy-side strong {
-    font-size: var(--text-xl);
-    white-space: nowrap;
-  }
-}
-
-@media (max-width: 639px) {
-  /* Mobile stack for Today nutrition surface */
-  .today-nutrition-card {
-    padding: 18px 16px 12px;
-    margin-bottom: 18px;
-    border-radius: 18px;
-  }
-
-  .daily-grid {
-    grid-template-columns: 1fr;
-    gap: 0;
-    margin-bottom: 0;
-  }
-
-  .daily-grid > .panel {
-    padding: 4px 5px 18px 2px;
-  }
-
-  .daily-grid > .macros,
-  .daily-grid > .panel + .panel {
-    border-left: none;
-    border-top: 1px solid var(--border);
-    padding: 18px 5px 6px 2px;
-  }
-
-  .energy-overview {
-    gap: 10px;
-  }
-
-  .daily-grid .energy-overview .energy-ring,
-  .energy-panel .energy-overview .energy-ring,
-  .energy-overview .energy-ring {
-    width: 112px;
-    height: 112px;
-    max-width: none;
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  .energy-side strong {
-    font-size: var(--text-2xl);
-  }
-}
-
-@media (max-width: 379px) {
-  .today-nutrition-card {
-    padding: 16px 14px 12px;
-  }
-
-  .energy-overview {
-    gap: 6px;
-  }
-
-  .daily-grid .energy-overview .energy-ring,
-  .energy-panel .energy-overview .energy-ring,
-  .energy-overview .energy-ring {
-    width: 104px;
-    height: 104px;
-    max-width: none;
-    min-width: 44px;
-    min-height: 44px;
-  }
-}

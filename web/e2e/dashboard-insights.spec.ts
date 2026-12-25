@@ -111,8 +111,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     const title=carousel.locator('.swipe-carousel-title');
     for(let step=0;step<3&&(await title.textContent())!=='Trend weight';step++){
       if(width>=640){
-        const prev=carousel.getByRole('button',{name:/^Previous view:/});
-        if(await prev.isEnabled())await prev.click();
+        await carousel.getByRole('button',{name:'Trend weight',exact:true}).click();
       }else{
         await carousel.locator('.swipe-carousel-track').evaluate(track=>track.scrollTo({left:0,behavior:'instant'}));
       }
@@ -124,9 +123,9 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect(stat(trendSlide,'Trend weight')).toHaveText(figure);
     await expect(stat(trendSlide,'Change in trend')).toHaveText(figure);
     await expect(trendSlide.locator('.weight-chart-panel')).toBeVisible();
-    // Phones swipe the track; from 640 px the arrows beside the view name do the same.
+    // Phones swipe the track; from 640 px the tests use the named tabs.
     const showView=async(index:number,name:string)=>{
-      if(width>=640)await carousel.getByRole('button',{name:`Next view: ${name}`,exact:true}).click();
+      if(width>=640)await carousel.getByRole('button',{name:`${name}`,exact:true}).click();
       else await carousel.locator('.swipe-carousel-track').evaluate((track,n)=>track.scrollTo({left:track.clientWidth*n,behavior:'instant'}),index);
       await expect(title).toHaveText(name);
       await expect(carousel.getByRole('group',{name:`${name}, ${index+1} of 3`})).toBeVisible();
@@ -148,8 +147,14 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     const metaBox=await firstRow.locator('.weigh-in-meta').boundingBox();
     expect(kgBox).not.toBeNull();
     expect(metaBox).not.toBeNull();
-    expect(metaBox!.x).toBeGreaterThanOrEqual(kgBox!.x+kgBox!.width-1);
-    expect(Math.abs((kgBox!.y+kgBox!.height/2)-(metaBox!.y+metaBox!.height/2))).toBeLessThanOrEqual(6);
+    // The change follows its weight on one line, or sits under it where the card shares the page's width.
+    if(width<1280){
+      expect(metaBox!.x).toBeGreaterThanOrEqual(kgBox!.x+kgBox!.width-1);
+      expect(Math.abs((kgBox!.y+kgBox!.height/2)-(metaBox!.y+metaBox!.height/2))).toBeLessThanOrEqual(6);
+    }else{
+      expect(Math.abs(metaBox!.x-kgBox!.x)).toBeLessThanOrEqual(1);
+      expect(metaBox!.y).toBeGreaterThanOrEqual(kgBox!.y+kgBox!.height-2);
+    }
 
     // Selecting Last week still shows a change badge on the earliest row because the prior weigh-in precedes the period.
     const periodSelect=weight.getByRole('button',{name:/Weight history period/i}).or(weight.getByLabel('Weight history period'));

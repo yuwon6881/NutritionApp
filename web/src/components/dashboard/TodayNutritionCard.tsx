@@ -1,4 +1,4 @@
-import {Plus} from 'lucide-react';
+import {NotebookText,Plus} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {Day,EnergyUnit,Entry,TodayNutritionView} from '../../types';
 import type {CheckInSchedule} from '../../lib/checkIn';
@@ -13,8 +13,8 @@ import {useCardView} from './useCardView';
 type DayTargets={calories:number|null;protein:number|null;carbs:number|null;fat:number|null};
 
 /**
- * Today's Energy and Macronutrients card: swipe (or step with the pager) between Remaining, which
- * centres what is left against each target, and Current, which centres what has been logged today.
+ * Today's Energy and Macronutrients card: swipe (or use the tabs) between Remaining, which
+ * centres what is left against each target, and Logged, which centres what has been logged today.
  * The choice persists in settings across devices, mirroring the chart cards below.
  */
 export function TodayNutritionCard({
@@ -83,13 +83,13 @@ export function TodayNutritionCard({
   // One pair of actions serves both views; a prompt that replaces the ring leaves only Add food.
   const prompting=goalDecision||(checkInReady&&Boolean(checkIn));
   const actions=(onFoodLog||onLogFood)&&<div className="today-nutrition-actions">
-    {onFoodLog&&!prompting&&<Button variant="tertiary" size="sm" className="dashboard-inline-action" aria-label="Open Food Log from Energy" onClick={onFoodLog}>Open diary</Button>}
-    {onLogFood&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-add-action" aria-label="Log food from Dashboard" onClick={event=>onLogFood(event.currentTarget)}><Plus size={16} aria-hidden="true"/>Add food</Button>}
+    {onFoodLog&&!prompting&&<Button variant="tertiary" size="sm" className="dashboard-inline-action" aria-label="Open Food Log from Energy" onClick={onFoodLog}><NotebookText className="narrow-icon" size={18} aria-hidden="true"/><span className="wide-word">Open diary</span></Button>}
+    {onLogFood&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-add-action" aria-label="Log food from Dashboard" onClick={event=>onLogFood(event.currentTarget)}><Plus size={16} aria-hidden="true"/><span>Add<span className="wide-word"> food</span></span></Button>}
   </div>;
 
   const slides:CarouselSlide[]=[
     {id:'remaining',ariaLabel:'Remaining',content:renderSlide('remaining')},
-    {id:'current',ariaLabel:'Current',content:renderSlide('current')},
+    {id:'current',ariaLabel:'Logged',content:renderSlide('current')},
   ];
 
   return <section className="panel today-nutrition-card" aria-label="Today nutrition">

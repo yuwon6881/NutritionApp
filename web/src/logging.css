@@ -6,19 +6,10 @@
 
 /* Day selection scrolls independently of the selected date. */
 .food-calendar{order:3;flex-basis:100%;width:100%;min-width:0}
-.food-week-strip{display:flex;gap:4px;width:100%;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scroll-snap-type:x proximity;scroll-padding-inline:4px;padding:4px 2px 8px;position:relative;scrollbar-width:none;-ms-overflow-style:none}
-.food-week-strip::-webkit-scrollbar{display:none}
-.food-week-day{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:0 0 60px;width:60px;height:60px;padding:4px;border:0;border-radius:12px;scroll-snap-align:start;background:transparent;color:var(--foreground);font:inherit;cursor:pointer}
-.food-week-day[aria-current='date']{background:var(--primary-tint);color:var(--primary-ink);box-shadow:inset 0 0 0 3px var(--card)}
-.food-week-day:disabled{opacity:.4;cursor:default}
-.food-week-day:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-@media(hover:hover) and (pointer:fine){.food-week-day:not(:disabled):hover{background:var(--muted)}}
 .food-calendar-status{font-size:var(--text-sm);margin:8px 0 0;color:var(--muted-foreground)}
 
 /* Calmer timeline spacing */
 .food-timeline{margin:20px 0}
-.food-time-row{display:grid;grid-template-columns:5.75rem minmax(0,1fr);gap:18px;min-height:58px}
-.food-time-label{position:relative;text-align:right;padding:10px 0;font-size:var(--text-sm);line-height:1.5;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
 
 /* Timeline cards. Phones: a one-line name with a short mass, then energy leading the macros.
    Wider windows: the name and full portion on the left, energy centred in its own column. */
@@ -27,7 +18,6 @@
 .food-time-card-header{display:contents}
 .food-time-card .food-card-select-checkbox{grid-column:1;grid-row:1/span 2}
 @media(max-width:639px){
-  .food-time-row{grid-template-columns:3.875rem minmax(0,1fr);gap:12px}
   .food-time-card .food-card-select-checkbox{margin-right:8px}
   .food-time-card-title{grid-column:2/4;grid-row:1;min-width:0}
   .food-time-card-title-text{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;overflow-wrap:normal;font-size:var(--text-base);font-weight:600;color:var(--ink-strong)}
@@ -59,7 +49,7 @@
 @media(min-width:640px){
   .food-calendar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:6px}
   .food-calendar-navigation{display:contents}
-  .food-calendar-navigation>.button{grid-row:1;width:44px;min-width:44px;padding:0;border-radius:999px;color:var(--muted-foreground)}
+  .food-calendar-navigation>.button{grid-row:1;width:44px;min-width:44px;padding:0;color:var(--muted-foreground)}
   .food-calendar-back{grid-column:1}
   .food-calendar-forward{grid-column:3}
   .food-calendar>.food-week-strip{grid-column:2;grid-row:1;-webkit-mask-image:linear-gradient(to right,transparent,black 18px,black calc(100% - 18px),transparent);mask-image:linear-gradient(to right,transparent,black 18px,black calc(100% - 18px),transparent)}
@@ -81,12 +71,10 @@
 /* Tinted from the foreground so placeholders stay visible on cards in both themes (muted is nearly the card colour in dark). */
 .skeleton-panel{display:grid;gap:12px;box-shadow:none}
 .dashboard-skeleton .skeleton-heading{margin:0 0 28px}
-.dashboard-skeleton .skeleton-end{justify-self:end}
 .dashboard-skeleton-macro-label{text-transform:capitalize}
-.dashboard-skeleton-habits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-bottom:24px}
-.dashboard-skeleton-habits>.panel{margin:0}
-@media(max-width:639px){.dashboard-skeleton-habits{gap:12px;margin-bottom:18px}}
-.dashboard-skeleton-habit{min-height:180px;align-content:start}
+.dashboard-skeleton-habits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--card-gap)}
+@media(min-width:1280px){.dashboard-skeleton-habits{grid-template-columns:minmax(0,1fr);height:100%}}
+.dashboard-skeleton-habit{min-height:110px;align-content:start}
 /* Page-shaped skeletons (PageSkeletons.tsx): heading, tabs, tiles and rows in the page's own arrangement. */
 /* Shared loading shapes (Skeleton.tsx, ChartSkeletons.tsx): figures, a chart, setting rows and chat bubbles hold their final height. */
 .skeleton-region{display:grid;gap:14px}

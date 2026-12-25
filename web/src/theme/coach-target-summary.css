@@ -16,9 +16,9 @@
 
 .target-macro-bar { display: flex; gap: 3px; height: 10px; margin-bottom: 14px; overflow: hidden; border-radius: 999px; }
 .target-macro-bar > span { flex-basis: 0; }
-.target-macro-bar > .protein { background: var(--protein); }
-.target-macro-bar > .carbs { background: var(--carbs); }
-.target-macro-bar > .fat { background: var(--fat); }
+.target-macro-bar > .protein { background: var(--protein-fill); }
+.target-macro-bar > .carbs { background: var(--carbs-fill); }
+.target-macro-bar > .fat { background: var(--fat-fill); }
 .target-macro-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .target-macro-rows > div { display: grid; gap: 2px; min-width: 0; padding-inline: 14px; border-inline-start: 1px solid var(--border); }
 .target-macro-rows > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
@@ -61,3 +61,10 @@
 .coach-goal-card.panel { padding-bottom: 20px; }
 .coach-goal-card .goal-figures { margin-bottom: 0; }
 @media (min-width: 640px) { .target-energy-gap { text-align: end; } }
+
+/* Wide windows set the plan's facts beside the goal and the targets they produce. */
+.coach-targets, .coach-targets-main { display: grid; gap: 20px; min-width: 0; }
+.coach-targets .panel { margin: 0; }
+.coach-targets .plan-row { min-height: 60px; }
+@media (min-width: 1280px) { .coach-targets { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; } }
+@media (max-width: 639px) { .coach-targets, .coach-targets-main { gap: 14px; } }

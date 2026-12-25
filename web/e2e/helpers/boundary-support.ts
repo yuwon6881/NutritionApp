@@ -91,7 +91,7 @@ export async function assertPanelsFitViewport(page:Page){
 
 /**
  * Verifies .macros container grid layout at medium 640-899px tier:
- * 3-column repeat grid, border-top, no border-left, and child elements contained without horizontal overflow.
+ * 3-column repeat grid set apart by space rather than rules, and child elements contained without horizontal overflow.
  */
 export async function assertMacroLayout(page:Page){
   const macros=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .daily-grid > .macros:visible').first();
@@ -113,7 +113,7 @@ export async function assertMacroLayout(page:Page){
   });
   expect(styles.display,`macros display: ${styles.display}, outerGrid: ${styles.outerGridTemplateColumns}`).toBe('grid');
   expect(styles.colsCount,`macros colsCount: ${styles.colsCount}, gridTemplateColumns: ${styles.gridTemplateColumns}, outerGrid: ${styles.outerGridTemplateColumns}`).toBe(3);
-  expect(styles.borderTopWidth,`macros borderTopWidth: ${styles.borderTopWidth}`).toBeGreaterThan(0);
+  expect(styles.borderTopWidth,`macros borderTopWidth: ${styles.borderTopWidth}`).toBe(0);
   expect(styles.borderLeftWidth,`macros borderLeftWidth: ${styles.borderLeftWidth}`).toBe(0);
   expect(styles.scrollWidth,`macros scrollWidth (${styles.scrollWidth}) <= clientWidth+1 (${styles.clientWidth+1}), gridTemplate: ${styles.gridTemplateColumns}, outerGrid: ${styles.outerGridTemplateColumns}`).toBeLessThanOrEqual(styles.clientWidth+1);
 
@@ -165,8 +165,8 @@ export async function assertDashboardCardsVisibility(page:Page){
   }
   for(const label of ['Weight','Energy'] as const){
     const carousel=cards[label].locator('.swipe-carousel');
-    await expect(carousel.locator('.swipe-carousel-title')).toBeVisible();
-    await expect(carousel.getByRole('button',{name:/^Next view:/})).toHaveCount(1);
+    await expect(carousel.locator('.view-tabs')).toBeVisible();
+    await expect(carousel.locator('.view-tabs [aria-pressed="true"]')).toHaveCount(1);
   }
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
 }

@@ -1,35 +1,31 @@
-/* Quiet controls in a card's heading: the period picker, its "Add" action and the view pager.
-   Each draws a 36 px pill (or 32 px disc) on ::before, so touch keeps its 44 px target without the
+/* Quiet controls in a card's heading: the period picker and its "Add" action.
+   Each draws a 36 px tile on ::before, so touch keeps its 44 px target without the
    control outweighing the title beside it. */
 .select-compact .custom-select-trigger,
-.dashboard-cards .dashboard-add-action,
-.swipe-carousel-footer .swipe-carousel-arrow {
+.dashboard-cards .dashboard-add-action {
   position: relative;
   isolation: isolate;
   border: 0;
   background: none;
 }
 .select-compact .custom-select-trigger::before,
-.dashboard-cards .dashboard-add-action::before,
-.swipe-carousel-arrow::before {
+.dashboard-cards .dashboard-add-action::before {
   content: '';
   position: absolute;
   inset: 4px 0;
   z-index: -1;
-  border-radius: 999px;
+  border-radius: 10px;
   transition: background-color var(--motion-control) ease, border-color var(--motion-control) ease;
 }
 
 /* The focus ring follows the pill that is seen, not the larger target around it. */
 .select-compact .custom-select-trigger:focus-visible,
-.dashboard-cards .dashboard-add-action:focus-visible,
-.swipe-carousel-footer .swipe-carousel-arrow:focus-visible { outline: 2px solid transparent; }
+.dashboard-cards .dashboard-add-action:focus-visible { outline: 2px solid transparent; }
 .select-compact .custom-select-trigger:focus-visible::before,
-.dashboard-cards .dashboard-add-action:focus-visible::before,
-.swipe-carousel-arrow:focus-visible::before { outline: 2px solid var(--ring); outline-offset: 2px; }
+.dashboard-cards .dashboard-add-action:focus-visible::before { outline: 2px solid var(--ring); outline-offset: 2px; }
 
-/* The period picker sits beside the view's name, as wide as its own words. */
-.swipe-carousel-toolbar .select-compact { width: auto; margin: 0; }
+/* The period picker sits beside the card's title, as wide as its own words. */
+.dashboard-card-tools .select-compact { width: auto; margin: 0; }
 .select-compact .select-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .select-compact .custom-select-wrapper { width: auto; }
 .select-compact .custom-select-trigger {
@@ -37,7 +33,7 @@
   width: auto;
   max-width: 100%;
   padding: 0 11px 0 14px;
-  border-radius: 999px;
+  border-radius: 10px;
   color: var(--ink-strong);
   font-size: var(--text-sm);
   font-weight: 620;
@@ -58,26 +54,13 @@
 .dashboard-cards .dashboard-add-action { gap: 5px; padding-inline: 11px 14px; }
 .dashboard-cards .dashboard-add-action::before { background: var(--primary-tint); }
 
-/* The narrowest phones keep both actions on the heading's line by giving up the icon. */
-@media (max-width: 379px) {
-  .dashboard-cards .today-nutrition-actions .dashboard-inline-action { padding-inline: 6px; }
-  .dashboard-cards .today-nutrition-actions .dashboard-add-action { padding-inline: 12px; }
-  .dashboard-cards .today-nutrition-actions .dashboard-add-action svg { display: none; }
-}
-
-.swipe-carousel-footer .swipe-carousel-arrow { color: var(--foreground); }
-.swipe-carousel-arrow::before { inset: 6px; background: var(--muted); }
-:root[data-theme=dark] .swipe-carousel-arrow::before { background: var(--raised); }
-
 @media (min-width: 1024px) {
   .select-compact .custom-select-trigger { min-height: 36px; }
   .select-compact .custom-select-trigger::before, .dashboard-cards .dashboard-add-action::before { inset: 0; }
 }
 @media (hover: hover) and (pointer: fine) {
-  .select-compact .custom-select-trigger:hover, .dashboard-cards .dashboard-add-action:hover, .swipe-carousel-footer .swipe-carousel-arrow:hover { background: none; }
+  .select-compact .custom-select-trigger:hover, .dashboard-cards .dashboard-add-action:hover { background: none; }
   .select-compact .custom-select-trigger:not(.open):hover::before { background: var(--muted); }
   :root[data-theme=dark] .select-compact .custom-select-trigger:not(.open):hover::before { background: color-mix(in srgb, var(--foreground) 12%, var(--raised)); }
   .dashboard-cards .dashboard-add-action:hover::before { background: color-mix(in srgb, var(--primary) 18%, var(--card)); }
-  .swipe-carousel-arrow:hover::before, :root[data-theme=dark] .swipe-carousel-arrow:hover::before { background: var(--primary-tint); }
-  .swipe-carousel-footer .swipe-carousel-arrow:hover { color: var(--primary-ink); }
 }

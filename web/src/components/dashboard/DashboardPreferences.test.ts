@@ -178,7 +178,7 @@ describe('Dashboard preferences persistence', () => {
       })
     );
 
-    expect(html).toContain('Current');
+    expect(html).toContain('Logged');
     expect(html).toContain('Remaining');
 
     await store.mutate({

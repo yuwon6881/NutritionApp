@@ -2,19 +2,19 @@ import type {TodayNutritionView} from '../types';
 import {number} from './format';
 
 /**
- * Where one macro stands against its daily target, for the Dashboard's macro rings.
+ * Where one macro stands against its daily target, for the Dashboard's macro bars.
  *
  * - `left` / `over`: grams still to log, or logged past the target.
  * - `on`: within half a gram of the target (what rounds to it).
  * - `logged`: no target, so only the logged grams are known.
  * - `unknown`: no logged food reports the nutrient, so nothing is claimed.
  *
- * `fill` is the share of the ring drawn for what is logged (0–1); `overflow` is the share past the
- * target, drawn again over the start of a full ring (capped at one more lap). Unknown stays empty.
+ * `fill` is the share of the bar drawn for what is logged (0–1); `overflow` is the share past the
+ * target, drawn as the deeper end of a full bar (capped at one more target). Unknown stays empty.
  */
 export type MacroStanding={
   kind:'left'|'over'|'on'|'logged'|'unknown';
-  /** The figure the ring's centre shows in remaining view: grams left, over, or logged; null when unknown or on target. */
+  /** The figure that leads in Remaining view: grams left, over, or logged; null when unknown or on target. */
   grams:number|null;
   fill:number;
   overflow:number;
@@ -33,7 +33,7 @@ export function macroStanding(value:number|null|undefined,target:number|null|und
     :{kind:'over',grams:-difference,fill,overflow};
 }
 
-/** The ring's centre caption for a standing and view, kept short enough for a small ring. */
+/** The words after the leading figure for a standing and view, kept short enough for a phone column. */
 export function macroStandingCaption(standing:MacroStanding,view:TodayNutritionView='remaining'):string{
   if(view==='current')return standing.kind==='unknown'?'Not reported':'g logged';
   switch(standing.kind){
@@ -45,7 +45,7 @@ export function macroStandingCaption(standing:MacroStanding,view:TodayNutritionV
   }
 }
 
-/** One sentence for assistive technology, carrying the true figures the ring draws. */
+/** One sentence for assistive technology, carrying the true figures the bar draws. */
 export function macroStandingLabel(name:string,value:number|null|undefined,target:number|null|undefined):string{
   const standing=macroStanding(value,target);
   if(standing.kind==='unknown')return `${name}: no logged food reports it`;

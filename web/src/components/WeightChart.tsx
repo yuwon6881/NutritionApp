@@ -21,9 +21,9 @@ const TOP=16;
 export const DAY=86400000;
 /**
  * The narrowest a day may get before the chart scrolls instead of squeezing: a phone shows
- * about six weeks, a desktop window six months, and longer periods scroll from the latest day.
+ * about six weeks, half a desktop row six months, and longer periods scroll from the latest day.
  */
-export const MIN_DAY_WIDTH:Record<ReturnType<typeof useWindowTier>,number>={compact:7,medium:6,expanded:5};
+export const MIN_DAY_WIDTH:Record<ReturnType<typeof useWindowTier>,number>={compact:7,medium:6,expanded:2.3};
 const isoDay=(time:number)=>new Date(time).toISOString().slice(0,10);
 
 /** With `view` the caller chooses what is drawn and the chart's own title and switch are left out. */

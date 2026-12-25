@@ -1,128 +1,38 @@
-/* Dashboard surfaces for the Lavender / Midnight Lime themes. Semantic tokens only.
-   Selectors are prefixed with .dashboard-cards because the dashboard's own sheets load lazily,
-   after this layer. */
+/* Dashboard page for both themes: the grid its cards sit on, and the marks they share. Semantic tokens
+   only. Selectors are prefixed with .dashboard-cards because the cards' own sheets load after this layer. */
 
-/* Sections breathe: bold sentence-case titles with room above. */
-.dashboard-cards .dashboard-section-title{margin:6px 2px 14px;font-size:var(--text-lg);font-weight:720;letter-spacing:-.02em;text-transform:none;color:var(--ink-strong)}
-.dashboard-cards .dashboard-section+.dashboard-section .dashboard-section-title{margin-top:22px}
-.dashboard-cards .today-nutrition-actions{display:flex;gap:2px}
+/* One column until a card's figures would only be stretched by more room; then twelve columns, with the
+   day's cards (Today, Goal, This week, Habits) paired by how much they have to say. */
+.dashboard-cards{--card-gap:20px}
+.dashboard-cards .dashboard-section{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--card-gap);margin-bottom:var(--card-gap)}
+.dashboard-cards .panel{margin:0}
+.dashboard-column{display:grid;align-content:start;gap:var(--card-gap);min-width:0}
+.dashboard-cards .dashboard-section-title{margin:12px 0 -4px;font-size:var(--text-xl);font-weight:720;letter-spacing:-.025em;text-transform:none;color:var(--ink-strong)}
+@media(min-width:1280px){
+  .dashboard-cards .dashboard-section{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .dashboard-section>*{grid-column:span 6}
+  .dashboard-section>.dashboard-section-title{grid-column:1/-1}
+  .dashboard-section-today>:is(.today-nutrition-card,.week-nutrition,.week-outline){grid-column:span 8}
+  .dashboard-section-today>:is(.dashboard-goal-panel,.dashboard-section-habits){grid-column:span 4}
+  /* With no goal to show, Today takes the row. */
+  .dashboard-section-today:not(:has(>.dashboard-goal-panel))>.today-nutrition-card{grid-column:1/-1}
+  .dashboard-section-body{align-items:start}
+}
+@media(max-width:639px){.dashboard-cards{--card-gap:14px}}
 
-/* Today hero: the ring is the centrepiece, flanked by two large figures. Both panels put their
-   heading row at the top edge, so "Open diary" and "Add food" share one line, and centre their
-   figures in the height that remains. */
-.dashboard-cards .today-nutrition-card{border-radius:var(--radius);padding:22px 28px 16px}
-.dashboard-cards .today-nutrition-card .swipe-carousel-bar{margin-bottom:8px}
-.dashboard-cards .today-nutrition-card .swipe-carousel-footer{margin-top:8px}
-.dashboard-cards .daily-grid{border-radius:0;background:transparent;border:0;box-shadow:none;margin-bottom:0}
-.dashboard-cards .daily-grid>.panel{padding:4px 28px 6px 2px}
-.dashboard-cards .daily-grid>.macros,.dashboard-cards .daily-grid>.panel+.panel{padding:4px 6px 6px 28px}
-.dashboard-cards .daily-grid>.energy-panel-overview{justify-content:flex-start;gap:0}
-.dashboard-cards .daily-grid>.energy-panel-overview>.energy-overview{flex:1}
-.dashboard-cards .energy-overview{gap:20px}
-.dashboard-cards .daily-grid .energy-overview .energy-ring{width:164px;height:164px;max-width:none}
-.dashboard-cards .daily-grid .energy-panel{min-height:0}
 /* The inline actions sit flush with the panel's trailing edge while keeping focus outlines unclipped. */
-.dashboard-cards .dashboard-inline-action{min-height:44px;padding-inline:10px;margin-inline-end:0;white-space:nowrap;color:var(--primary-ink);font-weight:600}
+.dashboard-cards .dashboard-inline-action{min-height:44px;padding-inline:10px;white-space:nowrap;color:var(--primary-ink);font-weight:600}
 @media(min-width:1024px){.dashboard-cards .dashboard-inline-action{min-height:36px}}
 :root[data-theme=dark] .dashboard-cards .dashboard-inline-action{color:var(--primary)}
-.dashboard-cards .energy-ring .ring-value{font-size:22px}
-.dashboard-cards .energy-ring .ring-label{font-size:9.5px;fill:var(--muted-foreground)}
-.dashboard-cards .energy-ring .ring-over{fill:var(--energy)}
-.dashboard-cards .energy-side{gap:2px}
-.dashboard-cards .energy-side strong{font-size:clamp(1.6rem,2.6vw,2.1rem);font-weight:760;letter-spacing:-.04em;line-height:1.05}
-.dashboard-cards .energy-side span{font-size:var(--text-sm);font-weight:550}
 
-/* Macros: three small rings in their colours (protein · carbs · fat), echoing the energy ring.
-   In Remaining view the centre shows what is left; in Current view it shows grams logged. */
-.dashboard-cards .daily-grid>.panel.macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;align-content:stretch;justify-content:stretch;column-gap:12px;row-gap:14px}
-.dashboard-cards .daily-grid .macro{--macro:var(--energy);display:flex;flex-direction:column;align-items:center;align-self:center;gap:2px;min-width:0;margin:0;padding:0;text-align:center}
-.dashboard-cards .daily-grid .macro.protein{--macro:var(--protein)}
-.dashboard-cards .daily-grid .macro.carbs{--macro:var(--carbs)}
-.dashboard-cards .daily-grid .macro.fat{--macro:var(--fat)}
-.dashboard-cards .macro-ring{position:relative;width:min(118px,100%);aspect-ratio:1;margin-bottom:8px}
-.dashboard-cards .macro-ring svg{display:block;width:100%;height:100%;overflow:visible}
-.dashboard-cards .macro-ring circle{fill:none;stroke-width:8}
-.dashboard-cards .macro-ring-track{stroke:color-mix(in srgb,var(--macro) 16%,var(--track))}
-.dashboard-cards .macro-ring-fill{stroke:var(--macro);stroke-linecap:round;transition:stroke-dasharray var(--motion-layout) var(--motion-ease)}
-/* Past the target the ring is full; the overflow laps it again in the macro's deeper shade. */
-.dashboard-cards .macro-ring-overflow{stroke:color-mix(in srgb,var(--macro) 55%,var(--ink-strong));stroke-linecap:round;transition:stroke-dasharray var(--motion-layout) var(--motion-ease)}
-.dashboard-cards .macro-ring-centre{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 14px}
-.dashboard-cards .macro-ring-centre strong{display:flex;align-items:center;font-size:clamp(1.15rem,2vw,1.45rem);font-weight:760;letter-spacing:-.035em;line-height:1.05;color:var(--ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}
-.dashboard-cards .macro-ring-centre small{font-size:var(--text-2xs);font-weight:600;line-height:1.2;color:var(--muted-foreground);white-space:nowrap}
-.dashboard-cards .macros[data-view=remaining] .macro.is-over .macro-ring-centre small{color:var(--energy)}
-.dashboard-cards .macro.is-on .macro-ring-centre strong{color:var(--macro)}
-.dashboard-cards .macro.is-unknown .macro-ring-centre small{white-space:normal}
-.dashboard-cards .daily-grid .macro-name{display:inline-flex;align-items:center;gap:6px;font-size:var(--text-sm);font-weight:650;color:var(--foreground);white-space:nowrap}
-.dashboard-cards .daily-grid .macro-name::before{content:'';width:8px;height:8px;flex:0 0 8px;border-radius:999px;background:var(--macro)}
-.dashboard-cards .daily-grid .macro-eaten{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;font-size:var(--text-sm);font-weight:650;color:var(--ink-strong);font-variant-numeric:tabular-nums;line-height:1.35}
-.dashboard-cards .daily-grid .macro-eaten-target{font-weight:500;color:var(--muted-foreground)}
-
-/* Side by side below 1280 px the energy panel is about 390 px wide: a smaller ring keeps "kcal left" on one line. */
-@media(min-width:900px) and (max-width:1279px){
-  .dashboard-cards .energy-overview{gap:12px}
-  .dashboard-cards .daily-grid .energy-overview .energy-ring{width:128px;height:128px}
-  .dashboard-cards .energy-side span{white-space:nowrap}
-}
-@media(min-width:640px) and (max-width:899px){
-  .dashboard-cards .today-nutrition-card{padding:20px 24px 14px}
-  .dashboard-cards .daily-grid>.panel{padding:4px 6px 20px 2px}
-  .dashboard-cards .daily-grid>.panel.macros,.dashboard-cards .daily-grid>.panel+.panel{column-gap:16px;padding:20px 6px 6px 2px}
-}
-@media(max-width:639px){
-  .dashboard-cards .today-nutrition-card{padding:18px 16px 12px}
-  .dashboard-cards .daily-grid>.panel{padding:4px 5px 18px 2px}
-  .dashboard-cards .daily-grid>.panel.macros,.dashboard-cards .daily-grid>.panel+.panel{column-gap:6px;row-gap:10px;padding:18px 5px 6px 2px;border-top:1px solid var(--border)}
-  .dashboard-cards .macro-ring{width:min(100px,100%);margin-bottom:6px}
-  .dashboard-cards .macro-ring circle{stroke-width:7.5}
-  .dashboard-cards .macro-ring-centre{padding:0 10px}
-  .dashboard-cards .macro-ring-centre strong{font-size:var(--text-xl)}
-  .dashboard-cards .macro-ring-centre small{font-size:var(--text-2xs)}
-  .dashboard-cards .energy-overview{gap:8px}
-  .dashboard-cards .daily-grid .energy-overview .energy-ring{width:min(146px,40vw);height:auto}
-  .dashboard-cards .energy-side strong{font-size:clamp(1.3rem,5.6vw,1.6rem)}
-}
-@media(max-width:379px){
-  .dashboard-cards .today-nutrition-card{padding:16px 14px 12px}
-  .dashboard-cards .daily-grid>.panel{padding-inline:2px 5px}
-  .dashboard-cards .daily-grid .energy-overview .energy-ring{width:min(120px,36vw)}
-  .dashboard-cards .energy-side strong{font-size:var(--text-xl)}
-  .dashboard-cards .daily-grid>.panel.macros{column-gap:4px;padding-inline:2px 5px}
-  .dashboard-cards .macro-ring-centre{padding:0 8px}
-  .dashboard-cards .macro-ring-centre strong{font-size:var(--text-lg)}
-  .dashboard-cards .daily-grid .macro-eaten{font-size:var(--text-xs)}
-  /* The ring carries the colour, so the dot gives way to keep the name on one line. */
-  .dashboard-cards .daily-grid .macro-name::before{display:none}
-}
-
-/* Habits: a bold title; the cells themselves are round dots (habits.css). */
-.dashboard-cards .habit-calendar-title{font-size:var(--text-2xl);font-weight:760;letter-spacing:-.025em}
-.dashboard-cards .habit-grid-compact{gap:5px}
-@media(max-width:639px){
-  /* The expand mark moves to the corner so a phone keeps "Food Logging" on one line beside "Weigh-ins". */
-  .dashboard-cards .habit-calendar-trigger{position:relative}
-  .dashboard-cards .habit-calendar-heading{padding-inline-end:12px}
-  .dashboard-cards .habit-calendar-expand{position:absolute;top:14px;inset-inline-end:14px}
-  .dashboard-cards .habit-calendar-title{font-size:clamp(.95rem,4.4vw,1.2rem)}
-  .dashboard-cards .habit-grid-compact{gap:4px}
-}
-
-/* Insights: large readouts, accent chips for icons. */
-.dashboard-cards .goal-summary h2{letter-spacing:-.035em}
-
-/* This week: today gets a quiet ring, the selection a filled accent pill, bars a touch heavier. */
-.dashboard-cards .week-nutrition-days .selection-indicator-marker{border-radius:16px;background:var(--primary-tint);box-shadow:none}
-.dashboard-cards .week-day{border-radius:16px}
+/* This week: today gets a quiet ring, the selection a filled accent tile. */
+.dashboard-cards .week-nutrition-days .selection-indicator-marker{border-radius:12px;background:var(--primary-tint);box-shadow:none}
+.dashboard-cards .week-day{border-radius:12px}
 .dashboard-cards .week-day[data-today]{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--primary) 45%,transparent)}
-.dashboard-cards .week-day-bar{height:7px}
-.dashboard-cards .week-day-name{text-transform:uppercase;letter-spacing:.06em}
 
 /* Goal progress: a mark for the goal's kind leads the title, so the card reads before its words. */
-.dashboard-cards .goal-summary-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:14px;background:var(--primary-tint);color:var(--primary-ink)}
+.dashboard-cards .goal-summary-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:var(--radius-control);background:var(--primary-tint);color:var(--primary-ink)}
 :root[data-theme=dark] .dashboard-cards .goal-summary-icon{color:var(--primary)}
 .dashboard-cards .goal-summary.goal-reached .goal-summary-icon{background:color-mix(in srgb,var(--success) 14%,var(--card));color:var(--success)}
-@media(min-width:640px){
-  .dashboard-cards .goal-summary-note{padding-inline-start:56px}
-}
-/* Soft borderless tiles that keep date figures readable instead of squeezing 6 columns at 520 px. */
-.dashboard-cards .macro-ring-check{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:639px){.dashboard-cards .dashboard-card-head{margin-bottom:2px;min-height:44px}.dashboard-cards .swipe-carousel-bar{margin-bottom:10px}}
+.dashboard-goal-panel .goal-figures{border-top:0}
+.dashboard-goal-panel .goal-figures>dl{padding:4px 0 16px}

@@ -118,7 +118,7 @@ Dashboard shows current-day energy, macros, coaching actions, and a compact tren
 
 Time-zone fields and account-card labels are hidden. Stored account and reminder zones still determine day boundaries and scheduled delivery.
 
-The calendar scrolls through adjacent days on phones; desktop arrows scroll one week without selecting a different day. Tap a day, use the date picker, or return to Today to select a date. Each day has a perimeter border showing known intake as a percentage of that date’s accepted calorie target, capped at 100%. Unknown intake or targets do not imply zero progress. Retained edits use the same diary data projection.
+The calendar scrolls through adjacent days on phones; desktop arrows scroll one week without selecting a different day. Tap a day, use the date picker, or return to Today to select a date. Each date has a ring showing known intake as a percentage of that date’s accepted calorie target, capped at 100%. Unknown intake or targets do not imply zero progress. Retained edits use the same diary data projection.
 
 Recent and frequent foods remain in the food picker. Dashboard focuses on daily summaries. Starring resolves existing saved foods by barcode before name/source, preserves saved nutrition, and retains pending favourites while the library refreshes. Previously blocked barcode conflicts still require explicit review.
 

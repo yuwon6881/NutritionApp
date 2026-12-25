@@ -24,70 +24,46 @@
   }
 }
 
-.food-timeline {
-  margin: 16px 0 32px;
-}
-.food-time-row {
-  display: grid;
-  grid-template-columns: 5.25rem minmax(0, 1fr);
-  gap: 16px;
-  min-height: 58px;
-}
-@media (max-width: 639px) {
-  .food-time-row {
-    grid-template-columns: 4rem minmax(0, 1fr);
-    gap: 12px;
-  }
+.food-timeline { margin: 10px 0 32px; }
+
+/* From 640 px a time gutter and its rail run beside the foods. */
+.food-time-row { position: relative; display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 16px; min-height: 76px; }
+.food-time-label { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 3px; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.food-time-label-main { color: var(--ink-strong); font-weight: 620; white-space: nowrap; }
+[data-time-row=""] .food-time-label-main { text-align: end; white-space: normal; }
+.food-time-label-end { font-size: var(--text-xs); white-space: nowrap; }
+.food-time-row[data-empty] .food-time-label { padding-top: 19px; }
+.food-time-row[data-empty] .food-time-label-main { color: var(--muted-foreground); font-weight: 500; }
+.food-time-label::after { content: ''; position: absolute; z-index: 1; top: 8px; right: -22px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 3px var(--background); }
+.food-time-row[data-empty] .food-time-label::after { top: 24px; background: var(--muted-foreground); opacity: .55; }
+.food-day-skeleton .food-time-label { padding-top: 13px; }
+.food-day-skeleton .food-time-label::after { top: 14px; }
+
+.food-time-cards { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; margin-top: -2px; padding: 2px 0 20px 16px; border-left: 2px solid var(--border); }
+
+/* A quiet add affordance for each time: a small filled circle inside the full touch target. */
+.food-slot-actions { display: flex; align-items: flex-start; justify-content: flex-end; }
+.food-slot-add { --slot-fill: var(--well); width: 36px; min-width: 36px; min-height: 36px; padding: 0; border: 0 !important; border-radius: 50%; color: var(--muted-foreground); background: radial-gradient(circle at center, var(--slot-fill) 0 14px, transparent 14.5px) !important; transition: color var(--motion-control) ease, opacity var(--motion-control) ease, transform 100ms var(--motion-ease); }
+.food-slot-add:active { transform: scale(.92); }
+@media (hover: hover) and (pointer: fine) {
+  .food-slot-add:hover { --slot-fill: var(--primary-tint); color: var(--primary-ink); }
+  /* With a mouse it waits for the row, and never adds to the row's height. */
+  .food-slot-actions { height: 0; overflow: visible; }
+  .food-slot-add { opacity: 0; }
+  .food-time-row:hover .food-slot-add, .food-slot-add:focus-visible { opacity: 1; }
 }
 
-.food-time-cards {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 10px;
-  border-left: 2px solid var(--border);
-  padding: 2px 0 20px 16px;
-  margin-top: -2px;
-  min-width: 0;
-}
+/* Phones: the time heads its foods instead of taking a quarter of the width from their names. */
 @media (max-width: 639px) {
-  .food-time-cards {
-    padding-left: 12px;
-    gap: 8px;
-  }
-}
-
-/* Time rail dot in --primary, vertically centred with the first line of the time label. */
-.food-time-label::after {
-  content: '';
-  position: absolute;
-  top: 8px;
-  right: -22px;
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--primary);
-  box-shadow: 0 0 0 3px var(--background);
-}
-.food-time-row[data-empty] .food-time-label::after {
-  top: 24px;
-}
-.food-day-skeleton .food-time-label {
-  padding-top: 13px;
-}
-.food-day-skeleton .food-time-label::after {
-  top: 14px;
-}
-@media (max-width: 639px) {
-  .food-time-label::after {
-    right: -17px;
-    width: 8px;
-    height: 8px;
-    top: 8px;
-  }
-  .food-time-row[data-empty] .food-time-label::after {
-    top: 25px;
-  }
+  .food-time-row { grid-template-columns: minmax(0, 1fr); gap: 2px; min-height: 0; padding-bottom: 18px; }
+  .food-time-label, .food-time-row[data-empty] .food-time-label, .food-day-skeleton .food-time-label { flex-direction: row; align-items: baseline; gap: 5px; min-height: 0; padding: 0; }
+  .food-time-label-main { font-size: var(--text-md); font-weight: 680; }
+  .food-time-label-end { font-size: var(--text-sm); }
+  .food-time-label::after { content: none; }
+  .food-time-cards, .food-time-cards-empty { min-height: 0; margin: 0; padding: 0; border: 0; }
+  .food-slot-actions { position: absolute; top: 0; right: -6px; height: auto; }
+  .food-slot-add { opacity: 1; }
+  .food-time-row[data-empty] { grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; padding-bottom: 6px; }
 }
 
 /* Meal row cards (Reference image 2) */
@@ -407,7 +383,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 12px;
-  padding: 2px 2px 0;
+  padding: 2px 0 8px;
   color: var(--muted-foreground);
   font-size: var(--text-md);
 }
@@ -419,11 +395,10 @@
 .food-time-summary-macro.fat b { color: var(--fat); }
 
 /* Foods eaten together share one surface: a hairline between lines, corners only at its ends. */
-.food-time-cards { gap: 0; }
 .food-time-cards > .food-time-card.panel { margin: 0; border-radius: 0; border-color: var(--border); }
 .food-time-cards > .food-time-card.panel + .food-time-card.panel { margin-top: -1px; }
-.food-time-cards > .food-time-card.panel:not(.food-time-card + .food-time-card) { border-start-start-radius: 16px; border-start-end-radius: 16px; }
-.food-time-cards > .food-time-card.panel:not(:has(+ .food-time-card)) { border-end-start-radius: 16px; border-end-end-radius: 16px; }
+.food-time-cards > .food-time-card.panel:not(.food-time-card + .food-time-card) { border-start-start-radius: 14px; border-start-end-radius: 14px; }
+.food-time-cards > .food-time-card.panel:not(:has(+ .food-time-card)) { border-end-start-radius: 14px; border-end-end-radius: 14px; }
 .food-time-cards > .food-time-card.panel:is(:focus-visible, [data-selected], [data-dragging]) { z-index: 1; }
 @media (max-width: 639px) {
   .food-time-card.panel { padding: 11px 14px; }

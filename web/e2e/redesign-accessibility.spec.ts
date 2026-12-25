@@ -38,9 +38,9 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
 
     // 2. Consistent warm theme / HTML theme-color
     const metaTheme=await page.locator('meta[name="theme-color"]').getAttribute('content');
-    expect(metaTheme?.toLowerCase()).toBe(theme==='dark'?'#08080a':'#f4f2fa');
+    expect(metaTheme?.toLowerCase()).toBe(theme==='dark'?'#08080a':'#f6f6f9');
     const bodyBg=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe(theme==='dark'?'rgb(8, 8, 10)':'rgb(244, 242, 250)');
+    expect(bodyBg).toBe(theme==='dark'?'rgb(8, 8, 10)':'rgb(246, 246, 249)');
 
     // 3. Desktop nav labels not accidentally reduced by accessibility.css to .72rem (~11.5px)
     if(width>=1024){

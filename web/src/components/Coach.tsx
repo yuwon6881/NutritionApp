@@ -336,7 +336,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     <div className="coach-review-actions"><Button variant="tertiary" disabled={savingPending||!!acceptance.current||operation==='saving'||operation==='accepting'||operation==='updating'||operation==='refreshing'} onClick={()=>openPlan('review')}><ArrowLeft size={16}/>Back to edit</Button></div>
   </CoachLayout></section>:null;
 
-  const targetsTab=<>
+  const targetsTab=<div className="coach-targets">
+    <div className="coach-targets-main">
     <CoachGoalCard state={store.state!} units={units} acceptedPlan={acceptedPlan} current={current} disabled={busy||!!acceptance.current} onEdit={()=>openPlan()}/>
     {state.profile?.goal==='maintain'&&state.profile.targetWeightKg==null&&<section className="panel actions">
       <Button variant="primary" disabled={busy||!!acceptance.current} onClick={()=>openPlan('goal-details')}>Set maintenance weight</Button>
@@ -349,6 +350,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       </div>
       <TargetFigures result={acceptedPlan} units={units} weightKg={previewProfile.weightKg??profile.weightKg}/>
     </section>}
+    </div>
     <section className="panel">
       <div className="section-heading">
         <div>
@@ -357,7 +359,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       </div>
       <PlanDetails profile={profile} weightKg={previewProfile.weightKg??profile.weightKg} macroLabel={presetLabel(storedSplit(profile)?profile.macroPreset??'custom':'auto')} age={derivedAge??profile.age} units={units} dailyCalories={acceptedPlan?.dailyCalories} disabled={busy||!!acceptance.current} onEditStep={target=>openPlan(target)}/>
     </section>
-  </>;
+  </div>;
 
   const planTab=<section className="panel">
     <div className="section-heading coach-plan-heading">

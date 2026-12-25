@@ -96,7 +96,7 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     // 1. Check all Energy carousel views including Coaching guidance
     const energy=page.locator('.energy-progress-card');
     await energy.scrollIntoViewIfNeeded();
-    for(const [index,name] of [[0,'Intake'],[1,'Surplus or deficit'],[2,'Maintenance'],[3,'Coaching guidance']] as const){
+    for(const [index,name] of [[0,'Intake'],[1,'Balance'],[2,'Maintenance'],[3,'Coaching']] as const){
       await showView(energy,index);
       await expect(energy.locator('.swipe-carousel-title')).toHaveText(name);
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
@@ -142,7 +142,8 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     await page.getByRole('button',{name:'Coach',exact:true}).first().click();
     const planDetails=page.locator('.panel').filter({has:page.getByRole('heading',{name:'Plan details',exact:true})});
     await expect(planDetails).toBeVisible();
-    await planDetails.scrollIntoViewIfNeeded();
+    // Clear of the phone's floating dock, which covers the window's last rows.
+    await planDetails.evaluate(panel=>panel.scrollIntoView({block:'center'}));
     const rowMetrics=await planDetails.evaluate(panel=>{
       const rows=Array.from(panel.querySelectorAll<HTMLElement>('.plan-row'));
       return rows.map(row=>{
@@ -212,8 +213,11 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
         };
       });
       expect(metrics.mainHeight).toBeLessThanOrEqual(metrics.lineHeight*1.35);
-      expect(Math.abs(metrics.mainCenterY-metrics.dotCenterY)).toBeLessThanOrEqual(4);
-      expect(Math.abs(metrics.mainCenterY-metrics.sumCenterY)).toBeLessThanOrEqual(4);
+      // Beside the rail the time, its dot and the totals share a line; on a phone the time heads them.
+      if(width>=640){
+        expect(Math.abs(metrics.mainCenterY-metrics.dotCenterY)).toBeLessThanOrEqual(4);
+        expect(Math.abs(metrics.mainCenterY-metrics.sumCenterY)).toBeLessThanOrEqual(4);
+      }else expect(metrics.sumCenterY).toBeGreaterThan(metrics.mainCenterY+8);
     }
     const macroMetrics=await row1106.locator('.food-time-card').first().evaluate(card=>{
       const macros=card.querySelector<HTMLElement>('.food-macro-summary')!;

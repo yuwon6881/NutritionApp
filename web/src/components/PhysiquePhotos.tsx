@@ -187,7 +187,7 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
         <div className="section-heading"><div><h2>Body</h2></div><Button variant="secondary" size="md" disabled={bodyRecords.length<2} title={bodyRecords.length<2?"Comparing needs two body records":undefined} onClick={()=>onOpenPage?.('compare')}><ArrowLeftRight size={16} aria-hidden="true"/><span className="tab-label-full">Compare past & present</span><span className="tab-label-short">Compare</span></Button></div>
         {!bodyLoaded&&!bodyError?<SkeletonStats/>:figures.length>0&&<ChartStats items={figures.map(({label,value,unit,change,since})=>({
           label,value:unit==='%'?`${value}%`:value,unit:unit==='%'?undefined:unit,
-          note:change&&since?<>{change} <span className="chart-stat-since">since {shortDate(since)}</span></>:undefined,
+          note:change&&since?<>{change} <span className="chart-stat-since">since {shortDate(since).replace(' ','\u00a0')}</span></>:undefined,
         }))}/>}
         <div className="body-hub-list">
           <section className="body-hub-row" aria-labelledby="body-hub-records">
@@ -206,7 +206,7 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
               <p aria-busy={!loaded&&!error||undefined}>{photoStatus}</p>
             </div>
             <div className="body-hub-actions">
-              <Button variant="secondary" aria-label="Add photo set" onClick={event=>openUpload(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/><span>Add photo set</span></Button>
+              <Button variant="secondary" aria-label="Add photo set" onClick={event=>openUpload(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/><span>Add photo</span></Button>
               <Button variant="secondary" aria-label="Open gallery" onClick={()=>onOpenPage?.('gallery')}><span>Open gallery</span><ChevronRight size={18} aria-hidden="true"/></Button>
             </div>
           </section>

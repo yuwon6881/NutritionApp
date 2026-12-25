@@ -63,28 +63,27 @@ test('the weight card swipes between trend, scale, and both views with their own
   await expect(card.getByRole('img',{name:/^Scale and trend weight chart across \d+ weigh-ins\.$/})).toBeVisible();
 });
 
-test('the pager arrows change the weight view and loop round at both ends',async({page})=>{
+test('the named tabs open any weight view directly',async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   const card=page.locator('.weight-progress-card');
   const title=card.locator('.swipe-carousel-title');
-  await card.getByRole('button',{name:'Next view: Scale weight'}).click();
+  await card.getByRole('button',{name:'Scale weight'}).click();
   await expect(title).toHaveText('Scale weight');
   await expect(card.getByRole('group',{name:'Scale weight, 2 of 3'})).not.toHaveAttribute('inert');
-  await card.getByRole('button',{name:'Next view: Trend and scale'}).click();
+  await card.getByRole('button',{name:'Trend and scale'}).click();
   await expect(title).toHaveText('Trend and scale');
-  // Past the last view comes the first, and before the first the last.
-  await card.getByRole('button',{name:'Next view: Trend weight'}).click();
+  await card.getByRole('button',{name:'Trend weight'}).click();
   await expect(title).toHaveText('Trend weight');
   await expect(card.getByRole('group',{name:'Trend weight, 1 of 3'})).not.toHaveAttribute('inert');
-  await card.getByRole('button',{name:'Previous view: Trend and scale'}).click();
+  await card.getByRole('button',{name:'Trend and scale'}).click();
   await expect(title).toHaveText('Trend and scale');
 });
 
-test('on a phone the pager is visible and tappable, with no swipe hint text',async({page})=>{
+test('on a phone the tabs are visible and tappable, with no swipe hint text',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   const card=page.locator('.weight-progress-card');
   await expect(card.getByText(/swipe for more/i)).toHaveCount(0);
-  const next=card.getByRole('button',{name:'Next view: Scale weight'});
+  const next=card.getByRole('button',{name:'Scale weight'});
   await expect(next).toBeVisible();
   const box=await next.boundingBox();
   expect(box!.width).toBeGreaterThanOrEqual(43);
@@ -105,8 +104,8 @@ test('energy charts switch between intake and balance, with a readout for the se
   await expect(balance).toHaveCount(0);
   const readout=slide.locator('.energy-readout');
   for(const label of ['Intake','Maintenance','Balance'])await expect(readout.getByText(label,{exact:true})).toBeVisible();
-  await card.getByRole('button',{name:'Next view: Surplus or deficit'}).click();
-  await expect(card.locator('.swipe-carousel-title')).toHaveText('Surplus or deficit');
+  await card.getByRole('button',{name:'Balance'}).click();
+  await expect(card.locator('.swipe-carousel-title')).toHaveText('Balance');
   await expect(balance).toBeVisible();
   await expect(intake).toHaveCount(0);
 });

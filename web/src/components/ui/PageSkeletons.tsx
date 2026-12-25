@@ -11,9 +11,9 @@ const VALUE_WIDTHS=['34%','52%','28%','36%','44%'];
 
 function FoodLogSkeleton(){
   return <div className="food-log-page">
-    <div className="page-heading"><SkeletonTitle>Food Log</SkeletonTitle><SkeletonBlock width={174} height={44} radius={999}/></div>
+    <div className="page-heading"><SkeletonTitle>Food Log</SkeletonTitle><SkeletonBlock width={174} height={44} radius={12}/></div>
     <SkeletonBlock width={128} height={18} className="page-skeleton-date"/>
-    <div className="page-skeleton-strip" aria-hidden="true">{lines(7).map(index=><SkeletonBlock key={index} width={56} height={78} radius={999}/>)}</div>
+    <div className="page-skeleton-strip" aria-hidden="true">{lines(7).map(index=><SkeletonBlock key={index} width={56} height={78} radius={14}/>)}</div>
     <FoodDaySkeleton label="Loading diary…"/>
   </div>;
 }

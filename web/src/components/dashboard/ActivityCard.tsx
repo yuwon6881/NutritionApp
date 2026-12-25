@@ -27,7 +27,7 @@ export function ActivityCard({store,onSettings}:{store:NutritionStore;onSettings
   const loading=healthLoading||(!workoutSettled&&state.workoutConnected!==false);
   const [activeView,changeView]=useCardView<'steps'|'workouts'>(store,'activityView','steps');
   const slides:CarouselSlide[]=[
-    {id:'steps',ariaLabel:'Daily steps',content:(
+    {id:'steps',ariaLabel:'Steps',content:(
       <GoogleHealthProgressChart days={health.days??[]} status={health.status} freshness={health.freshness} todayDate={today(state.profile?.timeZone)} loading={healthLoading} onOpenSettings={onSettings}>
         <StepCalorieCalculator store={store} variant="panel"/>
       </GoogleHealthProgressChart>

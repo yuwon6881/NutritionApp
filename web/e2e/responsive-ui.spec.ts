@@ -123,13 +123,11 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
         const time=await firstMeal.locator('.food-time-label-main').boundingBox();
         const summary=await firstMeal.locator('.food-time-summary').boundingBox();
         const labelMeta=await firstMeal.locator('.food-time-label').evaluate(el=>{
-          const dot=getComputedStyle(el,'::after');
-          const label=el.getBoundingClientRect();
-          const main=el.querySelector('.food-time-label-main')!.getBoundingClientRect();
-          return {dotCenterY:label.top+parseFloat(dot.top)+parseFloat(dot.height)/2,mainHeight:main.height,lineHeight:parseFloat(getComputedStyle(el).lineHeight)};
+          return {lineHeight:parseFloat(getComputedStyle(el).lineHeight)};
         });
-        expect(Math.abs((time!.y+time!.height/2)-(summary!.y+summary!.height/2))).toBeLessThanOrEqual(4);
-        expect(Math.abs((time!.y+time!.height/2)-labelMeta.dotCenterY)).toBeLessThanOrEqual(4);
+        // On a phone the time heads its foods: the totals start under it, on the same edge.
+        expect(summary!.y).toBeGreaterThanOrEqual(time!.y+time!.height-1);
+        expect(Math.abs(summary!.x-time!.x)).toBeLessThanOrEqual(1);
         // Any time including two-digit hours like 12:30 PM stays on one line on phones.
         const secondMeal=page.locator('[data-time-row="12:30"] .food-time-label-main');
         const secondBox=await secondMeal.boundingBox();
@@ -145,7 +143,7 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
       }
       if(width<1024){
         // Below 640 px the carousel arrows are deliberately screen-reader-only (swipe is the gesture).
-        const small=await page.locator(width<640?'button:visible:not(.swipe-carousel-arrow)':'button:visible').evaluateAll(buttons=>buttons.filter(button=>{const box=button.getBoundingClientRect();return box.height<43||box.width<43;}).map(button=>button.textContent));
+        const small=await page.locator(width<640?'button:visible':'button:visible').evaluateAll(buttons=>buttons.filter(button=>{const box=button.getBoundingClientRect();return box.height<43||box.width<43;}).map(button=>button.textContent));
         expect(small).toEqual([]);
       }
       if(name==='Settings'&&width<640){
@@ -163,9 +161,7 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
       if(section==='Energy'){
         // The chosen view is remembered, so an earlier test may have left another one showing.
         const title=page.locator('.energy-progress-card .swipe-carousel-title');
-        for(let i=0;i<4&&(await title.textContent())!=='Intake';i++){
-          await page.locator('.energy-progress-card').getByRole('button',{name:/^Previous view/}).dispatchEvent('click');
-        }
+        await page.locator('.energy-progress-card').getByRole('button',{name:'Intake',exact:true}).dispatchEvent('click');
         await expect(title).toHaveText('Intake');
         await expect(page.locator('.energy-progress-card .swipe-carousel-slide:not([inert]) .energy-stats')).toBeVisible();
         await expect(page.locator('.energy-progress-card .swipe-carousel-slide:not([inert]) .energy-readout')).toBeVisible();

@@ -98,9 +98,9 @@
   overflow: hidden;
 }
 
-.week-day-bar.protein { --bar: var(--protein); }
-.week-day-bar.carbs { --bar: var(--carbs); }
-.week-day-bar.fat { --bar: var(--fat); }
+.week-day-bar.protein { --bar: var(--protein-fill); }
+.week-day-bar.carbs { --bar: var(--carbs-fill); }
+.week-day-bar.fat { --bar: var(--fat-fill); }
 
 .week-day-bar > span {
   position: absolute;
@@ -195,9 +195,9 @@
   flex-shrink: 0;
 }
 
-.week-nutrition-figure.protein dt::before { background: var(--protein); }
-.week-nutrition-figure.carbs dt::before { background: var(--carbs); }
-.week-nutrition-figure.fat dt::before { background: var(--fat); }
+.week-nutrition-figure.protein dt::before { background: var(--protein-fill); }
+.week-nutrition-figure.carbs dt::before { background: var(--carbs-fill); }
+.week-nutrition-figure.fat dt::before { background: var(--fat-fill); }
 
 .week-nutrition-figure dd {
   display: flex;
@@ -228,10 +228,13 @@
     grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr);
     grid-template-areas: "title readout" "days readout";
     grid-template-rows: auto 1fr;
-    column-gap: 32px;
+    column-gap: 28px;
     align-items: start;
   }
 
+  .week-day { padding-block: 14px 10px; }
+  .week-day-bars { gap: 6px; }
+  .week-day-bar { height: 8px; }
   .week-nutrition-title { grid-area: title; }
   .week-nutrition-days { grid-area: days; }
   .week-nutrition-readout {

@@ -84,10 +84,13 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
         <h3 id="dashboard-weight-title" className="dashboard-card-title">Weight</h3>
         {sampledNote&&<InfoHint label="About sampled weigh-ins" text={sampledNote}/>}
       </div>
-      {onLogWeight&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-add-action dashboard-card-action" onClick={event=>onLogWeight(event.currentTarget)}><Plus size={16} aria-hidden="true"/>Add weigh-in</Button>}
+      <div className="dashboard-card-tools">
+        <SelectField className="select-compact" label="Weight history period" value={period} onChange={value=>onPeriod(value as ProgressPeriod)}>
+            {progressPeriodOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+          </SelectField>
+        {onLogWeight&&<Button variant="tertiary" size="sm" aria-label="Add weigh-in" className="dashboard-inline-action dashboard-add-action dashboard-card-action" onClick={event=>onLogWeight(event.currentTarget)}><Plus size={16} aria-hidden="true"/><span>Add<span className="wide-word"> weigh-in</span></span></Button>}
+      </div>
     </div>
-    <SwipeCarousel label="Weight view" slides={slides} activeId={activeView} onChange={handleViewChange} toolbar={<SelectField className="select-compact" label="Weight history period" value={period} onChange={value=>onPeriod(value as ProgressPeriod)}>
-      {progressPeriodOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
-    </SelectField>}/>
+    <SwipeCarousel label="Weight view" slides={slides} activeId={activeView} onChange={handleViewChange}/>
   </section>;
 }

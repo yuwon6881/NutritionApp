@@ -14,7 +14,6 @@ const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const dayWidth=64;
 // Wide windows fit over 16 days, so a fixed fortnight would leave nothing to scroll back into.
 const initialDaysBack=30;
-const outline='M 28 1.5 A 26.5 26.5 0 0 1 54.5 28 V 50 A 26.5 26.5 0 0 1 28 76.5 A 26.5 26.5 0 0 1 1.5 50 V 28 A 26.5 26.5 0 0 1 28 1.5 Z';
 
 export function FoodWeekStrip({date,today,store,onChange}:{date:string;today:string;store:NutritionStore;onChange:(date:string)=>void}){
   const [range,setRange]=useState(()=>({from:shiftDate(date,-initialDaysBack)<earliest?earliest:shiftDate(date,-initialDaysBack),to:shiftDate(date,14)>shiftDate(today,7)?shiftDate(today,7):shiftDate(date,14)}));
@@ -117,12 +116,12 @@ export function FoodWeekStrip({date,today,store,onChange}:{date:string;today:str
           const next=(event.key==='ArrowLeft'?event.currentTarget.previousElementSibling:event.currentTarget.nextElementSibling) as HTMLButtonElement|null;
           if(next&&!next.disabled){event.preventDefault();next.focus();}
         }}>
-          <svg className="food-day-progress" viewBox="0 0 56 78" aria-hidden="true">
-            <path className="food-day-progress-track" d={outline}/>
-            {progress!=null&&progress>0&&<path className="food-day-progress-fill" pathLength="100" strokeDasharray={`${progress*100} 100`} d={outline}/>}
-          </svg>
           <span className="food-week-day-name" aria-hidden="true">{weekday}</span>
           <span className="food-week-day-number" aria-hidden="true">{Number(day.slice(8,10))}</span>
+          <svg className="food-day-progress" viewBox="0 0 40 40" aria-hidden="true">
+            <circle className="food-day-progress-track" cx="20" cy="20" r="18.75"/>
+            {progress!=null&&progress>0&&<circle className="food-day-progress-fill" cx="20" cy="20" r="18.75" pathLength="100" strokeDasharray={`${progress*100} 100`} transform="rotate(-90 20 20)"/>}
+          </svg>
         </Button>;
       })}
     </div>

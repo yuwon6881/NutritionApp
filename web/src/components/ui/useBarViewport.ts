@@ -1,5 +1,6 @@
 import {useCallback,useLayoutEffect,useRef,useState} from 'react';
 import {barSlotWidth,fitSlotWidth,revealScrollLeft,visibleBarCount,visibleRange} from '../../lib/barChart';
+import {MEDIUM_MIN_WIDTH} from '../../lib/breakpoints';
 import {useFrameTask} from './useFrameTask';
 import {useWindowTier} from './useWindowTier';
 
@@ -15,15 +16,17 @@ const reducedMotion=()=>typeof window!=='undefined'&&!!window.matchMedia?.('(pre
 
 /**
  * Horizontal viewport for a bar series. Each window tier shows a fixed number
- * of bars; longer series scroll natively (finger on touch screens, arrow
+ * of bars, or the tier below's when the chart shares its row; longer series scroll natively (finger on touch screens, arrow
  * buttons on wider windows). Several scrollers may attach — stacked charts of
  * the same series — and they stay aligned. A new series opens on its latest
  * bar; `useRevealBar` keeps the selected bar in view. With `minSlot` the series is a
  * continuous axis instead: it fits the viewport whenever each slot keeps that width.
  */
 export function useBarViewport(count:number,minSlot?:number,seriesKey=''){
-  const visible=visibleBarCount(useWindowTier());
+  const tier=useWindowTier();
   const [width,setWidth]=useState(0);
+  // Beside another card a wide window still leaves a chart a tablet's width, so it takes a tablet's bars.
+  const visible=visibleBarCount(tier==='expanded'&&width>0&&width<MEDIUM_MIN_WIDTH?'medium':tier);
   const scrollers=useRef(new Set<HTMLDivElement>());
   // Positions this hook wrote to a follower: its echoed scroll event must not be mirrored back.
   const driven=useRef(new Map<HTMLDivElement,number>());

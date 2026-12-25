@@ -115,7 +115,7 @@
 
 /* Rounded search bar */
 .food-modal .search-line .field input {
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--muted);
   border: 1.5px solid color-mix(in srgb, var(--control-border) 45%, transparent);
   padding: 12px 20px 12px 44px;

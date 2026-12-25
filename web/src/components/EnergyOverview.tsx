@@ -3,10 +3,9 @@ import {displayEnergy,energyLabel} from '../lib/units';
 import {EnergyRing} from './EnergyRing';
 
 /**
- * The Dashboard's calories in one row: in Remaining view, logged sits on the left and the ring
- * centres what is left (or over); in Current view, left (or over) sits on the left and the ring
- * centres what is logged. The target always sits on the right; each figure appears once and an
- * unknown target stays unknown rather than reading as zero.
+ * The Dashboard's calories: in Remaining view the ring centres what is left (or over) and logged
+ * stands beside it; in Logged view the two change places. The target always sits under that second
+ * figure; each figure appears once and an unknown target stays unknown rather than reading as zero.
  */
 export function EnergyOverview({total,target,energyUnit,intro,view='remaining'}:{total:number;target:number|null|undefined;energyUnit:EnergyUnit;intro:boolean;view?:TodayNutritionView}){
   const unit=energyLabel(energyUnit);

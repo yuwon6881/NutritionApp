@@ -45,8 +45,8 @@ export function SkeletonChart({height=220,kind='bars'}:{height?:number;kind?:'ba
  */
 export function ChartCardSkeleton({title,figures=3,cells=0,kind='bars',height=214,period=true}:{title:string;figures?:number;cells?:number;kind?:'bars'|'line';height?:number;period?:boolean}){
   return <section className="panel dashboard-wide-card chart-card-skeleton" aria-busy="true" aria-label={title}>
-    <div className="dashboard-card-head"><h3 className="dashboard-card-title">{title}</h3></div>
-    <div className="chart-card-skeleton-bar" aria-hidden="true"><SkeletonBlock width={96} height={16}/>{period&&<SkeletonBlock width={118} height={36} radius={999}/>}</div>
+    <div className="dashboard-card-head"><h3 className="dashboard-card-title">{title}</h3>{period&&<SkeletonBlock width={118} height={36} radius={10}/>}</div>
+    <div className="chart-card-skeleton-bar" aria-hidden="true"><SkeletonBlock height={42} radius={12}/></div>
     <SkeletonStats count={figures}/>
     <SkeletonReadout cells={cells}/>
     <SkeletonChart height={height} kind={kind}/>

@@ -1,3 +1,4 @@
+import type {CSSProperties} from 'react';
 import type {Day,Entry,TodayNutritionView} from '../../types';
 import {number} from '../../lib/format';
 import {macroStanding,macroStandingCaption,macroStandingLabel} from '../../lib/macroStanding';
@@ -12,15 +13,11 @@ const MACROS:{key:Macro;label:string}[]=[
   {key:'fat',label:'Fat'},
 ];
 
-const RADIUS=42;
-const CIRCUMFERENCE=2*Math.PI*RADIUS;
-
 /**
  * The Dashboard's macros for one date against its targets: the three macros only, so the card
- * stays a glance (fiber lives in the Food Log). Each macro is a small ring in its colour, echoing
- * the energy ring beside it: in Remaining view the centre shows what is left (or over) with
- * logged / target underneath; in Current view the centre shows grams logged with the target
- * underneath. A nutrient no food reports reads as unknown (—), never as zero.
+ * stays a glance (fiber lives in the Food Log). Calories own the ring; each macro is one bar, as in
+ * the Food Log. Remaining leads with what is left (or over) and names logged / target underneath;
+ * Logged leads with grams logged. A nutrient no food reports reads as unknown (—), never as zero.
  */
 export function TodayMacros({entries,savedDay,targets,view='remaining'}:{entries:Entry[];savedDay:Day|undefined;targets:MacroTargets;view?:TodayNutritionView}){
   const {intake}=dayIntake(entries,savedDay);
@@ -32,30 +29,23 @@ export function TodayMacros({entries,savedDay,targets,view='remaining'}:{entries
       const value=intake[key]??(empty?0:null);
       const target=targets[key];
       const standing=macroStanding(value,target);
-      const showCheck=view==='remaining'&&standing.kind==='on';
-      const centreValue=view==='current'?value:standing.grams;
-      const caption=macroStandingCaption(standing,view);
+      const onTarget=view==='remaining'&&standing.kind==='on';
       return <div className={`macro ${key} is-${standing.kind}`} key={key}>
         <span className="sr-only">{macroStandingLabel(label,value,target)}</span>
-        <div className="macro-ring" aria-hidden="true">
-          <svg viewBox="0 0 100 100">
-            <circle className="macro-ring-track" cx="50" cy="50" r={RADIUS}/>
-            {/* A round cap draws a zero-length arc as a dot, which would read as food already logged. */}
-            {standing.fill>0&&<circle className="macro-ring-fill" cx="50" cy="50" r={RADIUS} strokeDasharray={`${standing.fill*CIRCUMFERENCE} ${CIRCUMFERENCE}`} transform="rotate(-90 50 50)"/>}
-            {standing.overflow>0&&<circle className="macro-ring-overflow" cx="50" cy="50" r={RADIUS} strokeDasharray={`${standing.overflow*CIRCUMFERENCE} ${CIRCUMFERENCE}`} transform="rotate(-90 50 50)"/>}
-          </svg>
-          <span className="macro-ring-centre">
-            {showCheck
-              ?<strong><svg className="macro-ring-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></strong>
-              :<strong>{number(centreValue)}</strong>}
-            <small>{caption}</small>
-          </span>
-        </div>
         <span className="macro-name" aria-hidden="true">{label}</span>
-        <span className="macro-eaten">
+        <span className="macro-figure" aria-hidden="true">
+          {!onTarget&&<strong>{number(view==='current'?value:standing.grams)}</strong>}
+          <small>{macroStandingCaption(standing,view)}</small>
+        </span>
+        <span className="macro-bar" aria-hidden="true" style={{'--fill':standing.fill,'--overflow':standing.overflow} as CSSProperties}>
+          {standing.fill>0&&<span className="macro-bar-fill"/>}
+          {/* Past the target the bar is full, and its deeper end says by how much. */}
+          {standing.overflow>0&&<span className="macro-bar-overflow"/>}
+        </span>
+        <span className="macro-eaten" aria-hidden="true">
           {view==='current'
-            ?<span className="macro-eaten-target" aria-hidden="true">{target==null?'No target':`of ${number(target)} g`}</span>
-            :<span aria-hidden="true">{number(value)}<span className="macro-eaten-target">{target==null?' g · No target':` / ${number(target)} g`}</span></span>}
+            ?<span className="macro-eaten-target">{target==null?'No target':`of ${number(target)} g`}</span>
+            :<span>{number(value)}<span className="macro-eaten-target">{target==null?' g · No target':` / ${number(target)} g`}</span></span>}
         </span>
       </div>;
     })}

@@ -1,6 +1,5 @@
 import {useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
-import {ChevronLeft,ChevronRight} from 'lucide-react';
-import {Button} from './Button';
+import {SegmentedControl} from './SegmentedControl';
 import {useReducedMotion} from './Motion';
 import './swipe-carousel.css';
 
@@ -37,10 +36,9 @@ function ownsSidewaysTouch(target:EventTarget|null,track:HTMLElement){
 
 /**
  * Related views of one measure inside a single card. A finger swipes between them (CSS scroll
- * snap, so the browser owns the gesture) and the pager under the views (an arrow either side of
- * the position dots) does the same for tap, mouse and keyboard. The views form a loop: past the
- * last comes the first, and before the first the last. Only the visible slide is reachable, and
- * the card is as tall as that slide. Charts keep their own horizontal scrolling: swipe outside the
+ * snap, so the browser owns the gesture) and the tabs above the views name every one of them for
+ * tap, mouse and keyboard. Swiping loops: past the last view comes the first, and before the first
+ * the last. Only the visible slide is reachable, and the card is as tall as that slide. Charts keep their own horizontal scrolling: swipe outside the
  * plot to change view.
  */
 export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChange}:{label:string;slides:readonly CarouselSlide[];className?:string;toolbar?:ReactNode;activeId?:string;onChange?:(id:string)=>void}){
@@ -259,17 +257,19 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
     return()=>observer.disconnect();
   },[current,slides.length]);
 
-  /** Moves by one view in either direction, wrapping round at both ends. */
-  const step=(direction:1|-1)=>{
-    const count=slides.length;
-    if(count<2)return;
-    const index=(current+direction+count)%count;
+  const open=(index:number)=>{
+    if(index<0||index>=slides.length)return;
     navigateTo(index,!reduced);
     setActive(index);
     if(index!==reportedRef.current){
       reportedRef.current=index;
       emit(slides[index].id,true);
     }
+  };
+  /** Moves by one view in either direction, wrapping round at both ends. */
+  const step=(direction:1|-1)=>{
+    const count=slides.length;
+    if(count>1)open((current+direction+count)%count);
   };
 
   // Only a deliberate horizontal swipe cancels a running arrow tween; a plain tap inside the card must
@@ -319,12 +319,11 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
     window.clearTimeout(settleTimer.current);
     settleTimer.current=window.setTimeout(()=>settleRef.current(),80);
   };
-  const previous=slides[(current-1+slides.length)%slides.length];
-  const next=slides[(current+1)%slides.length];
-
   return <div className={`swipe-carousel ${className}`.trim()} role="group" aria-roledescription="carousel" aria-label={label}>
     <div className="swipe-carousel-bar">
-      <p className="swipe-carousel-title" aria-live="polite">{slides[current].ariaLabel}</p>
+      <p className={slides.length>1?'swipe-carousel-title sr-only':'swipe-carousel-title'} aria-live="polite">{slides[current].ariaLabel}</p>
+      {slides.length>1&&<SegmentedControl className="view-tabs" label="Choose a view" layout={slides.length>2?'scroll':'equal'} value={slides[current].id}
+        options={slides.map(slide=>({value:slide.id,label:slide.ariaLabel}))} onChange={id=>open(slides.findIndex(slide=>slide.id===id))}/>}
       {toolbar&&<div className="swipe-carousel-toolbar">{toolbar}</div>}
     </div>
     <div ref={trackRef} className="swipe-carousel-track" style={height?{height}:undefined} data-reduced={reduced||undefined}
@@ -335,10 +334,5 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
         {slide.content}
       </div>)}
     </div>
-    {slides.length>1&&<div className="swipe-carousel-footer">
-      <Button variant="tertiary" size="icon" className="swipe-carousel-arrow" aria-label={`Previous view: ${previous.ariaLabel}`} onClick={()=>step(-1)}><ChevronLeft size={18} aria-hidden="true"/></Button>
-      <div className="swipe-carousel-dots" aria-hidden="true">{slides.map((slide,index)=><span key={slide.id} className="swipe-carousel-dot" data-active={index===current||undefined}/>)}</div>
-      <Button variant="tertiary" size="icon" className="swipe-carousel-arrow" aria-label={`Next view: ${next.ariaLabel}`} onClick={()=>step(1)}><ChevronRight size={18} aria-hidden="true"/></Button>
-    </div>}
   </div>;
 }

@@ -14,7 +14,7 @@
 
 /* Older on the leading edge, newer on the trailing edge; the position readout sits between. */
 .record-navigator{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:14px}
-.record-navigator-step{min-height:44px;gap:4px;padding-inline:14px;border-radius:999px}
+.record-navigator-step{min-height:44px;gap:4px;padding-inline:14px}
 .record-navigator-position{display:grid;justify-items:center;gap:2px;margin:0;text-align:center;min-width:0}
 .record-navigator-position strong{white-space:nowrap;font-size:var(--text-body);font-weight:650;color:var(--ink-strong);font-variant-numeric:tabular-nums}
 .record-navigator-position span{font-size:var(--text-sm);color:var(--muted-foreground);font-variant-numeric:tabular-nums}

@@ -5,7 +5,7 @@
    1. SHARED FOUNDATIONS, PILLS, FRAMES & EMPTY SLOTS
    ========================================================================== */
 .photo-view-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-.subpage-back-button { min-height: 44px; border-radius: 999px; padding: 8px 14px; color: var(--muted-foreground); font-weight: 600; gap: 6px; }
+.subpage-back-button { min-height: 44px; border-radius: var(--radius-control); padding: 8px 14px; color: var(--muted-foreground); font-weight: 600; gap: 6px; }
 
 /* Sentence-case typography for labels, table headers, tags, and chips */
 .compare-table thead th, .compare-table-group-header th, .compare-photo-card-head .tag, .compare-overlay-tag-past, .compare-overlay-tag-present, .body-measurement-group h4, .body-weight-context h4, .body-fat-estimate-cues li, .photo-gallery-row-heading h3, .photo-slot-empty strong, .photo-slot-empty span, .compare-days-badge, .compare-pill {
@@ -96,7 +96,7 @@
 /* AI body fat estimate */
 .body-fat-estimate { display: grid; gap: 12px; }
 .body-fat-estimate-action { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.body-fat-estimate-action > .button { min-height: 44px; border-radius: 999px; padding-inline: 18px; font-weight: 680; }
+.body-fat-estimate-action > .button { min-height: 44px; border-radius: var(--radius-control); padding-inline: 18px; font-weight: 680; }
 .body-fat-estimate-note { flex: 1 1 240px; margin: 0; font-size: var(--text-sm); line-height: 1.45; color: var(--muted-foreground); }
 .body-fat-estimate-result {
   border: 1px solid transparent !important; border-radius: 18px !important;
@@ -124,7 +124,7 @@
   margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border);
 }
 .modal-actions:has(.button.destructive:first-child) { justify-content: space-between; }
-.modal-actions .button { border-radius: 999px !important; min-height: 44px; font-weight: 680; padding-inline: 20px; }
+.modal-actions .button { border-radius: var(--radius-control) !important; min-height: 44px; font-weight: 680; padding-inline: 20px; }
 
 /* ==========================================================================
    4. OPEN HISTORY (Records List & Record Viewer)
@@ -213,7 +213,7 @@
 }
 @media (max-width: 639px) { .body-compare-selectors-bar { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 .compare-picker-step { border-radius: 999px !important; min-width: 44px !important; min-height: 44px !important; }
-.compare-swap-btn { border-radius: 999px !important; min-height: 44px !important; min-width: 44px !important; padding: 0 14px; }
+.compare-swap-btn { border-radius: var(--radius-control) !important; min-height: 44px !important; min-width: 44px !important; padding: 0 14px; }
 /* What changed between the two dates, read as one line of plain figures between hairlines. */
 .body-compare-meta-strip {
   display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px;

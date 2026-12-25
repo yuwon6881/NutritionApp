@@ -220,8 +220,8 @@
   flex: 0 0 auto;
   scroll-snap-align: center;
   gap: 8px;
-  padding: 6px 14px 6px 6px;
-  border-radius: 999px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 10px;
   border-color: var(--border);
   color: var(--muted-foreground);
   white-space: nowrap;
@@ -231,7 +231,7 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 999px;
+  border-radius: 7px;
   background: var(--track);
   color: var(--foreground);
   font-size: var(--text-xs);
@@ -263,6 +263,8 @@
 
 /* Setup and Edit plan: where you are is one line and a thin bar, not a card of its own. */
 .coach-step-progress { display: grid; gap: 8px; margin: 0 0 20px; }
+/* The numbered shortcuts already show how far along the plan is, so the bar is only spoken. */
+.coach-step-progress:has(+ .coach-step-jumps) .coach-step-progress-track { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* The target in the middle of its dial: the figure, its unit, and how far it is from today. */
 .target-weight-value { display: grid; justify-items: center; gap: 2px; white-space: nowrap; }

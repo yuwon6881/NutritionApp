@@ -1,11 +1,6 @@
 /* Dashboard sections and habit calendars. */
-.dashboard-section{margin-bottom:12px}
-.dashboard-section-title{margin:8px 0 14px;font-size:var(--text-sm);font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
-.dashboard-section+.dashboard-section .dashboard-section-title{margin-top:20px}
-
 .dashboard-section-habits{container-type:inline-size}
-.habit-calendars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-bottom:24px}
-.habit-calendars>.panel{margin-bottom:0}
+.habit-calendars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--card-gap,20px)}
 /* The trigger carries the padding; doubling it with the panel's own made the cards needlessly tall. */
 .panel.habit-calendar{--habit-on:var(--energy);--habit-on-ink:var(--card);padding:0;overflow:hidden}
 .habit-calendar.habit-weight,.habit-months.habit-weight{--habit-on:var(--weight);--habit-on-ink:var(--card)}
@@ -19,7 +14,7 @@
 .habit-calendar-trigger:focus-visible{outline:2px solid var(--ring);outline-offset:-3px}
 .habit-calendar-trigger:focus-visible .habit-calendar-expand{opacity:1}
 .habit-calendar-heading{grid-area:head;display:flex;align-items:center;gap:8px}
-.habit-calendar-title{margin:0;font-size:var(--text-2xl);font-weight:700;letter-spacing:-.025em;color:var(--ink-strong);line-height:1.2}
+.habit-calendar-title{margin:0;font-size:var(--text-xl);font-weight:680;letter-spacing:-.025em;color:var(--ink-strong);line-height:1.2}
 .habit-calendar-expand{color:var(--muted-foreground);opacity:.6;transition:opacity var(--motion-control) ease;flex-shrink:0}
 .habit-calendar-subtitle{grid-area:sub;margin:4px 0 0;font-size:var(--text-md);color:var(--muted-foreground);line-height:1.4}
 
@@ -32,7 +27,7 @@
 .habit-cell[data-status=not_logged]{background:color-mix(in srgb,var(--muted-foreground) 30%,var(--track))}
 .habit-cell[data-status=unknown]{background:transparent;border:1px dashed var(--border)}
 .habit-cell[data-status=before],.habit-cell[data-status=future]{background:transparent;border-color:color-mix(in srgb,var(--border) 60%,transparent)}
-.habit-cell[data-today]{box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--ink-strong)}
+.habit-cell[data-today]{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--habit-on)}
 
 /* Full calendar in the dialog. */
 .habit-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 20px;padding:0;list-style:none;font-size:var(--text-sm);color:var(--muted-foreground)}
@@ -76,11 +71,23 @@
   .habit-grid-compact{align-self:end;width:100%;margin-top:14px}
 }
 @media(max-width:639px){
-  .habit-calendars{gap:0 12px;margin-bottom:18px}
-  .habit-calendar-trigger{padding:16px}
-  .habit-calendar-title{font-size:var(--text-xl)}
+  .habit-calendars{gap:0 14px}
+  /* The expand mark sits in the corner, so a phone keeps "Food Logging" on one line beside "Weigh-ins". */
+  .habit-calendar-trigger{position:relative;padding:16px}
+  .habit-calendar-heading{padding-inline-end:12px}
+  .habit-calendar-expand{position:absolute;top:14px;inset-inline-end:14px}
+  .habit-calendar-title{font-size:clamp(.95rem,4.2vw,1.1rem)}
   .habit-calendar-subtitle{font-size:var(--text-sm)}
   .habit-grid-compact{max-width:190px;margin-top:12px;gap:3px}
+}
+/* Beside This week the two habits stack, each with its grid on the trailing edge. */
+@media(min-width:1280px){
+  .dashboard-section-habits{container-type:normal}
+  .habit-calendars{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr;height:100%}
+  .habit-calendar-trigger{align-content:center;height:100%;padding:18px 20px;column-gap:14px}
+  .habit-calendar-title{font-size:var(--text-lg)}
+  .habit-calendar-heading{gap:6px}
+  .habit-grid-compact{width:150px}
 }
 @media(prefers-reduced-motion:reduce){
   .habit-calendar-trigger,.habit-calendar-expand{transition:none}
@@ -92,8 +99,3 @@
   .habit-day::before{border:1px solid CanvasText}
   .habit-day[data-status=logged]::before{background:Highlight}
 }
-
-/* The landing cascade steps through sections rather than individual panels. */
-.dashboard-intro>.dashboard-section-habits .panel{animation-delay:200ms}
-.dashboard-intro>.dashboard-section-habits .panel+.panel{animation-delay:260ms}
-.dashboard-intro>.dashboard-section-insights .panel{animation-delay:320ms}

@@ -1,7 +1,7 @@
 import {lazy,Suspense,useEffect,useMemo,useState} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {CoachResult} from '../types';
-import {today} from '../lib/format';
+import {longDate,today} from '../lib/format';
 import {liveGoalProgress,mergeGoalProgress} from '../lib/goalProgress';
 import {planForDate,targetsForDate} from '../lib/dailyTargets';
 import {GoalReachedBanner} from './GoalReachedBanner';
@@ -122,7 +122,13 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
   // a temporary loading state does not make the dashboard jump.
   const showGoogleHealthSteps = shouldShowDashboardSteps(ghState,ghLoading);
   return <>
-    <header className="page-heading"><h1 data-page-heading tabIndex={-1}>Dashboard</h1></header>
+    <header className="page-heading dashboard-heading">
+      <div>
+        <h1 data-page-heading tabIndex={-1}>Dashboard</h1>
+        <p className="dashboard-date">{longDate(date)}</p>
+      </div>
+      {loaded&&showGoogleHealthSteps&&<DashboardSteps store={store} health={ghState} todayDate={date} onOpenSettings={onSettings}/>}
+    </header>
     {!store.error&&historyError&&<CardFeedback tone="warning" title={weightProgress.summary||energyProgress.summary?'Saved history shown.':'History unavailable'}
       message={historyError} action={{label:retryingHistory?'Reconnecting…':'Retry connection',onClick:retryHistory,disabled:retryingHistory}}/>}
     {!online&&!store.error&&!historyError&&weightProgress.summary?.weight.historyUnavailable&&<CardFeedback tone="info" message="Showing weigh-ins saved on this device. History unavailable offline."/>}
@@ -137,10 +143,7 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
       {state.profile&&<MissedDaysCard store={store} current={date}/>}
       <div className={intro?'dashboard-cards dashboard-intro':'dashboard-cards'}>
       <section className="dashboard-section dashboard-section-today" aria-labelledby="dashboard-today-title">
-      <div className="dashboard-section-head">
-        <h2 id="dashboard-today-title" className="dashboard-section-title">Today</h2>
-        {showGoogleHealthSteps&&<DashboardSteps store={store} health={ghState} todayDate={date} onOpenSettings={onSettings}/>}
-      </div>
+      <h2 id="dashboard-today-title" className="sr-only">Today</h2>
       <TodayNutritionCard
         store={store}
         entries={entries}
@@ -157,29 +160,27 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
         onFoodLog={onFoodLog}
         onLogFood={onLogFood}
       />
-      </section>
-      <section className="dashboard-section dashboard-section-habits" aria-labelledby="dashboard-habits-title">
-        <h2 id="dashboard-habits-title" className="dashboard-section-title">Habits</h2>
+      {goalProgress&&<section className="panel dashboard-goal-panel" aria-labelledby="dashboard-goal-title">
+        <GoalSummary progress={goalProgress} units={unitsFor(state.settings)} weightGoalMetric={state.settings?.weightGoalMetric??'scale'} icon/>
+      </section>}
+      <WeekNutritionCard state={state} current={date} energyUnit={energyUnit} checkInDue={checkInReady}/>
+      <section className="dashboard-section-habits" aria-labelledby="dashboard-habits-title">
+        <h2 id="dashboard-habits-title" className="sr-only">Habits</h2>
         <HabitCalendars state={state} current={date}/>
       </section>
+      </section>
       <section className="dashboard-section dashboard-section-insights" aria-labelledby="dashboard-insights-title">
-      <h2 id="dashboard-insights-title" className="dashboard-section-title">Insights &amp; analytics</h2>
-      <WeekNutritionCard state={state} current={date} energyUnit={energyUnit} checkInDue={checkInReady}/>
-      <div className="dashboard-insight-pair">
-        {goalProgress&&<section className="panel dashboard-goal-panel" aria-labelledby="dashboard-goal-title">
-          <GoalSummary progress={goalProgress} units={unitsFor(state.settings)} weightGoalMetric={state.settings?.weightGoalMetric??'scale'} icon/>
-        </section>}
-      </div>
+      <h2 id="dashboard-insights-title" className="dashboard-section-title">Trends</h2>
       <WeightProgressCard store={store} period={weightPeriod} onPeriod={handleWeightPeriod} progress={weightProgress} onLogWeight={onLogWeight}/>
       <EnergyProgressCard store={store} period={energyPeriod} onPeriod={handleEnergyPeriod} progress={energyProgress}/>
       </section>
       <section className="dashboard-section dashboard-section-body" aria-labelledby="dashboard-body-title">
-        <h2 id="dashboard-body-title" className="dashboard-section-title sr-only">Body</h2>
-        <BodyHub store={store} onOpenPage={onOpenBody}/>
-      </section>
-      <section className="dashboard-section dashboard-section-activity">
+        <h2 id="dashboard-body-title" className="sr-only">Body</h2>
+        <div className="dashboard-column">
+          <BodyHub store={store} onOpenPage={onOpenBody}/>
+          <WeightHistoryCard store={store} progress={weightProgress} onLogWeight={onLogWeight}/>
+        </div>
         <ActivityCard store={store} onSettings={onSettings}/>
-        <WeightHistoryCard store={store} progress={weightProgress} onLogWeight={onLogWeight}/>
       </section>
       </div>
     </>}

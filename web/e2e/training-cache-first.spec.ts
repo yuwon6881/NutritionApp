@@ -30,7 +30,7 @@ test('dated cached workouts remain usable while the live peer refresh waits', as
   });
   try {
     await page.goto('/');
-    await page.getByRole('button',{name:'Next view: Workouts',exact:true}).click();
+    await page.getByRole('button',{name:'Workouts',exact:true}).click();
     const card = page.locator('.training-summary');
     await expect(card).toContainText('Cached training');
     await expect(card).toContainText('Last synced');

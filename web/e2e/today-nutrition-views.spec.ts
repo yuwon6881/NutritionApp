@@ -39,7 +39,7 @@ test.beforeEach(async()=>{
 });
 
 for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark']] as const){
-  test(`${theme} ${width}: Today nutrition card toggles between Remaining and Current and persists`,async({page,context},testInfo)=>{
+  test(`${theme} ${width}: Today nutrition card toggles between Remaining and Logged and persists`,async({page,context},testInfo)=>{
     await context.addCookies(session.cookies);
     await page.setViewportSize({width,height:900});
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
@@ -56,21 +56,21 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect(remainingSlide.locator('.energy-ring .ring-label')).toHaveText('kcal left');
     await expect(remainingSlide.locator('.energy-logged strong')).toHaveText('1,320');
     await expect(remainingSlide.locator('.energy-target strong')).toHaveText('2,500');
-    await expect(remainingSlide.locator('.macro.protein .macro-ring-centre strong')).toHaveText('89');
-    await expect(remainingSlide.locator('.macro.protein .macro-ring-centre small')).toHaveText('g left');
+    await expect(remainingSlide.locator('.macro.protein .macro-figure strong')).toHaveText('89');
+    await expect(remainingSlide.locator('.macro.protein .macro-figure small')).toHaveText('g left');
     await expect(remainingSlide.locator('.macro.protein .macro-eaten')).toContainText('41 / 130 g');
 
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
     if(width<1024){
-      for(const button of [carousel.getByRole('button',{name:/^Previous view:/}),carousel.getByRole('button',{name:/^Next view:/})]){
+      for(const button of await carousel.locator('.view-tabs').getByRole('button').all()){
         const box=(await button.boundingBox())!;
         expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(43);
       }
     }
     await debugScreenshot(page,{path:testInfo.outputPath(`today-remaining-${theme}-${width}.png`),animations:'disabled'});
 
-    await carousel.getByRole('button',{name:'Next view: Current',exact:true}).click();
-    await expect(title).toHaveText('Current');
+    await carousel.getByRole('button',{name:'Logged',exact:true}).click();
+    await expect(title).toHaveText('Logged');
     const currentSlide=carousel.locator('.swipe-carousel-slide').nth(1);
     await expect(currentSlide).not.toHaveAttribute('inert');
     await expect(remainingSlide).toHaveAttribute('inert','');
@@ -78,8 +78,8 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect(currentSlide.locator('.energy-ring .ring-label')).toHaveText('kcal logged');
     await expect(currentSlide.locator('.energy-left strong')).toHaveText('1,180');
     await expect(currentSlide.locator('.energy-target strong')).toHaveText('2,500');
-    await expect(currentSlide.locator('.macro.protein .macro-ring-centre strong')).toHaveText('41');
-    await expect(currentSlide.locator('.macro.protein .macro-ring-centre small')).toHaveText('g logged');
+    await expect(currentSlide.locator('.macro.protein .macro-figure strong')).toHaveText('41');
+    await expect(currentSlide.locator('.macro.protein .macro-figure small')).toHaveText('g logged');
     await expect(currentSlide.locator('.macro.protein .macro-eaten')).toHaveText('of 130 g');
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
     await debugScreenshot(page,{path:testInfo.outputPath(`today-current-${theme}-${width}.png`),animations:'disabled'});
@@ -90,11 +90,11 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     }).toBe('current');
 
     await page.reload();
-    await expect(page.locator('.today-nutrition-card .swipe-carousel-title')).toHaveText('Current');
+    await expect(page.locator('.today-nutrition-card .swipe-carousel-title')).toHaveText('Logged');
     await expect(page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .energy-ring .ring-value')).toHaveText('1,320');
 
-    // Cycling past Current wraps back to Remaining.
-    await page.locator('.today-nutrition-card').getByRole('button',{name:'Next view: Remaining',exact:true}).click();
+    // The other tab goes back to Remaining.
+    await page.locator('.today-nutrition-card').getByRole('button',{name:'Remaining',exact:true}).click();
     await expect(page.locator('.today-nutrition-card .swipe-carousel-title')).toHaveText('Remaining');
   });
 }
@@ -104,11 +104,11 @@ test('Today nutrition views stay usable with reduced motion and visible focus',a
   const page=await context.newPage();
   await page.goto('/');
   const card=page.locator('.today-nutrition-card');
-  const next=card.getByRole('button',{name:'Next view: Current',exact:true});
+  const next=card.getByRole('button',{name:'Logged',exact:true});
   await next.focus();
   await expect(next).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(card.locator('.swipe-carousel-title')).toHaveText('Current');
+  await expect(card.locator('.swipe-carousel-title')).toHaveText('Logged');
   await expect(card.locator('.swipe-carousel-slide:not([inert]) .energy-ring .ring-value')).toHaveText('1,320');
   await context.close();
 });
