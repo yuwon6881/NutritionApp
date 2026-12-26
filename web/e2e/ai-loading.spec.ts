@@ -146,20 +146,27 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
   await page.getByRole('button', { name: 'Add more food', exact: true }).click();
   await page.getByRole('button', { name: 'Analyze', exact: true }).click();
 
-  // 2. The photo overlay carries the status without a separate line below the photo.
+  // 2. The photo is set down as a print with a light behind it; its status is announced, and the steps below carry the words.
   await page.getByRole('group', { name: 'How would you like to log?', exact: true }).getByRole('button', { name: 'Meal photo', exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles('public/icon-512.png');
   await expect.poll(() => page.locator('.ai-photo-preview img').evaluate((img: HTMLImageElement) => img.complete ? img.naturalWidth : 0)).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Analyze meal', exact: true }).click();
-  await expect(page.locator('.ai-photo-preview.is-scanning')).toBeVisible();
-  await expect(page.locator('[data-scan-overlay]')).toBeVisible();
-  await expect(page.getByText('Scanning meal…', { exact: true })).toBeVisible();
+  const preview = page.locator('.ai-photo-preview.is-waiting');
+  await expect(preview).toBeVisible();
+  await expect(page.locator('[data-photo-light]')).toBeVisible();
+  await expect(preview.getByRole('status')).toHaveText('Estimating your meal…');
+  // The whole photo stays in view inside the frame, with the frame's margin round it.
+  await expect.poll(() => page.evaluate(() => {
+    const frame = document.querySelector('.ai-photo-preview')!.getBoundingClientRect();
+    const print = document.querySelector('.ai-photo-print > img')!.getBoundingClientRect();
+    return Math.round(print.width / frame.width * 100);
+  })).toBe(76);
   await expect(page.locator('.ai-busy-status')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await page.waitForTimeout(260);
   const photoOverlap = await page.evaluate(() => {
-    const status = document.querySelector('[data-scan-overlay]')!.getBoundingClientRect();
+    const status = document.querySelector('.ai-photo-preview')!.getBoundingClientRect();
     const actions = document.querySelector('.ai-logging-form .modal-actions')!.getBoundingClientRect();
     return status.bottom - actions.top;
   });

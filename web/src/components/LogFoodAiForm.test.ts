@@ -49,10 +49,10 @@ describe('LogFoodAiForm loading states', () => {
     expect(html).toContain('Analyzing meal…');
   });
 
-  it('keeps ScanOverlay and one status announcement in Photo and Label modes while scanning', () => {
-    for (const [mode, overlayLabel, buttonLabel] of [
-      ['photo', 'Scanning meal…', 'Analyzing meal…'],
-      ['label', 'Reading label…', 'Analyzing label…'],
+  it('sets the photo down with one status announcement and nothing drawn over it while an answer is awaited', () => {
+    for (const [mode, status, buttonLabel] of [
+      ['photo', 'Estimating your meal…', 'Analyzing meal…'],
+      ['label', 'Reading the label…', 'Analyzing label…'],
     ] as const) {
       const html = renderToStaticMarkup(createElement(LogFoodAiForm, {
         ...baseProps,
@@ -69,19 +69,24 @@ describe('LogFoodAiForm loading states', () => {
           status: 'submitted',
         },
       }));
-      expect(html).toContain('ai-photo-preview is-scanning');
-      expect(html).toContain('data-scan-overlay');
-      expect(html).toContain(overlayLabel);
+      expect(html).toContain('ai-photo-preview is-waiting');
+      expect(html).toContain('data-photo-light');
+      expect(html).toContain(`role="status">${status}<`);
+      // The picture is the last thing painted in its print, so no light or mark covers it.
+      expect(html).toMatch(/<img[^>]*><\/span><span class="sr-only" role="status">/);
+      // The button carries the one spinner; the step under way breathes.
+      expect(html.match(/spin-icon/g)).toHaveLength(1);
+      expect(html).toContain('ai-progress-pulse');
       expect(html).toContain(buttonLabel);
       expect(html).toContain('You can leave and return later.');
       expect(html).not.toContain('class="notice"');
       expect(html).not.toContain('Estimating nutrients');
-      // ScanOverlay already carries role="status", so the form does not announce a second live region.
+      // The photo already carries role="status", so the form does not announce a second live region.
       expect(html.match(/role="status"/g)).toHaveLength(1);
     }
   });
 
-  it('does not trigger scanning or Analyzing labels while preparing a picked photo', () => {
+  it('does not start the waiting scene or Analyzing labels while preparing a picked photo', () => {
     const html = renderToStaticMarkup(createElement(LogFoodAiForm, {
       ...baseProps,
       mode: 'photo',
@@ -89,8 +94,9 @@ describe('LogFoodAiForm loading states', () => {
       busy: false,
       preparingPhoto: true,
     }));
-    expect(html).not.toContain('data-scan-overlay');
-    expect(html).not.toContain('ai-photo-preview is-scanning');
+    expect(html).not.toContain('data-photo-light');
+    expect(html).not.toContain('is-waiting');
+    expect(html).not.toContain('role="status">Estimating');
     expect(html).toContain('ai-form-hint');
     expect(html).toContain('Preparing photo…');
     expect(html).toContain('Analyze meal');

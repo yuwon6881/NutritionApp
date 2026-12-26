@@ -1,0 +1,50 @@
+/*
+ * The chosen photo, and the wait for its answer. Fixed camera tokens: a photograph is the same in either
+ * theme. While waiting the photo is set down as a print and one light circles behind it, seen in the
+ * margin and along the print's edge. Every loop moves only `rotate`, `scale` or `opacity`, so a phone
+ * composites it without painting.
+ */
+.ai-photo-preview { --print-scale: 1; --print-radius: 0px; --light-turn: 9s; position: relative; isolation: isolate; container-type: size; width: 100%; aspect-ratio: 8 / 7; max-height: min(42svh, 400px); margin: 0; overflow: hidden; border-radius: 20px; background: var(--camera-surface); }
+.ai-photo-preview.is-waiting { --print-scale: .76; --print-radius: 22px; }
+.ai-photo-preview.is-waiting[data-mode=label] { --print-scale: .82; --print-radius: 14px; }
+.ai-photo-backdrop { position: absolute; inset: -28px; background-position: center; background-size: cover; filter: blur(20px) brightness(.6) saturate(1.35); }
+
+/* The print. It settles back slowly and returns at once, because a result or an error must not wait. */
+.ai-photo-print { position: absolute; inset: 0; margin: auto; border-radius: var(--print-radius); scale: var(--print-scale); animation: photoIn var(--motion-layout) var(--motion-ease); transition: scale var(--motion-exit) var(--motion-ease), border-radius var(--motion-exit) ease; }
+.ai-photo-print[data-fitted] { width: min(100cqw, 100cqh * var(--photo-ratio)); height: auto; aspect-ratio: var(--photo-ratio); }
+.is-waiting > .ai-photo-print { box-shadow: 0 22px 44px -10px rgb(0 0 0 / .6); transition: scale 640ms var(--motion-sheet-ease), border-radius 640ms var(--motion-sheet-ease), box-shadow 640ms ease; }
+.ai-photo-print > img { position: relative; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.ai-photo-preview[data-mode=label] .ai-photo-print > img { object-fit: contain; }
+
+/* One light, warm white on one side and the theme's colour on the other, turning behind the print. */
+.ai-photo-light, .ai-photo-rim { position: absolute; pointer-events: none; animation: photoLightIn 900ms ease 160ms backwards; }
+.ai-photo-light { inset: 0; background: rgb(0 0 0 / .34); }
+.ai-photo-rim { inset: -2.5px; overflow: hidden; border-radius: calc(var(--print-radius) + 2.5px); background: rgb(255 255 255 / .26); }
+.ai-photo-light > i, .ai-photo-rim > i { position: absolute; top: 50%; left: 50%; aspect-ratio: 1; animation: photoLightTurn var(--light-turn) linear infinite; }
+.ai-photo-light > i { --glow: rgb(255 244 228 / .46); --haze: rgb(255 244 228 / .2); width: 124cqw; margin: -62cqw 0 0 -20cqw; transform-origin: 20cqw 50%; background: radial-gradient(closest-side, var(--glow), var(--haze) 45%, transparent); }
+.ai-photo-rim > i { width: 100%; margin-top: -50%; transform-origin: 0 50%; background: radial-gradient(closest-side, var(--camera-ink) 30%, transparent); }
+.ai-photo-light > i:last-child, .ai-photo-rim > i:last-child { animation-delay: calc(var(--light-turn) / -2); }
+.ai-photo-light > i:last-child { --tone: color-mix(in srgb, var(--primary) 72%, var(--camera-ink)); --glow: color-mix(in srgb, var(--tone) 78%, transparent); --haze: color-mix(in srgb, var(--tone) 34%, transparent); }
+.ai-photo-rim > i:last-child { background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 60%, var(--camera-ink)) 30%, transparent); }
+.ai-photo-preview:not(.is-waiting) > .ai-photo-light, .ai-photo-preview:not(.is-waiting) .ai-photo-rim { opacity: 0; transition: opacity var(--motion-exit) ease; }
+
+.ai-photo-preview-bar { position: absolute; inset: auto 0 0; z-index: 2; display: flex; gap: 8px; padding: 34px 12px 12px; background: linear-gradient(to top, rgb(0 0 0 / .5), transparent); }
+.ai-photo-preview-bar > .button, :root[data-theme] .ai-photo-preview-bar > .button.secondary { min-height: 44px; border: 0; background: rgb(0 0 0 / .56); color: var(--camera-ink); }
+.ai-photo-preview-bar > .button.ai-photo-remove { width: 44px; margin-inline-start: auto; padding: 0; }
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme] .ai-photo-preview-bar > .button.secondary:hover:not(:disabled) { background: rgb(0 0 0 / .78); }
+}
+
+@keyframes photoIn { from { opacity: 0; scale: 1.04; } }
+@keyframes photoLightIn { from { opacity: 0; } }
+@keyframes photoLightTurn { to { rotate: 1turn; } }
+@media (max-width: 639px) {
+  /* A failed photo gives way so what went wrong, and what to do, read without scrolling. */
+  .ai-stage:has(.card-feedback.error) .ai-photo-preview { aspect-ratio: 8 / 5; }
+}
+/* Held still: the print stays set down, its edge lit evenly instead of from one side. */
+@media (prefers-reduced-motion: reduce) {
+  .ai-photo-rim { background: rgb(255 255 255 / .7); }
+  .ai-photo-rim > i { display: none; }
+  .ai-photo-light > i:last-child { rotate: .5turn; }
+}
