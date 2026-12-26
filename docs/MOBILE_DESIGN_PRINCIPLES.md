@@ -15,7 +15,7 @@ Phones are the primary surface. This document narrows `UI_UX_DESIGN_PRINCIPLES.m
 - Every target is at least 44 px (48–58 px for the primary action and method tabs). Adjacent targets keep 8 px between them.
 - The most likely action on a phone gets the biggest control. The barcode tab leads with a scan panel; typing digits is the fallback, and there is one camera control.
 - Photo inputs default to the camera and always offer "Choose from gallery" (`FileInput libraryOption`): `capture` alone hides the library on Android, which blocks logging a meal photographed earlier.
-- Method choices with 3–4 options are a sunken track with a raised selected card, icon over label, never a native `<select>`.
+- Method choices with 3–4 options are a sunken track with a raised selected card, icon (22 px) over label, 58 px high, never a native `<select>`.
 
 ## 3. Motion that explains, then gets out of the way
 

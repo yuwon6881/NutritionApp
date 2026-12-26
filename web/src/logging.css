@@ -59,7 +59,6 @@
 .food-log-page .food-date-navigation{grid-template-columns:minmax(160px,260px) auto}
 .diary-empty-state{padding:0}
 .notification-settings>.card-feedback{margin-top:16px;margin-bottom:16px}
-.food-modal .section-segments .button{justify-content:center;padding-inline:4px;gap:6px}
 @media(max-width:639px){
   .food-calendar-navigation{display:none}
   /* Today takes only its own width beside the date picker; the picker keeps the rest. */

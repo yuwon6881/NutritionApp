@@ -25,5 +25,5 @@
   .swipe-carousel-bar:not(:has(.swipe-carousel-toolbar))>.view-tabs{flex-basis:100%}
   :root[data-theme] .view-tabs>.button[data-selection-key]{padding-inline:10px;font-size:var(--text-sm)}
 }
-/* Three or four names on a phone share the row by their own length. */
-@media(max-width:479px){:root[data-theme] .view-tabs:has(>:nth-child(4))>.button[data-selection-key]{flex:1 1 auto;padding-inline:4px;letter-spacing:-.02em}}
+/* Three or four names on a phone share the row by their own length, and scroll before they would touch. */
+@media(max-width:479px){:root[data-theme] .view-tabs:has(>:nth-child(4))>.button[data-selection-key]{flex:1 0 auto;padding-inline:4px;letter-spacing:-.02em}}

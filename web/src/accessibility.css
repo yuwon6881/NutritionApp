@@ -15,7 +15,7 @@
 /* Windows High Contrast and other forced-colour modes: keep state visible without our palette. */
 @media (forced-colors:active){
   .button,.food-week-day,.recent-food-card,.food-time-card.panel{border:1px solid ButtonText}
-  .food-time-card-selected,.food-time-card[data-dragging],.food-week-day[aria-current='date'],.nav-active{outline:3px solid Highlight;outline-offset:1px}
+  .food-time-card-selected,.food-time-card[data-dragging],.food-week-day[aria-current='date'],.nav-active,.segment-active{outline:3px solid Highlight;outline-offset:1px}
   .food-card-select-checkbox.checked{background:Highlight;border-color:Highlight}
   .trend-line,.trend-held-line,.coaching-maintenance-line,.ring-fill,.chart-crosshair{stroke:Highlight}
   .coaching-target-line,.coaching-goal-line,.average-line,.maintenance-line,.scale-line{stroke:CanvasText}

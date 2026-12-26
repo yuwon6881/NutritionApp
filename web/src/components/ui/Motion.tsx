@@ -179,30 +179,44 @@ export function MotionPanel({motionKey,direction=1,axis='horizontal',animateOnMo
 export function SelectionIndicator({active,className='',dataLayout,style,id,role,ariaLabel,children}:{active:string;className?:string;dataLayout?:string;style?:CSSProperties;id?:string;role?:string;ariaLabel?:string;children:ReactNode}){
   const root=useRef<HTMLDivElement>(null);
   const marker=useRef<HTMLSpanElement>(null);
+  const placed=useRef('');
+  const glidingUntil=useRef(0);
   const reduced=useReducedMotion();
 
   useLayoutEffect(()=>{
     const container=root.current;
     const indicator=marker.current;
     if(!container||!indicator)return;
-    const measure=()=>{
+    // Only a new choice glides (and a glide under way follows a resize). Opening, resizing and growing
+    // text put the marker in place at once.
+    const measure=(glide:boolean)=>{
       const selected=[...container.querySelectorAll<HTMLElement>('[data-selection-key]')]
         .find(element=>element.dataset.selectionKey===active);
       indicator.hidden=!selected;
-      if(!selected)return;
+      if(!selected){placed.current='';return;}
       const width=selected.offsetWidth,height=selected.offsetHeight,left=selected.offsetLeft,top=selected.offsetTop;
+      const place=[left,top,width,height].join();
+      if(place===placed.current)return;
+      const jump=!placed.current||!glide&&performance.now()>glidingUntil.current;
+      if(glide&&!jump)glidingUntil.current=performance.now()+motionTiming('--motion-layout',300).duration;
+      placed.current=width?place:'';
+      if(jump)indicator.style.transition='none';
       indicator.style.width=`${width}px`;
       indicator.style.height=`${height}px`;
       indicator.style.transform=`translate(${left}px,${top}px)`;
+      if(jump){void indicator.offsetWidth;indicator.style.transition='';}
+      // A row wider than its card brings the choice into view by moving the row alone, never the page.
+      if(container.scrollWidth>container.clientWidth+1)
+        container.scrollTo({left:left-(container.clientWidth-width)/2,behavior:jump||reduced?'instant':'smooth'});
     };
-    measure();
+    measure(true);
     let frame:number|undefined;
-    const schedule=()=>{if(frame===undefined)frame=requestAnimationFrame(()=>{frame=undefined;measure();});};
+    const schedule=()=>{if(frame===undefined)frame=requestAnimationFrame(()=>{frame=undefined;measure(false);});};
     const observer=new ResizeObserver(schedule);
     observer.observe(container);
     window.addEventListener('resize',schedule);
     return()=>{if(frame!==undefined)cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',schedule);};
-  },[active]);
+  },[active,reduced]);
 
   return <div ref={root} id={id} role={role} aria-label={ariaLabel} className={`selection-indicator ${className}`.trim()} data-layout={dataLayout} data-motion-reduced={reduced||undefined} style={style}>
     <span ref={marker} className="selection-indicator-marker" aria-hidden="true"/>

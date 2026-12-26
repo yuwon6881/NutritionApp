@@ -108,9 +108,7 @@
   .food-add-space { width: 36px; }
 }
 
-/* Method tabs, the search field, and the two ways in that need no search. */
-.food-selection .segmented-control.food-methods { display: flex; width: 100%; margin: 0 0 16px; }
-.food-selection .segmented-control.food-methods > .button { flex: 1 1 0; min-width: 0; justify-content: center; }
+/* The search field, and the two ways in that need no search. */
 .dialog-toolbar.food-entry-shortcuts { display: flex; justify-content: flex-end; gap: 4px; width: auto; margin: 4px -8px 0; }
 .dialog-toolbar.food-entry-shortcuts + .saved-filter-segments { margin-top: 8px; }
 .dialog-toolbar.food-entry-shortcuts > .button { width: auto; min-height: 44px; gap: 6px; padding-inline: 12px; color: var(--primary-ink); font-size: var(--text-md); font-weight: 600; }

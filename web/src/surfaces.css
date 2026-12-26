@@ -35,17 +35,26 @@ h2{font-weight:680;letter-spacing:-.022em}
 input:not([type=checkbox]):not([type=range]),select,textarea{border-radius:var(--radius-control);background:var(--muted);border-color:color-mix(in srgb,var(--control-border) 55%,transparent);transition:border-color var(--motion-control) ease,background-color var(--motion-control) ease,box-shadow var(--motion-control) ease}
 input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):not([type=range]):focus-visible,select:focus,select:focus-visible,textarea:focus,textarea:focus-visible{background:var(--card);border-color:var(--primary);outline:none;box-shadow:none}
 
-/* Segmented choices and tabs share this one look: a sunken well with the selection as a flat raised tile. */
-.segmented-control{position:relative;isolation:isolate;display:flex;flex-wrap:nowrap;align-items:stretch;gap:2px;min-width:0;max-width:100%;margin:0;padding:3px;overflow-x:auto;scroll-padding-inline:4px;overscroll-behavior-x:contain;scrollbar-width:none;border-radius:var(--radius-control);background:var(--well)}
-.segmented-control .selection-indicator-marker{border:0;border-radius:9px;background:var(--card);box-shadow:0 1px 2px rgba(18,17,23,.12)}
-:root[data-theme=dark] .segmented-control .selection-indicator-marker{background:var(--raised);box-shadow:none}
-.segmented-control>.button[data-selection-key],:root[data-theme] .segmented-control>.button[data-selection-key]{flex:1 1 0;align-self:stretch;justify-content:center;gap:6px;min-width:0;height:44px;min-height:44px;margin:0;padding-inline:12px;border-color:transparent;border-radius:9px;background:transparent;box-shadow:none;color:var(--muted-foreground);font-size:var(--text-md);font-weight:600;line-height:1.3;text-align:center;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;transition:color var(--motion-control) ease}
-.segmented-control>.button[data-selection-key].segment-active,:root[data-theme] .segmented-control>.button[data-selection-key].segment-active{color:var(--ink-strong);font-weight:680}
+/* Segmented choices and tabs share this one look: a sunken well, and one lifted tile that slides to the choice. */
+:root{--thumb-shadow:0 0 0 1px rgba(18,17,23,.05),0 1px 2px rgba(18,17,23,.08),0 5px 10px -5px rgba(18,17,23,.2)}
+:root[data-theme=dark]{--thumb-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 2px 6px rgba(0,0,0,.45)}
+.segmented-control{position:relative;isolation:isolate;display:flex;flex-wrap:nowrap;align-items:stretch;gap:2px;min-width:0;max-width:100%;margin:0;padding:3px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-radius:14px;background:var(--well)}
+/* Dark wells need their edge: on a card they sink to the canvas, on the canvas they rise to a card. */
+:root[data-theme=dark] .segmented-control:not(.ai-mode-choice){box-shadow:inset 0 0 0 1px var(--border)}
+:root[data-theme=dark] :is(.panel,.modal-surface) .segmented-control:not(.ai-mode-choice){background:var(--background)}
+.segmented-control .selection-indicator-marker{border-radius:11px;background:var(--card);box-shadow:var(--thumb-shadow)}
+:root[data-theme=dark] .segmented-control .selection-indicator-marker{background:var(--raised)}
+.segmented-control>.button[data-selection-key],:root[data-theme] .segmented-control>.button[data-selection-key]{flex:1 1 0;align-self:stretch;justify-content:center;gap:6px;min-width:44px;height:44px;min-height:44px;margin:0;padding-inline:12px;border-color:transparent;border-radius:11px;background:transparent;box-shadow:none;color:var(--muted-foreground);font-size:var(--text-md);font-weight:640;line-height:1.3;text-align:center;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;transition:color var(--motion-panel) ease,scale var(--motion-control) ease}
+.segmented-control>.button[data-selection-key]:active{scale:.96}
+.segmented-control>.button[data-selection-key]:focus-visible{outline-offset:-2px}
+.segmented-control>.button[data-selection-key].segment-active,:root[data-theme] .segmented-control>.button[data-selection-key].segment-active{color:var(--primary-ink)}
 .segmented-control[data-layout=scroll]>.button[data-selection-key],:root[data-theme] .segmented-control[data-layout=scroll]>.button[data-selection-key]{flex:1 0 auto}
-.segmented-control>.segment-active svg{color:var(--primary-ink)}
-@media (hover:hover) and (pointer:fine){.segmented-control>.button[data-selection-key]:hover:not(:disabled){color:var(--ink-strong);transform:none}}
-/* Icon over label on narrower windows, so four methods keep whole labels at 360 px. */
-@media(max-width:1023px){:root[data-theme] .segmented-control.food-methods>.button[data-selection-key]{flex-direction:column;gap:3px;height:54px;min-height:54px;padding:6px 2px;font-size:var(--text-xs);line-height:1.15}}
+/* A hairline parts two worded choices at rest and steps aside beside the tile. */
+.segmented-control:not([data-layout=wrap],.food-methods,.ai-mode-choice)>.button+.button::before{content:'';position:absolute;top:50%;left:-1.5px;width:1px;height:16px;margin-top:-8px;background:color-mix(in srgb,var(--control-border) 38%,transparent);transition:opacity var(--motion-panel) ease}
+.segmented-control>.button.segment-active::before,.segmented-control>.segment-active+.button::before{opacity:0!important}
+@media (hover:hover) and (pointer:fine){.segmented-control>.button[data-selection-key]:hover:not(:disabled,.segment-active){color:var(--ink-strong);transform:none}}
+/* On the narrowest phones three long choices still keep whole labels. */
+@media(max-width:379px){:root[data-theme] .segmented-control[data-layout=equal]>.button[data-selection-key]{padding-inline:4px;font-size:var(--text-sm)}}
 /* Page tabs fit their labels once there is room to. */
 @media(min-width:640px){.segmented-control.section-segments[data-layout]{display:inline-grid;width:auto}:root[data-theme] .segmented-control.section-segments[data-layout]>.button[data-selection-key]{min-width:112px}}
 
@@ -158,5 +167,4 @@ progress::-moz-progress-bar{border-radius:999px}
 @keyframes disclosureReveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.disclosure-chevron{transition:none}.disclosure[open]>*:not(summary){animation:none}}
 .goal-ends .goal-percent{font-size:var(--text-sm)}
-:root[data-theme=dark] .panel .segmented-control{background:var(--background)}
 @media(max-width:639px){.food-log-page .food-diary-toolbar{gap:4px;margin-bottom:12px}}

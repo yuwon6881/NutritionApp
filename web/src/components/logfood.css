@@ -9,11 +9,18 @@
 @keyframes logFoodPop{0%{transform:scale(.94);opacity:.6}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
 /* Quick add and manual entry are fallbacks, so they read as quiet text actions beside the method tabs, not as a second row of primary choices. */
 
-/* Method choices sit in a sunken track; the raised card slides between them. */
-@media (max-width:1023px){
-  /* Icon over label reads like Android navigation and keeps each label whole at 360 px. */
-  .food-selection .segmented-control.food-methods>.button{flex-direction:column;gap:3px;height:54px;min-height:54px;padding:6px 2px;font-size:var(--text-xs);line-height:1.15;font-weight:600}
+/* The ways in: the sheet's own switcher, larger than any other. Icon over label keeps four whole labels at 320 px. */
+.food-selection .segmented-control.food-methods{display:flex;width:100%;margin:0 0 16px;padding:4px;border-radius:18px}
+.segmented-control.food-methods .selection-indicator-marker{border-radius:14px}
+:root[data-theme] .segmented-control.food-methods>.button[data-selection-key]{gap:8px;padding-inline:4px;border-radius:14px}
+.food-methods>.button>svg{width:20px;height:20px;transition:scale var(--motion-layout) var(--motion-ease)}
+@media(max-width:1023px){
+  :root[data-theme] .segmented-control.food-methods>.button[data-selection-key]{flex-direction:column;gap:5px;height:58px;min-height:58px;padding:7px 2px 6px;font-size:var(--text-xs);line-height:1.15}
+  .food-methods>.button>svg{width:22px;height:22px;scale:.9}
+  .food-methods>.segment-active>svg{scale:1}
 }
+@media(max-width:359px){.food-methods>.button{letter-spacing:-.02em}}
+@media(prefers-reduced-motion:reduce){.food-methods>.button>svg{transition:none}}
 
 /* Search and barcode panels. */
 .food-method-panel{min-width:0}
@@ -22,7 +29,9 @@
 
 /* Your foods. */
 @media (max-width:639px){
-  .food-modal .saved-filter-segments{margin-bottom:12px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  .food-modal .saved-filter-segments{margin-bottom:12px}
+  /* Five filters share one row from 360 px. */
+  :root[data-theme] .saved-filter-segments>.button[data-selection-key]{padding-inline:6px;font-size:var(--text-sm)}
 }
 
 .file-input-library{margin-top:8px;align-self:flex-start}
