@@ -108,7 +108,9 @@ test('a past gallery photo displays the same record’s measurements',async({pag
       // The frame stays 3:4 whatever the photo's own shape (the default mock photo is square).
       expect(Math.abs(photoBox!.width/photoBox!.height-3/4)).toBeLessThanOrEqual(.01);
       if(width>=1024){
-        expect(Math.abs(angleBox!.width-photoBox!.width)).toBeLessThanOrEqual(1);
+        // The quiet switch is as wide as its words and sits centred over the photo.
+        expect(angleBox!.width).toBeLessThanOrEqual(photoBox!.width);
+        expect(Math.abs((angleBox!.x+angleBox!.width/2)-(photoBox!.x+photoBox!.width/2))).toBeLessThanOrEqual(1);
         // The measurements card spans exactly the photo's height beside it.
         expect(Math.abs(measurementsBox!.y-photoBox!.y)).toBeLessThanOrEqual(1);
         expect(Math.abs(measurementsBox!.height-photoBox!.height)).toBeLessThanOrEqual(1);

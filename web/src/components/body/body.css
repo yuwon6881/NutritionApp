@@ -48,14 +48,14 @@
   .body-viewer-photo-column{position:sticky;top:20px}
 }
 @media(min-width:1024px){
-  /* The photo column hugs the photo, so the angle selector, photo and stepper share one width and the
+  /* The photo column hugs the photo, with the stepper as wide as it and the angle switch centred over it, and the
      measurements take the remaining room, in two columns, instead of leaving gutters around the photo. */
   .body-viewer-panel .body-viewer-layout{grid-template-columns:clamp(24rem,45vh,33.75rem) minmax(280px,1fr);grid-template-rows:auto auto auto;row-gap:0}
   .body-viewer-panel .body-photo-frame{width:100%}
   /* The measurements card shares the photo's row, so its top and bottom meet the photo's. The photo's
      fixed 3:4 frame alone sizes that row (contain:size); a long list scrolls inside the card instead. */
   .body-viewer-panel .body-viewer-photo-column{display:contents}
-  .body-viewer-panel .body-viewer-photo-column>.photo-angle-selector[data-layout]{grid-area:1 / 1;max-width:none;margin-inline:0}
+  .body-viewer-panel .body-viewer-photo-column>.photo-angle-selector[data-layout]{grid-area:1 / 1}
   .body-viewer-panel .body-viewer-photo-column>.body-photo-frame{grid-area:2 / 1}
   .body-viewer-panel .body-viewer-photo-column>.record-navigator{grid-area:3 / 1}
   .body-viewer-panel .body-viewer-layout>.body-measurement-summary{

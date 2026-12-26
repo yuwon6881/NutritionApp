@@ -79,7 +79,10 @@
   .chart-readout.chart-readout-single{gap:8px}
   .chart-readout-single .chart-readout-date{font-size:var(--text-sm)}
   .chart-readout-single dd{font-size:var(--text-lg)}
-  .chart-readout-single dd.is-absent,.chart-readout-single .maintenance-status{font-size:var(--text-sm)}
+  .chart-readout-single dd.is-absent{font-size:var(--text-sm)}
+  /* The longest cause of a held estimate stays on one line, so no day is taller than another. */
+  .chart-readout-single .maintenance-status{gap:4px;font-size:var(--text-xs)}
+  .maintenance-chart-panel .chart-readout.chart-readout-single{gap:6px}
 }
 
 /* Weight reads one figure on one line, with room for the reason a reading is outside the trend, so no day is
