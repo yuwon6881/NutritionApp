@@ -125,7 +125,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect(trendSlide.locator('.weight-chart-panel')).toBeVisible();
     // Phones swipe the track; from 640 px the tests use the named tabs.
     const showView=async(index:number,name:string)=>{
-      if(width>=640)await carousel.getByRole('button',{name:`${name}`,exact:true}).click();
+      if(width>=640)await carousel.locator('.view-tabs').getByRole('button',{name}).click();
       else await carousel.locator('.swipe-carousel-track').evaluate((track,n)=>track.scrollTo({left:track.clientWidth*n,behavior:'instant'}),index);
       await expect(title).toHaveText(name);
       await expect(carousel.getByRole('group',{name:`${name}, ${index+1} of 3`})).toBeVisible();

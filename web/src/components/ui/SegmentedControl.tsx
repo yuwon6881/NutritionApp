@@ -12,7 +12,7 @@ export function SegmentedControl<T extends string>({label,value,options,onChange
   onChange:(value:T)=>void;
   size?:ButtonSize;
   className?:string;
-  layout?:'equal'|'scroll'|'wrap';
+  layout?:'equal'|'scroll';
   id?:string;
 }){
   const generatedId=useId();

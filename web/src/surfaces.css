@@ -50,9 +50,12 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 .segmented-control>.button[data-selection-key].segment-active,:root[data-theme] .segmented-control>.button[data-selection-key].segment-active{color:var(--primary-ink)}
 .segmented-control[data-layout=scroll]>.button[data-selection-key],:root[data-theme] .segmented-control[data-layout=scroll]>.button[data-selection-key]{flex:1 0 auto}
 /* A hairline parts two worded choices at rest and steps aside beside the tile. */
-.segmented-control:not([data-layout=wrap],.food-methods,.ai-mode-choice)>.button+.button::before{content:'';position:absolute;top:50%;left:-1.5px;width:1px;height:16px;margin-top:-8px;background:color-mix(in srgb,var(--control-border) 38%,transparent);transition:opacity var(--motion-panel) ease}
+.segmented-control:not(.food-methods,.ai-mode-choice)>.button+.button::before{content:'';position:absolute;top:50%;left:-1.5px;width:1px;height:16px;margin-top:-8px;background:color-mix(in srgb,var(--control-border) 38%,transparent);transition:opacity var(--motion-panel) ease}
 .segmented-control>.button.segment-active::before,.segmented-control>.segment-active+.button::before{opacity:0!important}
 @media (hover:hover) and (pointer:fine){.segmented-control>.button[data-selection-key]:hover:not(:disabled,.segment-active){color:var(--ink-strong);transform:none}}
+/* When a phone or enlarged text leaves a label no room, the choices keep whole labels and slide, faded where there is more. */
+.segmented-control[data-tight]{display:flex!important;padding-inline-end:20px;overflow-x:auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 24px),transparent)}
+:root[data-theme] .segmented-control[data-tight]>.button[data-selection-key]{flex:1 0 auto}
 /* On the narrowest phones three long choices still keep whole labels. */
 @media(max-width:379px){:root[data-theme] .segmented-control[data-layout=equal]>.button[data-selection-key]{padding-inline:4px;font-size:var(--text-sm)}}
 /* Page tabs fit their labels once there is room to. */

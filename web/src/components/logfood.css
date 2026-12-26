@@ -30,9 +30,13 @@
 /* Your foods. */
 @media (max-width:639px){
   .food-modal .saved-filter-segments{margin-bottom:12px}
-  /* Five filters share one row from 360 px. */
-  :root[data-theme] .saved-filter-segments>.button[data-selection-key]{padding-inline:6px;font-size:var(--text-sm)}
 }
+/* On a phone the filters are one menu, on the row of the two ways to add. */
+.food-entry-shortcuts:has(>.saved-filter-menu){align-items:center;margin-bottom:4px}
+.food-entry-shortcuts>.saved-filter-menu{width:auto;margin:0 auto 0 8px}
+@media(max-width:359px){.food-entry-shortcuts:has(>.saved-filter-menu)>.button{padding-inline:8px}}
+.saved-filter-menu.is-filtered :is(.custom-select-trigger,.select-chevron){color:var(--primary-ink)}
+:root[data-theme] .saved-filter-menu.is-filtered .custom-select-trigger::before{border-color:color-mix(in srgb,var(--primary) 35%,transparent);background:var(--primary-tint)}
 
 .file-input-library{margin-top:8px;align-self:flex-start}
 @media (max-width:1023px){.file-input-library{min-height:44px}}

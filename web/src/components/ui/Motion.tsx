@@ -190,6 +190,9 @@ export function SelectionIndicator({active,className='',dataLayout,style,id,role
     // Only a new choice glides (and a glide under way follows a resize). Opening, resizing and growing
     // text put the marker in place at once.
     const measure=(glide:boolean)=>{
+      // Labels that no longer fit side by side turn an even row into one that slides.
+      container.removeAttribute('data-tight');
+      if(dataLayout&&(container.scrollWidth>container.clientWidth+1||[...container.children].some(child=>child.scrollWidth>child.clientWidth+1)))container.dataset.tight='';
       const selected=[...container.querySelectorAll<HTMLElement>('[data-selection-key]')]
         .find(element=>element.dataset.selectionKey===active);
       indicator.hidden=!selected;
@@ -216,7 +219,7 @@ export function SelectionIndicator({active,className='',dataLayout,style,id,role
     observer.observe(container);
     window.addEventListener('resize',schedule);
     return()=>{if(frame!==undefined)cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',schedule);};
-  },[active,reduced]);
+  },[active,reduced,dataLayout]);
 
   return <div ref={root} id={id} role={role} aria-label={ariaLabel} className={`selection-indicator ${className}`.trim()} data-layout={dataLayout} data-motion-reduced={reduced||undefined} style={style}>
     <span ref={marker} className="selection-indicator-marker" aria-hidden="true"/>

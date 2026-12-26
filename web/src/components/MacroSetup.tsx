@@ -2,7 +2,6 @@ import {useState} from 'react';
 import {Field} from './ui/Field';
 import type {MacroKey,MacroSplit} from '../lib/macros';
 import {adjustSplit,gramsFromSplit,macroEnergy,macroKeys,macroLabels,macroLimits,macroPresetId,macroPresets} from '../lib/macros';
-import {SegmentedControl} from './ui/SegmentedControl';
 import {Button} from './ui/Button';
 import {Slider} from './ui/Slider';
 
@@ -26,7 +25,7 @@ export function MacroSetup({
   split,
   onChange,
   onPreset,
-  mode='all',
+  mode,
   presetId,
   coachDefault,
   coachDefaultGrams,
@@ -36,7 +35,7 @@ export function MacroSetup({
   split:MacroSplit;
   onChange:(split:MacroSplit)=>void;
   onPreset:(id:string,split:MacroSplit|null)=>void;
-  mode?:'all'|'presets'|'adjustments';
+  mode:'presets'|'adjustments';
   presetId?:string;
   coachDefault?:MacroSplit;
   coachDefaultGrams?:MacroSplit;
@@ -103,12 +102,8 @@ export function MacroSetup({
           );
         })}
       </div>
-    ):mode!=='adjustments'?(
-      <SegmentedControl className="macro-presets" label="Macro presets" value={active} size="sm" layout="wrap"
-        options={presetOptions.map(preset=>({value:preset.id,label:preset.label}))}
-        onChange={id=>{const preset=presetOptions.find(item=>item.id===id);if(preset)onPreset(preset.id,preset.id==='auto'?null:preset.split);}}/>
     ):null}
-    {mode!=='presets'&&<div className="macro-rows">
+    {mode==='adjustments'&&<div className="macro-rows">
       {macroKeys.map(key=><div className="macro-row" key={key}>
         <div className="macro-row-head">
           <span className={`macro-swatch ${key}`} aria-hidden="true"/>

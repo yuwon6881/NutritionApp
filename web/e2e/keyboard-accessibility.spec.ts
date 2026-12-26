@@ -105,8 +105,24 @@ test('batch rows, pickers, action sheets, and segmented controls preserve keyboa
   await expect(addSheet).not.toContainText('Log calories without searching');
   await addSheet.getByRole('button',{name:'Log food',exact:true}).click();
 
-  // Multiple SegmentedControls without explicit id keep unique button IDs and scope arrow-key focus to their own group.
+  // On a phone the food filters are one menu, whole in the row of the two ways to add.
   await page.getByRole('button',{name:'Your foods',exact:true}).click();
+  const filterMenu=page.getByRole('button',{name:'Choose foods to show',exact:true});
+  await expect(filterMenu).toHaveText('All foods');
+  await filterMenu.focus();
+  await filterMenu.press('Enter');
+  await expect(page.getByRole('listbox',{name:'Foods to show'}).getByRole('option')).toHaveText(['All foods','Favourites','Custom','Recipes','Recent']);
+  await filterMenu.press('ArrowDown');
+  await filterMenu.press('Enter');
+  await expect(filterMenu).toHaveText('Favourites');
+  await expect(filterMenu).toBeFocused();
+  for(const width of [320,360]){
+    await page.setViewportSize({width,height:844});
+    expect(await page.locator('.food-entry-shortcuts').evaluate(row=>row.scrollWidth<=row.clientWidth+1)).toBe(true);
+  }
+
+  // Wider windows show them as segments: controls without an explicit id keep unique button IDs and scope arrow keys to their own group.
+  await page.setViewportSize({width:768,height:844});
   const methodGroup=page.getByRole('group',{name:'Food logging method'});
   const filterGroup=page.getByRole('group',{name:'Filter your foods'});
   const segmentIds=await page.locator('.segmented-control button[id]').evaluateAll(buttons=>buttons.map(button=>button.id));
@@ -117,6 +133,7 @@ test('batch rows, pickers, action sheets, and segmented controls preserve keyboa
   await expect(filterGroup.getByRole('button',{name:'Favourites',exact:true})).toBeFocused();
   await expect(methodGroup.getByRole('button',{name:'Your foods',exact:true})).toHaveAttribute('aria-pressed','true');
   await filterGroup.getByRole('button',{name:'All',exact:true}).click();
+  await page.setViewportSize({width:390,height:844});
 
   await page.locator('.food-row.interactive').filter({hasText:'Keyboard saved food'}).click();
   await expect(page.getByRole('heading',{name:'Review food',exact:true})).toBeVisible();

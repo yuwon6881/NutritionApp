@@ -40,7 +40,7 @@ export function EnergyProgressCard({store,period,onPeriod,progress:energy}:{stor
     {id:'intake',ariaLabel:'Intake',content:balance('intake')},
     {id:'balance',ariaLabel:'Balance',content:balance('balance')},
     {id:'maintenance',ariaLabel:'Maintenance',content:<MaintenanceChart key={rangeKey} points={estimates} energyUnit={units.energy} rangeStart={range.start} rangeEnd={range.end}/>},
-    {id:'coaching',ariaLabel:'Coaching',content:<CoachingProgress key={rangeKey} store={store} points={estimates} rangeStart={range.start} rangeEnd={range.end}/>},
+    {id:'coaching',ariaLabel:'Coaching',tab:'Coach',content:<CoachingProgress key={rangeKey} store={store} points={estimates} rangeStart={range.start} rangeEnd={range.end}/>},
   ];
   const groupedEnergy=Boolean(energy.summary&&energy.summary.grouping.energy!=='daily');
   const infoNote=activeView==='maintenance'

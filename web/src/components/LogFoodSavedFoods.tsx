@@ -10,6 +10,8 @@ import {Button} from './ui/Button';
 import {EmptyState} from './ui/EmptyState';
 import {Field} from './ui/Field';
 import {SegmentedControl} from './ui/SegmentedControl';
+import {SelectField} from './ui/Select';
+import {useWindowTier} from './ui/useWindowTier';
 import {FoodMacroSummary} from './FoodMacroSummary';
 import {RecentFoodCard} from './RecentFoodCard';
 import {AddFoodButton} from './AddFoodButton';
@@ -58,6 +60,14 @@ export function LogFoodSavedFoods({
   onNewRecipe:()=>void;
 }){
   const logging=purpose==='log';
+  const filters:{value:SavedFilter;label:string}[]=[
+    {value:'all',label:'All'},
+    {value:'favourites',label:'Favourites'},
+    {value:'custom',label:'Custom'},
+    ...(logging?[{value:'recipes' as const,label:'Recipes'},{value:'recent' as const,label:'Recent'}]:[]),
+  ];
+  // Five filters crowd a phone, so there they open as a menu beside the two ways to add.
+  const menu=useWindowTier()==='compact'&&logging;
 
   // The kind parses each food's ingredients; do it once per library rather than per use per render.
   const kinds=useMemo(()=>new Map(savedFoods.map(food=>[food.id,savedFoodKind(food)])),[savedFoods]);
@@ -135,22 +145,19 @@ export function LogFoodSavedFoods({
       <Field id="log-food-search" name="query" className="field-search" leading={<Search size={18}/>} autoComplete="off" autoCorrect="off" spellCheck={false} label="Find your food" placeholder="Search your foods and recipes" value={query} onChange={event=>onQueryChange(event.target.value)}/>
     </div>
     {logging&&<div className="dialog-toolbar food-entry-shortcuts">
-      <Button variant="tertiary" size="sm" onClick={onCustomFood}><Plus size={16} aria-hidden="true"/>Custom food</Button>
-      <Button variant="tertiary" size="sm" onClick={onNewRecipe}><Plus size={16} aria-hidden="true"/>New recipe</Button>
+      {menu&&<SelectField className={`select-compact saved-filter-menu${filter==='all'?'':' is-filtered'}`} label="Foods to show" value={filter}
+        options={filters.map(option=>option.value==='all'?{...option,label:'All foods'}:option)} onChange={value=>onFilterChange(value as SavedFilter)}/>}
+      <Button variant="tertiary" size="sm" aria-label="Custom food" onClick={onCustomFood}><Plus size={16} aria-hidden="true"/><span className="tab-label-full">Custom food</span><span className="tab-label-short">Food</span></Button>
+      <Button variant="tertiary" size="sm" aria-label="New recipe" onClick={onNewRecipe}><Plus size={16} aria-hidden="true"/><span className="tab-label-full">New recipe</span><span className="tab-label-short">Recipe</span></Button>
     </div>}
-    <SegmentedControl<SavedFilter>
+    {!menu&&<SegmentedControl<SavedFilter>
       layout="scroll"
       className="saved-filter-segments"
       label="Filter your foods"
       value={filter}
-      options={[
-        {value:'all',label:'All'},
-        {value:'favourites',label:'Favourites'},
-        {value:'custom',label:'Custom'},
-        ...(logging?[{value:'recipes' as const,label:'Recipes'},{value:'recent' as const,label:'Recent'}]:[]),
-      ]}
+      options={filters}
       onChange={onFilterChange}
-    />
+    />}
     {logging&&filter==='recent'
       ?(recentEntries.length>0?recentGrid(recentEntries):<EmptyState icon={Clock} title="No recent foods"/>)
       :<>

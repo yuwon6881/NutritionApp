@@ -3,7 +3,8 @@ import {SegmentedControl} from './SegmentedControl';
 import {useReducedMotion} from './Motion';
 import './swipe-carousel.css';
 
-export type CarouselSlide={id:string;ariaLabel:string;content:ReactNode};
+/** `tab` is a shorter name for the view's tab, where the card's title already says the rest. */
+export type CarouselSlide={id:string;ariaLabel:string;tab?:string;content:ReactNode};
 
 /** How long after the user's own change a saved value arriving from elsewhere is treated as a stale echo. */
 const echoWindowMs=2000;
@@ -322,8 +323,8 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
   return <div className={`swipe-carousel ${className}`.trim()} role="group" aria-roledescription="carousel" aria-label={label}>
     <div className="swipe-carousel-bar">
       <p className={slides.length>1?'swipe-carousel-title sr-only':'swipe-carousel-title'} aria-live="polite">{slides[current].ariaLabel}</p>
-      {slides.length>1&&<SegmentedControl className="view-tabs" label="Choose a view" layout={slides.length>2?'scroll':'equal'} value={slides[current].id}
-        options={slides.map(slide=>({value:slide.id,label:slide.ariaLabel}))} onChange={id=>open(slides.findIndex(slide=>slide.id===id))}/>}
+      {slides.length>1&&<SegmentedControl className="view-tabs" label="Choose a view" layout={slides.length>3?'scroll':'equal'} value={slides[current].id}
+        options={slides.map(({id,ariaLabel,tab=ariaLabel})=>({value:id,label:tab,ariaLabel:ariaLabel.includes(tab)?ariaLabel:`${tab}: ${ariaLabel}`}))} onChange={id=>open(slides.findIndex(slide=>slide.id===id))}/>}
       {toolbar&&<div className="swipe-carousel-toolbar">{toolbar}</div>}
     </div>
     <div ref={trackRef} className="swipe-carousel-track" style={height?{height}:undefined} data-reduced={reduced||undefined}

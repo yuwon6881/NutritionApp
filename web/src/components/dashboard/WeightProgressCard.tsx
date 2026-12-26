@@ -71,9 +71,9 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
       <SkeletonChart kind="line" height={tier==='expanded'?300:214}/>
     </SkeletonRegion>;
   const slides:CarouselSlide[]=[
-    {id:'trend',ariaLabel:'Trend weight',content:chart('trend')},
-    {id:'scale',ariaLabel:'Scale weight',content:chart('scale')},
-    {id:'both',ariaLabel:'Trend and scale',content:chart('both')},
+    {id:'trend',ariaLabel:'Trend weight',tab:'Trend',content:chart('trend')},
+    {id:'scale',ariaLabel:'Scale weight',tab:'Scale',content:chart('scale')},
+    {id:'both',ariaLabel:'Trend and scale',tab:'Both',content:chart('both')},
   ];
   const sampledNote=summary?.weight.statistics.count!=null&&summary.weight.statistics.count>series.length
     ?`Showing ${series.length} of ${summary.weight.statistics.count} readings, including local highs and lows. Choose a shorter range for daily detail.`
