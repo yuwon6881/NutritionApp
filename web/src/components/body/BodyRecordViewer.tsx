@@ -46,7 +46,7 @@ export function BodyRecordViewer({records,index,angle,weightUnit,onAngle,onOlder
     <div className="section-heading"><div><h2>{readableDate(record.date)}</h2>{comparison&&<p>{comparison}</p>}</div></div>
     <div className="body-viewer-layout">
       <div className="body-viewer-photo-column">
-        <SegmentedControl<PhysiqueAngle> className="photo-angle-selector" label="Photo angle" value={angle} onChange={onAngle} options={angles.map(value=>({value,label:angleLabel(value)}))}/>
+        <SegmentedControl<PhysiqueAngle> quiet className="photo-angle-selector" label="Photo angle" value={angle} onChange={onAngle} options={angles.map(value=>({value,label:angleLabel(value)}))}/>
         <PhotoFrame src={photoSrc(record,angle)} alt={angleLabel(angle)+' physique photo from '+readableDate(record.date)}
           emptyTitle={angleLabel(angle)} emptyText={pending?'Upload pending':'Not uploaded'}
           preloadSrc={photoSrc(records[index+1],angle)??photoSrc(records[index-1],angle)} onOlder={busy?undefined:older} onNewer={busy?undefined:newer}/>

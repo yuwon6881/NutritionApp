@@ -20,15 +20,16 @@ export function WeightReadout({id,date,point,interpolated,view,weightUnit,noWeig
   const unit=weightLabel(weightUnit);
   const approx=interpolated?'≈ ':'';
   const trendKg=point?.trendKg;
+  // The line under the date always says something, so a reason takes its place instead of moving the date.
   // A reading outside the trend says why, so a trend that did not follow it never looks broken.
   const outside=point?.outsideTrend?`${outsideTrendLabel(point.outsideTrend)} · not in trend`:undefined;
-  if(view==='scale')return <SingleReadout id={id} date={date} detail={outside} label="Scale" absent={!point}>
+  if(view==='scale')return <SingleReadout id={id} date={date} detail={outside??'Scale weight'} label="Scale" absent={!point}>
     {point?`${displayWeight(point.scaleKg,weightUnit,1)} ${unit}`:noWeighIn}
   </SingleReadout>;
-  if(view==='trend')return <SingleReadout id={id} date={date} detail={outside} label={interpolated?'Trend (interpolated)':'Trend'} absent={trendKg==null}>
+  if(view==='trend')return <SingleReadout id={id} date={date} detail={outside??(interpolated?'Between weigh-ins':'Trend weight')} label={interpolated?'Trend (interpolated)':'Trend'} absent={trendKg==null}>
     {trendKg!=null?`${approx}${displayWeight(trendKg,weightUnit,1)} ${unit}`:point?'Trend unavailable':noWeighIn}
   </SingleReadout>;
-  const status=!point?noWeighIn:outside?<><span className="tab-label-full">{outside}</span><span className="tab-label-short">Not in trend</span></>:trendKg==null?'Trend unavailable':interpolated?'Trend estimated':null;
+  const status=!point?noWeighIn:outside??(trendKg==null?'Trend unavailable':interpolated?'Between weigh-ins':null);
   const cell=(value:string|null):ReactNode=><dd className={value===null?'is-unknown':undefined}>{value===null?'—':`${value} ${unit}`}</dd>;
   return <div id={id} className="chart-readout energy-readout" aria-live="polite">
     <div className="energy-readout-head">

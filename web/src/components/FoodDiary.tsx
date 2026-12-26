@@ -242,7 +242,7 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
       />
       <div className="food-timeline-toolbar">
         <h2>Food timeline</h2>
-        <SegmentedControl<TimelineView> id="food-timeline-view" label="Food timeline hours" value={timelineView} onChange={setTimelineView} options={[{value:'data',label:<><span className="tab-label-full">Hours with data</span><span className="tab-label-short">Logged</span></>,ariaLabel:'Hours with data'},{value:'full',label:'Full day'}]}/>
+        <SegmentedControl<TimelineView> quiet id="food-timeline-view" label="Food timeline hours" value={timelineView} onChange={setTimelineView} options={[{value:'data',label:<><span className="tab-label-full">Hours with data</span><span className="tab-label-short">Logged</span></>,ariaLabel:'Hours with data'},{value:'full',label:'Full day'}]}/>
       </div>
       {!entries.length&&timelineView==='data'&&<DiaryEmptyState status={status} offline={currentUncached} onLog={()=>onLog()}/>}
       {(isSelectionActive||isSelectionLeaving)&&<FoodSelectionBar

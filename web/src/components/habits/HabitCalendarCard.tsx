@@ -12,7 +12,7 @@ export interface HabitLegendItem {
 }
 
 export interface HabitCalendarCardProps {
-  /** Short habit name, e.g. "Food Logging". */
+  /** Short habit name, e.g. "Food logging". */
   title:string;
   /** Visual family for logged days: food uses the primary tone, weight its own. */
   tone:'food'|'weight';

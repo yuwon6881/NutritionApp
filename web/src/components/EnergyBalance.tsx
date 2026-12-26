@@ -54,7 +54,7 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
     </SkeletonRegion>}
     {summary&&<>
       {hasIntake&&<EnergyStats stats={stats} energyUnit={units.energy}/>}
-      {grouped&&drawable&&<SegmentedControl<'average'|'total'> id={readoutId+'-mode'} layout="equal" label="Chart values" value={mode} onChange={setMode} options={[{value:'average',label:'Daily averages'},{value:'total',label:'Totals'}]}/>}
+      {grouped&&drawable&&<SegmentedControl<'average'|'total'> quiet id={readoutId+'-mode'} label="Chart values" value={mode} onChange={setMode} options={[{value:'average',label:'Daily averages'},{value:'total',label:'Totals'}]}/>}
       {drawable?<div className="chart-scrub energy-charts" role="group" aria-label={`Energy charts. Tap a bar or use the left and right arrow keys to read a ${groupingSingular[grouping]}.`} aria-describedby={readoutId} {...scrub.groupProps}>
         {!fixedView&&<div className="section-heading chart-heading">
           <div><h3>{view==='intake'?'Intake and maintenance':'Surplus or deficit'}</h3></div>

@@ -4,7 +4,7 @@ import type {NutritionStore} from '../useNutritionStore';
 import type {BodyRecord,PhysiqueAngle} from '../types';
 import {backCoordinator} from '../lib/appHistory';
 import {allMeasurementKeys,angles,clampIndex} from '../lib/bodyMeasurements';
-import {readableDate,shortDate} from '../lib/format';
+import {inThisYear,readableDate,shortDate} from '../lib/format';
 import {latestFigures} from '../lib/bodyHighlights';
 import {Button} from './ui/Button';
 import {ChartStats} from './ChartStats';
@@ -27,6 +27,8 @@ function selectionIndex(records:BodyRecord[],selection:{id:string;index:number})
 }
 
 const firstPhotoAngle=(record:BodyRecord)=>angles.find(angle=>record.photos.some(photo=>photo.angle===angle&&photo.status==='complete'))??'front';
+/** The latest date on file, with its year only when that is not this one. */
+const hubDate=(date:string)=>inThisYear(date)?shortDate(date):readableDate(date);
 const measurementTotal=(record:BodyRecord)=>allMeasurementKeys.filter(key=>record.measurements[key]!=null).length;
 
 type BodyView='home'|'history'|'body-viewer'|'gallery'|'viewer'|'compare';
@@ -130,8 +132,8 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
   const figures=latestFigures(bodyRecords,weightUnit);
   const latestMeasurements=bodyRecords[0]?measurementTotal(bodyRecords[0]):0;
   const latestViews=sets[0]?.photos.filter(photo=>photo.status==='complete').length??0;
-  const bodyStatus=bodyError?'Records are unavailable right now.':!bodyLoaded?<><span className="sr-only">Checking your records…</span><SkeletonBlock width="70%" height={11} className="body-hub-status-skeleton"/></>:bodyRecords.length?`${readableDate(bodyRecords[0].date)} · ${latestMeasurements} measurement${latestMeasurements===1?'':'s'}`:'No records yet. Measurements, body fat and photos live here.';
-  const photoStatus=error?'The gallery is unavailable right now.':!loaded?<><span className="sr-only">Checking your photos…</span><SkeletonBlock width="70%" height={11} className="body-hub-status-skeleton"/></>:sets.length?`${readableDate(sets[0].date)} · ${latestViews} of 3 views`:'No photo sets yet. Front, side and back photos stay private.';
+  const bodyStatus=bodyError?'Records are unavailable right now.':!bodyLoaded?<><span className="sr-only">Checking your records…</span><SkeletonBlock width="70%" height={11} className="body-hub-status-skeleton"/></>:bodyRecords.length?`${hubDate(bodyRecords[0].date)} · ${latestMeasurements} measurement${latestMeasurements===1?'':'s'}`:'No records yet. Measurements, body fat and photos live here.';
+  const photoStatus=error?'The gallery is unavailable right now.':!loaded?<><span className="sr-only">Checking your photos…</span><SkeletonBlock width="70%" height={11} className="body-hub-status-skeleton"/></>:sets.length?`${hubDate(sets[0].date)} · ${latestViews} of 3 views`:'No photo sets yet. Front, side and back photos stay private.';
 
   let view: React.ReactNode;
   const leaveCompare=()=>parentView?setPage(parentView):onExit?.();

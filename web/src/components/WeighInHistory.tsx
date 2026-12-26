@@ -70,26 +70,25 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
         const spoken=readoutDate(weight.date);
         return <li className="weigh-in-row" key={weight.id}>
           <time className="weigh-in-date" dateTime={weight.date}><strong>{shortDate(weight.date)}</strong> <span>{weekdayShort(weight.date)}</span></time>
-          <div className="weigh-in-value">
-            <p className="weigh-in-kg">
-              <span className="figure">{displayWeight(weight.kg,units.weight,1)}</span> <span className="unit">{unit}</span>
-              {/* The source rides beside the value as an icon so every row keeps the same one-line change text. */}
-              {weight.source==='google_health'&&<span className="weigh-in-source" title="From Google Health"><CloudDownload size={13} aria-hidden="true"/><span className="sr-only">, from Google Health</span></span>}
-            </p>
-            {/* Only the earliest weigh-in ever recorded has nothing to compare with, so it shows no change badge. */}
-            {(change!=null||context||outlier)&&<p className="weigh-in-meta">
-              {change!=null&&<WeighInChange change={change} unit={unit}/>}
-              {context&&<WeighInContext context={weight.context} label={context}/>}
-              {outlier&&<WeighInOutsideTrend/>}
-            </p>}
-          </div>
+          <p className="weigh-in-kg">
+            <span className="figure">{displayWeight(weight.kg,units.weight,1)}</span> <span className="unit">{unit}</span>
+            {/* The source rides beside the value as an icon so every row keeps the same one-line change text. */}
+            {weight.source==='google_health'&&<span className="weigh-in-source" title="From Google Health"><CloudDownload size={13} aria-hidden="true"/><span className="sr-only">, from Google Health</span></span>}
+          </p>
+          {/* Only the earliest weigh-in ever recorded has nothing to compare with, so its place stays empty. */}
+          <p className="weigh-in-meta">{change!=null&&<WeighInChange change={change} unit={unit}/>}</p>
+          {/* A reason takes a line of its own, so the date, weight and change stand where every other row has them. */}
+          {(context||outlier)&&<p className="weigh-in-notes">
+            {context&&<WeighInContext context={weight.context} label={context}/>}
+            {outlier&&<WeighInOutsideTrend/>}
+          </p>}
           <div className="weigh-in-actions">
             <Button variant="tertiary" size="icon" aria-label={`More actions for weigh-in from ${spoken}`} onClick={event=>{setMenuTarget({weight,trigger:event.currentTarget});setMenuOpen(true);}}><MoreHorizontal size={17} aria-hidden="true"/></Button>
           </div>
         </li>;
       })}</ul>
       {showAll&&history.loading&&<div className="weigh-in-loading" role="status" aria-busy="true"><span className="sr-only">Loading older weigh-ins</span>
-        {[0,1].map(index=><div key={index} className="weigh-in-row" aria-hidden="true"><SkeletonBlock width={76} height={16}/><div className="weigh-in-value"><SkeletonBlock width={72} height={20}/><SkeletonBlock width={56} height={14}/></div></div>)}
+        {[0,1].map(index=><div key={index} className="weigh-in-row" aria-hidden="true"><SkeletonBlock width={76} height={16}/><SkeletonBlock width={62} height={20}/><SkeletonBlock width={56} height={14}/></div>)}
       </div>}
       {showAll&&history.error&&<CardFeedback title="Older weigh-ins unavailable" message={history.error} action={{label:'Retry',onClick:loadMore,disabled:history.loading}}/>}
       {(hasHidden||showAll)&&editable.length>INITIAL_ROWS-1&&<div className="weigh-in-more" ref={moreRef}>

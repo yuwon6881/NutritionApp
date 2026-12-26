@@ -25,12 +25,10 @@
 /* Readout of the selected point: the day and what is known about it, then its figures in fixed cells,
    so another selection never moves the chart. */
 .chart-readout.energy-readout{display:grid;gap:8px;align-items:stretch;min-height:0;margin:0;padding:12px 14px;border:0;border-radius:var(--radius-control);background:var(--muted)}
-.energy-readout-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
-.energy-readout-status{padding:3px 10px;border-radius:999px;background:var(--card);color:var(--muted-foreground);font-size:var(--text-sm);font-weight:600;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums}
-.energy-readout-status.is-complete{background:var(--primary-tint);color:var(--primary-ink)}
-.energy-readout-status.is-strong{color:var(--ink-strong)}
-:root[data-theme=dark] .energy-readout-status{background:var(--raised)}
-:root[data-theme=dark] .energy-readout-status.is-complete{background:var(--primary-tint);color:var(--primary)}
+.energy-readout-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:calc(var(--text-sm)*2.6)}
+/* What is known about the day, in plain words on the trailing edge. It may take two lines, and the head always has
+   room for them, so the date stays where it is. */
+.energy-readout-status{min-width:0;color:var(--muted-foreground);font-size:var(--text-sm);font-weight:550;line-height:1.3;text-align:end;text-wrap:balance;font-variant-numeric:tabular-nums}
 .energy-readout-cells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min-content,1fr);margin:0}
 .energy-readout-cells>div{display:grid;align-content:start;gap:3px;min-width:0;padding:4px 16px 4px 0}
 .energy-readout-cells>div+div{padding-inline-start:16px;box-shadow:inset 1px 0 0 var(--border)}
@@ -50,7 +48,7 @@
   .energy-readout-cells dd{font-size:var(--text-lg)}
   .energy-readout-cells small{font-size:var(--text-xs)}
   /* Energy figures run to six characters, so every unit takes the line under its figure. The cells
-     hold room for a unit and a note, or a two-line reason when there is no figure. */
+     hold room for the unit, and for the count of days under a week or month. */
   .energy-readout-cells.is-energy{min-height:3.95rem}
   .energy-readout-cells.has-notes{min-height:4.85rem}
   .energy-readout-cells.is-energy dd .unit{display:block;font-size:var(--text-xs);line-height:1.3}
@@ -74,8 +72,10 @@
 /* The longest date and a five-digit figure share one line on the narrowest phones, so no day is taller than another. */
 @media(max-width:479px){.chart-readout.energy-readout,.chart-readout.chart-readout-single{padding-inline:10px}}
 @media(max-width:379px){
-  /* The tile reaches into the card's padding, so its text keeps the width it needs. */
-  .chart-readout.energy-readout,.chart-readout.chart-readout-single{margin-inline:-8px;padding-inline:8px}
+  .chart-readout.energy-readout,.chart-readout.chart-readout-single{padding-inline:8px}
+  /* A reason under a missing balance can take two lines here, so every day holds room for them. */
+  .energy-readout-cells.is-energy{min-height:4.85rem}
+  .energy-readout-cells>div+div{padding-inline-start:8px}
   .chart-readout.chart-readout-single{gap:8px}
   .chart-readout-single .chart-readout-date{font-size:var(--text-sm)}
   .chart-readout-single dd{font-size:var(--text-lg)}
@@ -87,6 +87,8 @@
 .weight-chart-panel .chart-readout-single{padding-block:6px}
 .weight-chart-panel .chart-readout-when{gap:0}
 .weight-chart-panel .chart-readout-detail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The narrowest phones give a longer reason a second line, and every day the room for one. */
+@media(max-width:379px){.weight-chart-panel .chart-readout.chart-readout-single{min-height:68px}.weight-chart-panel .chart-readout-detail{white-space:normal;line-height:1.3}}
 /* The card, not the window, says whether there is room: two charts share a row on wide windows. */
 .weight-chart-panel{container-type:inline-size}
 @container (min-width:600px){

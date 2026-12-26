@@ -29,14 +29,13 @@ describe('EnergyReadout',()=>{
 
   it('labels today in progress as Still logging rather than Partly logged',()=>{
     const html=render(row({complete:false,balance:null}));
-    expect(html).toContain('Still logging');
+    expect(html.match(/Still logging/g)).toHaveLength(1);
     expect(html).not.toMatch(/Partly logged|not fully logged/i);
   });
 
-  it('labels an empty day as Not logged and explains nothing was logged',()=>{
+  it('says once that an empty day was not logged',()=>{
     const html=render(row({loggedDays:0,balanceDays:0,complete:false,intake:null,balance:null}));
-    expect(html).toContain('Not logged');
-    expect(html).toContain('Nothing logged');
+    expect(html.match(/Not logged/g)).toHaveLength(1);
   });
 
   it('shows grouped coverage once without duplicating the suffix',()=>{

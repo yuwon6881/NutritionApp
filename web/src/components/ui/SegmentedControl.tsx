@@ -4,8 +4,11 @@ import {SelectionIndicator} from './Motion';
 
 export type SegmentOption<T extends string>={value:T;label:ReactNode;disabled?:boolean;ariaLabel?:string};
 
-/** Short choices share a row; longer sets scroll without wrapping on compact screens. */
-export function SegmentedControl<T extends string>({label,value,options,onChange,size='md',className='',layout:requestedLayout,id}:{
+/**
+ * Short choices share a row; longer sets scroll without wrapping on compact screens. `quiet` is for a
+ * switch that sits over the figures it changes: no well behind it, one soft pill on the choice.
+ */
+export function SegmentedControl<T extends string>({label,value,options,onChange,size='md',className='',layout:requestedLayout,quiet=false,id}:{
   label:string;
   value:T;
   options:readonly SegmentOption<T>[];
@@ -13,11 +16,12 @@ export function SegmentedControl<T extends string>({label,value,options,onChange
   size?:ButtonSize;
   className?:string;
   layout?:'equal'|'scroll';
+  quiet?:boolean;
   id?:string;
 }){
   const generatedId=useId();
   const prefix=id??generatedId;
-  const layout=requestedLayout??(options.length<=3?'equal':'scroll');
+  const layout=quiet?'scroll':requestedLayout??(options.length<=3?'equal':'scroll');
   const moveFocus=(index:number,absolute=false)=>{
     const enabled=options.filter(option=>!option.disabled);
     const current=Math.max(0,enabled.findIndex(option=>option.value===value));
@@ -25,7 +29,7 @@ export function SegmentedControl<T extends string>({label,value,options,onChange
     if(next){onChange(next.value);window.requestAnimationFrame(()=>document.getElementById(`${prefix}-${next.value}`)?.focus());}
     else if(enabled[current])onChange(enabled[current].value);
   };
-  return <SelectionIndicator id={id} active={value} className={`segmented-control ${className}`.trim()} dataLayout={layout} role="group" ariaLabel={label}
+  return <SelectionIndicator id={id} active={value} className={`segmented-control${quiet?' is-quiet':''} ${className}`.trim()} dataLayout={layout} role="group" ariaLabel={label}
     style={layout==='equal'?{gridTemplateColumns:`repeat(${options.length}, minmax(0, 1fr))`}:undefined}>
     {options.map(option=><Button key={option.value} id={`${prefix}-${option.value}`} data-selection-key={option.value} type="button" size={size}
       className={value===option.value?'segment-active':undefined}

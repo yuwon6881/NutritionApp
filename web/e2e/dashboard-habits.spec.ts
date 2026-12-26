@@ -55,11 +55,11 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
     await page.goto('/');
     for(const name of ['Today','Habits','Trends'])await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
 
-    const food=page.getByRole('button',{name:/^Food Logging: /});
+    const food=page.getByRole('button',{name:/^Food logging: /});
     const weight=page.getByRole('button',{name:/^Weigh-ins: /});
-    await expect(food).toHaveAccessibleName('Food Logging: Last 30 days. Open full calendar');
+    await expect(food).toHaveAccessibleName('Food logging: Last 30 days. Open full calendar');
     await expect(weight).toHaveAccessibleName('Weigh-ins: Last 30 days. Open full calendar');
-    await expect(food.locator('.habit-calendar-title')).toHaveText('Food Logging');
+    await expect(food.locator('.habit-calendar-title')).toHaveText('Food logging');
     await expect(food.locator('.habit-calendar-subtitle')).toHaveText('Last 30 days');
     await expect(weight.locator('.habit-calendar-title')).toHaveText('Weigh-ins');
     await expect(weight.locator('.habit-calendar-subtitle')).toHaveText('Last 30 days');
@@ -97,7 +97,7 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
 
     // The card opens the full calendar; Escape closes it and returns focus.
     await food.click();
-    const dialog=page.getByRole('dialog',{name:'Food Logging'});
+    const dialog=page.getByRole('dialog',{name:'Food logging'});
     await expect(dialog).toBeVisible();
     // One month at a time, opening on the current month.
     await expect(dialog.locator('.habit-grid-full')).toHaveCount(1);
@@ -127,7 +127,7 @@ test('narrow 320px viewport: habit cards and compact heatmaps fit without overfl
   await context.addCookies(session.cookies);
   await page.setViewportSize({width:320,height:900});
   await page.goto('/');
-  const food=page.getByRole('button',{name:/^Food Logging: /});
+  const food=page.getByRole('button',{name:/^Food logging: /});
   const weight=page.getByRole('button',{name:/^Weigh-ins: /});
   await expect(food).toBeVisible();
   await expect(weight).toBeVisible();

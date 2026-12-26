@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Camera, Images, LoaderCircle, UploadCloud} from 'lucide-react';
+import {Camera, Focus, Images, LoaderCircle, Maximize, ScanText, Sun, SunDim, UploadCloud, Utensils} from 'lucide-react';
 import {Button} from './ui/Button';
 
 type Props={
@@ -7,36 +7,33 @@ type Props={
   isMobile:boolean;
   pending:boolean;
   preparing:boolean;
+  onCamera:()=>void;
   onGallery:()=>void;
   onFile:(file:File)=>void;
 };
 
-const copy={
-  photo:{title:'Show the whole plate',hint:'From above, in good light, with every dish in the frame.'},
-  label:{title:'Fit the nutrition table in the frame',hint:'Hold it flat and close enough to read the numbers.'},
-};
+const guides={
+  photo:{icon:Camera,title:'Add a photo of your meal',hint:'Only what the photo shows is counted.',
+    tips:[[Sun,'Good light'],[Maximize,'Whole plate'],[Utensils,'Fork for scale']]},
+  label:{icon:ScanText,title:'Add a photo of the label',hint:'The values are read from its nutrition table.',
+    tips:[[Maximize,'Whole table'],[Focus,'Flat and sharp'],[SunDim,'No glare']]},
+} as const;
 
-/** What to aim for, drawn: a plate from above, or a nutrition table. */
-function Guide({mode}:{mode:'photo'|'label'}){
-  return <span className={`ai-guide ai-guide-${mode}`} aria-hidden="true">
-    <i/><i/><i/><i/>
-    {mode==='photo'
-      ?<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="40"/><circle cx="48" cy="48" r="28"/><path d="M34 52c2-12 20-16 26-6 5 9-4 18-14 17-7 0-13-4-12-11Z"/></svg>
-      :<svg viewBox="0 0 96 96"><rect x="22" y="10" width="52" height="76" rx="6"/><path d="M31 24h34M31 34h34M31 44h22M59 44h6M31 54h18M59 54h6M31 64h22M59 64h6M31 74h14M59 74h6"/></svg>}
-  </span>;
-}
-
-/** The empty state of the photo and label modes: what to frame, and on desktop where to drop it. */
-export function AiPhotoPicker({mode,isMobile,pending,preparing,onGallery,onFile}:Props){
+/**
+ * The empty state of the photo and label modes: one quiet icon, what to add, and what makes a photo work.
+ * On phones a tap on it opens the camera, as the button under it does; on desktop it is where to drop a file.
+ */
+export function AiPhotoPicker({mode,isMobile,pending,preparing,onCamera,onGallery,onFile}:Props){
   const [dragging,setDragging]=useState(false);
-  const {title,hint}=copy[mode];
+  const {icon:Icon,title,hint,tips}=guides[mode];
   const body=<>
-    <Guide mode={mode}/>
+    <span className="ai-capture-icon" aria-hidden="true"><Icon size={26} strokeWidth={1.75}/></span>
     <strong>{title}</strong>
     <p>{hint}</p>
+    <ul className="ai-capture-tips">{tips.map(([Tip,label])=><li key={label}><Tip size={18} strokeWidth={1.75} aria-hidden="true"/>{label}</li>)}</ul>
     {preparing&&<p className="ai-form-hint" role="status"><LoaderCircle size={16} className="spin-icon" aria-hidden="true"/><span>Preparing photo…</span></p>}
   </>;
-  if(isMobile)return <div className="ai-capture" data-validation-focus>{body}</div>;
+  if(isMobile)return <div className="ai-capture" data-validation-focus onClick={pending?undefined:onCamera}>{body}</div>;
   return <div className="ai-capture" data-validation-focus>
     <div
       className={`ai-capture-drop ${dragging?'dragging':''} ${pending?'disabled':''}`}

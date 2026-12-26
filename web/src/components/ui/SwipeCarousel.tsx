@@ -323,7 +323,7 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
   return <div className={`swipe-carousel ${className}`.trim()} role="group" aria-roledescription="carousel" aria-label={label}>
     <div className="swipe-carousel-bar">
       <p className={slides.length>1?'swipe-carousel-title sr-only':'swipe-carousel-title'} aria-live="polite">{slides[current].ariaLabel}</p>
-      {slides.length>1&&<SegmentedControl className="view-tabs" label="Choose a view" layout={slides.length>3?'scroll':'equal'} value={slides[current].id}
+      {slides.length>1&&<SegmentedControl quiet className="view-tabs" label="Choose a view" value={slides[current].id}
         options={slides.map(({id,ariaLabel,tab=ariaLabel})=>({value:id,label:tab,ariaLabel:ariaLabel.includes(tab)?ariaLabel:`${tab}: ${ariaLabel}`}))} onChange={id=>open(slides.findIndex(slide=>slide.id===id))}/>}
       {toolbar&&<div className="swipe-carousel-toolbar">{toolbar}</div>}
     </div>

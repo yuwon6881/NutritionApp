@@ -57,7 +57,7 @@
 
 /* Latest weigh-ins: a date badge, the value with its change, and icon actions. */
 .weigh-in-list,.weigh-in-outline{list-style:none;margin:0;padding:0;display:grid}
-.weigh-in-source{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:6px;border-radius:6px;background:var(--muted);color:var(--muted-foreground);vertical-align:2px}
+.weigh-in-source{display:inline-flex;align-items:center;color:var(--muted-foreground)}
 .weigh-in-actions{display:flex;gap:4px}
 .weigh-in-actions .button{color:var(--muted-foreground)}
 /* Deletion already asks for date-and-weight confirmation, so the resting icon stays quiet and only reads destructive when it is about to be used. */
@@ -66,12 +66,13 @@
   .chart-legend{justify-content:center;gap:6px 14px;text-align:center}
   .chart-block+.chart-block{margin-top:24px;padding-top:20px}
 }
-.weigh-in-more{display:grid;justify-items:center;gap:8px;margin-top:14px}
+.weigh-in-more{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:12px;border-top:1px solid var(--border)}
+.weight-history-panel>.section-heading{margin-bottom:10px}
+.weight-history-panel{container:weigh-ins / inline-size}
 .weigh-in-count{margin:0;font-size:var(--text-sm);color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 .weigh-in-loading{display:grid}
-.weigh-in-loading .weigh-in-row{grid-template-columns:auto minmax(0,1fr)}
 .weight-history-panel .card-feedback{margin-top:12px}
-@media(min-width:1024px){
-  /* Two columns fill the panel instead of leaving the right half empty. */
+@container weigh-ins (min-width:44rem){
+  /* Two columns fill a wide card instead of leaving the right half empty. */
   .weigh-in-list,.weigh-in-outline{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
 }

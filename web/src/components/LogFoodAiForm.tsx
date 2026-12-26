@@ -261,7 +261,7 @@ export function LogFoodAiForm({
           />
           {photo
             ? <AiPhotoPreview photo={photo} mode={photoMode} busy={busy} pending={pending} isMobile={isMobile} onCamera={triggerCamera} onGallery={triggerGallery} onClear={onClearPhoto}/>
-            : <AiPhotoPicker mode={photoMode} isMobile={isMobile} pending={pending} preparing={preparingPhoto} onGallery={triggerGallery} onFile={onPhotoFile}/>}
+            : <AiPhotoPicker mode={photoMode} isMobile={isMobile} pending={pending} preparing={preparingPhoto} onCamera={triggerCamera} onGallery={triggerGallery} onFile={onPhotoFile}/>}
         </>}
       </div>
 

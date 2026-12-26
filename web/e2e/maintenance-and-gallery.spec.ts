@@ -96,8 +96,8 @@ test('a past gallery photo displays the same record’s measurements',async({pag
       const selectionColors=await selected.evaluate(button=>{
         const swatch=button.parentElement!.querySelector('.selection-indicator-marker')!;
         const style=getComputedStyle(swatch);
-        // The same raised thumb as every other set of tabs.
-        const thumb=document.documentElement.dataset.theme==='dark'?'--raised':'--card';
+        // The quiet pill of every switch that sits over what it changes.
+        const thumb=document.documentElement.dataset.theme==='dark'?'--raised':'--well';
         return [style.backgroundColor,style.getPropertyValue(thumb).trim()].map(color=>{
           const canvas=document.createElement('canvas').getContext('2d')!;
           canvas.fillStyle=color;

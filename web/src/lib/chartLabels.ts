@@ -1,4 +1,4 @@
-import {monthYear,readoutDate,shortDate,weekdayShort} from './format';
+import {inThisYear,monthYear,readoutDate,shortDate,weekdayShort} from './format';
 
 export type BucketGrouping='daily'|'weekly'|'monthly';
 
@@ -18,11 +18,11 @@ export function bucketReadoutLabel(date:string,end:string,grouping:BucketGroupin
   return dateSpan(date,end);
 }
 
-/** "Sep 21 – 27, 2026", "Sep 28 – Oct 4, 2026", or "Dec 29, 2025 – Jan 4, 2026". */
+/** "Sep 21 – 27" this year, "Sep 21 – 27, 2025" in any other, or "Dec 29, 2025 – Jan 4, 2026" across two. */
 export function dateSpan(start:string,end:string){
   if(start===end)return readoutDate(start).replace(/^\w+, /,'');
   const startYear=start.slice(0,4),endYear=end.slice(0,4);
   if(startYear!==endYear)return `${shortDate(start)}, ${startYear} – ${shortDate(end)}, ${endYear}`;
   const endLabel=start.slice(0,7)===end.slice(0,7)?String(Number(end.slice(8,10))):shortDate(end);
-  return `${shortDate(start)} – ${endLabel}, ${endYear}`;
+  return `${shortDate(start)} – ${endLabel}${inThisYear(end)?'':`, ${endYear}`}`;
 }

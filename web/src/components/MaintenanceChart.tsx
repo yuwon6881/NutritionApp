@@ -23,7 +23,7 @@ function Status({day}:{day:MaintenanceDay}){
   if(day.kcal==null)return <span className="maintenance-status">No estimate</span>;
   return day.hold
     ?<span className="maintenance-status is-holding"><Pause size={14} aria-hidden="true"/>{holdLabel[day.hold]}</span>
-    :<span className="maintenance-status is-adapting"><TrendingUp size={14} aria-hidden="true"/>Adapting</span>;
+    :<span className="maintenance-status is-adapting"><TrendingUp size={14} aria-hidden="true"/>Updated</span>;
 }
 
 /** Daily estimated maintenance, with the days the estimate was held shaded and drawn dashed. */
@@ -62,7 +62,7 @@ export function MaintenanceChart({points,energyUnit,rangeStart,rangeEnd}:{points
       <ChartStats items={[
         {label:'Latest estimate',value:displayEnergy(latest,energyUnit),unit},
         {label:'Change',value:signedEnergy(latest-estimates[0],energyUnit),unit},
-        {label:'Days adapting',value:String(estimates.length-heldDays),unit:`of ${estimates.length}`},
+        {label:'Days updated',value:String(estimates.length-heldDays),unit:`of ${estimates.length}`},
       ]}/>
       <SingleReadout id={readoutId} date={selected.date} label="Estimate" detail={<Status day={selected}/>}>
         {displayEnergy(selected.kcal,energyUnit)} <small>{unit}/day</small>
@@ -85,8 +85,8 @@ export function MaintenanceChart({points,energyUnit,rangeStart,rangeEnd}:{points
         </BarChartFrame>
       </div>
       <ul className="chart-legend" aria-label="Maintenance chart key">
-        {days.some(day=>day.kcal!=null&&day.hold==null)&&<li><span className="legend-line swatch-maintenance-adapting" aria-hidden="true"/>Adapting</li>}
-        {heldDays>0&&<li><span className="legend-swatch swatch-maintenance-hold" aria-hidden="true"/>Holding</li>}
+        {days.some(day=>day.kcal!=null&&day.hold==null)&&<li><span className="legend-line swatch-maintenance-adapting" aria-hidden="true"/>Updated</li>}
+        {heldDays>0&&<li><span className="legend-swatch swatch-maintenance-hold" aria-hidden="true"/>On hold</li>}
       </ul>
     </>:<EmptyState icon={Flame} title="No estimate yet" description="Maintenance appears once you have logged enough food and weigh-ins."/>}
   </section>;

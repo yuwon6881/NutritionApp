@@ -106,19 +106,19 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     await expect(guidance.locator('.chart-legend')).toHaveCount(0);
     await showView(energy,0);
     const energyStats=activeSlide(energy).locator('.energy-stats');
-    await expect(energyStats.locator('dt')).toHaveText(['Complete days','Average intake','Recorded balance']);
+    await expect(energyStats.locator('dt')).toHaveText(['Average intake','Total balance','Complete days']);
     // The value leads, its label sits under it and the coverage note under that, without overlap.
-    const balanceTile=energyStats.locator('> div').nth(2);
+    const balanceTile=energyStats.locator('> div').nth(1);
     const balanceNote=balanceTile.locator('> small');
     if(await balanceNote.count()>0){
       const dtBox=(await balanceTile.locator('dt').boundingBox())!;
       const ddBox=(await balanceTile.locator('dd').boundingBox())!;
       const noteBox=(await balanceNote.boundingBox())!;
       const overlaps=ddBox.x<noteBox.x+noteBox.width&&ddBox.x+ddBox.width>noteBox.x&&ddBox.y<noteBox.y+noteBox.height&&ddBox.y+ddBox.height>noteBox.y;
-      expect(overlaps,`Recorded balance value and note overlap at ${width}px`).toBe(false);
+      expect(overlaps,`Total balance value and note overlap at ${width}px`).toBe(false);
       if(width>=640){
-        expect(dtBox.y,`Recorded balance label sits under its value at ${width}px`).toBeGreaterThan(ddBox.y);
-        expect(noteBox.y,`Recorded balance note sits under its label at ${width}px`).toBeGreaterThanOrEqual(dtBox.y+dtBox.height-1);
+        expect(dtBox.y,`Total balance label sits under its value at ${width}px`).toBeGreaterThan(ddBox.y);
+        expect(noteBox.y,`Total balance note sits under its label at ${width}px`).toBeGreaterThanOrEqual(dtBox.y+dtBox.height-1);
         const heights=await energyStats.locator('> div').evaluateAll(tiles=>tiles.map(t=>t.getBoundingClientRect().height));
         expect(Math.max(...heights)-Math.min(...heights),`Energy stat tile heights match at ${width}px`).toBeLessThanOrEqual(2);
       }

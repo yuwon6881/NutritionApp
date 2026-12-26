@@ -225,6 +225,14 @@ test('a newest weigh-in outside the trend holds the trend, says why, and moves n
       await expect(readout.locator('time')).toHaveAttribute('datetime',daysAgo(1));
       expect((await readout.boundingBox())!.height).toBeCloseTo(height,1);
     }
+    // In the list the reason takes a line of its own: the weight, change and menu stay where the row below has them.
+    const rows=page.locator('.weight-history-card .weigh-in-list .weigh-in-row');
+    await expect(rows.first().locator('.weigh-in-notes')).toContainText('Poor sleep');
+    const place=(index:number)=>rows.nth(index).evaluate(row=>{
+      const top=row.getBoundingClientRect().top;
+      return ['.weigh-in-kg','.weigh-in-change','.weigh-in-actions'].flatMap(name=>{const box=row.querySelector(name)!.getBoundingClientRect();return [Math.round(box.left),Math.round(box.top-top)];});
+    });
+    expect(await place(0)).toEqual(await place(1));
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
 });

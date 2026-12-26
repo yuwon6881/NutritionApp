@@ -25,7 +25,7 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
     <div className="dashboard-cards" aria-hidden="true">
       <section className="dashboard-section dashboard-section-today">
         <div className="panel today-nutrition-card">
-          <div className="swipe-carousel-bar"><SkeletonBlock width={172} height={44} radius={12}/><SkeletonBlock width={72} height={16}/></div>
+          <div className="swipe-carousel-bar"><SkeletonBlock width={164} height={30} radius={15}/><SkeletonBlock width={72} height={16}/></div>
           <div className="daily-grid">
             <div className="panel energy-panel energy-panel-overview">
               <div className="energy-overview">

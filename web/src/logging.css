@@ -89,7 +89,8 @@
 .skeleton-chart>.skeleton-block{flex:1 1 0;min-width:0;max-width:36px;border-radius:6px 6px 0 0}
 .skeleton-chart>svg{width:100%;height:100%;animation:skeleton-breath 1.8s ease-in-out infinite}
 .skeleton-chart path{fill:none;stroke:color-mix(in srgb,var(--foreground) 13%,transparent);stroke-width:4;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.chart-card-skeleton-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-bottom:14px}
+.skeleton-legend{display:flex;justify-content:center;gap:18px;padding:18px 0 14px}
+.chart-card-skeleton-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:-14px 0 6px}
 .skeleton-setting-rows{display:grid;gap:8px}
 .skeleton-setting-copy{display:grid;flex:1;gap:8px}
 .skeleton-chat{display:grid;gap:12px;padding:6px 0}

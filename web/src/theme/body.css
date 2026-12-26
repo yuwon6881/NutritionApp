@@ -172,6 +172,7 @@
   .body-photo-frame { width: min(100%, calc(min(52vh, 420px) * 3 / 4)) !important; }
 }
 .photo-angle-selector { margin: 0 auto 16px; }
+.segmented-control.compare-layout-segments { margin: 0 0 12px; }
 .body-measurement-summary { display: grid; gap: 14px; background: var(--muted); border-radius: 22px; padding: 22px 24px; border: 1px solid transparent; }
 :root[data-theme=dark] .body-measurement-summary { background: var(--raised); border-color: var(--border); }
 @media (max-width: 639px) { .body-measurement-summary { padding: 18px 16px; border-radius: 18px; } }

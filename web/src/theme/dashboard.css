@@ -6,7 +6,6 @@
 .dashboard-cards{--card-gap:20px}
 .dashboard-cards .dashboard-section{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--card-gap);margin-bottom:var(--card-gap)}
 .dashboard-cards .panel{margin:0}
-.dashboard-column{display:grid;align-content:start;gap:var(--card-gap);min-width:0}
 .dashboard-cards .dashboard-section-title{margin:12px 0 -4px;font-size:var(--text-xl);font-weight:720;letter-spacing:-.025em;text-transform:none;color:var(--ink-strong)}
 @media(min-width:1280px){
   .dashboard-cards .dashboard-section{grid-template-columns:repeat(12,minmax(0,1fr))}
@@ -16,7 +15,13 @@
   .dashboard-section-today>:is(.dashboard-goal-panel,.dashboard-section-habits){grid-column:span 4}
   /* With no goal to show, Today takes the row. */
   .dashboard-section-today:not(:has(>.dashboard-goal-panel))>.today-nutrition-card{grid-column:1/-1}
-  .dashboard-section-body{align-items:start}
+  /* Trends read down each column: Weight with its weigh-ins, Energy with Activity. Body takes the row. */
+  .dashboard-section-insights>:nth-child(-n+3){grid-column:1/span 6}
+  .dashboard-section-insights>:nth-child(n+4){grid-column:7/span 6}
+  .dashboard-section-insights>.dashboard-section-title{grid-column:1/-1}
+  .dashboard-section-insights>:is(:nth-child(2),:nth-child(4)){grid-row:2}
+  .dashboard-section-insights>:is(:nth-child(3),:nth-child(5)){grid-row:3;align-self:start}
+  .dashboard-section-body>*{grid-column:1/-1}
 }
 @media(max-width:639px){.dashboard-cards{--card-gap:14px}}
 

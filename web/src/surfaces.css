@@ -40,8 +40,8 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 :root[data-theme=dark]{--thumb-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 2px 6px rgba(0,0,0,.45)}
 .segmented-control{position:relative;isolation:isolate;display:flex;flex-wrap:nowrap;align-items:stretch;gap:2px;min-width:0;max-width:100%;margin:0;padding:3px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-radius:14px;background:var(--well)}
 /* Dark wells need their edge: on a card they sink to the canvas, on the canvas they rise to a card. */
-:root[data-theme=dark] .segmented-control:not(.ai-mode-choice){box-shadow:inset 0 0 0 1px var(--border)}
-:root[data-theme=dark] :is(.panel,.modal-surface) .segmented-control:not(.ai-mode-choice){background:var(--background)}
+:root[data-theme=dark] .segmented-control:not(.ai-mode-choice,.is-quiet){box-shadow:inset 0 0 0 1px var(--border)}
+:root[data-theme=dark] :is(.panel,.modal-surface) .segmented-control:not(.ai-mode-choice,.is-quiet){background:var(--background)}
 .segmented-control .selection-indicator-marker{border-radius:11px;background:var(--card);box-shadow:var(--thumb-shadow)}
 :root[data-theme=dark] .segmented-control .selection-indicator-marker{background:var(--raised)}
 .segmented-control>.button[data-selection-key],:root[data-theme] .segmented-control>.button[data-selection-key]{flex:1 1 0;align-self:stretch;justify-content:center;gap:6px;min-width:44px;height:44px;min-height:44px;margin:0;padding-inline:12px;border-color:transparent;border-radius:11px;background:transparent;box-shadow:none;color:var(--muted-foreground);font-size:var(--text-md);font-weight:640;line-height:1.3;text-align:center;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;transition:color var(--motion-panel) ease,scale var(--motion-control) ease}
@@ -50,9 +50,15 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 .segmented-control>.button[data-selection-key].segment-active,:root[data-theme] .segmented-control>.button[data-selection-key].segment-active{color:var(--primary-ink)}
 .segmented-control[data-layout=scroll]>.button[data-selection-key],:root[data-theme] .segmented-control[data-layout=scroll]>.button[data-selection-key]{flex:1 0 auto}
 /* A hairline parts two worded choices at rest and steps aside beside the tile. */
-.segmented-control:not(.food-methods,.ai-mode-choice)>.button+.button::before{content:'';position:absolute;top:50%;left:-1.5px;width:1px;height:16px;margin-top:-8px;background:color-mix(in srgb,var(--control-border) 38%,transparent);transition:opacity var(--motion-panel) ease}
+.segmented-control:not(.food-methods,.ai-mode-choice,.is-quiet)>.button+.button::before{content:'';position:absolute;top:50%;left:-1.5px;width:1px;height:16px;margin-top:-8px;background:color-mix(in srgb,var(--control-border) 38%,transparent);transition:opacity var(--motion-panel) ease}
 .segmented-control>.button.segment-active::before,.segmented-control>.segment-active+.button::before{opacity:0!important}
 @media (hover:hover) and (pointer:fine){.segmented-control>.button[data-selection-key]:hover:not(:disabled,.segment-active){color:var(--ink-strong);transform:none}}
+/* Quiet: a switch over the figures it changes. Its words sit on the card itself and the choice gets one soft,
+   short pill; each button keeps its full 44 px to touch. */
+.segmented-control.is-quiet{width:max-content;gap:0;padding:0;border-radius:0;background:transparent}
+.segmented-control.is-quiet .selection-indicator-marker{border-radius:0;background:var(--well);box-shadow:none;clip-path:inset(7px 0 round 15px)}
+:root[data-theme] .segmented-control.is-quiet>.button[data-selection-key]{flex:0 0 auto;padding-inline:12px;font-size:var(--text-sm);font-weight:600}
+:root[data-theme] .segmented-control.is-quiet>.button[data-selection-key].segment-active{color:var(--ink-strong)}
 /* When a phone or enlarged text leaves a label no room, the choices keep whole labels and slide, faded where there is more. */
 .segmented-control[data-tight]{display:flex!important;padding-inline-end:20px;overflow-x:auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 24px),transparent)}
 :root[data-theme] .segmented-control[data-tight]>.button[data-selection-key]{flex:1 0 auto}

@@ -5,6 +5,8 @@
 /* Cards that carry several swipeable views of one measure (weight, energy, activity). */
 .lazy-card-failed>.card-feedback{margin:0}
 .dashboard-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;min-height:44px}
+/* A card's view switcher belongs to its title, so it sits close under it. */
+.dashboard-card-head+.swipe-carousel{margin-top:-14px}
 .dashboard-card-title-row{display:inline-flex;align-items:center;gap:4px;min-width:0}
 .dashboard-card-title{margin:0;font-size:var(--text-xl)}
 .dashboard-card-tools{display:flex;align-items:center;gap:8px;margin-inline-start:auto}

@@ -150,9 +150,9 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
     {(mode==='all'||mode==='photos')&&<div className="compare-photos-section">
       <div className="section-heading">
         <div><h3>Physique comparison</h3><p>{bothPhotos&&photoLayout==='overlay'?'Move the divider':'Side-by-side view'} for the {angleLabel(angle).toLowerCase()} angle.</p></div>
-        <SegmentedControl<PhysiqueAngle> className="photo-angle-selector" label="Photo angle" value={angle} onChange={setAngle} options={angles.map(a=>({value:a,label:angleLabel(a)}))}/>
+        <SegmentedControl<PhysiqueAngle> quiet className="photo-angle-selector" label="Photo angle" value={angle} onChange={setAngle} options={angles.map(a=>({value:a,label:angleLabel(a)}))}/>
       </div>
-      {bothPhotos&&<SegmentedControl<'overlay'|'side'> className="section-segments compare-layout-segments" label="Photo layout" value={photoLayout} onChange={setPhotoLayout} options={[{value:'overlay',label:'Overlay'},{value:'side',label:'Side by side'}]}/>}
+      {bothPhotos&&<SegmentedControl<'overlay'|'side'> quiet className="compare-layout-segments" label="Photo layout" value={photoLayout} onChange={setPhotoLayout} options={[{value:'overlay',label:'Overlay'},{value:'side',label:'Side by side'}]}/>}
       {pastPhoto&&presentPhoto&&photoLayout==='overlay'&&<CompareOverlay pastSrc={photoContentUrl(pastPhoto)} presentSrc={photoContentUrl(presentPhoto)} pastLabel={`Past ${angleLabel(angle)} physique from ${readableDate(pastRecord.date)}`} presentLabel={`Present ${angleLabel(angle)} physique from ${readableDate(presentRecord.date)}`}/>}
       <div className="compare-photos-grid" hidden={bothPhotos&&photoLayout==='overlay'}>
         {photoCard('Past',pastRecord,pastPhoto)}

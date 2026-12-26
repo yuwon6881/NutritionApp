@@ -12,11 +12,11 @@ export function SkeletonStats({count=3}:{count?:number}){
 /** The selected day's readout: one figure on the trailing edge, or a row of `cells`. */
 export function SkeletonReadout({cells=0}:{cells?:number}){
   if(!cells)return <div className="chart-readout chart-readout-single" aria-hidden="true">
-    <div className="chart-readout-when"><SkeletonBlock width={128} height={16}/></div>
+    <div className="chart-readout-when"><SkeletonBlock width={92} height={16}/><SkeletonBlock width={76} height={11}/></div>
     <SkeletonBlock width={76} height={20}/>
   </div>;
   return <div className="chart-readout energy-readout skeleton-readout" aria-hidden="true">
-    <div className="energy-readout-head"><SkeletonBlock width={128} height={16}/><SkeletonBlock width={88} height={26} radius={999}/></div>
+    <div className="energy-readout-head"><SkeletonBlock width={92} height={16}/></div>
     <div className="energy-readout-cells is-energy">
       {indexes(cells).map(index=><div key={index}><SkeletonBlock width="min(72px,90%)" height={11}/><SkeletonBlock width="min(60px,75%)" height={20}/></div>)}
     </div>
@@ -46,23 +46,25 @@ export function SkeletonChart({height=220,kind='bars'}:{height?:number;kind?:'ba
 export function ChartCardSkeleton({title,figures=3,cells=0,kind='bars',height=214,period=true}:{title:string;figures?:number;cells?:number;kind?:'bars'|'line';height?:number;period?:boolean}){
   return <section className="panel dashboard-wide-card chart-card-skeleton" aria-busy="true" aria-label={title}>
     <div className="dashboard-card-head"><h3 className="dashboard-card-title">{title}</h3>{period&&<SkeletonBlock width={118} height={36} radius={10}/>}</div>
-    <div className="chart-card-skeleton-bar" aria-hidden="true"><SkeletonBlock height={42} radius={12}/></div>
+    <div className="chart-card-skeleton-bar" aria-hidden="true"><SkeletonBlock width={186} height={30} radius={15}/></div>
     <SkeletonStats count={figures}/>
     <SkeletonReadout cells={cells}/>
     <SkeletonChart height={height} kind={kind}/>
+    {kind==='bars'&&<div className="skeleton-legend" aria-hidden="true"><SkeletonBlock width={92} height={11}/><SkeletonBlock width={92} height={11}/></div>}
   </section>;
 }
 
 /** The Latest weigh-ins card: its title and a few dated rows. */
-export function WeighInListSkeleton({rows=6}:{rows?:number}){
+export function WeighInListSkeleton({rows=7}:{rows?:number}){
   return <section className="panel dashboard-wide-card" aria-busy="true" aria-label="Latest weigh-ins">
     <div className="weight-history-panel">
       <div className="section-heading"><div><h2>Latest weigh-ins</h2></div></div>
       <div className="weigh-in-outline" aria-hidden="true">{indexes(rows).map(index=><div key={index} className="weigh-in-row">
         <SkeletonBlock width={76} height={15}/>
-        <div className="weigh-in-value"><SkeletonBlock width={68} height={20}/><SkeletonBlock width={52} height={13}/></div>
+        <SkeletonBlock width={62} height={20}/><SkeletonBlock width={52} height={13}/>
         <SkeletonBlock width={28} height={8} radius={999}/>
       </div>)}</div>
+      <div className="weigh-in-more" aria-hidden="true"><SkeletonBlock width={92} height={12}/><SkeletonBlock width={112} height={44} radius={12}/></div>
     </div>
   </section>;
 }

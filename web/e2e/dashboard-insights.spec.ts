@@ -147,14 +147,9 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     const metaBox=await firstRow.locator('.weigh-in-meta').boundingBox();
     expect(kgBox).not.toBeNull();
     expect(metaBox).not.toBeNull();
-    // The change follows its weight on one line, or sits under it where the card shares the page's width.
-    if(width<1280){
-      expect(metaBox!.x).toBeGreaterThanOrEqual(kgBox!.x+kgBox!.width-1);
-      expect(Math.abs((kgBox!.y+kgBox!.height/2)-(metaBox!.y+metaBox!.height/2))).toBeLessThanOrEqual(6);
-    }else{
-      expect(Math.abs(metaBox!.x-kgBox!.x)).toBeLessThanOrEqual(1);
-      expect(metaBox!.y).toBeGreaterThanOrEqual(kgBox!.y+kgBox!.height-2);
-    }
+    // The change follows its weight on one line at every width.
+    expect(metaBox!.x).toBeGreaterThanOrEqual(kgBox!.x+kgBox!.width-1);
+    expect(Math.abs((kgBox!.y+kgBox!.height/2)-(metaBox!.y+metaBox!.height/2))).toBeLessThanOrEqual(6);
 
     // Selecting Last week still shows a change badge on the earliest row because the prior weigh-in precedes the period.
     const periodSelect=weight.getByRole('button',{name:/Weight history period/i}).or(weight.getByLabel('Weight history period'));

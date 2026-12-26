@@ -81,7 +81,7 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
   const date=today(state.profile?.timeZone);
   const loaded=date>=state.start&&date<=state.end;
   const energyUnit=unitsFor(state.settings).energy;
-  // The weight card and its weigh-in list, at the foot of the page, read the same period.
+  // The weight card and the weigh-in list under it read the same period.
   const [weightPeriod,handleWeightPeriod]=useDashboardPeriod(store,'weightPeriod');
   const weightProgress=useWeightProgress(store,weightPeriod);
   const [energyPeriod,handleEnergyPeriod]=useDashboardPeriod(store,'energyPeriod');
@@ -172,15 +172,13 @@ export function Today({store,onCoach,onSettings,onOpenBody,onFoodLog,onLogFood,o
       <section className="dashboard-section dashboard-section-insights" aria-labelledby="dashboard-insights-title">
       <h2 id="dashboard-insights-title" className="dashboard-section-title">Trends</h2>
       <WeightProgressCard store={store} period={weightPeriod} onPeriod={handleWeightPeriod} progress={weightProgress} onLogWeight={onLogWeight}/>
+      <WeightHistoryCard store={store} progress={weightProgress} onLogWeight={onLogWeight}/>
       <EnergyProgressCard store={store} period={energyPeriod} onPeriod={handleEnergyPeriod} progress={energyProgress}/>
+      <ActivityCard store={store} onSettings={onSettings}/>
       </section>
       <section className="dashboard-section dashboard-section-body" aria-labelledby="dashboard-body-title">
         <h2 id="dashboard-body-title" className="sr-only">Body</h2>
-        <div className="dashboard-column">
-          <BodyHub store={store} onOpenPage={onOpenBody}/>
-          <WeightHistoryCard store={store} progress={weightProgress} onLogWeight={onLogWeight}/>
-        </div>
-        <ActivityCard store={store} onSettings={onSettings}/>
+        <BodyHub store={store} onOpenPage={onOpenBody}/>
       </section>
       </div>
     </>}

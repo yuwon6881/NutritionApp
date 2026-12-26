@@ -704,7 +704,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .food-timeline-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:24px 0 8px}
 .food-timeline-toolbar h2{margin-bottom:5px}
 .food-timeline-toolbar p{font-size:var(--text-sm);margin-bottom:0}
-.food-timeline-toolbar .segmented-control{flex:0 1 auto;min-width:min(100%,360px)}
 
 /* Responsive workspace: thumb navigation on phones, a rail on tablets, a labeled sidebar on desktop. */
 .skip-link{position:fixed;top:12px;left:12px;z-index:200;padding:12px 18px;border-radius:10px;background:var(--card);color:var(--ink-strong);transform:translateY(-150%)}
@@ -735,7 +734,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .stats-grid>.panel>p:last-child{margin-bottom:0}
 .stats-grid .eyebrow{line-height:1.6}
 .food-timeline-toolbar>div{min-width:0}
-.food-timeline-toolbar .segmented-control{min-width:270px}
 .food-timeline-toolbar p{max-width:38ch}
 .food-time-card .section-heading>strong{white-space:nowrap}
 .food-time-card h3>.button{min-width:0}
@@ -789,7 +787,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
   .stats-grid .eyebrow{font-size:var(--text-2xs)!important;letter-spacing:.08em;min-height:2.8em;margin-bottom:12px!important}
   .stats-grid>.panel:last-child>.eyebrow{min-height:0}
   .stats-grid h2{font-size:var(--text-3xl)}
-  .food-timeline-toolbar .segmented-control{min-width:0}
   .food-time-card .section-heading{flex-direction:column;gap:0}
   .food-time-card .section-heading>strong{padding:0 0 10px}
 }
@@ -996,7 +993,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 @media(max-width:639px){
   .food-diary-toolbar{flex-direction:column;align-items:stretch;gap:12px}
   .food-timeline-toolbar{align-items:stretch;flex-direction:column;gap:10px}
-  .food-timeline-toolbar .segmented-control{width:100%;min-width:0}
   .physique-upload-grid{grid-template-columns:1fr}
   .physique-upload-slot:last-child{grid-column:auto;max-width:none}
   .photo-gallery-previews{gap:6px}.photo-view-heading{flex-direction:column;align-items:stretch;gap:12px}.photo-view-heading>.button{width:100%;min-height:44px;justify-content:center;text-align:center}

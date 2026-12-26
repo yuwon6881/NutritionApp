@@ -2,6 +2,8 @@
 .today-nutrition-card { padding: 18px 24px 26px; }
 .today-nutrition-card .swipe-carousel-bar { margin-bottom: 20px; }
 .today-nutrition-actions { display: flex; align-items: center; gap: 2px; }
+/* With enlarged text the view names slide; the actions keep their room. */
+.today-nutrition-card .swipe-carousel-toolbar { flex-shrink: 0; }
 .narrow-icon { display: none; }
 
 .daily-grid {
@@ -94,6 +96,13 @@
   .macro-name { font-size: var(--text-sm); }
   .macro-bar { height: 6px; }
   .macro-eaten { font-size: var(--text-xs); }
+}
+/* On the narrowest phones both view names stay whole beside the two actions. */
+@media (max-width: 339px) {
+  .today-nutrition-card .swipe-carousel-bar { gap: 4px; }
+  .today-nutrition-actions { gap: 0; }
+  :root[data-theme] .today-nutrition-card .view-tabs > .button[data-selection-key] { padding-inline: 6px; }
+  .dashboard-cards .today-nutrition-actions > .dashboard-add-action { padding-inline: 6px; }
 }
 @media (max-width: 379px) {
   .energy-overview { column-gap: 14px; }

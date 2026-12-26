@@ -66,6 +66,11 @@ html[data-keyboard='open'] .modal-actions { position: static; }
 .modal-confirm > .modal-surface > .modal-content > .modal-header > .modal-heading { grid-column: 1 / -1; grid-row: 2; }
 .modal-confirm > .modal-surface > .modal-content > .modal-header > .modal-heading p { margin-top: 6px; font-size: var(--text-base); line-height: 1.5; }
 .modal-confirm > .modal-surface > .modal-content > .modal-body { padding-top: 0; }
+/* Two worded actions share the narrowest phone's row whole. */
+@media (max-width: 339px) {
+  .modal-actions { gap: 8px; }
+  .modal-actions > .button.button { padding-inline: 8px; font-size: var(--text-md); }
+}
 .modal-confirm .modal-actions { margin-top: 8px; }
 .modal-confirm .modal-actions > .button, .modal-confirmation-actions > .button { flex: 1 1 0; min-width: 0; min-height: 48px; margin: 0; white-space: normal; }
 .modal-confirm .modal-actions > .button.destructive, .modal-confirmation-actions > .button.destructive { border-color: var(--destructive); background: var(--destructive); color: #fff; }

@@ -13,12 +13,13 @@ function status(row:ProgressEnergyBucket){
     :{tone:'open',text:'Still logging'};
 }
 
-/** Why a balance cannot be drawn, in plain words; unknown stays unknown instead of becoming zero. */
+/** The day's logging, said only where the Balance cell under it does not already say the same. */
+const showsStatus=(row:ProgressEnergyBucket)=>row.days>1||row.complete;
+
+/** Why a day has no balance, in plain words; unknown stays unknown instead of becoming zero. */
 function balanceNote(row:ProgressEnergyBucket){
-  if(row.balance!=null)return row.balance>0?'Surplus':row.balance<0?'Deficit':'Even';
-  if(row.intake==null)return 'Nothing logged';
-  if(row.maintenance==null)return 'No estimate';
-  return row.days>1?'Some days unlogged':'Still logging';
+  if(row.intake==null)return 'Not logged';
+  return row.complete?'No estimate':'Still logging';
 }
 
 /**
@@ -27,15 +28,16 @@ function balanceNote(row:ProgressEnergyBucket){
 export function EnergyReadout({id,row,grouping,energyUnit}:{id:string;row?:ProgressEnergyBucket;grouping:BucketGrouping;energyUnit:EnergyUnit}){
   const unit=energyLabel(energyUnit);
   const state=row?status(row):undefined;
-  const figure=(value:number|null|undefined,signed=false)=>value==null?<span className="figure is-unknown">—</span>
-    :<><span className="figure">{signed?signedEnergy(value,energyUnit):displayEnergy(value,energyUnit)}</span> <span className="unit">{unit}</span></>;
+  const span=row!=null&&row.days>1;
+  const figure=(value:number|null|undefined,signed=false,word='')=>value==null?<span className="figure is-unknown">—</span>
+    :<><span className="figure">{signed?signedEnergy(value,energyUnit):displayEnergy(value,energyUnit)}</span> <span className="unit">{unit}{word}</span></>;
   const tone=row?.balance==null?'':row.balance>0?'is-surplus':row.balance<0?'is-deficit':'';
   return <div id={id} className="chart-readout energy-readout" aria-live="polite">
     <div className={grouping==='daily'?'energy-readout-head':'energy-readout-head is-span'}>
       <strong className="chart-readout-date">{row?bucketReadoutLabel(row.date,row.end,grouping):'—'}</strong>
-      {state&&<span className={`energy-readout-status is-${state.tone}`}>{state.text}</span>}
+      {row&&state&&showsStatus(row)&&<span className={`energy-readout-status is-${state.tone}`}>{state.text}</span>}
     </div>
-    <dl className="energy-readout-cells is-energy has-notes">
+    <dl className={`energy-readout-cells is-energy${span?' has-notes':''}`}>
       <div>
         <dt><span className="legend-swatch swatch-intake" aria-hidden="true"/>Intake</dt>
         <dd>{figure(row?.intake)}</dd>
@@ -46,8 +48,8 @@ export function EnergyReadout({id,row,grouping,energyUnit}:{id:string;row?:Progr
       </div>
       <div className={tone||undefined}>
         <dt><span className={`legend-swatch ${row?.balance!=null&&row.balance<0?'swatch-deficit':row?.balance!=null&&row.balance>0?'swatch-surplus':'swatch-missing'}`} aria-hidden="true"/>Balance</dt>
-        <dd>{figure(row?.balance,true)}</dd>
-        <small>{row&&row.days>1?row.balanceDays+'/'+row.days+' days':row?balanceNote(row):'—'}</small>
+        <dd>{figure(row?.balance,true,row?.balance?row.balance>0?' surplus':' deficit':'')}</dd>
+        {row&&(span?<small>{row.balanceDays}/{row.days} days</small>:row.balance==null&&<small>{balanceNote(row)}</small>)}
       </div>
     </dl>
   </div>;

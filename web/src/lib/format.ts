@@ -11,8 +11,11 @@ const dateFormat=(options:Intl.DateTimeFormatOptions)=>{
 };
 /** "Sep 28": chart axes and compact date ranges. */
 export const shortDate=dateFormat({month:'short',day:'numeric'});
-/** "Mon, Sep 28, 2026": a chart readout, where the year may be outside the visible range. */
-export const readoutDate=dateFormat({weekday:'short',month:'short',day:'numeric',year:'numeric'});
+const weekdayDate=dateFormat({weekday:'short',month:'short',day:'numeric'});
+/** True for a date in the year now running, which needs no year beside it. */
+export const inThisYear=(date:string)=>date.slice(0,4)===today().slice(0,4);
+/** "Mon, Sep 28" this year, "Mon, Sep 29, 2025" in any other: a chart readout. */
+export const readoutDate=(date:string)=>weekdayDate(date)+(inThisYear(date)?'':`, ${date.slice(0,4)}`);
 /** "Mon": the weekday above a daily bar. */
 export const weekdayShort=dateFormat({weekday:'short'});
 /** "Sep 28, 2026": a standalone date such as a phase start, end, or finish estimate. */

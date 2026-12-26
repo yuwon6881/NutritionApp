@@ -25,7 +25,7 @@ export const holdLabel:Record<HoldKind,string>={
   weightShift:'Weight shift settling',
   unlogged:'Unlogged days',
   review:'Check entries',
-  other:'Holding'
+  other:'On hold'
 };
 
 export type MaintenanceDay={date:string;kcal:number|null;hold:HoldKind|null};

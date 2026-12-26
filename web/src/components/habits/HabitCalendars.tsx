@@ -50,7 +50,7 @@ export function HabitCalendars({state,current}:{state:AppState;current:string}){
     };
   },[state,current]);
   return <div className="habit-calendars">
-    <HabitCalendarCard title="Food Logging" tone="food" current={current} legend={FOOD_LEGEND}
+    <HabitCalendarCard title="Food logging" tone="food" current={current} legend={FOOD_LEGEND}
       describe={status=>FOOD_LABELS[status as FoodCalendarStatus]??status} {...calendars.food}/>
     <HabitCalendarCard title="Weigh-ins" tone="weight" current={current} legend={WEIGHT_LEGEND}
       describe={status=>WEIGHT_LABELS[status as WeightCalendarStatus]??status} {...calendars.weight}/>

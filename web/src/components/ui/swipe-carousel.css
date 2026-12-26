@@ -1,6 +1,6 @@
 /* Swipeable views inside one card. The track scrolls and snaps; each slide is one full page of it. */
 .swipe-carousel{min-width:0}
-.swipe-carousel-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:14px}
+.swipe-carousel-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:6px}
 .swipe-carousel-title{flex:1;margin:0;font-size:var(--text-base);font-weight:600;color:var(--ink-strong);text-align:left}
 @media(min-width:640px){
   .swipe-carousel-bar{justify-content:flex-start}
@@ -18,13 +18,8 @@
 .swipe-carousel-track[data-reduced] .swipe-carousel-slide[inert]{opacity:1}
 /* The card is the surface; views inside it carry no chrome of their own. */
 .swipe-carousel-slide>.panel,.swipe-carousel-slide>section.panel{border:0;border-radius:0;box-shadow:none;background:transparent;padding:0;margin:0}
-.view-tabs.segmented-control{flex:0 1 auto;width:max-content}
-.swipe-carousel-bar:not(:has(.swipe-carousel-toolbar))>.view-tabs{flex:1 1 auto;width:auto}
+.view-tabs.segmented-control{flex:0 1 auto}
 .swipe-carousel-toolbar{flex:0 1 auto;min-width:0;max-width:100%;margin-inline-start:auto}
-@media(max-width:639px){
-  .swipe-carousel-bar:not(:has(.swipe-carousel-toolbar))>.view-tabs{flex-basis:100%}
-  :root[data-theme] .view-tabs>.button[data-selection-key]{padding-inline:10px;font-size:var(--text-sm)}
-}
-/* Four names on a phone share the row by their own length, and scroll before they would touch. */
-@media(max-width:479px){:root[data-theme] .view-tabs:has(>:nth-child(5))>.button[data-selection-key]{padding-inline:4px}}
-@media(max-width:359px){.view-tabs>.button{letter-spacing:-.02em}}
+/* Four names on a phone keep whole labels on one row, and scroll before they would touch. */
+@media(max-width:379px){:root[data-theme] .view-tabs:has(>:nth-child(5))>.button[data-selection-key]{padding-inline:7px}}
+@media(max-width:339px){:root[data-theme] .view-tabs:has(>:nth-child(5))>.button[data-selection-key]{padding-inline:4px;letter-spacing:-.02em}}
