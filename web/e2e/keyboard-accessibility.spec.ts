@@ -128,7 +128,9 @@ test('batch rows, pickers, action sheets, and segmented controls preserve keyboa
   const segmentIds=await page.locator('.segmented-control button[id]').evaluateAll(buttons=>buttons.map(button=>button.id));
   expect(new Set(segmentIds).size).toBe(segmentIds.length);
   const allFilter=filterGroup.getByRole('button',{name:'All',exact:true});
-  await allFilter.focus();
+  // Arrow keys move on from the chosen filter, which the menu left on Favourites.
+  await expect(filterGroup.getByRole('button',{name:'Favourites',exact:true})).toHaveAttribute('aria-pressed','true');
+  await allFilter.click();
   await allFilter.press('ArrowRight');
   await expect(filterGroup.getByRole('button',{name:'Favourites',exact:true})).toBeFocused();
   await expect(methodGroup.getByRole('button',{name:'Your foods',exact:true})).toHaveAttribute('aria-pressed','true');
