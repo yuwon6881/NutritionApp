@@ -22,6 +22,10 @@ Static launcher shortcuts are generated from `nutritionShortcuts.ts` by `generat
 
 After sign-in/profile readiness the app asks for destination account, diary date and Meal photo or Nutrition label. The existing image preparation/compression path creates an account-scoped retained scan draft. The attachment transaction compares the exact draft version that was reviewed; a newer unsent draft is preserved for another review. A running or unreviewed scan is kept beside the incoming photo. For an unsent draft, Keep existing discards the incoming photo; Replace is explicit. The native image is deleted only after durable attachment or explicit discard. Opening/sharing/attaching never requests analysis; Estimate meal and Read label remain explicit editor actions. An already-open food editor must close before attachment so its autosave cannot replace the incoming draft.
 
+## Returning from sign-in
+
+Android does not offer the target of a redirect to `shouldInterceptRequest`, so the redirect that ends a Fitness Account sign-in or a Workout connection would load the website's page, whose scripts the APK does not hold, and the opening logo would stay up. `BundledPages` reopens such an app page as its own navigation, query included, which the APK answers.
+
 ## Installed version
 
 Settings › This device names the web version and, in the Android app, the APK version and build. There is no in-app diagnostics disclosure or update check.

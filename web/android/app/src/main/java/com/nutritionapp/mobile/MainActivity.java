@@ -1,6 +1,5 @@
 package com.nutritionapp.mobile;
 
-import android.net.Uri;
 import android.content.Intent;
 import android.os.Bundle;
 import android.webkit.WebResourceRequest;
@@ -77,15 +76,13 @@ public class MainActivity extends BridgeActivity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 // Let Vercel handle API calls while static paths resolve from the APK bundle.
-                if (isRemoteAppEndpoint(request.getUrl())) return null;
+                if (BundledPages.isAppApi(request.getUrl(), APP_HOST)) return null;
                 return super.shouldInterceptRequest(view, request);
             }
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return super.shouldOverrideUrlLoading(view, request) || BundledPages.openRedirect(view, request, APP_HOST);
+            }
         });
-    }
-
-    private static boolean isRemoteAppEndpoint(Uri uri) {
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || !APP_HOST.equalsIgnoreCase(uri.getHost())) return false;
-        String path = uri.getPath();
-        return path != null && (path.equals("/api") || path.startsWith("/api/") || path.equals("/health"));
     }
 }
