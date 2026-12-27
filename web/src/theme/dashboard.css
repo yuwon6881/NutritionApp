@@ -19,6 +19,7 @@
 /* Steps beside workouts, each as tall as it needs. */
 .activity-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--card-gap);align-items:start}
 .activity-cards>*{min-width:0;scroll-margin-top:16px}
+.activity-cards-empty{grid-column:1/-1}
 @media(min-width:1280px){
   .detail-cards{grid-template-columns:repeat(12,minmax(0,1fr))}
   .detail-cards>*{grid-column:1/-1}

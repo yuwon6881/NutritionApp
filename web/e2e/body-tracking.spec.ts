@@ -138,12 +138,17 @@ test('changing only a weight-snapshot omission requires dirty dismissal confirma
 test('creates, edits, and deletes a measurement record through the real API',async({page})=>{
   await page.unroute(/\/api\/body-records(\?.*)?$/);
   await page.goto('/body');
-  await page.getByRole('button',{name:'Open history',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Body history',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Add body record',exact:true}).first().click();
+  // With nothing recorded the card offers the first record; the way to the history arrives with it.
+  const card=page.locator('.body-measurements');
+  await expect(card.getByText('No measurements yet',{exact:true})).toBeVisible();
+  await expect(card.getByRole('button',{name:'Open history',exact:true})).toHaveCount(0);
+  await card.getByRole('button',{name:'Add body record',exact:true}).click();
   const add=page.getByRole('dialog',{name:'Add body record'});
   await add.getByLabel('Waist (cm)',{exact:true}).fill('81.2');
   await add.getByRole('button',{name:'Save body record'}).click();
+  await expect(add).toBeHidden();
+  await card.getByRole('button',{name:'Open history',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Body history',exact:true})).toBeVisible();
   const record=page.getByRole('button',{name:/Waist 81.2 cm/});
   await record.click();
   await page.getByRole('button',{name:'Edit record',exact:true}).click();

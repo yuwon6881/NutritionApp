@@ -46,7 +46,6 @@
 .glance-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
 .glance-foot small { font-size: var(--text-xs); line-height: 1.2; }
 .glance-weight .glance-foot { flex-wrap: wrap; gap: 2px 6px; }
-.glance-weight .glance-foot small { white-space: nowrap; }
 
 /* The goal fills the height beside today: what is left, how far along, then pace and finish. */
 .glance > .glance-goal { align-content: space-between; gap: 14px; padding-bottom: 22px; }

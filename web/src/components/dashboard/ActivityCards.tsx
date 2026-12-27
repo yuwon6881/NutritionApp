@@ -48,11 +48,11 @@ export function ActivityCards({store,onSettings}:{store:NutritionStore;onSetting
   // The Dashboard's Workouts tile lands on its own card, which is under the steps on a phone.
   const workoutsRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{if(takeTarget()==='workouts')workoutsRef.current?.scrollIntoView({block:'start',behavior:'instant'});},[]);
-  if(!healthConnected&&!workoutConnected&&!loading)return <section className="panel dashboard-wide-card activity-cards-empty">
+  if(!healthConnected&&!workoutConnected&&!loading)return <div className="activity-cards"><section className="panel dashboard-wide-card activity-cards-empty">
     <EmptyState icon={Footprints} title="No activity connected"
       description="Steps come from Google Health and workouts from Workout. Neither changes your targets."
       action={onSettings&&<Button variant="primary" onClick={onSettings}>Open connected apps</Button>}/>
-  </section>;
+  </section></div>;
   const steps=<StepsCard key="steps" store={store} health={health} loading={healthLoading} onSettings={onSettings}/>;
   const workouts=<div key="workouts" ref={workoutsRef} className="activity-workouts">
     <TrainingSummaryCard syncedAt={state.trainingSyncedAt} summaries={state.trainingSummaries} settings={state.settings} timeZone={state.profile?.timeZone} workoutConnected={state.workoutConnected} warning={state.workoutWarning} loading={store.trainingLoading} resolved={store.trainingResolved} error={store.trainingError} onOpenSettings={onSettings} onRetry={()=>void loadTrainingSummaries?.(true)}/>

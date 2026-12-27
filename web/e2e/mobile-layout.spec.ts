@@ -32,6 +32,8 @@ test('the narrowest supported phone keeps menus, card bars and the plan editor i
   await fits(weightBar);
   await page.goto('/body');
   const physique=page.locator('.physique-photo-home');
+  // An account with no photos: the action moves into the empty card once the answer is in.
+  await expect(physique.getByText('No photos yet',{exact:true})).toBeVisible();
   const addPhoto=physique.getByRole('button',{name:'Add photo set',exact:true});
   await addPhoto.scrollIntoViewIfNeeded();
   const photoBox=(await addPhoto.boundingBox())!,photoHeading=(await physique.getByRole('heading',{name:'Photos',exact:true}).boundingBox())!;

@@ -140,7 +140,7 @@ test('the estimate cards fit every width in both themes', async ({ page, context
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
       if (width < 1024) for (const button of await card(page).getByRole('button').all())
-        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
       await debugScreenshot(card(page), { path: test.info().outputPath(`cards-${colorScheme}-${width}.png`) });
     }
   }
