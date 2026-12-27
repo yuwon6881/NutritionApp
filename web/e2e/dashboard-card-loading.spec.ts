@@ -14,6 +14,12 @@ async function openWeightPage(page:Page,username:string){
   await expect(page.getByRole('heading',{name:'Weight',exact:true,level:1})).toBeVisible();
 }
 
+/**
+ * The other cards, and the food dialog fetched ahead of use, share files with the blocked card. One still on its way
+ * when a test takes its block away, or goes offline, can stay unanswered, and every import that needs it then waits.
+ */
+const otherFilesLoaded=(page:Page)=>page.waitForLoadState('networkidle');
+
 /** Marks this document, so a reload the person did not ask for is caught. */
 const markDocument=(page:Page)=>page.evaluate(()=>{(window as {sameDocument?:boolean}).sameDocument=true;});
 const isSameDocument=(page:Page)=>page.evaluate(()=>(window as {sameDocument?:boolean}).sameDocument===true);
@@ -23,6 +29,7 @@ const failedCard=(page:Page,title:string)=>page.locator('.lazy-card-failed').fil
 test('a card whose code cannot be downloaded fails alone and loads on Try again',async({page})=>{
   await page.route(weightScript,route=>route.abort('connectionfailed'));
   await openWeightPage(page,'card-script');
+  await otherFilesLoaded(page);
   const card=failedCard(page,'Weight');
   await expect(card).toBeVisible();
   await markDocument(page);
@@ -41,6 +48,7 @@ test('a card whose code cannot be downloaded fails alone and loads on Try again'
 test('a card recovers with its styles after its stylesheet could not be downloaded',async({page})=>{
   await page.route(weighInStyles,route=>route.abort('connectionfailed'));
   await openWeightPage(page,'card-styles');
+  await otherFilesLoaded(page);
   const card=failedCard(page,'Latest weigh-ins');
   await expect(card).toBeVisible();
 
@@ -57,9 +65,7 @@ test('cards that failed offline load by themselves on reconnecting',async({page,
   const blocked=/\/assets\/(WeightProgressCard|WeightHistoryCard|HabitCalendars|FoodScanInbox)-/;
   await page.route(blocked,route=>route.abort('internetdisconnected'));
   await openWeightPage(page,'card-offline');
-  // The food dialog is fetched ahead of use and shares files with these cards. A routed page has no browser
-  // cache, so its import has to finish while there is still a connection to read them from.
-  await page.waitForLoadState('networkidle');
+  await otherFilesLoaded(page);
   await context.setOffline(true);
   for(const title of ['Weight','Latest weigh-ins','Calendar'])await expect(failedCard(page,title)).toBeVisible();
   await page.unroute(blocked);
