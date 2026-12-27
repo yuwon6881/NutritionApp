@@ -58,7 +58,7 @@ export function CheckInDialog({open,store,onClose,restoreFocus}:CheckInDialogPro
   const confirm=confirmLabel({changed,calories:proposed,unit:units.energy,defaultLabel:'Accept'});
   const explanation=(proposal?.holdReason||result?.explanation)?.trim()||adjusted||undefined;
   const reason=checkInReason({holdReason:proposal?.holdReason,changed,adaptive:result?.adaptive,
-    reason:result?.explanation,limit:result?.targetLimit,held:result?.held,
+    reason:result?.explanation,limit:result?.targetLimit,
     correction:result?.effectiveGoal==='maintain'?result.goalRatePercent:0,energyUnit:units.energy});
   return <Modal open={open} onClose={onClose} restoreFocus={restoreFocus} width="md" title="Weekly check-in">
     {!proposal?<div className="check-in-loading" role={error?'alert':'status'}>

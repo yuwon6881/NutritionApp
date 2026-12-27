@@ -63,8 +63,7 @@ public static class ExpenditureTrajectory
                     : Math.Min(expenditure * .10, trendWeightKg * .0015 * 7700 / 7),
                 _ => 0
             };
-        var step = profile.GoalRatePercent is not null || profile.Goal == "maintain" && profile.TargetWeightKg.HasValue ? 1 : 25;
-        var rounded = Math.Round((expenditure + change) / step, MidpointRounding.AwayFromZero) * step;
+        var rounded = Math.Round(expenditure + change, MidpointRounding.AwayFromZero);
         var floor = profile.GoalRatePercent is not null && !(profile.Goal == "maintain" && profile.TargetWeightKg.HasValue)
             ? 1000 : Math.Ceiling(Math.Max(1500, expenditure * .75) / 25) * 25;
         return (int)Math.Max(rounded, floor);

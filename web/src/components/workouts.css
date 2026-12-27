@@ -31,7 +31,7 @@
 .training-metric:last-child { padding-inline-end: 0; }
 .training-metric + .training-metric { border-inline-start: 1px solid var(--border); }
 .training-metric dd { margin: 0; color: var(--ink-strong); font-size: var(--text-md); font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.training-metric dt { color: var(--muted-foreground); font-size: var(--text-2xs); line-height: 1.3; }
+.training-metric dt { color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.3; }
 @container (min-width: 34rem) {
   .training-summary-metrics { grid-column: 3; display: flex; }
   .training-metric { padding: 0 14px; }

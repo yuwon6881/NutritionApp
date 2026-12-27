@@ -102,7 +102,7 @@
 
 /* The plot's own row: the axis's unit over its numbers, and the dates in view centred on the card. */
 .bar-chart-nav{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;min-height:44px;color:var(--muted-foreground);font-size:var(--text-sm);font-weight:550}
-.bar-chart-unit{padding-inline-end:8px;font-size:var(--text-2xs);font-weight:600;text-align:end}
+.bar-chart-unit{padding-inline-end:8px;font-size:var(--text-xs);font-weight:600;text-align:end}
 .bar-chart-dates{grid-column:2;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
 .bar-chart-range{margin:0;font-size:inherit;line-height:1.4;color:inherit;text-align:center;font-variant-numeric:tabular-nums}
 .button.bar-chart-page{display:none}

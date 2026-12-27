@@ -6,10 +6,10 @@ const evidence={windowDays:28,loggedDays:17,coverage:.6,weighIns:19,weighInSpanD
 describe('check-in summary',()=>{
   it('prefers a hold reason, then states whether the target moved',()=>{
     expect(checkInReason({holdReason:' Holding: more logs needed. ',changed:true})).toEqual({text:'Holding: more logs needed.'});
-    expect(checkInReason({changed:false,adaptive:true})).toEqual({text:'Your needs barely moved.'});
+    expect(checkInReason({changed:false,adaptive:true})).toEqual({text:'It already matches your needs.'});
     expect(checkInReason({changed:true,adaptive:true}).text).toBe('');
   });
-  it('says what is missing when the estimate was held, never that needs barely moved',()=>{
+  it('says what is missing when the estimate was held, never that the target fits',()=>{
     const held=(reason:string)=>checkInReason({changed:false,adaptive:false,reason});
     expect(held('9 of 28 days logged. Holding: need at least 14 logged days, 60% coverage, and four logged days in the most recent seven.').text).toBe('Coach needs more logged days.');
     expect(held('Holding: need eight retained weigh-ins spanning 21 days').text).toBe('Coach needs more weigh-ins.');
@@ -18,22 +18,15 @@ describe('check-in summary',()=>{
     expect(held('Holding: your weight trend rose about 400 kcal/day more across unlogged days').detail).toMatch(/Log them/);
     expect(held('Holding: the observed estimate is outside the supported range.').detail).toMatch(/mistakes/);
     expect(held('something new').text).toBe('Not enough recent data yet.');
-    for(const reason of ['Holding: need at least 14 logged days','something new'])expect(held(reason).text).not.toMatch(/barely moved/);
+    for(const reason of ['Holding: need at least 14 logged days','something new'])expect(held(reason).text).not.toMatch(/matches your needs/);
   });
   it('credits the goal, not recent logs, when a held estimate still produced a new target',()=>{
     expect(checkInReason({changed:true,adaptive:false,reason:'Holding: need at least 14 logged days'}).text).toBe('Set from your goal.');
   });
-  it('says how small a change was when Coach left it out, and keeps the rule for the details',()=>{
-    const small=(kcal:number,energyUnit:'kcal'|'kj'='kcal')=>checkInReason({changed:false,held:{kcal,threshold:25},energyUnit});
-    expect(small(-18)).toEqual({text:'Only 18 kcal lower this week.',detail:'Coach makes changes of 25 kcal or more.'});
-    expect(small(12).text).toBe('Only 12 kcal higher this week.');
-    expect(small(-18,'kj')).toEqual({text:'Only 75 kJ lower this week.',detail:'Coach makes changes of 105 kJ or more.'});
-    expect(small(0)).toEqual({text:'It already matches your needs.'});
-  });
   it('says why a maintenance plan leaves maintenance, and that it stays there until the trend is back',()=>{
     expect(checkInReason({changed:true,correction:-.15})).toEqual({text:'A small deficit until you’re back in range.'});
     expect(checkInReason({changed:true,correction:.15,limit:'weekly_step'})).toEqual({text:'A small surplus until you’re back in range.',detail:'Targets move at most 100 kcal a week, so more may follow.'});
-    expect(checkInReason({changed:false,correction:-.15,held:{kcal:-5,threshold:50}}).text).toBe('A small deficit until you’re back in range.');
+    expect(checkInReason({changed:false,correction:-.15}).text).toBe('A small deficit until you’re back in range.');
     expect(checkInReason({changed:true,correction:0}).text).toBe('');
   });
   it('explains a target that a limit stopped short in the details',()=>{
@@ -44,7 +37,7 @@ describe('check-in summary',()=>{
   it('keeps every reason to one short line',()=>{
     const reasons=['need at least 14 logged days','need eight retained weigh-ins spanning 21 days','your intake changed by about 400','the trend and endpoint slopes disagree','across unlogged days','outside the supported range','other']
       .map(reason=>checkInReason({changed:false,adaptive:false,reason:`Holding: ${reason}`}));
-    for(const {text} of [...reasons,checkInReason({changed:false,held:{kcal:-18,threshold:25}}),checkInReason({changed:true,correction:-.15})])expect(text.length).toBeLessThan(46);
+    for(const {text} of [...reasons,checkInReason({changed:false}),checkInReason({changed:true,correction:-.15})])expect(text.length).toBeLessThan(46);
   });
   it('shows evidence as short figures and omits unknown ones',()=>{
     expect(checkInFigures(evidence,'kcal')).toEqual([

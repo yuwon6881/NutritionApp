@@ -52,7 +52,7 @@
 }
 
 .stat-card h2 {
-  font-size: clamp(1.85rem, 2.5vw, 2.45rem);
+  font-size: var(--text-2xl);
   font-weight: 760;
   letter-spacing: -0.035em;
   line-height: 1.1;
@@ -92,7 +92,7 @@
     text-align: left !important;
   }
   .stat-card .eyebrow {
-    font-size: var(--text-2xs) !important;
+    font-size: var(--text-xs) !important;
     line-height: 1.2 !important;
     min-height: 2.3em;
     margin-bottom: 2px !important;
@@ -109,7 +109,7 @@
   }
   .stat-card p:not(.eyebrow),
   .stat-card .source {
-    font-size: var(--text-2xs);
+    font-size: var(--text-xs);
     line-height: 1.25;
     text-align: left !important;
   }
@@ -151,7 +151,7 @@
 .bar-chart-plot text,
 .bar-axis-label {
   fill: var(--muted-foreground) !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 550 !important;
   font-variant-numeric: tabular-nums !important;
 }

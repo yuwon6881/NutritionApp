@@ -3,14 +3,14 @@
  * win over older per-feature sizes.
  */
 
-/* Minimum text size: nothing smaller than about 11-12 px at the default root size. */
-.eyebrow{font-size:var(--text-2xs)!important}
+/* Minimum text size: nothing smaller than 12 px at the default root size. */
+.eyebrow{font-size:var(--text-xs)!important}
 .topbar>span{font-size:var(--text-xs)}
 .nav-mobile-items .button{font-size:var(--text-xs)}
 @media(max-width:1023px){
   .sidebar nav .button{font-size:var(--text-xs)}
 }
-.recent-food-energy small,.check-in-orb-count small,.circular-slider-bound .bound-tag{font-size:var(--text-2xs)}
+.recent-food-energy small,.check-in-orb-count small,.circular-slider-bound .bound-tag{font-size:var(--text-xs)}
 
 /* Windows High Contrast and other forced-colour modes: keep state visible without our palette. */
 @media (forced-colors:active){
@@ -32,9 +32,9 @@
   :root{--border:color-mix(in srgb,var(--foreground) 55%,var(--background));--control-border:color-mix(in srgb,var(--foreground) 75%,var(--background));--muted-foreground:var(--foreground)}
 }
 
-/* With very large text, bottom navigation labels shorten rather than spill into neighbours. */
+/* The bottom bar has five places of a fixed width, so its labels stop growing there and stay whole with large text. */
 .nav-mobile-items .button{min-width:0}
-.nav-mobile-items .button>span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-mobile-items .button>span{display:block;max-width:100%;font-size:min(1em,12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The narrowest phones (320-360 px) fit the longest label, "Dashboard", at default text size. */
 @media(max-width:379px){
   .sidebar nav .nav-mobile-items .button{padding-inline:0}
@@ -46,5 +46,5 @@
 @media(max-width:339px){
   .sidebar{padding-inline:6px}
   .nav-mobile-items{gap:2px}
-  .nav-mobile-items .button>span{font-size:var(--text-2xs);letter-spacing:-.04em}
+  .nav-mobile-items .button>span{letter-spacing:-.055em}
 }

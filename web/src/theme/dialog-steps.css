@@ -22,7 +22,7 @@
 .day-energy-swatch.logged { background: var(--energy); }
 .day-energy-preview .energy-ring { width: 88px; max-width: 32%; }
 .day-energy-preview .energy-ring .ring-value { font-size: 24px; }
-.day-energy-preview .energy-ring .ring-label { font-size: 14px; font-weight: 550; }
+.day-energy-preview .energy-ring .ring-label { font-size: 16.5px; font-weight: 550; }
 .day-energy-preview .energy-ring .ring-over { fill: var(--energy); }
 
 /* The batch and what it does to the day, on one panel. */
@@ -46,9 +46,9 @@
 .batch-food-description { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .batch-food-description strong { display: block; color: var(--ink-strong); font-size: var(--text-body); font-weight: 650; line-height: 1.35; }
 .batch-food-description small { display: block; margin-top: 3px; color: var(--muted-foreground); font-size: var(--text-sm); }
-.batch-food-estimate { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; background: var(--primary-tint); color: var(--primary-ink); font-size: var(--text-2xs); font-weight: 650; }
+.batch-food-estimate { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; background: var(--primary-tint); color: var(--primary-ink); font-size: var(--text-xs); font-weight: 650; }
 .batch-food-description .food-macro-summary { margin-top: 5px; }
-.batch-food-description .food-macro-summary small { display: inline; margin: 0; font-size: var(--text-2xs); }
+.batch-food-description .food-macro-summary small { display: inline; margin: 0; font-size: var(--text-xs); }
 .batch-food-energy { display: inline-flex; flex: none; align-items: baseline; gap: 4px; color: var(--ink-strong); font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
 .batch-food-energy small { color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 500; letter-spacing: 0; }
 .batch-food-desktop-actions { display: none; }

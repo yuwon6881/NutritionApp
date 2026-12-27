@@ -38,7 +38,7 @@ public sealed class ActivityLevelTests
         var result = Coach.Calculate(profile, [], [], null, new DateOnly(2026, 10, 12));
         Assert.Equal(1621.25, Coach.Resting(profile));
         Assert.Equal(2229.21875, result.Expenditure);
-        Assert.Equal(2225, result.Calories);
+        Assert.Equal(2229, result.Calories);
     }
 
     [Fact]

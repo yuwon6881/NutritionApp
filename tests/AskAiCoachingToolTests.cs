@@ -109,7 +109,7 @@ public sealed class AskAiCoachingToolTests
     }
 
     [Fact]
-    public async Task Recommendation_says_when_a_change_was_too_small_to_apply()
+    public async Task Recommendation_applies_a_small_change()
     {
         await using var account = await Create();
         var user = await account.Db.Users.SingleAsync();
@@ -123,9 +123,10 @@ public sealed class AskAiCoachingToolTests
 
         var data = await account.Run(new GetCoachingRecommendationTool(account.Coaching));
 
-        var held = data.GetProperty("heldChange");
-        Assert.Equal(Math.Round(-10 * KjPerKcal), held.GetProperty("calories").GetDouble());
-        Assert.Equal(Math.Round(25 * KjPerKcal), held.GetProperty("appliedFrom").GetDouble());
+        var changes = data.GetProperty("changes");
+        Assert.Equal(Math.Round((fresh.Calories!.Value + 10) * KjPerKcal), changes.GetProperty("previousCalories").GetDouble());
+        Assert.Equal(Math.Round(fresh.Calories.Value * KjPerKcal), changes.GetProperty("proposedCalories").GetDouble());
+        Assert.False(data.TryGetProperty("heldChange", out _));
         Assert.False(data.TryGetProperty("maintenance", out var maintenance) && maintenance.ValueKind == JsonValueKind.Object);
     }
 

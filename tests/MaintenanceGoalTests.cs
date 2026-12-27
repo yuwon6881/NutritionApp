@@ -52,15 +52,14 @@ public sealed class MaintenanceGoalTests
     }
 
     [Theory]
-    [InlineData(2520, 2500)] // drift inside the 50 kcal dead band is noise, as it already is for a cut or bulk
-    [InlineData(2465, 2500)]
+    [InlineData(2502, 2502)]
+    [InlineData(2465, 2465)]
     [InlineData(2560, 2560)]
-    public void Small_expenditure_drift_keeps_the_maintenance_target(double expenditure, double expected)
+    [InlineData(2700, 2600)]
+    public void Maintenance_follows_the_estimate_within_the_weekly_limit(double expenditure, double expected)
     {
-        var result = Coach.Calculate(Profile, [], Weights(75), new(2500, 2500) { GoalRatePercent = 0 }, Today,
-            expenditure, adaptiveOverride: true);
+        var result = Coach.Calculate(Profile, [], Weights(75), new(2500, 2500), Today, expenditure, adaptiveOverride: true);
         Assert.Equal(expected, result.Calories);
-        Assert.Equal(expected == 2500 ? new HeldChange(expenditure - 2500, 50) : null, result.Held);
     }
 
     [Fact]
@@ -69,15 +68,15 @@ public sealed class MaintenanceGoalTests
         var finished = Profile with { PhaseMode = "duration", PhaseStart = Today.AddDays(-56), DurationWeeks = 8 };
         var decision = new PhaseDecision { Decision = "completed", ReachedBy = "duration", Date = Today };
 
-        var stepped = Coach.Calculate(finished, [], Weights(75), new(2500, 2500) { GoalRatePercent = 0 }, Today,
+        var stepped = Coach.Calculate(finished, [], Weights(75), new(2500, 2500), Today,
             2700, adaptiveOverride: true, phaseDecision: decision);
-        var steady = Coach.Calculate(finished, [], Weights(75), new(2500, 2500) { GoalRatePercent = 0 }, Today,
+        var steady = Coach.Calculate(finished, [], Weights(75), new(2500, 2500), Today,
             2520, adaptiveOverride: true, phaseDecision: decision);
 
         Assert.True(stepped.PhaseComplete);
         Assert.Equal((2600d, Coach.LimitWeeklyStep), (stepped.Calories!.Value, stepped.TargetLimit));
         Assert.Contains("until you choose your next goal", stepped.Explanation);
-        Assert.Equal(2500, steady.Calories);
+        Assert.Equal((2520d, (string?)null), (steady.Calories!.Value, steady.TargetLimit));
     }
 
     [Fact]
@@ -98,15 +97,12 @@ public sealed class MaintenanceGoalTests
     [Fact]
     public void A_correction_that_ends_or_is_still_stepping_reaches_its_exact_target()
     {
-        var ended = Coach.Calculate(Profile, [], Weights(75), new(2475, 2500) { GoalRatePercent = -.15 }, Today, 2500, adaptiveOverride: true);
+        var ended = Coach.Calculate(Profile, [], Weights(75), new(2475, 2500), Today, 2500, adaptiveOverride: true);
         Assert.Equal(2500, ended.Calories);
 
-        var firstStep = Coach.Calculate(Profile, [], Weights(76), new(2500, 2500) { GoalRatePercent = 0 }, Today, 2500, adaptiveOverride: true);
+        var firstStep = Coach.Calculate(Profile, [], Weights(76), new(2500, 2500), Today, 2500, adaptiveOverride: true);
         Assert.Equal((2400d, Coach.LimitWeeklyStep), (firstStep.Calories!.Value, firstStep.TargetLimit));
-        var secondStep = Coach.Calculate(Profile, [], Weights(76), new(firstStep.Calories!.Value, 2500)
-        {
-            GoalRatePercent = firstStep.GoalRatePercent, TargetLimit = firstStep.TargetLimit
-        }, Today, 2500, adaptiveOverride: true);
+        var secondStep = Coach.Calculate(Profile, [], Weights(76), new(firstStep.Calories!.Value, 2500), Today, 2500, adaptiveOverride: true);
         Assert.Equal((2375d, (string?)null), (secondStep.Calories!.Value, secondStep.TargetLimit));
     }
 

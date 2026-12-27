@@ -20,7 +20,7 @@
 .check-in-orb.is-waiting .check-in-orb-button,.check-in-orb.is-blocked .check-in-orb-button{background:var(--card);border-color:var(--border);color:var(--muted-foreground);cursor:default}
 .check-in-orb-count{display:grid;justify-items:center;gap:3px}
 .check-in-orb-count strong{font-size:var(--text-xl);line-height:1;font-variant-numeric:tabular-nums}
-.check-in-orb-count small{font-size:var(--text-2xs);line-height:1;color:inherit}
+.check-in-orb-count small{font-size:var(--text-xs);line-height:1;color:inherit}
 
 .check-in-loading{display:grid;justify-items:center;gap:12px;padding:34px 12px;text-align:center}
 .check-in-loading p{margin:0;font-size:var(--text-md);color:var(--muted-foreground)}
@@ -30,7 +30,7 @@
 .check-in-calorie{display:grid;justify-items:center;gap:10px;padding:26px 12px 22px;text-align:center}
 .check-in-calorie-label{font-size:var(--text-xs);font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground);animation:checkInLabelIn var(--motion-panel) ease both}
 @keyframes checkInLabelIn{from{opacity:0}}
-.check-in-calorie-value{display:flex;align-items:baseline;gap:8px;color:var(--ink-strong);font-size:clamp(2.4rem,8vw,3.8rem);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.check-in-calorie-value{display:flex;align-items:baseline;gap:8px;color:var(--ink-strong);font-size:var(--text-5xl);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
 .check-in-calorie-value .coach-number{display:inline-block;transform-origin:50% 70%}
 .check-in-calorie-value .unit{font-size:var(--text-body);letter-spacing:0}
 .check-in-calorie.is-revealed.is-counted .check-in-calorie-value .coach-number{animation:checkInSettle 320ms var(--motion-ease)}

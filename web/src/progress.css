@@ -3,7 +3,7 @@
 /* A fixed value axis beside a plot that scrolls by finger, trackpad, or the page buttons. */
 .bar-chart-frame{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:start}
 .bar-chart-axis{display:block;overflow:visible}
-.bar-chart-axis text,.bar-chart-plot text{fill:var(--muted-foreground);font-size:11px;font-variant-numeric:tabular-nums}
+.bar-chart-axis text,.bar-chart-plot text{fill:var(--muted-foreground);font-size:12px;font-variant-numeric:tabular-nums}
 .bar-chart-scroller{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;border-radius:8px}
 .bar-chart-scroller::-webkit-scrollbar{display:none}
 /* Faded edges say more bars wait off screen. Masks use alpha only, so no theme colour is involved. */
@@ -13,7 +13,6 @@
 .bar-chart-plot{display:block;touch-action:pan-x pan-y;cursor:default}
 /* Scrubbing uses plot coordinates. Animated marks must never take over the pointer. */
 .bar-chart-plot *{pointer-events:none}
-.bar-axis-label{font-size:10.5px}
 .bar-chart-plot .bar-axis-label.is-selected{fill:var(--ink-strong);font-weight:600}
 /* A faint wash rather than a solid block, so gridlines and the zero line read through it in both themes. */
 .bar-slot-selected{fill:color-mix(in srgb,var(--foreground) 7%,transparent);pointer-events:none}

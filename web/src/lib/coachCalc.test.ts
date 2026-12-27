@@ -44,7 +44,7 @@ describe('coachCalc', ()=>{
     expect(calculateResting({age:28,heightCm:165,weightKg:60,sex:'female'})).toBe(1330.25);
   });
 
-  it('calculates live pace targets with safety floors and 25 kcal rounding', ()=>{
+  it('calculates live pace targets with safety floors', ()=>{
     const pace=calculateLivePace(base,20);
     expect(pace.expenditure).toBe(2500);
     expect(pace.target).toBe(2000);
@@ -110,9 +110,9 @@ describe('coachCalc', ()=>{
     const lose=calculateLivePace({...base,goal:'lose',goalRatePercent:null,energyAdjustmentPercent:null});
     const gain=calculateLivePace({...base,goal:'gain',goalRatePercent:null,energyAdjustmentPercent:null});
     expect(lose.rawChange).toBe(Math.round(-81*.005*7700/7));
-    expect(lose.target).toBe(2050);
+    expect(lose.target).toBe(2055);
     expect(gain.rawChange).toBe(Math.round(81*.0015*7700/7));
-    expect(gain.target).toBe(2625);
+    expect(gain.target).toBe(2634);
   });
 
   it('determines pace status and contextual feedback for loss and gain', ()=>{

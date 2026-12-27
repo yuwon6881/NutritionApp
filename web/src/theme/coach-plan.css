@@ -78,7 +78,7 @@
 }
 
 .weekly-chip-badge {
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: 700;
   color: var(--primary-ink);
   background: color-mix(in srgb, var(--primary) 20%, transparent);
@@ -108,7 +108,7 @@
 }
 
 .weekly-preview-badge {
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: 680;
   color: var(--primary-ink);
   background: color-mix(in srgb, var(--primary) 20%, transparent);
@@ -180,7 +180,7 @@
 .coach-current-badge {
   background: var(--muted);
   color: var(--muted-foreground);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: 650;
   border-radius: 999px;
   padding: 2px 8px;

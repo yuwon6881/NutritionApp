@@ -44,7 +44,7 @@ public sealed class ProfileExpenditurePersistenceTests
             JsonSerializer.SerializeToElement(after, Json.Options)), default);
         var corrected = await coach.Preview(default);
         Assert.Equal(2229.21875, corrected.Result.Expenditure);
-        Assert.Equal(2225, corrected.Result.Calories);
+        Assert.Equal(2229, corrected.Result.Calories);
         Assert.Equal(acceptedJson, (await db.Plans.SingleAsync()).ResultJson);
     }
 

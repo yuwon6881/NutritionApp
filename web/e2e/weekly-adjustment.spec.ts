@@ -41,7 +41,7 @@ test('a check-in lowers the target from real logs, counting down from the curren
   await expect(dialog.getByText('New daily calories',{exact:true})).toBeVisible();
   await expect(dialog.locator('.check-in-calorie-delta')).toHaveText(/^Down \d+ kcal$/);
   const change=Number((await dialog.locator('.check-in-calorie-delta').textContent())!.replace(/\D/g,''));
-  expect(change).toBeGreaterThanOrEqual(25);
+  expect(change).toBeGreaterThanOrEqual(1);
   expect(change).toBeLessThanOrEqual(100);
   // The figures say it all, so no sentence repeats them.
   await expect(dialog.locator('.check-in-context')).toHaveCount(0);

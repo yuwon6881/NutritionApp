@@ -16,7 +16,7 @@
 
 /* Type: display weight headings with tight tracking, quiet sentence-case section labels. */
 h1,h2,h3{font-weight:700;letter-spacing:-.03em}
-h1{font-size:clamp(1.9rem,3vw,2.35rem);line-height:1.12}
+h1{line-height:1.12}
 h2{font-weight:680;letter-spacing:-.022em}
 .page-heading h1{font-weight:760;letter-spacing:-.035em}
 .eyebrow{text-transform:none!important;letter-spacing:-.005em!important;font-size:var(--text-md)!important;font-weight:620!important;color:var(--muted-foreground)}
@@ -87,7 +87,7 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 .figure-row>dl>div:first-child{padding-inline-start:0;border-inline-start:0}
 .figure-row dt{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:500;line-height:1.25}
 .figure-row dd{margin:0;line-height:1.05}
-.figure-row .figure{font-size:clamp(1.125rem,6.4cqi,1.75rem)}
+.figure-row .figure{font-size:clamp(1.125rem,6.4cqi,1.5rem)}
 /* Goal progress: the bar runs from start to target, so its two ends carry those weights. */
 .goal-summary{margin:0;padding:0;border:0}
 .goal-percent{padding:0;border:0;background:none;color:var(--ink-strong);font-size:var(--text-xl);font-weight:740;letter-spacing:-.03em}
@@ -125,7 +125,7 @@ progress::-moz-progress-bar{border-radius:999px}
   .sidebar{left:12px;right:auto;bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100vw - 24px);max-width:none;padding:6px;border:1px solid color-mix(in srgb,var(--border) 70%,transparent);border-radius:30px;background:var(--card);box-shadow:0 18px 40px -14px rgba(38,28,92,.35)}
   :root[data-theme=dark] .sidebar{background:var(--card);box-shadow:0 18px 40px -10px rgba(0,0,0,.85)}
   .nav-mobile-items{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 72px minmax(0,1fr) minmax(0,1fr);gap:2px}
-  .sidebar nav .button{min-height:56px;padding-inline:0;border-radius:24px;font-size:var(--text-2xs);font-weight:600;letter-spacing:-.01em;color:var(--muted-foreground)}
+  .sidebar nav .button{min-height:56px;padding-inline:0;border-radius:24px;font-size:var(--text-xs);font-weight:600;letter-spacing:-.01em;color:var(--muted-foreground)}
   .nav-mobile-items .selection-indicator-marker{border-radius:24px;background:var(--primary-tint);box-shadow:none}
   .nav-mobile-items>[data-selection-key].nav-active{color:var(--primary-ink);font-weight:720}
   .sidebar nav .button.nav-center-add{width:64px;height:64px;min-height:64px;border-radius:999px;padding:0;gap:0;font-weight:700;color:var(--on-primary);box-shadow:var(--shadow-raised)}

@@ -61,7 +61,7 @@ public sealed class CoachingService(AppDb db, ExpenditureTrajectoryService? traj
         var newWeek = last != null && today >= CheckInWeek.NextCheckIn(last.Date, weekday);
         var adaptationDue = last == null || last.ProfileRevision != user.ProfileRevision || newWeek;
         var previousPlan = previous?.Calories is {} calories && previous.Expenditure is {} expenditure
-            ? new PreviousPlan(calories, expenditure) { GoalRatePercent = previous.GoalRatePercent, TargetLimit = previous.TargetLimit }
+            ? new PreviousPlan(calories, expenditure)
             : null;
         var result = Coach.Calculate(profile, days, weights, previousPlan, today, seed, adaptationDue, phaseDecision, user.WeightGoalMetric ?? "scale");
         var trajectoryPoint = trajectory == null ? null

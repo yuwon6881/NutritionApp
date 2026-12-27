@@ -38,8 +38,9 @@ public class CoachingTests
         var paced = Profile("gain") with { GoalRatePercent = .253 };
         Assert.Equal(2723, Coach.Calculate(paced, [], [], null, Today).Calories);
         Assert.Equal(2723, ExpenditureTrajectory.SuggestedCalories(paced, 2500, 80));
-        // Profiles without a selected pace keep the 25 kcal steps of the legacy percentage path.
-        Assert.Equal(0, Coach.Calculate(Profile("gain"), [], [], null, Today).Calories!.Value % 25);
+        // Profiles without a selected pace resolve to the nearest kcal too: 80 kg × 0.15% a week is 132 kcal.
+        Assert.Equal(2632, Coach.Calculate(Profile("gain"), [], [], null, Today).Calories);
+        Assert.Equal(2632, ExpenditureTrajectory.SuggestedCalories(Profile("gain"), 2500, 80));
     }
     [Theory]
     [InlineData("lose", true, 160)]
@@ -74,7 +75,7 @@ public class CoachingTests
         Assert.Throws<DomainException>(()=>Validation.Profile(new Profile()));
         var result=Coach.Calculate(Profile() with {Maintenance=null},[],[],null,Today);
         Assert.Contains("resting energy",result.Explanation);
-        Assert.Equal(2450,result.Calories);
+        Assert.Equal(2448,result.Calories);
     }
     [Fact] public void Stable_weight_and_intake_hold_maintenance()
     {
@@ -96,7 +97,7 @@ public class CoachingTests
         var days = Days().Select(d => d.Date == Today.AddDays(-7) ? d with { Status = "incomplete", Calories = 200 } : d).ToList();
         var r = Coach.Calculate(Profile(), days, Weights(), new PreviousPlan(2400, 2400), Today);
         // The missed day counts at the current 2,400 kcal estimate (flat weights): (27 × 2,500 + 2,400) / 28.
-        Assert.True(r.Adaptive); Assert.Equal(2400 + .25 * ((27 * 2500 + 2400) / 28d - 2400), r.Expenditure!.Value, 6); Assert.Equal(2400, r.Calories);
+        Assert.True(r.Adaptive); Assert.Equal(2400 + .25 * ((27 * 2500 + 2400) / 28d - 2400), r.Expenditure!.Value, 6); Assert.Equal(2424, r.Calories);
     }
     [Fact] public void Sparse_or_stale_weights_hold()
     {

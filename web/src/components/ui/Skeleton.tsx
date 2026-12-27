@@ -33,7 +33,7 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
     {heading&&<SkeletonBlock width="46%" height={34} className="skeleton-heading"/>}
     <div className="dashboard-cards dashboard-home" aria-hidden="true">
       <div className="dashboard-today"><div className="panel today-nutrition-card">
-        <div className="energy-today"><svg className="energy-ring" viewBox="0 0 120 120"><circle className="ring-track" cx="60" cy="60" r="48"/></svg><SkeletonBlock width={120} height={14}/></div>
+        <div className="energy-today"><svg className="energy-ring" viewBox="0 0 120 120"><circle className="ring-track" cx="60" cy="60" r="48"/></svg><div className="day-figures"><div><SkeletonBlock width={56} height={12}/></div><div><SkeletonBlock width={56} height={12}/></div></div></div>
         <div className="macros">
           {MACRO_TILES.map(macro=><div key={macro} className={`macro ${macro}`}>
             <span className="macro-name dashboard-skeleton-macro-label">{macro}</span>

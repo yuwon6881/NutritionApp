@@ -1,6 +1,7 @@
 import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type Page} from '@playwright/test';
 import {signIn} from './signIn';
+import {waitSettled} from './helpers/boundary-support';
 
 const headers={Origin:process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088','X-Nutrition-Request':'1'};
 
@@ -11,6 +12,8 @@ async function verifyReviewLayout(page:Page, schedule:string) {
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
       const create=page.getByRole('button',{name:'Create estimate',exact:true});
       await expect(create).toBeEnabled();
+      // The step slides in, and boxes measured one after another would each catch it at a different place.
+      await waitSettled(page);
       const label=await create.evaluate(button=>{
         const range=document.createRange();
         range.selectNodeContents(button);

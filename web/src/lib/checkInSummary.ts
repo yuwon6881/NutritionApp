@@ -1,4 +1,4 @@
-import type {EnergyEvidence,EnergyUnit,HeldChange,TargetLimit} from '../types';
+import type {EnergyEvidence,EnergyUnit,TargetLimit} from '../types';
 import {holdKind,type HoldKind} from './estimateHold';
 import {displayEnergy,energyLabel} from './units';
 
@@ -24,11 +24,11 @@ const heldReasons:Record<HoldKind,CheckInReason>={
 
 /**
  * Plain words for why the target moved or stayed. A held estimate names what is missing: it is unknown whether
- * needs moved, so it never reads as "barely moved". `correction` is the pace a maintenance plan uses to come back
+ * needs moved, so it never reads as a match. `correction` is the pace a maintenance plan uses to come back
  * into its range, zero inside it.
  */
-export function checkInReason({holdReason,changed,adaptive=true,reason,limit,held,correction=0,energyUnit='kcal'}:{
-  holdReason?:string|null;changed:boolean;adaptive?:boolean;reason?:string|null;limit?:TargetLimit|null;held?:HeldChange|null;correction?:number|null;energyUnit?:EnergyUnit;
+export function checkInReason({holdReason,changed,adaptive=true,reason,limit,correction=0,energyUnit='kcal'}:{
+  holdReason?:string|null;changed:boolean;adaptive?:boolean;reason?:string|null;limit?:TargetLimit|null;correction?:number|null;energyUnit?:EnergyUnit;
 }):CheckInReason{
   const hold=holdReason?.trim();
   if(hold)return {text:hold};
@@ -39,13 +39,8 @@ export function checkInReason({holdReason,changed,adaptive=true,reason,limit,hel
     :heldReasons[holdKind(reason??'')??'other'];
   const step=limit==='weekly_step'?`Targets move at most ${energy(WEEKLY_STEP_KCAL)} a week, so more may follow.`:undefined;
   if(correction)return {text:`A small ${correction<0?'deficit':'surplus'} until you’re back in range.`,detail:step};
-  // The figure and its change already say it.
-  if(changed)return {text:'',detail:step};
-  if(!held)return {text:'Your needs barely moved.'};
-  // The change that was left out, with its size, so a week that holds still shows the estimate at work.
-  return held.kcal===0||displayEnergy(Math.abs(held.kcal),energyUnit)==='0'
-    ?{text:'It already matches your needs.'}
-    :{text:`Only ${energy(Math.abs(held.kcal))} ${held.kcal<0?'lower':'higher'} this week.`,detail:`Coach makes changes of ${energy(held.threshold)} or more.`};
+  // A change of any size applies, so the figure and its change already say it, and a target that stayed fits.
+  return changed?{text:'',detail:step}:{text:'It already matches your needs.'};
 }
 
 /** What the person burns as Coach now estimates it, and how far that moved since the accepted plan. */

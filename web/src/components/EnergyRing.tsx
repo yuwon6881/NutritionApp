@@ -5,10 +5,10 @@ import {useIntroProgress} from './ui/useIntroProgress';
 const circumference=301.59;
 
 /**
- * Today's calories against the target, with either the remaining or logged calories inside
- * the ring and, for logged calories, the target under them. On the first Dashboard of a launch
- * the ring draws in while the centre figure counts toward its value; the accessible name always
- * carries the true numbers.
+ * Today's calories against the target, with either the remaining or logged calories inside the
+ * ring. Before anything is logged what is left is the whole target, so the caption calls it that.
+ * On the first Dashboard of a launch the ring draws in while the centre figure counts toward its
+ * value; the accessible name always carries the true numbers.
  *
  * With `pending`, food that is about to be logged draws as a lighter arc after
  * the logged arc, and the centre reads what would be left or over afterwards.
@@ -41,8 +41,8 @@ export function EnergyRing({total,target,energyUnit,intro,pending,view='current'
     ?{value:target?displayEnergy(Math.abs(target-after),energyUnit):'—',caption:over?'over':'left'}
     :showRemaining
       // In Remaining view, the figure counts down from the target as the ring fills toward logged intake.
-      ?{value:shownAbs,caption:`${unit} ${remainingOver?'over':'left'}`}
-      :{value:displayEnergy(total*progress,energyUnit),caption:hasTarget?`of ${displayEnergy(target,energyUnit)} ${unit}`:`${unit} logged`};
+      ?{value:shownAbs,caption:`${unit} ${displayEnergy(total,energyUnit)==='0'?'target':remainingOver?'over':'left'}`}
+      :{value:displayEnergy(total*progress,energyUnit),caption:`${unit} logged`};
   // A round line cap draws a zero-length arc as a dot, which would read as food already logged.
   const fillLength=ratio*progress*circumference;
   const pendingLength=pendingRatio*progress*circumference;

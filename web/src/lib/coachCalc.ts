@@ -147,11 +147,9 @@ export function calculateLivePace(
         ?legacyPercent!=null?expenditure*legacyPercent/100:Math.min(expenditure*.10,p.weightKg*.0015*7700/7)
         :0;
 
-  // A selected pace resolves to the nearest kcal so each slider step moves the target; the legacy
-  // percentage path keeps 25 kcal steps. Mirrors the server's Coach.Calculate.
+  // The target resolves to the nearest kcal, so each slider step moves it. Mirrors the server's Coach.Calculate.
   const anchoredMaintenance=goal==='maintain'&&p.targetWeightKg!=null;
-  const targetStep=p.goalRatePercent!=null||anchoredMaintenance?1:25;
-  const unconstrainedTarget=expenditure>0?Math.round((expenditure+rawChange)/targetStep)*targetStep:2000;
+  const unconstrainedTarget=expenditure>0?Math.round(expenditure+rawChange):2000;
   const safetyFloor=expenditure>0?Math.ceil(Math.max(1500,expenditure*0.75)/25)*25:1500;
   // Explicit slider pace sets the target directly with a 1000 kcal baseline floor.
   // Profiles without an explicit pace rate retain the conservative 25% safety floor.

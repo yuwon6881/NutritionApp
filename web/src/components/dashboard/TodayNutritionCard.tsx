@@ -2,10 +2,10 @@ import {ArrowLeftRight} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {Day,EnergyUnit,Entry,TodayNutritionView} from '../../types';
 import type {CheckInSchedule} from '../../lib/checkIn';
-import {displayEnergy,energyLabel} from '../../lib/units';
 import {Button} from '../ui/Button';
 import {CheckInButton} from '../CheckInButton';
 import {EnergyRing} from '../EnergyRing';
+import {DayFigures} from './DayFigures';
 import {GoalReachedOrb} from '../GoalReachedOrb';
 import {TodayMacros} from './TodayMacros';
 import {useCardView} from './useCardView';
@@ -13,8 +13,8 @@ import {useCardView} from './useCardView';
 type DayTargets={calories:number|null;protein:number|null;carbs:number|null;fat:number|null};
 
 /**
- * Today: calories in the ring and one bar per macro. What is left leads, with what is logged small beside
- * it; tapping the ring swaps the two, and the choice is saved to the account.
+ * Today: calories in the ring, the figures behind them under it, and one bar per macro. What is left leads;
+ * tapping the ring swaps it with what is logged, and the choice is saved to the account.
  */
 export function TodayNutritionCard({store,entries,savedDay,total,targets,energyUnit,intro,goalDecision,checkIn,checkInReady,onOpenCheckIn,onOpenGoal}:{
   store:NutritionStore;
@@ -32,11 +32,6 @@ export function TodayNutritionCard({store,entries,savedDay,total,targets,energyU
 }){
   const [view,setView]=useCardView<TodayNutritionView>(store,'todayNutritionView','remaining');
   const flip=view==='remaining'?'Show what is logged':'Show what is left';
-  const {calories}=targets;
-  const unit=energyLabel(energyUnit);
-  const other=calories==null||calories<=0?null:view==='remaining'
-    ?`${displayEnergy(total,energyUnit)} of ${displayEnergy(calories,energyUnit)} ${unit}`
-    :`${displayEnergy(Math.abs(calories-total),energyUnit)} ${unit} ${total>calories?'over':'left'}`;
   return <section className="panel today-nutrition-card" aria-label="Today nutrition" data-view={view}>
     {goalDecision
       ?<div className="energy-prompt">
@@ -57,8 +52,7 @@ export function TodayNutritionCard({store,entries,savedDay,total,targets,energyU
             <ArrowLeftRight size={15} aria-hidden="true"/>
           </Button>
         </div>
-        {/* The ring speaks both figures, so the one under it is for the eye. */}
-        {other&&<p className="energy-other" aria-hidden="true">{other}</p>}
+        <DayFigures total={total} target={targets.calories} energyUnit={energyUnit} view={view} logged={entries.length>0}/>
       </div>}
     <TodayMacros entries={entries} savedDay={savedDay} targets={targets} view={view}/>
   </section>;

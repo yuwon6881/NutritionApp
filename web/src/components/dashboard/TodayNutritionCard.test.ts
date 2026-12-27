@@ -4,6 +4,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import type {AppState,Entry} from '../../types';
 import type {NutritionStore} from '../../useNutritionStore';
 import {EnergyRing} from '../EnergyRing';
+import {DayFigures} from './DayFigures';
 import {TodayMacros} from './TodayMacros';
 import {TodayNutritionCard} from './TodayNutritionCard';
 
@@ -38,7 +39,7 @@ describe('Today: what is left, or what is logged',()=>{
       createElement(EnergyRing,{total:1320,target:2409,energyUnit:'kcal',intro:false,view:'current'})
     );
     expect(logged).toContain('>1,320</text>');
-    expect(logged).toContain('>of 2,409 kcal</text>');
+    expect(logged).toContain('>kcal logged</text>');
     expect(logged).toContain('aria-label="1,320 of 2,409 kcal logged"');
 
     const noTarget=renderToStaticMarkup(
@@ -137,7 +138,9 @@ describe('Today: what is left, or what is logged',()=>{
     expect(defaultHtml).toContain('data-view="remaining"');
     expect(defaultHtml).toContain('aria-label="Show what is logged"');
     expect(defaultHtml).toContain('kcal left');
-    expect(defaultHtml).toContain('>1,320 of 2,409 kcal</p>');
+    // The target is always there; beside it, whichever figure the ring leaves out.
+    expect(defaultHtml).toContain('<dt>Logged</dt><dd>1,320</dd>');
+    expect(defaultHtml).toContain('<dt>Target</dt><dd>2,409</dd>');
 
     const currentHtml=renderToStaticMarkup(
       createElement(TodayNutritionCard,{
@@ -157,7 +160,22 @@ describe('Today: what is left, or what is logged',()=>{
     );
     expect(currentHtml).toContain('data-view="current"');
     expect(currentHtml).toContain('aria-label="Show what is left"');
-    expect(currentHtml).toContain('of 2,409 kcal');
-    expect(currentHtml).toContain('>1,089 kcal left</p>');
+    expect(currentHtml).toContain('<dt>Left</dt><dd>1,089</dd>');
+    expect(currentHtml).toContain('<dt>Target</dt><dd>2,409</dd>');
+  });
+
+  it('never repeats the ring’s figure under it',()=>{
+    const stats=(total:number,view:'remaining'|'current',target:number|null=2100)=>renderToStaticMarkup(
+      createElement(DayFigures,{total,target,energyUnit:'kcal',view,logged:total>0})
+    );
+    // Nothing logged: the ring reads the target itself, and calls it that.
+    expect(stats(0,'remaining')).toContain('Nothing logged yet');
+    expect(stats(0,'remaining')).not.toContain('2,100');
+    expect(renderToStaticMarkup(createElement(EnergyRing,{total:0,target:2100,energyUnit:'kcal',intro:false,view:'remaining'}))).toContain('>kcal target</text>');
+    expect(stats(0,'current')).not.toContain('Left');
+    expect(stats(0,'current')).toContain('<dt>Target</dt><dd>2,100</dd>');
+    expect(stats(2220,'current')).toContain('<dt>Over</dt><dd>120</dd>');
+    // While a check-in decides the target there is nothing to compare with.
+    expect(stats(900,'remaining',null)).toBe('');
   });
 });

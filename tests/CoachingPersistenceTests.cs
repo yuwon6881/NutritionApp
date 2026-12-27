@@ -222,7 +222,7 @@ public class CoachingPersistenceTests
         Assert.True(learned.Adaptive);
         Assert.Equal(latest.Expenditure,learned.Expenditure);
         Assert.NotEqual(2720,learned.Calories);
-        Assert.InRange(Math.Abs(learned.Calories!.Value-2720),25,100);
+        Assert.InRange(Math.Abs(learned.Calories!.Value-2720),1,100);
         Assert.StartsWith(CoachingService.LearnedThisWeek,learned.Explanation);
         Assert.Contains("Holding: need at least",learned.Explanation);
     }

@@ -402,7 +402,7 @@
 .food-time-cards > .food-time-card.panel:is(:focus-visible, [data-selected], [data-dragging]) { z-index: 1; }
 @media (max-width: 639px) {
   .food-time-card.panel { padding: 11px 14px; }
-  .food-timeline-toolbar { flex-direction: row; align-items: center; gap: 8px; margin: 20px 0 12px; }
+  .food-timeline-toolbar { flex-flow: row wrap; align-items: center; gap: 8px; margin: 20px 0 12px; }
   .food-timeline-toolbar h2 { font-size: var(--text-lg); }
 }
 @media (max-width: 639px) {

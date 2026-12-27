@@ -84,7 +84,7 @@ export function FoodDaySummary({
         <strong className="figure-inline">{energyKnown?displayEnergy(total,energyUnit):'—'} <span className="unit">{energyLabel(energyUnit)}</span></strong>
         {targetPending?(
           <small className="food-day-target">Target appears after your check-in</small>
-        ):calorieTarget!=null&&<small className="food-day-target">of {displayEnergy(calorieTarget,energyUnit)}{energyKnown?` · ${remainingText(total,calorieTarget,energyUnit)}`:''}</small>}
+        ):calorieTarget!=null&&<small className="food-day-target">of {displayEnergy(calorieTarget,energyUnit)}{energyKnown&&total>0?` · ${remainingText(total,calorieTarget,energyUnit)}`:''}</small>}
       </div>
     </div>
     {isPastDay&&count===0&&onStatusChange&&<div className="food-day-decision">

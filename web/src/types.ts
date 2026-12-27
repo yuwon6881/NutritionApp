@@ -24,8 +24,7 @@ export type PlanDiff={previousCalories:number|null;proposedCalories:number|null;
 /** Which limit set a target: the 100 kcal weekly step or the lowest target Coach gives. */
 export type TargetLimit='weekly_step'|'minimum';
 /** A weekly change the server left out because it was smaller than Coach applies; kcal is signed. */
-export type HeldChange={kcal:number;threshold:number};
-export type CoachResult={eligible:boolean;adaptive:boolean;calories:number|null;expenditure:number|null;protein:number|null;fat:number|null;carbs:number|null;explanation:string;version:string;weeklyCalories?:number|null;dailyCalories?:number[]|null;goalRatePercent?:number|null;effectiveGoal?:string;phaseComplete?:boolean;goalProgress?:GoalProgress;evidence?:EnergyEvidence|null;proteinFixed?:boolean;targetLimit?:TargetLimit|null;held?:HeldChange|null};
+export type CoachResult={eligible:boolean;adaptive:boolean;calories:number|null;expenditure:number|null;protein:number|null;fat:number|null;carbs:number|null;explanation:string;version:string;weeklyCalories?:number|null;dailyCalories?:number[]|null;goalRatePercent?:number|null;effectiveGoal?:string;phaseComplete?:boolean;goalProgress?:GoalProgress;evidence?:EnergyEvidence|null;proteinFixed?:boolean;targetLimit?:TargetLimit|null};
 export type CoachPreview={revision:number;result:CoachResult;canAccept:boolean;holdReason:string|null;weekStart:string;nextCheckIn:string;changes:PlanDiff|null;evidence:EnergyEvidence|null};
 export type Plan=RecordBase&{date:string;inputRevision:number;profileRevision:number;coachingSettingsRevision?:number;cadenceRevision?:number;cadenceChangedDate?:string|null;checkInWeekday?:number;resultJson:string};
 export type GoalHistorySnapshot={date:string;profileRevision:number;goal:string;startKg:number|null;scaleKg:number|null;trendKg:number|null;complete:boolean;completedOn?:string|null};
