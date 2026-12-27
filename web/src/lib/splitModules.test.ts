@@ -25,11 +25,11 @@ describe('loadSplitModule',()=>{
   });
 
   it('treats a missing file, or a page in its place, as a failed download',async()=>{
-    listFiles({ActivityCard:['/assets/gone.js'],WeightHistoryCard:['/assets/page.js']});
+    listFiles({ActivityCards:['/assets/gone.js'],WeightHistoryCard:['/assets/page.js']});
     vi.stubGlobal('fetch',vi.fn(async(file:string)=>file.includes('gone')?new Response('',{status:404})
       :new Response('<html></html>',{headers:{'Content-Type':'text/html'}})));
     const load=vi.fn(async()=>'module');
-    await expect(loadSplitModule('ActivityCard',load)).rejects.toThrow('/assets/gone.js (404)');
+    await expect(loadSplitModule('ActivityCards',load)).rejects.toThrow('/assets/gone.js (404)');
     await expect(loadSplitModule('WeightHistoryCard',load)).rejects.toThrow('/assets/page.js');
     expect(load).not.toHaveBeenCalled();
   });

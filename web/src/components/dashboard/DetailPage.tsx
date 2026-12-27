@@ -1,15 +1,12 @@
-import {ArrowLeft} from 'lucide-react';
 import type {ReactNode} from 'react';
 import type {NutritionStore} from '../../useNutritionStore';
 import {openCheckIn} from '../../lib/checkIn';
 import {today} from '../../lib/format';
-import {shouldShowDashboardSteps,useGoogleHealth} from '../../lib/googleHealth';
 import {unitsFor} from '../../lib/units';
 import {useProgressSummary} from '../../useProgressSummary';
-import {DashboardSteps} from '../DashboardSteps';
-import {Button} from '../ui/Button';
 import {ChartCardSkeleton,WeighInListSkeleton} from '../ui/ChartSkeletons';
 import {lazyCard} from '../ui/LazyCard';
+import {PageTitle} from '../ui/PageBack';
 import {HistoryNotice} from './HistoryNotice';
 import {useSavedPeriod} from './useSavedPeriod';
 import {useWeightProgress} from './useWeightProgress';
@@ -48,23 +45,19 @@ const EnergyProgressCard=lazyCard({
   outline:<ChartCardSkeleton title="Progress" cells={3}/>,
   load:()=>import('./EnergyProgressCard').then(module=>module.EnergyProgressCard),
 });
-const ActivityCard=lazyCard({
-  name:'ActivityCard',
+const ActivityCards=lazyCard({
+  name:'ActivityCards',
   title:'Activity',
-  outline:<ChartCardSkeleton title="Activity" height={196} period={false}/>,
-  load:()=>import('./ActivityCard').then(module=>module.ActivityCard),
+  outline:<div className="activity-cards"><ChartCardSkeleton title="Steps" height={196} period={false}/></div>,
+  load:()=>import('./ActivityCards').then(module=>module.ActivityCards),
 });
 
 type DetailProps={store:NutritionStore;onBack:()=>void;onSettings?:()=>void;onLogWeight?:(trigger?:HTMLElement|null)=>void};
 
-function Shell({detail,title,onBack,action,notice,children}:{detail:Detail;title:string;onBack:()=>void;action?:ReactNode;notice?:ReactNode;children:ReactNode}){
+function Shell({detail,title,onBack,notice,children}:{detail:Detail;title:string;onBack:()=>void;notice?:ReactNode;children:ReactNode}){
   return <>
     <header className="page-heading photo-view-heading detail-heading">
-      <div className="subpage-header-title">
-        <Button variant="tertiary" size="sm" className="subpage-back-button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true"/>Back to Dashboard</Button>
-        <h1 data-page-heading tabIndex={-1}>{title}</h1>
-      </div>
-      {action}
+      <PageTitle back="Back to Dashboard" onBack={onBack}><h1 data-page-heading tabIndex={-1}>{title}</h1></PageTitle>
     </header>
     {notice}
     <div className={`dashboard-cards detail-cards detail-${detail}`}>{children}</div>
@@ -96,13 +89,10 @@ function WeightDetail({store,onBack,onLogWeight}:DetailProps){
   </Shell>;
 }
 
-/** Steps and workouts from the connected apps; today's steps open their sync details and calculator. */
+/** Steps and workouts from the connected apps, side by side. */
 function ActivityDetail({store,onBack,onSettings}:DetailProps){
-  const {state:health,loading}=useGoogleHealth();
-  const steps=shouldShowDashboardSteps(health,loading)
-    &&<DashboardSteps store={store} health={health} todayDate={today(store.state!.profile?.timeZone)} onOpenSettings={onSettings}/>;
-  return <Shell detail="activity" title="Activity" onBack={onBack} action={steps}>
-    <ActivityCard store={store} onSettings={onSettings}/>
+  return <Shell detail="activity" title="Activity" onBack={onBack}>
+    <ActivityCards store={store} onSettings={onSettings}/>
   </Shell>;
 }
 

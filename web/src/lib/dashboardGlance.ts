@@ -1,7 +1,7 @@
 import type {GoalProgress,ProgressWeightPoint,UnitPreferences} from '../types';
 import {number,inThisYear,readableDate,shortDate} from './format';
 import {interpolateWeightTrend} from './progress';
-import {displayWeight,weightLabel} from './units';
+import {displayWeight,signedWeight,weightLabel} from './units';
 import type {WeekDay} from './weekNutrition';
 
 /** A calorie column for one day: its height and its target's height, both as shares of the plot. */
@@ -29,15 +29,22 @@ export function weekBars(week:readonly WeekDay[]):GlanceBar[]{
 /** The least the line spans, so a weight that barely moved looks steady. */
 const MIN_SPAN_KG=1;
 
-/** The trend as points in a 100 × 100 box, by date; empty until two days have a trend. */
-export function trendLine(series:readonly ProgressWeightPoint[]):{x:number;y:number}[]{
-  const points=interpolateWeightTrend(series).flatMap(point=>point.trendKg==null?[]:[{at:Date.parse(point.date),kg:point.trendKg}]);
+/** Dated values as points in a 100 × 100 box, higher values higher; empty until there are two dates. */
+export function sparkline(points:readonly {date:string;value:number}[],minSpan:number):{x:number;y:number}[]{
   if(points.length<2)return [];
-  const first=points[0].at,length=points.at(-1)!.at-first;
-  const values=points.map(point=>point.kg);
-  const middle=(Math.min(...values)+Math.max(...values))/2;
-  const span=Math.max(MIN_SPAN_KG,Math.max(...values)-Math.min(...values));
-  return points.map(point=>({x:100*(point.at-first)/length,y:50-100*(point.kg-middle)/span}));
+  const at=points.map(point=>Date.parse(point.date));
+  const values=points.map(point=>point.value);
+  const lowest=Math.min(...values),highest=Math.max(...values);
+  const span=Math.max(minSpan,highest-lowest);
+  return points.map((point,index)=>({
+    x:100*(at[index]-at[0])/(at.at(-1)!-at[0]),
+    y:50-100*(point.value-(lowest+highest)/2)/span,
+  }));
+}
+
+/** The weight trend as a sparkline. */
+export function trendLine(series:readonly ProgressWeightPoint[]):{x:number;y:number}[]{
+  return sparkline(interpolateWeightTrend(series).flatMap(point=>point.trendKg==null?[]:[{date:point.date,value:point.trendKg}]),MIN_SPAN_KG);
 }
 
 /** The goal in one line: how much is left or when it ends, and how far along it is when that is known. */
@@ -53,3 +60,40 @@ export function goalLine(progress:GoalProgress,units:UnitPreferences):{text:stri
 }
 
 export const wholePercent=(value:number)=>`${number(Math.floor(value+1e-6),0)}%`;
+
+export type GoalGlance={
+  /** The figure that leads: what is left, the date a phase ends, or a state in words. */
+  figure:string;
+  unit:string;
+  percent:number|null;
+  /** Both ends of the bar, named. */
+  ends:readonly [string,string]|null;
+  facts:readonly {label:string;value:string}[];
+};
+
+/** The goal as a small card: the same standing as `goalLine`, with its ends, pace and finish. */
+export function goalGlance(progress:GoalProgress,units:UnitPreferences):GoalGlance{
+  const unit=weightLabel(units.weight);
+  const kg=(value:number|null|undefined)=>`${displayWeight(value,units.weight,1)} ${unit}`;
+  const day=(date:string)=>inThisYear(date)?shortDate(date):readableDate(date);
+  const {text,percent}=goalLine(progress,units);
+  const facts=[
+    ...(progress.weeklyChange!=null?[{label:'Per week',value:`${signedWeight(progress.weeklyChange,units.weight)} ${unit}`}]:[]),
+  ];
+  const reached=progress.complete||progress.durationReached||progress.scaleReached||progress.trendReached;
+  if(progress.mode==='weight'){
+    const ends=progress.startWeight!=null&&progress.targetWeight!=null?[`Start ${kg(progress.startWeight)}`,`Target ${kg(progress.targetWeight)}`] as const:null;
+    if(reached)return {figure:text,unit:'',percent,ends,facts};
+    const finish=progress.optimisticFinish??progress.estimatedFinish;
+    return {
+      figure:displayWeight(progress.remaining??progress.targetWeight,units.weight,1),unit:progress.remaining==null?`${unit} goal`:`${unit} to go`,percent,ends,
+      facts:[...facts,...(finish?[{label:progress.optimisticFinish?'Best-case finish':'Finish',value:day(finish)}]:[])],
+    };
+  }
+  if(!reached&&progress.phaseEnd)return {figure:day(progress.phaseEnd),unit:'phase ends',percent,ends:null,facts};
+  if(!reached&&progress.goal==='maintain'&&progress.targetWeight!=null)return {
+    figure:displayWeight(progress.targetWeight,units.weight,1),unit:`${unit} to hold`,percent:null,ends:null,
+    facts:[...(progress.trendWeight!=null?[{label:'Trend weight',value:kg(progress.trendWeight)}]:[]),...facts],
+  };
+  return {figure:text,unit:'',percent,ends:null,facts};
+}

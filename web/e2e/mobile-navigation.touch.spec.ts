@@ -35,7 +35,7 @@ test('Back returns through visited pages to the Dashboard',async({page})=>{
 });
 
 test('each Dashboard tile opens its own page, and Back returns to the same place on the Dashboard',async({page})=>{
-  for(const [tile,name,path] of [[/^This week: /,'Energy','/energy'],[/^(Trend weight|Weight): /,'Weight','/weight'],[/^(Steps today|Next workout|Activity)/,'Activity','/activity'],[/^Body measurements and photos/,'Body','/body']] as const){
+  for(const [tile,name,path] of [[/^This week: /,'Energy','/energy'],[/^(Trend weight|Weight): /,'Weight','/weight'],[/^(Steps today|Steps|Activity): /,'Activity','/activity'],[/^Body measurements and photos/,'Body','/body']] as const){
     const button=page.getByRole('button',{name:tile});
     await button.scrollIntoViewIfNeeded();
     // The place it was tapped at: a tap first scrolls its tile out from under the dock.

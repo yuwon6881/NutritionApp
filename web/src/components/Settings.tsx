@@ -1,6 +1,6 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {AppVersionInfo} from './AppVersionInfo';
-import {ArrowLeft,Bell,Compass,HardDrive,Link2,LogOut,SlidersHorizontal} from 'lucide-react';
+import {Bell,Compass,HardDrive,Link2,LogOut,SlidersHorizontal} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
 import {activeTheme,chooseTheme,type Theme} from '../lib/theme';
 import {initials} from '../lib/format';
@@ -34,6 +34,8 @@ export function Settings({store,section,onSection,onLogout}:{
   const page=useWindowTier()!=='expanded';
   const shown=section??(page?null:'general');
   const opened=page&&shown!==null;
+  // Opened on its own, a section is the page, and its title carries the way back.
+  const back=page?()=>onSection(null):undefined;
   useBackLayer(opened,()=>onSection(null));
 
   // Focus follows the page: into the section just opened, and back to the row it was opened from.
@@ -62,41 +64,39 @@ export function Settings({store,section,onSection,onLogout}:{
   ];
 
   return <div className="settings-page">
-    {opened
-      ?<div className="editor-back-nav"><Button variant="tertiary" size="sm" className="subpage-back-button" onClick={()=>onSection(null)}><ArrowLeft size={16} aria-hidden="true"/>Settings</Button></div>
-      :<>
-        <header className="page-heading settings-heading">
-          <h1 data-page-heading tabIndex={-1}>Settings</h1>
-        </header>
-        <section className="panel settings-account" aria-labelledby="account-title">
-          <span className="settings-avatar" aria-hidden="true">{initials(state.displayName)}</span>
-          <div className="settings-account-copy">
-            <h2 id="account-title">Fitness Account</h2>
-            <strong className="settings-account-name">{state.displayName}</strong>
-          </div>
-          <Button variant="secondary" onClick={signOut}><LogOut size={16} aria-hidden="true"/>Sign out</Button>
-        </section>
-      </>}
+    {!opened&&<>
+      <header className="page-heading settings-heading">
+        <h1 data-page-heading tabIndex={-1}>Settings</h1>
+      </header>
+      <section className="panel settings-account" aria-labelledby="account-title">
+        <span className="settings-avatar" aria-hidden="true">{initials(state.displayName)}</span>
+        <div className="settings-account-copy">
+          <h2 id="account-title">Fitness Account</h2>
+          <strong className="settings-account-name">{state.displayName}</strong>
+        </div>
+        <Button variant="secondary" onClick={signOut}><LogOut size={16} aria-hidden="true"/>Sign out</Button>
+      </section>
+    </>}
     {error&&<CardFeedback title="Settings action failed" message={error}/>}
 
     <div className="settings-shell">
       {!opened&&<SettingsMenu items={menu} active={shown} onOpen={onSection}/>}
       {shown&&<div className="settings-sections" key={shown}>
-        {shown==='general'&&<SettingsSection id="general" page={page} title="General">
+        {shown==='general'&&<SettingsSection id="general" onBack={back} title="General">
           <GeneralSettings store={store} theme={theme} onTheme={changeTheme}/>
         </SettingsSection>}
-        {shown==='diary'&&<SettingsSection id="diary" page={page} title="Diary & coaching">
+        {shown==='diary'&&<SettingsSection id="diary" onBack={back} title="Diary & coaching">
           <DiarySettings store={store}/>
         </SettingsSection>}
-        {shown==='notifications'&&<SettingsSection id="notifications" page={page} title="Notifications" description="Reminders never show your food, weight, or account.">
+        {shown==='notifications'&&<SettingsSection id="notifications" onBack={back} title="Notifications" description="Reminders never show your food, weight, or account.">
           <NotificationsSettings store={store}/>
         </SettingsSection>}
-        {shown==='connections'&&<SettingsSection id="connections" page={page} layout="plain" title="Connected apps" description="They never change your calorie or macro targets.">
+        {shown==='connections'&&<SettingsSection id="connections" onBack={back} layout="plain" title="Connected apps" description="They never change your calorie or macro targets.">
           <GoogleHealthSettings/>
           <PersonalApiTokenCard />
           <ConnectedApps store={store}/>
         </SettingsSection>}
-        {shown==='device'&&<SettingsSection id="device" page={page} title="This device">
+        {shown==='device'&&<SettingsSection id="device" onBack={back} title="This device">
           <DataExport/>
           <LocalDataSettings accountId={state.id} onLogout={onLogout}/>
           <AppVersionInfo/>

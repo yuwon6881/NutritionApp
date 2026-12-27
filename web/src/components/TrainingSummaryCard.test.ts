@@ -126,11 +126,13 @@ describe('TrainingSummaryCard', () => {
     expect(pos4).toBeGreaterThan(pos3);
     expect(pos5).toBeGreaterThan(pos4);
 
-    expect(html).toContain('Up next');
-    expect(html).toContain('Completed');
-    // A completed session carries a plain tag (no tick) and its date as a weekday-and-day pill.
-    expect(html).toContain('<span class="training-tag training-tag-completed">Completed</span>');
-    expect(html).toContain('<time class="training-row-date" dateTime="2026-10-06"><span class="training-row-weekday">Tue</span><span class="training-row-day">Oct 6</span></time>');
+    // Three of five are done, and only the first day still to do reads as next.
+    expect(html).toContain('<strong>3 of 5</strong> done');
+    expect(html.match(/Up next/g)).toHaveLength(1);
+    expect(html.indexOf('Up next')).toBeGreaterThan(pos4);
+    expect(html.indexOf('Up next')).toBeLessThan(pos5);
+    expect(html.match(/data-state="done"/g)).toHaveLength(6);
+    expect(html).toContain('<span class="sr-only">Completed</span><time dateTime="2026-10-06">Tue, Oct 6</time>');
     expect(html).toContain('<dt>Sets</dt><dd>2</dd>');
     expect(html).not.toContain('Rest Day');
   });

@@ -22,8 +22,8 @@ test.beforeEach(async({page,context,request})=>{
 for(const width of [390,1440])test(`steps calculator opens as an empty dialog and steps chart pager follows the window size at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:900});
   await page.goto('/activity');
-  const card=page.locator('.activity-card');
-  await expect(card).toBeVisible();
+  const steps=page.locator('.steps-card');
+  await expect(steps).toBeVisible();
   await expect(page.getByRole('textbox',{name:/Energy to burn/})).toHaveCount(0);
   await page.getByRole('button',{name:'Steps for an energy target'}).click();
   const dialog=page.getByRole('dialog',{name:'Steps calculator'});
@@ -35,7 +35,6 @@ for(const width of [390,1440])test(`steps calculator opens as an empty dialog an
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
-  const steps=activeSlide(card);
   const later=steps.getByRole('button',{name:'Show earlier days'});
   if(width>=1024){
     await expect(later).toBeVisible();

@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
 import type {NutritionStore} from '../../useNutritionStore';
 
-type CardViewKey='weightChartView'|'energyChartView'|'activityView'|'todayNutritionView';
+type CardViewKey='weightChartView'|'energyChartView'|'todayNutritionView';
 
 /**
  * Holds the user's latest chosen card slide while IndexedDB commits the settings patch,

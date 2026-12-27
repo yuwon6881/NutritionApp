@@ -142,7 +142,7 @@ export async function assertMacroLayout(page:Page){
 export const DETAIL_PAGES={
   Energy:{tile:/^This week: /,card:'.energy-progress-card'},
   Weight:{tile:/^(Trend weight|Weight): /,card:'.weight-progress-card'},
-  Activity:{tile:/^(Steps today|Next workout|Activity)/,card:'.activity-card'},
+  Activity:{tile:/^(Steps today|Steps|Activity): /,card:'.activity-cards'},
   Body:{tile:/^Body measurements and photos/,card:'.physique-photo-home'},
 } as const;
 

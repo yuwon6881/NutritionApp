@@ -53,16 +53,17 @@ export function BodyRecordViewer({records,index,angle,weightUnit,onAngle,onOlder
         <RecordNavigator noun={gallery?'Set':'Record'} index={index} total={records.length} moreOlder={hasMore} date={readableDate(record.date)} busy={busy} onOlder={older} onNewer={newer}/>
       </div>
       <div className="body-measurement-summary">
-        <div className="body-summary-heading"><h3>Measurements</h3>{(!gallery||measurementGroups.some(([,keys])=>keys.some(key=>record.measurements[key]!=null)))&&<span>{unit}</span>}</div>
-        {gallery&&!hasMeasurements&&<p className="source">No measurements recorded for this photo set.</p>}
+        <div className="body-summary-heading"><h3>Measurements</h3>{measurementGroups.some(([,keys])=>keys.some(key=>record.measurements[key]!=null))&&<span>{unit}</span>}</div>
+        {!hasMeasurements&&<p className="source">No measurements recorded for this {gallery?'photo set':'date'}.</p>}
         <div className="body-measurement-groups">
         {measurementGroups.map(([group,keys])=>{
-          const displayed=gallery?keys.filter(key=>record.measurements[key]!=null):keys;
+          // A measurement that was not taken says nothing, so it takes no line.
+          const displayed=keys.filter(key=>record.measurements[key]!=null);
           return displayed.length>0&&<div className="body-measurement-group" key={group}><h4>{group}</h4>{displayed.map(key=><MeasurementLine key={key} label={measurementLabel(key)} value={record.measurements[key]} difference={difference(key)} unit={unit}/>)}</div>;
         })}
-        {(!gallery||record.measurements.bodyFatPercent!=null)&&<div className="body-measurement-group"><h4>Composition</h4><MeasurementLine label="Body fat" value={record.measurements.bodyFatPercent} difference={difference('bodyFatPercent')} suffix="%" bodyFat/>
+        {record.measurements.bodyFatPercent!=null&&<div className="body-measurement-group"><h4>Composition</h4><MeasurementLine label="Body fat" value={record.measurements.bodyFatPercent} difference={difference('bodyFatPercent')} suffix="%" bodyFat/>
           {record.bodyFatMethod&&<p className="source">{bodyFatMethods[record.bodyFatMethod]}</p>}</div>}
-        {(!gallery||context?.scaleKg!=null||context?.trendKg!=null)&&<div className="body-weight-context"><h4>Weight</h4>
+        {(context?.scaleKg!=null||context?.trendKg!=null)&&<div className="body-weight-context"><h4>Weight</h4>
           <dl className="body-weight-readings">
             <WeightReading label="Scale" kg={context?.scaleKg??null} date={context?.scaleDate??null} recordDate={record.date} weightUnit={weightUnit}/>
             <WeightReading label="Trend" kg={context?.trendKg??null} date={context?.trendDate??null} recordDate={record.date} weightUnit={weightUnit}/>

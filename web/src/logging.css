@@ -127,7 +127,6 @@
 .opening-diary-copy p{margin:2px 0 0;color:var(--muted-foreground);font-size:var(--text-md)}
 .opening-diary-outline{display:grid;gap:16px}
 .opening-diary-actions{justify-content:flex-end}
-.body-hub-status-skeleton{margin:5px 0 3px}
 .skeleton-block{display:block;max-width:100%;background:color-mix(in srgb,var(--foreground) 9%,transparent);animation:skeleton-breath 1.8s ease-in-out infinite}
 @keyframes skeleton-breath{50%{opacity:.45}}
 @media(prefers-reduced-motion:reduce){.skeleton-block,.skeleton-chart>svg{animation:none}}

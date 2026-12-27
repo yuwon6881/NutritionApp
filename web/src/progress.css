@@ -7,9 +7,9 @@
 .bar-chart-scroller{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;border-radius:8px}
 .bar-chart-scroller::-webkit-scrollbar{display:none}
 /* Faded edges say more bars wait off screen. Masks use alpha only, so no theme colour is involved. */
-.bar-chart-scroller.can-back{mask-image:linear-gradient(to right,transparent,black 28px)}
-.bar-chart-scroller.can-forward{mask-image:linear-gradient(to left,transparent,black 28px)}
-.bar-chart-scroller.can-back.can-forward{mask-image:linear-gradient(to right,transparent,black 28px,black calc(100% - 28px),transparent)}
+.bar-chart-scroller.can-back{mask-image:linear-gradient(to right,transparent,black 12px)}
+.bar-chart-scroller.can-forward{mask-image:linear-gradient(to left,transparent,black 12px)}
+.bar-chart-scroller.can-back.can-forward{mask-image:linear-gradient(to right,transparent,black 12px,black calc(100% - 12px),transparent)}
 .bar-chart-plot{display:block;touch-action:pan-x pan-y;cursor:default}
 /* Scrubbing uses plot coordinates. Animated marks must never take over the pointer. */
 .bar-chart-plot *{pointer-events:none}

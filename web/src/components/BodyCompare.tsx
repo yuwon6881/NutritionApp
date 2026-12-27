@@ -1,8 +1,9 @@
 import {Fragment,useState,type ReactNode} from 'react';
-import {ArrowLeft,ArrowLeftRight,Calendar,Scale} from 'lucide-react';
+import {ArrowLeftRight,Calendar,Scale} from 'lucide-react';
 import type {BodyMeasurementKey,BodyRecord,PhysiqueAngle} from '../types';
 import {Button} from './ui/Button';
 import {EmptyState} from './ui/EmptyState';
+import {PageTitle} from './ui/PageBack';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {SkeletonBlock,SkeletonRegion} from './ui/Skeleton';
 import {displayWeight,signedWeight,weightLabel} from '../lib/units';
@@ -30,7 +31,7 @@ export interface BodyCompareProps{
 
 function CompareHeading({backLabel,onBack,children}:{backLabel:string;onBack:()=>void;children?:ReactNode}){
   return <header className="page-heading photo-view-heading body-compare-heading">
-    <div className="subpage-header-title"><Button variant="tertiary" size="sm" className="subpage-back-button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true"/>{backLabel}</Button><h2>Compare</h2></div>
+    <PageTitle back={backLabel} onBack={onBack}><h2>Compare</h2></PageTitle>
     {children&&<div className="body-compare-header-actions">{children}</div>}
   </header>;
 }
@@ -72,6 +73,9 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
     </>;
   }
 
+  // A measurement neither record holds has nothing to compare, so it takes no row.
+  const known=(key:BodyMeasurementKey)=>pastRecord.measurements[key]!=null||presentRecord.measurements[key]!=null;
+  const groups=measurementGroups.map(([group,keys])=>[group,keys.filter(known)] as const).filter(([,keys])=>keys.length>0);
   const swapDates=()=>{setPresentId(pastId);setPastId(presentId);};
   const daysBetween=Math.abs(Math.round((new Date(presentRecord.date).getTime()-new Date(pastRecord.date).getTime())/(1000*60*60*24)));
   const presentPhoto=presentRecord.photos.find(p=>p.angle===angle&&p.status==='complete');
@@ -162,22 +166,22 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
 
     {(mode==='all'||mode==='measurements')&&<div className="compare-measurements-section">
       <div className="section-heading"><div><h3>Circumference & body composition</h3><p>Change from {readableDate(pastRecord.date)} to {readableDate(presentRecord.date)}.</p></div></div>
-      <div className="compare-table-wrap">
+      {groups.length>0||known('bodyFatPercent')?<div className="compare-table-wrap">
         <table className="compare-table">
           <thead><tr><th scope="col">Measurement</th><th scope="col">Past ({readableDate(pastRecord.date)})</th><th scope="col">Present ({readableDate(presentRecord.date)})</th><th scope="col">Change</th></tr></thead>
           <tbody>
-            {measurementGroups.map(([group,keys])=><Fragment key={group}>
+            {groups.map(([group,keys])=><Fragment key={group}>
               <tr className="compare-table-group-header"><th colSpan={4} scope="colgroup">{group}</th></tr>
               {keys.map(key=>row(key,measurementLabel(key),formatLength(pastRecord.measurements[key]),formatLength(presentRecord.measurements[key]),formatDelta(key)))}
             </Fragment>)}
-            <tr className="compare-table-group-header"><th colSpan={4} scope="colgroup">Composition</th></tr>
-            {row('bodyFatPercent','Body fat',
-              formatBodyFat(pastRecord),
-              formatBodyFat(presentRecord),
-              bfDiff!=null?{value:bfDiff,text:change(bfDiff)+' pp'}:null)}
+            {known('bodyFatPercent')&&<>
+              <tr className="compare-table-group-header"><th colSpan={4} scope="colgroup">Composition</th></tr>
+              {row('bodyFatPercent','Body fat',formatBodyFat(pastRecord),formatBodyFat(presentRecord),bfDiff!=null?{value:bfDiff,text:change(bfDiff)+' pp'}:null)}
+            </>}
           </tbody>
         </table>
       </div>
+      :<p className="source">Neither record holds a measurement.</p>}
     </div>}
     </section>
   </>;

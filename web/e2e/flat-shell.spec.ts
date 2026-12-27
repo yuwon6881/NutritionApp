@@ -71,12 +71,12 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
     expect(more).toBe(edit);
     await noHorizontalOverflow(page);
 
-    // Body: the hub states what is on file and keeps every action.
+    // Body: with nothing on file each card says what it is for and offers the one action that starts it.
     await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
     await page.getByRole('button',{name:/^Body measurements and photos/}).click();
-    await expect(page.getByText('No records yet.',{exact:false}).first()).toBeVisible();
-    await expect(page.getByText('No photo sets yet.',{exact:false}).first()).toBeVisible();
-    for(const name of ['Add body record','Open history','Add photo set','Open gallery'])await expect(page.getByRole('button',{name})).toBeVisible();
+    await expect(page.getByText('No measurements yet',{exact:true})).toBeVisible();
+    await expect(page.getByText('No photos yet',{exact:true})).toBeVisible();
+    for(const name of ['Add body record','Add photo set'])await expect(page.getByRole('button',{name})).toBeVisible();
     // Comparing needs two records, so with none on file it is not offered.
     await expect(page.getByRole('button',{name:/^Compare/})).toHaveCount(0);
     await noHorizontalOverflow(page);

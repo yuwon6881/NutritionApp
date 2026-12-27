@@ -14,10 +14,10 @@ const KM_PER_MILE=1.609344;
 
 /**
  * Turns an energy target into the extra walking steps it takes, from the user's own trend weight,
- * height, and sex. Opened from a button in the Dashboard steps card and on the Activity tab; it only
- * informs and never changes targets or coaching.
+ * height, and sex. Opened from a button in the Steps card; it only informs and never changes targets or
+ * coaching.
  */
-export function StepCalorieCalculator({store,variant}:{store:NutritionStore;variant:'inline'|'panel'}){
+export function StepCalorieCalculator({store}:{store:NutritionStore}){
   const state=store.state!;
   const profile=state.profile;
   const units=unitsFor(state.settings);
@@ -41,14 +41,10 @@ export function StepCalorieCalculator({store,variant}:{store:NutritionStore;vari
     :weightKg==null?'Log a weigh-in to estimate steps.'
       :!(profile?.heightCm&&profile.heightCm>0)?'Add your height in Settings to estimate steps.':null;
 
-  const opener=variant==='inline'
-    ?<Button variant="tertiary" className="step-calculator-open" onClick={()=>setOpen(true)}><Calculator size={16} aria-hidden="true"/>Steps calculator</Button>
-    :<div className="step-calculator-row">
-      <Button variant="secondary" className="step-calculator-action" onClick={()=>setOpen(true)}><Calculator size={16} aria-hidden="true"/>Steps for an energy target</Button>
-    </div>;
-
   return <>
-    {opener}
+    <div className="step-calculator-row">
+      <Button variant="secondary" className="step-calculator-action" onClick={()=>setOpen(true)}><Calculator size={16} aria-hidden="true"/>Steps for an energy target</Button>
+    </div>
     <Modal open={open} onClose={()=>setOpen(false)} title="Steps calculator" width="sm">
       <div className="step-calculator-body">
         <Field name="step-calculator-energy" label={`Energy to burn (${energyLabel(units.energy)})`} type="number" min="1" step="1"

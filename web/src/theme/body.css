@@ -5,7 +5,6 @@
    1. SHARED FOUNDATIONS, PILLS, FRAMES & EMPTY SLOTS
    ========================================================================== */
 .photo-view-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-.subpage-back-button { min-height: 44px; border-radius: var(--radius-control); padding: 8px 14px; color: var(--muted-foreground); font-weight: 600; gap: 6px; }
 
 /* Sentence-case typography for labels, table headers, tags, and chips */
 .compare-table thead th, .compare-table-group-header th, .compare-photo-card-head .tag, .compare-overlay-tag-past, .compare-overlay-tag-present, .body-measurement-group h4, .body-weight-context h4, .body-fat-estimate-cues li, .photo-gallery-row-heading h3, .photo-slot-empty strong, .photo-slot-empty span, .compare-days-badge, .compare-pill {
@@ -55,11 +54,6 @@
 }
 :root[data-theme=dark] .custom-file-dropzone { background: var(--raised) !important; border-color: var(--border) !important; }
 .custom-file-dropzone.dragging { border-color: var(--primary) !important; background: var(--primary-tint) !important; }
-
-/* ==========================================================================
-   2. BODY HUB (Progress → Body tab)
-   ========================================================================== */
-.physique-photo-home { padding: 24px 26px; }
 
 /* ==========================================================================
    3. ADD / EDIT RECORD DIALOGS
@@ -300,6 +294,7 @@
     row-gap: 4px !important; padding: 14px 16px !important; border-bottom: 1px solid var(--border) !important;
     background: transparent !important;
   }
+  .compare-table tbody tr:not(.compare-table-group-header) > :is(th, td) { border-bottom: 0 !important; }
   .compare-table tbody tr:not(.compare-table-group-header):last-child { border-bottom: 0 !important; }
   .compare-table tbody th[scope=row] { grid-area: label; font-weight: 680; font-size: var(--text-base); color: var(--ink-strong); }
   .compare-table td[data-label=Change] { grid-area: change; justify-self: end; }
@@ -335,7 +330,6 @@
    7. HOVER INTERACTIONS (Gated strictly by hover & fine pointer)
    ========================================================================== */
 @media (hover: hover) and (pointer: fine) {
-  .subpage-back-button:hover { color: var(--ink-strong); background: var(--muted); }
   .custom-file-dropzone:hover:not(.disabled) { border-color: var(--primary) !important; background: var(--primary-tint) !important; }
   .body-history-main:hover .body-history-date { color: var(--primary-ink); }
 }
@@ -396,19 +390,40 @@
 .panel:is(.body-history-panel, .physique-gallery-panel) > .section-heading:has(> .button) { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .panel:is(.body-history-panel, .physique-gallery-panel) > .section-heading > .button { width: auto; flex: none; }
 
-/* Body hub: the latest figures, then one line per collection. Phones keep the two actions as icons beside the text. */
-.body-hub-list { display: grid; }
-.body-hub-row { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(60%); align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--border); }
-.body-hub-row:last-child { padding-bottom: 0; }
-.energy-stats + .body-hub-list > .body-hub-row:first-child { border-top: 0; }
-.body-hub-text { min-width: 0; }
-.body-hub-text h3 { margin: 0 0 2px; font-size: var(--text-body); font-weight: 680; letter-spacing: -0.02em; }
-.body-hub-text p { margin: 0; font-size: var(--text-sm); line-height: 1.45; }
-.body-hub-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* The Body page: what is measured now beside the photos on file, each with its way to the rest at the foot. */
+.body-summary { display: flex; flex-direction: column; }
+.body-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; margin: 4px 0 0; }
+.body-figure { display: grid; grid-template-rows: auto auto auto 1fr; min-width: 0; }
+.body-figure dt { grid-row: 2; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; line-height: 1.4; }
+.body-figure dd { margin: 0; color: var(--ink-strong); }
+.body-figure dd strong { font-size: var(--text-2xl); font-weight: 740; letter-spacing: -.035em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.body-figure .body-figure-change { font-size: var(--text-sm); font-weight: 650; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.body-figure-change > span { color: var(--muted-foreground); font-weight: 500; }
+.body-figure-line { margin-top: 12px !important; }
+.body-figure-line .sparkline { height: 44px; }
+.body-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 20px 0 0; padding-top: 10px; border-top: 1px solid var(--border); }
+.body-more > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.body-more dt { color: var(--foreground); font-size: var(--text-md); }
+.body-more dd { margin: 0; white-space: nowrap; font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+.body-more dd small { margin-inline-end: 10px; font-size: var(--text-sm); }
+.body-more dd strong { font-weight: 680; }
+.body-more .unit { font-size: var(--text-sm); }
+.body-summary-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 0; text-align: start; }
+.body-summary > .dashboard-card-head > .button { margin-inline-end: -10px; }
+.body-summary-foot p { min-width: 0; margin: 0; font-size: var(--text-sm); }
+.body-photos-latest { margin: 0 0 4px; font-size: var(--text-md); }
+.body-photos-latest strong { margin-inline-start: 2px; }
+.body-views { display: grid; margin: 0; padding: 0; list-style: none; }
+.body-views li { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--muted-foreground); font-size: var(--text-base); font-weight: 600; }
+.body-views li + li { border-top: 1px solid var(--border); }
+.body-views small { margin-inline-start: auto; font-size: var(--text-sm); }
+.body-views li[data-known] { color: var(--ink-strong); }
+.body-view-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px dashed var(--border); border-radius: 50%; }
+.body-views li[data-known] .body-view-mark { border-color: transparent; background: var(--primary-tint); color: var(--primary-ink); }
 @media (max-width: 639px) {
-  .physique-photo-home { padding: 20px; }
-  .body-hub-actions > .button { width: 44px; padding: 0; justify-content: center; }
-  .body-hub-actions > .button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .body-figures { gap: 14px; }
+  .body-figure-change > span { display: block; }
+  .body-more { grid-template-columns: minmax(0, 1fr); margin-top: 16px; padding-top: 6px; }
 }
 
 @media (max-width: 639px) { .body-history-panel, .body-viewer-panel, .body-compare-panel, .physique-gallery-panel { padding: 20px; } }

@@ -42,6 +42,8 @@ export type LatestFigure={
   /** Change from the reading before it; null when there is none, or when it rounds to nothing. */
   change:string|null;
   since:string|null;
+  /** The readings on file that compare with this one, in the unit shown, oldest first. */
+  readings:{date:string;value:number}[];
 };
 
 /** What the summary shows first; anything else recorded follows in form order. */
@@ -55,7 +57,8 @@ export function latestFigures(records:readonly BodyRecord[],weightUnit:WeightUni
   const unit=circumferenceUnitFor(weightUnit);
   const keys=[...SUMMARY_ORDER,...allMeasurementKeys.filter(key=>!SUMMARY_ORDER.includes(key))];
   return keys.flatMap(key=>{
-    const [latest,previous]=records.filter(record=>record.measurements[key]!=null);
+    const known=records.filter(record=>record.measurements[key]!=null);
+    const [latest,previous]=known;
     if(!latest)return [];
     const percent=key==='bodyFatPercent';
     const shown=(value:number)=>percent?value:fromCentimetres(value,unit);
@@ -63,6 +66,8 @@ export function latestFigures(records:readonly BodyRecord[],weightUnit:WeightUni
     const comparable=previous&&(!percent||(latest.bodyFatMethod??null)===(previous.bodyFatMethod??null));
     const difference=comparable?shown(latest.measurements[key]!-previous.measurements[key]!):null;
     return [{key,label:measurementLabel(key),value:number(shown(latest.measurements[key]!),1),unit:percent?'%':unit,
-      date:latest.date,change:signedChange(difference),since:comparable?previous.date:null}];
+      date:latest.date,change:signedChange(difference),since:comparable?previous.date:null,
+      // A line across two methods would draw a jump the body never made.
+      readings:(percent?known.filter(record=>(record.bodyFatMethod??null)===(latest.bodyFatMethod??null)):known).map(record=>({date:record.date,value:shown(record.measurements[key]!)})).reverse()}];
   }).slice(0,limit);
 }

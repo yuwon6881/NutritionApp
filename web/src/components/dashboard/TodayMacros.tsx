@@ -16,8 +16,8 @@ const MACROS:{key:Macro;label:string}[]=[
 /**
  * The Dashboard's macros for one date against its targets: the three macros only, so the card
  * stays a glance (fiber lives in the Food Log). Calories own the ring; each macro is one bar, as in
- * the Food Log. Remaining says what is left (or over), Logged what is logged against the target: one
- * figure each, never both. A nutrient no food reports reads as unknown (—), never as zero.
+ * the Food Log. What is left (or over) leads and what is logged against the target sits small beside the
+ * name; the ring's switch swaps the two. A nutrient no food reports reads as unknown (—), never as zero.
  */
 export function TodayMacros({entries,savedDay,targets,view='remaining'}:{entries:Entry[];savedDay:Day|undefined;targets:MacroTargets;view?:TodayNutritionView}){
   const {intake}=dayIntake(entries,savedDay);
@@ -30,12 +30,17 @@ export function TodayMacros({entries,savedDay,targets,view='remaining'}:{entries
       const target=targets[key];
       const standing=macroStanding(value,target);
       const onTarget=view==='remaining'&&standing.kind==='on';
+      const measured=target!=null&&standing.kind!=='unknown';
+      const logged=measured?`${number(value)} / ${number(target)} g`:null;
+      const left=measured?standing.kind==='on'?'On target':`${number(standing.grams)} ${macroStandingCaption(standing)}`:null;
+      const other=view==='current'?left:logged;
       return <div className={`macro ${key} is-${standing.kind}`} key={key}>
         <span className="sr-only">{macroStandingLabel(label,value,target)}</span>
         <span className="macro-name" aria-hidden="true">{label}</span>
+        {other&&<small className="macro-other" aria-hidden="true">{other}</small>}
         <span className="macro-figure" aria-hidden="true">
           {!onTarget&&<strong>{number(view==='current'?value:standing.grams)}</strong>}
-          <small>{view==='current'&&target!=null&&standing.kind!=='unknown'?`/ ${number(target)} g`:macroStandingCaption(standing,view)}</small>
+          <small>{view==='current'&&measured?`/ ${number(target)} g`:macroStandingCaption(standing,view)}</small>
         </span>
         <span className="macro-bar" aria-hidden="true" style={{'--fill':standing.fill,'--overflow':standing.overflow} as CSSProperties}>
           {standing.fill>0&&<span className="macro-bar-fill"/>}

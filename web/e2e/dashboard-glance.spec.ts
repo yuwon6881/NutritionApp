@@ -21,7 +21,7 @@ test.beforeEach(async({context,page})=>{
 const tile=(page:Page,name:keyof typeof DETAIL_PAGES)=>page.getByRole('button',{name:DETAIL_PAGES[name].tile});
 
 for(const [width,theme] of [[320,'light'],[390,'dark'],[768,'light'],[900,'dark'],[1440,'dark']] as const){
-  test(`${theme} ${width}: the Dashboard shows one figure per measure and nothing to read`,async({page},testInfo)=>{
+  test(`${theme} ${width}: the Dashboard shows each measure with how it compares, and stays short`,async({page},testInfo)=>{
     await page.setViewportSize({width,height:900});
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
@@ -29,6 +29,7 @@ for(const [width,theme] of [[320,'light'],[390,'dark'],[768,'light'],[900,'dark'
     await expect(page.locator('.energy-ring .ring-value')).toHaveText('1,860');
     await expect(tile(page,'Weight').locator('.glance-figure')).toHaveText(/^80\.\d kg$/);
     await expect(tile(page,'Activity').locator('.glance-figure')).toHaveText('9,000');
+    await expect(tile(page,'Activity').locator('.glance-note')).toHaveText('7,250 daily average');
     await assertDashboardTiles(page);
 
     // Charts, lists, calendars and pickers are on the pages behind the tiles.
@@ -44,10 +45,19 @@ for(const [width,theme] of [[320,'light'],[390,'dark'],[768,'light'],[900,'dark'
       }
       return count;
     });
-    expect(words).toBeLessThanOrEqual(36);
+    expect(words).toBeLessThanOrEqual(75);
+    // Charts are drawn in the theme's own colours, never in grey.
+    const [bars,accent]=await page.evaluate(()=>{
+      const probe=document.body.appendChild(document.createElement('i'));
+      probe.style.color='var(--primary)';
+      const accent=getComputedStyle(probe).color;
+      probe.remove();
+      return [[...new Set([...document.querySelectorAll('.glance-bars i')].map(bar=>getComputedStyle(bar).backgroundColor))],accent] as const;
+    });
+    expect(bars).toEqual([accent]);
 
     // From 900 px the tiles share a row and a height; below it they are one list.
-    const boxes=await page.locator('.glance-tile').evaluateAll(tiles=>tiles.map(element=>{const {x,y,height}=element.getBoundingClientRect();return {x,y,height};}));
+    const boxes=await page.locator(':is(.glance-week,.glance-weight,.glance-activity)').evaluateAll(tiles=>tiles.map(element=>{const {x,y,height}=element.getBoundingClientRect();return {x,y,height};}));
     expect(boxes).toHaveLength(3);
     for(const box of boxes.slice(1)){
       if(width>=900){
@@ -56,7 +66,7 @@ for(const [width,theme] of [[320,'light'],[390,'dark'],[768,'light'],[900,'dark'
       }else expect(Math.abs(box.x-boxes[0].x)).toBeLessThanOrEqual(1);
     }
     await expect(tile(page,'Energy').locator('.glance-bars > span')).toHaveCount(7);
-    await expect(tile(page,'Weight').locator('.glance-line polyline')).toBeVisible();
+    await expect(tile(page,'Weight').locator('.sparkline polyline')).toBeVisible();
     await debugScreenshot(page,{path:testInfo.outputPath(`glance-${theme}-${width}.png`),fullPage:true,animations:'disabled'});
   });
 }
@@ -104,4 +114,34 @@ test('a page opened by its address goes back to the Dashboard, not out of the ap
   await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
   await expect(page.locator('[data-page-heading]')).toHaveText('Dashboard');
   await expect(page).toHaveURL(/\/$/);
+});
+
+test.describe('with the Workout app connected',()=>{
+  test.beforeEach(async({page})=>{
+    await page.route('**/api/bootstrap',async route=>{
+      const headers={...route.request().headers()};
+      delete headers['if-none-match'];
+      const response=await route.fetch({headers});
+      await route.fulfill({response,json:{...await response.json(),workoutConnected:true}});
+    });
+    await page.route(/\/api\/training\/summary/,route=>route.fulfill({json:{workoutConnected:true,workoutWarning:null,lastSuccessAt:new Date().toISOString(),
+      summaries:['Upper','Lower','Full body'].map((workoutName,index)=>({id:workoutName,status:index?'upcoming':'completed',localDate:daysAgo(1),actualDate:index?null:daysAgo(1),startedAt:null,finishedAt:index?null:`${daysAgo(1)}T08:00:00Z`,workoutName,muscleGroups:[],workingSetCount:index?0:14,externalVolumeKg:null,systemVolumeKg:null,averageRpe:null,programWeek:1,programPosition:index+1}))}}));
+    await page.emulateMedia({reducedMotion:'reduce'});
+  });
+
+  test('the Steps tile lands on the steps and the Workouts tile on the workouts',async({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.goto('/');
+    const workouts=page.getByRole('button',{name:'Workouts: Lower, up next, 1 of 3 done. Open details',exact:true});
+    await expect(workouts).toBeVisible();
+    await tile(page,'Activity').click();
+    await expect(page.locator('.steps-card .chart-readout')).toContainText('9,000');
+    await expect(page.locator('.steps-card')).toBeInViewport({ratio:.5});
+    await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
+    await workouts.click();
+    const card=page.locator('.training-summary');
+    await expect(card.locator('.workout-row')).toHaveCount(3);
+    await expect(card.getByRole('heading',{name:'Workouts',exact:true})).toBeInViewport();
+    await expect(card.locator('.workout-progress')).toBeInViewport();
+  });
 });

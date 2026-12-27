@@ -4,11 +4,14 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 24px 64px;
-  padding: 24px;
+  gap: 24px 48px;
+  height: 100%;
+  padding: 24px 28px;
 }
-.energy-today { position: relative; display: grid; justify-self: center; }
-.energy-today .energy-ring { width: 216px; height: auto; max-width: none; }
+.energy-today { display: grid; justify-items: center; justify-self: center; gap: 10px; }
+.energy-dial { position: relative; display: grid; }
+.energy-today .energy-ring { width: 200px; height: auto; max-width: none; }
+.energy-other { margin: 0; color: var(--muted-foreground); font-size: var(--text-md); font-weight: 550; font-variant-numeric: tabular-nums; }
 .energy-ring .ring-value { font-size: 25px; }
 .energy-ring .ring-label { font-size: 9px; fill: var(--muted-foreground); }
 .energy-ring .ring-over { fill: var(--energy); }
@@ -37,16 +40,20 @@
 .energy-prompt-copy h3 { margin: 0; font-size: var(--text-xl); }
 .energy-prompt-copy p { margin: 2px 0 0; font-size: var(--text-md); }
 
-/* Macros: the name on the left, the figure on the right, the bar underneath. */
+/* Macros: the name with its small figure on the left, the leading figure on the right, the bar underneath. */
 .macros { display: grid; gap: 26px; min-width: 0; }
 .macro {
   --macro: var(--energy);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template: "name other figure" auto "bar bar bar" auto / auto minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 10px;
   min-width: 0;
 }
+.macro-name { grid-area: name; }
+.macro-figure { grid-area: figure; }
+.macro-bar { grid-area: bar; }
+.macro-other { grid-area: other; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
 .macro.protein { --macro: var(--protein-fill); }
 .macro.carbs { --macro: var(--carbs-fill); }
 .macro.fat { --macro: var(--fat-fill); }
@@ -57,24 +64,24 @@
 .macro.is-over .macro-figure small { color: var(--energy); font-weight: 640; }
 .macro.is-on .macro-figure small { color: var(--success); font-weight: 640; }
 .macros[data-view=current] .macro .macro-figure small { color: var(--muted-foreground); font-weight: 500; }
-.macro-bar { position: relative; grid-column: 1 / -1; display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--track); }
+.macro-bar { position: relative; display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--track); }
 .macro-bar > span { position: absolute; inset: 0; border-radius: inherit; background: var(--macro); transform-origin: left center; transition: width var(--motion-layout) var(--motion-ease); }
 .macro-bar-fill { width: calc(var(--fill) * 100%); }
 /* Past the target the bar is full, and its deeper end is the share beyond it. */
 .macro-bar > .macro-bar-overflow { inset-inline-start: auto; width: calc(var(--overflow) * 100%); background: color-mix(in srgb, var(--macro) 55%, var(--ink-strong)); }
 
 @media (max-width: 899px) {
-  .panel.today-nutrition-card { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 24px 22px; }
+  .panel.today-nutrition-card { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px 22px; }
   /* Three short columns, so the whole day reads in one look. */
   .macros { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-  .macro { grid-template-columns: minmax(0, 1fr); gap: 7px; }
-  .macro-bar { grid-row: 2; }
+  .macro { grid-template: "name" auto "bar" auto "figure" auto "other" auto / minmax(0, 1fr); gap: 7px; }
   .macro-figure { flex-wrap: wrap; white-space: normal; }
+  .macro-other { margin-top: -3px; }
 }
 @media (max-width: 639px) {
   .wide-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .panel.today-nutrition-card { gap: 20px; padding: 18px 20px 20px; }
-  .energy-today .energy-ring { width: min(196px, 56vw); }
+  .panel.today-nutrition-card { gap: 18px; padding: 18px 20px 20px; }
+  .energy-today .energy-ring { width: min(188px, 54vw); }
   .macros { gap: 14px; }
   .macro-name { font-size: var(--text-sm); }
   .macro-bar { height: 6px; }
@@ -85,12 +92,3 @@
 .page-heading .dashboard-date { margin: 4px 0 0; color: var(--muted-foreground); font-size: var(--text-md); }
 /* Phones have Add in the dock, under the thumb. */
 @media (max-width: 639px) { .dashboard-heading > .dashboard-add-action.button { display: none; } }
-
-/* Today's steps beside the Activity page's title. */
-.steps-chip { flex: none; gap: 6px; font-variant-numeric: tabular-nums; }
-.steps-chip-unit { color: var(--muted-foreground); font-weight: 500; }
-.steps-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--carbs-fill); }
-@media (prefers-reduced-motion: no-preference) {
-  .steps-chip { animation: stepsChipIn var(--motion-control) ease-out; }
-}
-@keyframes stepsChipIn { from { opacity: 0; } to { opacity: 1; } }

@@ -15,15 +15,15 @@ export function SkeletonBlock({width='100%',height=14,radius=8,className=''}:{wi
 
 /**
  * Placeholder for the Dashboard while the diary opens from this device or the server. It uses the real
- * card classes (the ring, a bar per macro, three tiles and a row) so each card lands where its outline was.
+ * card classes (the ring, a bar per macro, the goal and the tiles) so each card lands where its outline was.
  */
 export function DashboardSkeleton({label,heading=true}:{label:string;heading?:boolean}){
   return <div className="dashboard-skeleton" aria-busy="true">
     <p className="sr-only" role="status">{label}</p>
     {heading&&<SkeletonBlock width="46%" height={34} className="skeleton-heading"/>}
-    <div className="dashboard-cards" aria-hidden="true">
-      <div className="panel today-nutrition-card">
-        <div className="energy-today"><svg className="energy-ring" viewBox="0 0 120 120"><circle className="ring-track" cx="60" cy="60" r="48"/></svg></div>
+    <div className="dashboard-cards dashboard-home" aria-hidden="true">
+      <div className="dashboard-today"><div className="panel today-nutrition-card">
+        <div className="energy-today"><svg className="energy-ring" viewBox="0 0 120 120"><circle className="ring-track" cx="60" cy="60" r="48"/></svg><SkeletonBlock width={120} height={14}/></div>
         <div className="macros">
           {MACRO_TILES.map(macro=><div key={macro} className={`macro ${macro}`}>
             <span className="macro-name dashboard-skeleton-macro-label">{macro}</span>
@@ -31,22 +31,28 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
             <span className="macro-bar"/>
           </div>)}
         </div>
-      </div>
+      </div></div>
       <div className="glance">
-        {GLANCE_TILES.map(name=><div key={name} className="panel glance-tile">
+        <div className="panel glance-tile glance-goal">
+          <span className="glance-name">Goal</span>
+          <span className="glance-figure"><SkeletonBlock width={110} height={18}/></span>
+          <span className="goal-track"><span className="glance-track"/></span>
+          <span className="goal-facts-row"><SkeletonBlock width="60%" height={32}/></span>
+        </div>
+        {GLANCE_TILES.map(([kind,name])=><div key={kind} className={`panel glance-tile glance-${kind}`}>
           <span className="glance-name">{name}</span>
           <span className="glance-figure"><SkeletonBlock width={88} height={18}/></span>
-          <span className="glance-plot"/>
+          <small className="glance-note"><SkeletonBlock width={112} height={11}/></small>
+          <span className="glance-plot"><span className="sparkline"/><span className="glance-foot"><SkeletonBlock width="100%" height={10}/></span></span>
         </div>)}
-        <div className="panel glance-row glance-goal"><SkeletonBlock width="60%" height={14}/></div>
-        <div className="panel glance-row glance-body"><SkeletonBlock width="40%" height={14}/></div>
+        <div className="panel glance-tile glance-body"><span className="glance-name">Body</span><span className="glance-measures"/></div>
       </div>
     </div>
   </div>;
 }
 
 const MACRO_TILES=['protein','carbs','fat'];
-const GLANCE_TILES=['This week','Weight','Activity'];
+const GLANCE_TILES=[['week','This week'],['weight','Weight'],['activity','Steps']] as const;
 const TIMELINE_ROWS=[{title:'58%',energy:52},{title:'72%',energy:44},{title:'46%',energy:52}];
 
 /**

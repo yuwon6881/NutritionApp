@@ -82,7 +82,7 @@ test('Settings opens each section as its own page on a phone, and Back returns t
   await expect(page.getByRole('heading',{level:1,name:'Settings',exact:true})).toBeVisible();
   await expect(row).toBeFocused();
   await row.click();
-  await page.locator('.subpage-back-button').click();
+  await page.getByRole('button',{name:'Back to Settings',exact:true}).click();
   await expect(row).toBeFocused();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
 });

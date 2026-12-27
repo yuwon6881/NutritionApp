@@ -30,7 +30,6 @@ test('dated cached workouts remain usable while the live peer refresh waits', as
   });
   try {
     await page.goto('/activity');
-    await page.getByRole('button',{name:'Workouts',exact:true}).click();
     const card = page.locator('.training-summary');
     await expect(card).toContainText('Cached training');
     await expect(card).toContainText('Last synced');
@@ -52,7 +51,7 @@ test('dated cached workouts remain usable while the live peer refresh waits', as
     expect(requests).toEqual([true, false]);
     await page.emulateMedia({colorScheme:'dark'});
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-    await debugScreenshot(page.locator('.activity-card'),{path:info.outputPath('activity-workouts-dark.png')});
+    await debugScreenshot(page.locator('.activity-cards'),{path:info.outputPath('activity-workouts-dark.png')});
   } finally { release(); }
 });
 

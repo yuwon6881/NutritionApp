@@ -1,4 +1,4 @@
-import {useId, type ReactNode} from 'react';
+import {useId} from 'react';
 import {Footprints} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
 import {number,readableDate} from '../lib/format';
@@ -21,13 +21,13 @@ interface GoogleHealthProgressChartProps {
   todayDate?: string;
   loading?: boolean;
   onOpenSettings?: () => void;
-  children?: ReactNode;
 }
 
 const HEIGHT = 196;
 const TOP = 12;
 const BASE = 154;
 const LABEL_Y = 172;
+const WEEK = 7;
 
 /** A finished day against the average, in words: "1,204 above average". */
 function versusAverage(count: number, average: number) {
@@ -45,7 +45,6 @@ export function GoogleHealthProgressChart({
   todayDate,
   loading = false,
   onOpenSettings,
-  children,
 }: GoogleHealthProgressChartProps) {
   const viewport = useBarViewport(days.length);
   const scrub = useChartScrub(days.map((_, index) => viewport.slot * (index + .5)), {tapToSelect: true});
@@ -54,12 +53,8 @@ export function GoogleHealthProgressChart({
 
   if (status === 'disconnected') {
     return (
-      <section className="panel google-health-progress-section" aria-labelledby="gh-progress-title">
-        <h2 id="gh-progress-title" className="sr-only">Google Health steps</h2>
-        <EmptyState icon={Footprints} title="Google Health not connected" description="Connect it to see your daily steps here."
-          action={onOpenSettings && <Button variant="secondary" onClick={onOpenSettings}>Open connected apps</Button>}/>
-        {children}
-      </section>
+      <EmptyState icon={Footprints} title="Google Health not connected" description="Connect it to see your daily steps here."
+        action={onOpenSettings && <Button variant="secondary" onClick={onOpenSettings}>Open connected apps</Button>}/>
     );
   }
 
@@ -79,12 +74,11 @@ export function GoogleHealthProgressChart({
   const visibleSpan = days.length ? dateSpan(days[viewport.edges.first]?.date ?? days[0].date, days[viewport.edges.last]?.date ?? days.at(-1)!.date) : '';
 
   return (
-    <section className="panel google-health-progress-section" aria-labelledby="gh-progress-title">
-      <h2 id="gh-progress-title" className="sr-only">Google Health steps</h2>
+    <div className="google-health-progress-section">
       {known.length > 0 && <ChartStats items={[
-        {label: 'Daily average', value: number(average), unit: 'steps', note: freshness === 'stale' ? 'May be out of date' : undefined},
+        {label: 'Daily average', value: number(average), unit: 'steps', note: known.length < completedDays.length ? `${known.length} of ${completedDays.length} days recorded` : undefined},
+        {label: 'Last 7 days', value: number(calculateKnownDayAverage(completedDays.slice(-WEEK))), unit: 'steps'},
         {label: 'Highest day', value: number(Math.max(...known)), unit: 'steps'},
-        {label: 'Days recorded', value: String(known.length), unit: `of ${completedDays.length}`},
       ]}/>}
 
       {loading && days.length === 0 ? (
@@ -152,7 +146,6 @@ export function GoogleHealthProgressChart({
           </tbody>
         </table>
       </div>
-      {children}
-    </section>
+    </div>
   );
 }

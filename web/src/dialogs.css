@@ -110,12 +110,6 @@ html[data-keyboard='open'] .modal-actions { position: static; }
 .shared-photo > img { width: 100%; height: 100%; object-fit: cover; }
 .shared-photo ~ .source { margin: 14px 0 0; }
 .modal-shortcut { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
-.modal-body > .steps-panel { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
-.modal-body > .steps-panel .section-heading { flex-direction: row-reverse; justify-content: flex-end; gap: 16px; }
-.modal-body > .steps-panel .section-heading h2 { margin: 0; color: var(--muted-foreground); font-size: var(--text-md); font-weight: 550; letter-spacing: 0; }
-.modal-body > .steps-panel .chart-description { font-size: var(--text-5xl); font-weight: 760; letter-spacing: -.04em; }
-.modal-body > .steps-panel .steps-icon-badge { width: 60px; height: 60px; border-radius: 18px; }
-.modal-body > .steps-panel .steps-provenance { margin-top: 14px; }
 
 /* Motion. Entrances are keyframes, so they also play on a dialog's first paint, and leave no transform. */
 /* The surface keeps one animation name at every width, so crossing 640 px or turning the phone never replays it. */

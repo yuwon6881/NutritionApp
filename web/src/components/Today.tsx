@@ -27,8 +27,8 @@ import './dashboard/dashboard.css';
 let dashboardIntroPlayed=false;
 
 /**
- * The first look of the day: what is left to eat, then one figure per measure. Charts, lists and calendars
- * live on the page each tile opens, so nothing here has to be read before it is wanted.
+ * The first look of the day: what is left to eat, the goal, then one figure per measure with how it compares.
+ * Charts, lists and calendars live on the page each tile opens.
  */
 export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onCoach:()=>void;onOpen:(page:Detail|'body'|'coach')=>void;onLogFood?:(trigger?:HTMLElement|null)=>void}){
   const state=store.state!;
@@ -76,8 +76,8 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
         <p>Connect to load this date.</p>
       </section>:<>
       {state.profile&&<MissedDaysCard store={store} current={date}/>}
-      <div className={intro?'dashboard-cards dashboard-intro':'dashboard-cards'}>
-        <section aria-labelledby="dashboard-today-title">
+      <div className={intro?'dashboard-cards dashboard-home dashboard-intro':'dashboard-cards dashboard-home'}>
+        <section className="dashboard-today" aria-labelledby="dashboard-today-title">
           <h2 id="dashboard-today-title" className="sr-only">Today</h2>
           <TodayNutritionCard
             store={store}

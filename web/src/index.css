@@ -917,13 +917,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .photo-slot-empty{display:grid;place-items:center;align-content:center;gap:5px;min-height:180px;border:1px dashed var(--border);border-radius:11px;color:var(--muted-foreground);font-size:var(--text-sm)}
 .photo-slot-empty strong{color:var(--foreground)}
 .physique-gallery-panel{min-width:0}
-.subpage-header-title{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
-.button.subpage-back-button{padding:0;min-height:32px;height:32px;background:transparent;border:0;color:var(--muted-foreground);font-size:var(--text-sm);font-weight:500;gap:6px;transition:color var(--motion-control) ease,transform var(--motion-control) ease}
-@media (hover:hover) and (pointer:fine){
-.button.subpage-back-button:hover{background:transparent;color:var(--ink-strong);transform:translateX(-2px)}}
-.button.subpage-back-button:active{transform:translateX(-1px)}
-.button.subpage-back-button svg{color:var(--primary)}
-/* Body hub: one flat row per area (icon, what is on file, actions), divided by hairlines rather than boxed. */
 .body-hub-status{margin-top:14px;color:var(--muted-foreground)}
 .photo-gallery-row{padding:16px 0;border-bottom:1px solid var(--border)}.photo-gallery-row:last-child{border-bottom:0}.photo-gallery-row-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.photo-gallery-row-heading h3{margin:0;font-size:var(--text-base)}.photo-gallery-previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.photo-gallery-previews figure{margin:0;min-width:0}.photo-gallery-previews img,.photo-lazy-frame,.photo-lazy-placeholder{display:block;width:100%;aspect-ratio:3/4;border-radius:10px;background:var(--muted);object-fit:cover}.photo-lazy-placeholder{border:1px solid var(--border)}.photo-gallery-previews figcaption{padding-top:6px;font-size:var(--text-xs);color:var(--muted-foreground);overflow-wrap:anywhere}.photo-lazy-frame{overflow:hidden}.photo-lazy-frame img{height:100%}
 .photo-angle-selector{max-width:420px;margin-bottom:16px}.photo-adjacent-preload{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -990,7 +983,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
   .physique-upload-grid{grid-template-columns:1fr}
   .physique-upload-slot:last-child{grid-column:auto;max-width:none}
   .photo-gallery-previews{gap:6px}.photo-view-heading{flex-direction:column;align-items:stretch;gap:12px}.photo-view-heading>.button{width:100%;min-height:44px;justify-content:center;text-align:center}
-  .button.subpage-back-button{min-height:44px;height:44px;padding-block:6px}
   .body-record-form-top{grid-template-columns:1fr;gap:12px}
   .body-field-grid{grid-template-columns:1fr;gap:10px}
   .body-context-switches{flex-direction:column;gap:8px}
@@ -1208,22 +1200,7 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 
-/* Dashboard Steps Card */
-.steps-panel{background:var(--card);position:relative;overflow:hidden}
-.steps-panel-compact{padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center}
-.steps-panel .section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
-.steps-panel-compact .section-heading{grid-column:1/-1;align-items:center;margin-bottom:0}
-.steps-panel .section-heading h2{font-size:var(--text-lg);line-height:1.4;margin-bottom:4px}
-.steps-panel .chart-description{font-size:var(--text-2xl);font-weight:600;color:var(--ink-strong);line-height:1.2;margin:0}
-.steps-panel .chart-description .unit{font-size:var(--text-body);font-weight:400;color:var(--muted-foreground);margin-left:4px}
-.steps-icon-badge{width:42px;height:42px;border-radius:12px;background:var(--primary-tint);color:var(--primary-ink);display:grid;place-items:center;flex-shrink:0}
-.steps-panel-compact .steps-icon-badge{width:38px;height:38px;border-radius:10px}
-.steps-provenance{font-size:var(--text-sm)}
-.steps-panel-compact .steps-provenance{grid-column:1/-1;margin-top:4px}
-.steps-provenance .source{margin-bottom:0}
-.steps-panel-compact>.card-feedback{grid-column:1/-1;margin-top:8px}
-/* Steps-for-energy calculator: a button that opens a dialog, in the steps card and on Activity. */
-.steps-panel-compact>.step-calculator-open{grid-column:1/-1;justify-self:stretch;min-height:48px;margin-top:18px;background:var(--primary-tint);color:var(--primary-ink);font-weight:680}
+/* Steps-for-energy calculator: a button in the Steps card that opens a dialog. */
 .step-calculator-row{display:flex;justify-content:flex-end;margin-top:18px}
 @media(max-width:639px){.step-calculator-action{width:100%}}
 .step-calculator-body{display:grid;gap:8px}
@@ -1235,53 +1212,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 @media (hover:hover) and (pointer:fine){
 .inline-link:hover{color:var(--foreground)}}
 .tabular-num{font-variant-numeric:tabular-nums}
-
-/* Training Summary Card */
-.training-summary-header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:14px}
-.training-summary-header h2{font-size:var(--text-body);line-height:1.4;margin:0}
-.training-sync-status{margin-inline-start:auto;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:var(--text-xs);color:var(--muted-foreground)}
-.training-sync-status:empty{display:none}
-.training-refreshing-tag{display:inline-flex;align-items:center;gap:4px;color:var(--primary-ink)}
-@media(max-width:639px){.training-sync-status{flex-basis:100%;margin-inline-start:0}}
-.training-skeleton-list{display:grid;gap:10px}
-.training-row-skeleton{pointer-events:none}
-.training-skeleton-sub{margin-top:6px}
-.training-skeleton-badge{flex-shrink:0}
-.training-summary-list{border-block:1px solid var(--border)}
-.training-summary-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:14px 0}
-.training-summary-row+.training-summary-row{border-top:1px solid var(--border)}
-.training-row-main{min-width:0}
-.training-summary-row strong{display:block;font-size:var(--text-md);color:var(--ink-strong)}
-.training-summary-row small{color:var(--muted-foreground);font-size:var(--text-xs)}
-.training-row-when{display:inline-flex;align-items:center;margin-top:2px}
-.training-row-status-group{display:inline-flex;align-items:center;gap:8px}
-/* The session date reads as a small split pill: weekday caption, then the day itself. */
-.training-row-date{display:inline-flex;align-items:stretch;border:1px solid var(--border);border-radius:999px;background:var(--muted);font-size:var(--text-xs);line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.training-row-weekday{padding:2px 7px 2px 8px;color:var(--muted-foreground);font-weight:700;font-size:var(--text-2xs);letter-spacing:.06em;text-transform:uppercase;display:inline-flex;align-items:center;border-right:1px solid var(--border)}
-.training-row-day{padding:2px 9px 2px 7px;color:var(--ink-strong);font-weight:650}
-:root[data-theme=dark] .training-row-date{background:var(--raised)}
-.training-tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:var(--text-xs);font-weight:500;line-height:1.3;border:1px solid transparent}
-.training-tag-upcoming{background:var(--muted);color:var(--muted-foreground);border:1px solid var(--border)}
-.training-tag-in-progress{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--success) 14%,var(--card));color:var(--success);border:1px solid color-mix(in srgb,var(--success) 35%,transparent);font-weight:600}
-.training-tag-completed{display:inline-flex;align-items:center;background:color-mix(in srgb,var(--success) 14%,var(--card));color:var(--success);border:1px solid color-mix(in srgb,var(--success) 32%,transparent);font-weight:600}
-.training-pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--success);display:inline-block;animation:trainingPulseDot 1.8s ease-in-out infinite}
-@keyframes trainingPulseDot{0%,100%{opacity:1;transform:scale(.95)}50%{opacity:.4;transform:scale(1.15)}}
-@media (prefers-reduced-motion: reduce){.training-pulse-dot{animation:none}}
-/* Session figures read as a small stat strip: the value leads, its label sits beneath, and hairlines divide them. */
-.training-summary-metrics{display:flex;margin:0}
-.training-metric{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:1px;min-width:0;padding:0 14px}
-.training-metric:first-child{padding-left:0}
-.training-metric:last-child{padding-right:0}
-.training-metric+.training-metric{border-left:1px solid var(--border)}
-.training-metric dd{margin:0;font-size:var(--text-base);font-weight:650;line-height:1.25;color:var(--ink-strong);font-variant-numeric:tabular-nums;white-space:nowrap}
-.training-metric dt{font-size:var(--text-2xs);line-height:1.3;color:var(--muted-foreground);white-space:nowrap}
-/* Phones: the strip takes its own line under the status, its figures sharing the width evenly. */
-@media(max-width:639px){
-  .training-summary-metrics{flex-basis:100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding-top:10px;border-top:1px solid var(--border)}
-  .training-metric{padding:0 8px}
-  .training-metric dd{font-size:var(--text-md)}
-  .training-metric dt{white-space:normal}
-}
 
 /* Progress Step Chart Section */
 .chart-baseline{stroke:var(--border);stroke-dasharray:2 2}
@@ -1344,7 +1274,6 @@ html,body{min-height:100dvh;-webkit-text-size-adjust:100%;overscroll-behavior-x:
 }
 @media(max-width:1023px){
   .food-time-card-title>.button,.food-time-card-title>.button.size-md{min-height:44px}
-  .button.subpage-back-button{min-height:44px;height:44px}
   .compare-swap-btn{min-height:44px;height:44px;width:44px;min-width:44px}
   .weekly-lock-btn{min-height:44px;height:44px;width:44px;min-width:44px}
 }

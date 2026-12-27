@@ -52,4 +52,14 @@ describe('latestFigures',()=>{
     ],'kg');
     expect(figures).toEqual([expect.objectContaining({label:'Body fat',value:'17',change:null,since:null})]);
   });
+
+  it('keeps the readings that compare with the latest, oldest first and in the unit shown',()=>{
+    const [fat,waist]=latestFigures([
+      record('2026-12-22',{bodyFatPercent:17,waistCm:81.28},null,{bodyFatMethod:'tape'}),
+      record('2026-12-01',{bodyFatPercent:21},null,{bodyFatMethod:'scale'}),
+      record('2026-11-01',{bodyFatPercent:18,waistCm:83.82},null,{bodyFatMethod:'tape'}),
+    ],'lb');
+    expect(fat.readings).toEqual([{date:'2026-11-01',value:18},{date:'2026-12-22',value:17}]);
+    expect(waist.readings.map(reading=>Math.round(reading.value))).toEqual([33,32]);
+  });
 });

@@ -91,7 +91,7 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     await page.goto('/');
     await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
     await assertDashboardTiles(page);
-    // The goal is one line here; its start, target and finish are on Coach.
+    // The goal's bar, ends and finish are drawn; its name says where it stands.
     await expect(page.getByRole('button',{name:/^3\.7 kg to goal, [67]% done\. Open Coach$/})).toBeVisible();
 
     // 1. Check all Energy carousel views including Coaching guidance
@@ -134,11 +134,14 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     await expect(weight.locator('.swipe-carousel-title')).toHaveText('Trend and scale');
     await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
     await openDetailPage(page,'Activity');
-    const activity=page.locator('.activity-card');
-    await showView(activity,0);
-    await expect(activeSlide(activity).getByRole('button',{name:'Steps for an energy target'})).toBeVisible();
-    await showView(activity,1);
-    await expect(activeSlide(activity)).toContainText('Upper Push');
+    // Steps and workouts are both in view, each on its own card, and only the next workout reads as next.
+    await expect(page.locator('.steps-card').getByRole('button',{name:'Steps for an energy target'})).toBeVisible();
+    const workouts=page.locator('.training-summary');
+    await expect(workouts).toContainText('Upper Push');
+    await expect(workouts.locator('.workout-progress')).toContainText('1 of 2 done');
+    await expect(workouts.getByText('Up next',{exact:true})).toHaveCount(1);
+    // Hairlines stand between the days only.
+    expect(await workouts.locator('.workout-list').evaluate(list=>[list,...list.children].map(item=>parseFloat(getComputedStyle(item).borderTopWidth)>0))).toEqual([false,false,true]);
 
     // 3. Coach -> Plan details border gap check
     await page.getByRole('button',{name:'Coach',exact:true}).first().click();

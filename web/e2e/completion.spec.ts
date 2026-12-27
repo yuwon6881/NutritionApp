@@ -126,16 +126,14 @@ test('cached training remains visible while a refresh is pending',async({page})=
   });
   try{
     await seed(page,'/activity');
-    await page.locator('.activity-card').getByRole('button',{name:'Workouts',exact:true}).click();
     await expect(page.getByText('Cached training',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Food Log',exact:true}).click();
     await page.goBack();
-    await expect.poll(async()=>(await (await page.request.get('/api/state')).json()).settings.activityView).toBe('workouts');
     await expect(page.getByRole('status').filter({hasText:'Refreshing…'})).toBeVisible();
     complete();
     await expect(page.getByText('Refreshing…',{exact:true})).not.toBeVisible();
     await page.reload();
-    await expect(page.locator('.activity-card .swipe-carousel-slide:not([inert])')).toContainText('Cached training');
+    await expect(page.locator('.training-summary')).toContainText('Cached training');
   }finally{
     // Release a held summary even after an assertion fails, then finish route callbacks before
     // Playwright closes this page. Otherwise a late route.fetch error can fail the next test.
@@ -166,7 +164,6 @@ test('a settled empty Workout card refreshes quietly and lists up-next program d
   });
   try{
     await seed(page,'/activity');
-    await page.locator('.activity-card').getByRole('button',{name:'Workouts',exact:true}).click();
     // A known answer stays on screen during the refresh instead of a loading state.
     await expect(page.getByText('No workouts',{exact:true})).toBeVisible();
     await expect(page.getByText('Loading workouts',{exact:true})).toHaveCount(0);
@@ -174,7 +171,8 @@ test('a settled empty Workout card refreshes quietly and lists up-next program d
     complete();
     const card=page.locator('.training-summary');
     await expect(card.getByText('Full Body 2',{exact:true})).toBeVisible();
-    await expect(card.locator('.training-summary-row small').first()).toHaveText('Up next');
+    await expect(card.locator('.workout-row').first()).toContainText('Up next');
+    await expect(card.getByText('Up next',{exact:true})).toHaveCount(1);
     await expect(card.getByText('Full Body 3',{exact:true})).toBeVisible();
   }finally{
     complete();

@@ -70,7 +70,8 @@ describe('Today: what is left, or what is logged',()=>{
     );
     expect(remainingHtml).toContain('data-view="remaining"');
     expect(remainingHtml).toContain('<strong>92</strong><small>g left</small>');
-    expect(remainingHtml).not.toContain('/ 133 g');
+    // What is logged against the target sits small beside the name.
+    expect(remainingHtml).toContain('aria-hidden="true">41 / 133 g</small>');
     expect(remainingHtml).toContain('Protein: 41 g logged of 133 g, 92 g left');
 
     const currentHtml=renderToStaticMarkup(
@@ -78,7 +79,7 @@ describe('Today: what is left, or what is logged',()=>{
     );
     expect(currentHtml).toContain('data-view="current"');
     expect(currentHtml).toContain('<strong>41</strong><small>/ 133 g</small>');
-    expect(currentHtml).not.toContain('<small>g left</small>');
+    expect(currentHtml).toContain('aria-hidden="true">92 g left</small>');
     expect(currentHtml).toContain('Protein: 41 g logged of 133 g, 92 g left');
 
     // Logged keeps the figure at and past the target, where Remaining would say so in words.
@@ -136,6 +137,7 @@ describe('Today: what is left, or what is logged',()=>{
     expect(defaultHtml).toContain('data-view="remaining"');
     expect(defaultHtml).toContain('aria-label="Show what is logged"');
     expect(defaultHtml).toContain('kcal left');
+    expect(defaultHtml).toContain('>1,320 of 2,409 kcal</p>');
 
     const currentHtml=renderToStaticMarkup(
       createElement(TodayNutritionCard,{
@@ -156,5 +158,6 @@ describe('Today: what is left, or what is logged',()=>{
     expect(currentHtml).toContain('data-view="current"');
     expect(currentHtml).toContain('aria-label="Show what is left"');
     expect(currentHtml).toContain('of 2,409 kcal');
+    expect(currentHtml).toContain('>1,089 kcal left</p>');
   });
 });

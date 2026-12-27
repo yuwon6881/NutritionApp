@@ -51,8 +51,11 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     const protein=card.locator('.macro.protein .macro-figure');
     await expect(value).toHaveText('1,180');
     await expect(caption).toHaveText('kcal left');
-    // One figure per macro: what is left, or what is logged against its target.
+    // What is left leads, with what is logged against the target small beside it; the ring swaps the two.
+    const other=card.locator('.macro.protein .macro-other');
     await expect(protein).toHaveText(/^89\s*g left$/);
+    await expect(other).toHaveText('41 / 130 g');
+    await expect(card.locator('.energy-other')).toHaveText('1,320 of 2,500 kcal');
     await expect(card.getByRole('img',{name:'1,180 kcal left, 1,320 of 2,500 kcal logged'})).toBeVisible();
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 
@@ -66,6 +69,8 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect(value).toHaveText('1,320');
     await expect(caption).toHaveText('of 2,500 kcal');
     await expect(protein).toHaveText(/^41\s*\/ 130 g$/);
+    await expect(other).toHaveText('89 g left');
+    await expect(card.locator('.energy-other')).toHaveText('1,180 kcal left');
     // Turning the card moves nothing around it.
     const turned=(await card.boundingBox())!;
     expect(Math.abs(turned.height-place.height)).toBeLessThanOrEqual(1);

@@ -31,10 +31,10 @@ test('the narrowest supported phone keeps menus, card bars and the plan editor i
   await weightBar.scrollIntoViewIfNeeded();
   await fits(weightBar);
   await page.goto('/body');
-  const physique=page.locator('.physique');
+  const physique=page.locator('.physique-photo-home');
   const addPhoto=physique.getByRole('button',{name:'Add photo set',exact:true});
   await addPhoto.scrollIntoViewIfNeeded();
-  const photoBox=(await addPhoto.boundingBox())!,photoHeading=(await physique.getByRole('heading',{name:'Photo gallery',exact:true}).boundingBox())!;
+  const photoBox=(await addPhoto.boundingBox())!,photoHeading=(await physique.getByRole('heading',{name:'Photos',exact:true}).boundingBox())!;
   expect(photoBox.y).toBeGreaterThanOrEqual(photoHeading.y);
   expect(photoBox.height).toBeGreaterThanOrEqual(43.99);
   expect(photoBox.width).toBeGreaterThanOrEqual(43.99);
