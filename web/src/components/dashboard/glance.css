@@ -70,7 +70,7 @@
 .workout-segments i[data-state=done] { background: var(--primary); }
 .workout-segments i[data-state=active] { background: linear-gradient(90deg, var(--primary) 50%, var(--track) 50%); }
 .glance-body .glance-name > small { font-weight: 500; }
-.glance-measures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; min-height: 65px; }
+.glance-measures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; min-height: 4.1rem; }
 .glance-measures > span { display: grid; align-content: start; gap: 2px; min-width: 0; }
 .glance-measures strong { color: var(--ink-strong); font-size: var(--text-xl); font-weight: 740; letter-spacing: -.03em; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .glance-measures strong small { letter-spacing: 0; line-height: 1; }
