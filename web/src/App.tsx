@@ -346,7 +346,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
         <SelectionIndicator active={navPage} className="nav-desktop-items nav-selection">
           <Button disabled={needsProfile} variant="primary" className="nav-add-desktop" aria-label="Add entry" title="Add entry" onClick={event=>{setAddReturnFocus(event.currentTarget);setShowAddSheet(true);}}><Plus size={19} aria-hidden="true"/><span>Add entry</span></Button>
           {nav.map(item=>{const Icon=item.icon;return <Button data-selection-key={item.id} key={item.id} disabled={needsProfile&&item.id!=='coach'} variant="tertiary" className={navPage===item.id?'nav-active':''} aria-current={navPage===item.id?'page':undefined} onClick={()=>navigate(item.id)}><Icon size={21} aria-hidden="true"/><span>{item.label}</span></Button>;})}
-          <Button disabled={needsProfile} variant="tertiary" className="nav-ai-button" aria-label="Ask AI" onClick={()=>setAiOpen(true)}><Sparkles size={21} aria-hidden="true"/><span>Ask AI</span></Button>
+          <Button data-selection-key="ask-ai" disabled={needsProfile} variant="tertiary" aria-label="Ask AI" onClick={()=>setAiOpen(true)}><Sparkles size={21} aria-hidden="true"/><span>Ask AI</span></Button>
         </SelectionIndicator>
       </nav>
       <div className="sidebar-account">

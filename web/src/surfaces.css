@@ -116,6 +116,7 @@ progress::-moz-progress-bar{border-radius:999px}
 .sidebar>.brand{font-weight:760;letter-spacing:-.04em}
 .nav-selection .selection-indicator-marker{border-radius:var(--radius-control);background:var(--primary-tint);box-shadow:none}
 .nav-selection .selection-indicator-marker::before{display:none}
+/* Ask AI has a key too, for this look; no page uses it, so the marker never lands there. */
 .nav-selection>[data-selection-key]{border-radius:var(--radius-control);color:var(--muted-foreground)}
 .nav-selection>[data-selection-key].nav-active{color:var(--primary-ink);font-weight:680}
 .sidebar-account{border-top-color:var(--border)}

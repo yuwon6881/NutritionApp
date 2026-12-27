@@ -9,7 +9,9 @@
 .check-in-orb.is-actionable .check-in-orb-progress{stroke:var(--primary)}
 @keyframes checkInRingDraw{from{stroke-dashoffset:var(--check-in-progress,0)}}
 
-.check-in-orb-button{position:relative;z-index:1;width:64px;min-width:64px;height:64px;min-height:64px;padding:0;border-radius:50%;display:grid;place-items:center;line-height:1}
+/* Ordinary buttons take the control radius from a later stylesheet; this one follows its ring. */
+.check-in-orb .check-in-orb-button{border-radius:50%}
+.check-in-orb-button{position:relative;z-index:1;width:64px;min-width:64px;height:64px;min-height:64px;padding:0;display:grid;place-items:center;line-height:1}
 .check-in-orb-button:disabled{opacity:1}
 .check-in-orb.is-actionable .check-in-orb-button{box-shadow:var(--shadow-raised);transition:background-color var(--motion-control) ease,box-shadow var(--motion-control) ease,transform var(--motion-control) var(--motion-ease)}
 /* Scale inside the ring instead of the shared lift, which would pull the control off-centre. */

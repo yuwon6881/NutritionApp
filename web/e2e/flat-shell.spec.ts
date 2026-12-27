@@ -33,6 +33,19 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
 
     // The account lives in the side navigation from 640 px; phones show the brand in the top bar instead.
     if(width>=640){
+      // Ask AI opens a dialog, but it reads as one of the menu: same colour at rest, never the page marker.
+      const menu=page.locator('.nav-desktop-items'),ask=menu.getByRole('button',{name:'Ask AI',exact:true});
+      const color=(name:string)=>menu.getByRole('button',{name,exact:true}).evaluate(button=>getComputedStyle(button).color);
+      expect(await color('Ask AI')).toBe(await color('Coach'));
+      expect(await color('Ask AI')).not.toBe(await color('Dashboard'));
+      const marker=()=>menu.locator('.selection-indicator-marker').evaluate(element=>(element as HTMLElement).style.transform);
+      const before=await marker();
+      await ask.click();
+      const assistant=page.getByRole('dialog',{name:'Ask AI',exact:true});
+      await expect(assistant).toBeVisible();
+      expect(await marker()).toBe(before);
+      await page.keyboard.press('Escape');
+      await expect(assistant).toBeHidden();
       await expect(page.locator('.sidebar-account')).toBeVisible();
       await expect(page.locator('.topbar .topbar-ai')).toBeHidden();
       if(width>=1024)await expect(page.locator('.sidebar-account .account-name')).toBeVisible();
