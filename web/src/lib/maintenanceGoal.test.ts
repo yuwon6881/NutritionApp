@@ -25,9 +25,9 @@ describe('what Coach does outside the range',()=>{
   const plan=(goalRatePercent:number)=>({effectiveGoal:'maintain',goalRatePercent}) as CoachResult;
   it('says whether the accepted target already corrects for it',()=>{
     expect(correctionNote(profile,75.3,plan(0))).toBeNull();
-    expect(correctionNote(profile,76,plan(0))).toBe('Your next check-in will ask for a little less than maintenance until your trend is back in range.');
-    expect(correctionNote(profile,76,plan(-.15))).toBe('Your target already asks for a little less than maintenance until your trend is back in range.');
-    expect(correctionNote(profile,74,plan(-.15))).toMatch(/^Your next check-in will ask for a little more/);
+    expect(correctionNote(profile,76,plan(0))).toBe('Your next check-in goes a little under maintenance.');
+    expect(correctionNote(profile,76,plan(-.15))).toBe('A little under maintenance until you’re back in range.');
+    expect(correctionNote(profile,74,plan(-.15))).toMatch(/a little over maintenance/);
   });
   it('promises nothing where Coach never sets a deficit',()=>{
     expect(correctionNote({...profile,targetWeightKg:55},58,plan(0))).toBeNull();

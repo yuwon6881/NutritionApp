@@ -4,7 +4,6 @@ import {indexConflictsByDate,type ConflictRetry} from '../../lib/mutationConflic
 import {discardPrompt,hasComparison,type ConflictReview} from '../../lib/conflictReview';
 import {loadConflictReview} from '../../lib/loadConflictReview';
 import {longDate} from '../../lib/format';
-import {CheckCheck} from 'lucide-react';
 import {Button} from '../ui/Button';
 import {CardFeedback} from '../ui/CardFeedback';
 import {EmptyState} from '../ui/EmptyState';
@@ -72,7 +71,7 @@ export function ConflictReviewDialog({conflicts,onResolve,onReapply,onClose,unit
   return <Modal open onClose={onClose} title="Review sync conflicts"
     description={conflicts.length?'Unsent edits stay on this device until reviewed.':undefined} width="lg" preventDismiss={saving}>
     {conflicts.length===0
-      ?<><EmptyState size="compact" icon={CheckCheck} title="All edits reviewed." description="Nothing on this device is waiting for an answer."/><div className="modal-actions"><Button variant="primary" onClick={onClose}>Done</Button></div></>
+      ?<><EmptyState size="compact" title="All edits reviewed." description="Nothing on this device is waiting for an answer."/><div className="modal-actions"><Button variant="primary" onClick={onClose}>Done</Button></div></>
       :<div className="conflict-review-content">
         {error&&<CardFeedback title="Could not update conflict" message={error}/>}
         {groups.map(([date,items])=><section className="conflict-review-group" key={date} aria-label={date==='undated'?'Other changes':longDate(date)}>

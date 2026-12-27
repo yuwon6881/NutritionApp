@@ -36,7 +36,7 @@ function recentAndNext(summaries:readonly TrainingSummary[],today:string):Traini
   const active=summaries.filter(item=>item.status==='in_progress');
   const upNext=summaries.filter(item=>item.status==='upcoming').slice(0,UP_NEXT_LIMIT);
   const recorded=summaries
-    .filter(item=>item.status!=='upcoming'&&item.status!=='in_progress'&&item.localDate>=shiftIsoDate(today,-RECENT_DAYS))
+    .filter(item=>item.status!=='upcoming'&&item.status!=='in_progress'&&item.localDate>shiftIsoDate(today,-RECENT_DAYS))
     .sort((left,right)=>right.localDate.localeCompare(left.localDate)||(right.finishedAt??'').localeCompare(left.finishedAt??'')||left.workoutName.localeCompare(right.workoutName))
     .slice(0,Math.max(0,LIST_LIMIT-active.length-upNext.length))
     .reverse();

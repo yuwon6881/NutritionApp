@@ -41,7 +41,7 @@ test('saved weigh-ins beyond the listed rows do not leave the sync notice or a p
   const card=page.locator('.weight-progress-card');
   await expect(activeSlide(card).locator('.energy-stats').getByText('Trend weight',{exact:true})).toBeVisible();
   await expect(page.getByText('Recent edits will update after sync.')).toHaveCount(0);
-  await expect(page.getByText('Pending sync')).toHaveCount(0);
+  await expect(page.getByText('Trend pending')).toHaveCount(0);
 });
 
 test('the weight card swipes between trend, scale, and both views with their own figures and chart',async({page})=>{
@@ -49,17 +49,17 @@ test('the weight card swipes between trend, scale, and both views with their own
   const card=page.locator('.weight-progress-card');
   const stats=(view:number)=>card.locator('.swipe-carousel-slide').nth(view).locator('.energy-stats dt');
   await expect(card.locator('.swipe-carousel-title')).toHaveText('Trend weight');
-  await expect(stats(0)).toHaveText(['Trend weight','Change in trend']);
+  await expect(stats(0)).toHaveText(['Trend weight','Change']);
   await expect(card.getByRole('img',{name:/^Trend weight chart across \d+ weigh-ins\.$/})).toBeVisible();
 
   await showView(card,1);
   await expect(card.locator('.swipe-carousel-title')).toHaveText('Scale weight');
-  await expect(stats(1)).toHaveText(['Average scale weight','Lowest','Highest']);
+  await expect(stats(1)).toHaveText(['Average weight','Lowest','Highest']);
   await expect(card.getByRole('img',{name:/^Scale weight chart across \d+ weigh-ins\.$/})).toBeVisible();
 
   await showView(card,2);
   await expect(card.locator('.swipe-carousel-title')).toHaveText('Trend and scale');
-  await expect(stats(2)).toHaveText(['Trend weight','Average scale weight','Change in trend']);
+  await expect(stats(2)).toHaveText(['Trend weight','Change','Scale average']);
   await expect(card.getByRole('img',{name:/^Scale and trend weight chart across \d+ weigh-ins\.$/})).toBeVisible();
 });
 
@@ -226,12 +226,12 @@ test('a newest weigh-in outside the trend holds the trend, says why, and moves n
       await expect(readout.locator('time')).toHaveAttribute('datetime',daysAgo(1));
       expect((await readout.boundingBox())!.height).toBeCloseTo(height,1);
     }
-    // In the list the reason takes a line of its own: the weight, change and menu stay where the row below has them.
+    // In the list the reason shares the change's line: the row is no taller, and all in it stands where the row below has it.
     const rows=page.locator('.weight-history-card .weigh-in-list .weigh-in-row');
-    await expect(rows.first().locator('.weigh-in-notes')).toContainText('Poor sleep');
+    await expect(rows.first().locator('.weigh-in-meta')).toContainText('Poor sleep');
     const place=(index:number)=>rows.nth(index).evaluate(row=>{
-      const top=row.getBoundingClientRect().top;
-      return ['.weigh-in-kg','.weigh-in-change','.weigh-in-actions'].flatMap(name=>{const box=row.querySelector(name)!.getBoundingClientRect();return [Math.round(box.left),Math.round(box.top-top)];});
+      const {top,height}=row.getBoundingClientRect();
+      return [Math.round(height),...['.weigh-in-kg','.weigh-in-change','.weigh-in-actions'].flatMap(name=>{const box=row.querySelector(name)!.getBoundingClientRect();return [Math.round(box.left),Math.round(box.top-top)];})];
     });
     expect(await place(0)).toEqual(await place(1));
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

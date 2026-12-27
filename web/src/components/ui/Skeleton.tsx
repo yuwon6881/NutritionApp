@@ -13,6 +13,16 @@ export function SkeletonBlock({width='100%',height=14,radius=8,className=''}:{wi
   return <span className={`skeleton-block ${className}`.trim()} aria-hidden="true" style={{width,height,borderRadius:radius,animationDelay:`${phase}ms`} as CSSProperties}/>;
 }
 
+/** A placeholder on a real line of text: the line, not the block, sets the height, at any text size. */
+export const SkeletonLine=({width,height=11}:{width:string|number;height?:number})=><SkeletonBlock width={width} height={height} className="skeleton-line"/>;
+
+/** The shape a trend line will have, before there is one to draw. */
+export const LineOutline=()=><svg className="line-outline" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0 30C12 32 20 21 32 23S52 14 64 17 84 7 100 9"/></svg>;
+
+/** Heights for columns still to come; they grow into the real ones. */
+const WAITING_HEIGHTS=[.5,.72,.42,.64,.8,.56,.34];
+export const waitingColumns=(dates:readonly string[])=>dates.map((date,index)=>({date,status:'waiting' as const,height:WAITING_HEIGHTS[index]}));
+
 /**
  * Placeholder for the Dashboard while the diary opens from this device or the server. It uses the real
  * card classes (the ring, a bar per macro, the goal and the tiles) so each card lands where its outline was.
@@ -35,15 +45,17 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
       <div className="glance">
         <div className="panel glance-tile glance-goal">
           <span className="glance-name">Goal</span>
-          <span className="glance-figure"><SkeletonBlock width={110} height={18}/></span>
+          <span className="glance-figure"><SkeletonLine width={110} height={18}/></span>
           <span className="goal-track"><span className="glance-track"/></span>
           <span className="goal-facts-row"><SkeletonBlock width="60%" height={32}/></span>
         </div>
         {GLANCE_TILES.map(([kind,name])=><div key={kind} className={`panel glance-tile glance-${kind}`}>
           <span className="glance-name">{name}</span>
-          <span className="glance-figure"><SkeletonBlock width={88} height={18}/></span>
-          <small className="glance-note"><SkeletonBlock width={112} height={11}/></small>
-          <span className="glance-plot"><span className="sparkline"/><span className="glance-foot"><SkeletonBlock width="100%" height={10}/></span></span>
+          <span className="glance-figure"><SkeletonLine width={96} height={18}/></span>
+          <small className="glance-note"><SkeletonLine width={128}/></small>
+          <span className="glance-plot">{kind==='weight'
+            ?<><span className="sparkline"><LineOutline/></span><span className="glance-foot"><small><SkeletonLine width={64} height={9}/></small></span></>
+            :<span className="glance-bars">{WAITING_HEIGHTS.map((height,index)=><span key={index} data-status="waiting"><span className="glance-column"><i style={{'--share':height} as CSSProperties}/></span><small>&nbsp;</small></span>)}</span>}</span>
         </div>)}
         <div className="panel glance-tile glance-body"><span className="glance-name">Body</span><span className="glance-measures"/></div>
       </div>
@@ -52,7 +64,7 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
 }
 
 const MACRO_TILES=['protein','carbs','fat'];
-const GLANCE_TILES=[['week','This week'],['weight','Weight'],['activity','Steps']] as const;
+const GLANCE_TILES=[['week','Last 7 days'],['weight','Trend weight'],['activity','Steps today']] as const;
 const TIMELINE_ROWS=[{title:'58%',energy:52},{title:'72%',energy:44},{title:'46%',energy:52}];
 
 /**

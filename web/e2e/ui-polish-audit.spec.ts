@@ -109,6 +109,10 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     await showView(energy,0);
     const energyStats=activeSlide(energy).locator('.energy-stats');
     await expect(energyStats.locator('dt')).toHaveText(['Average intake','Total balance','Complete days']);
+    // One figure leads, and the others stand beside it at reading size.
+    const sizes=await energyStats.locator('dd').evaluateAll(values=>values.map(value=>parseFloat(getComputedStyle(value).fontSize)));
+    expect(sizes[0]).toBeGreaterThan(sizes[1]*1.4);
+    expect(sizes[2]).toBe(sizes[1]);
     // The value leads, its label sits under it and the coverage note under that, without overlap.
     const balanceTile=energyStats.locator('> div').nth(1);
     const balanceNote=balanceTile.locator('> small');
@@ -121,8 +125,6 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
       if(width>=640){
         expect(dtBox.y,`Total balance label sits under its value at ${width}px`).toBeGreaterThan(ddBox.y);
         expect(noteBox.y,`Total balance note sits under its label at ${width}px`).toBeGreaterThanOrEqual(dtBox.y+dtBox.height-1);
-        const heights=await energyStats.locator('> div').evaluateAll(tiles=>tiles.map(t=>t.getBoundingClientRect().height));
-        expect(Math.max(...heights)-Math.min(...heights),`Energy stat tile heights match at ${width}px`).toBeLessThanOrEqual(2);
       }
     }
 

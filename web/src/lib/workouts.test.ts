@@ -30,6 +30,10 @@ describe('workoutPlan',()=>{
     expect(loose.items.map(item=>item.id)).toEqual(['Run','Swim']);
     expect(workoutPlan([],'2026-10-07')).toEqual({items:[],progress:null,next:null});
   });
+  it('keeps to today and the six days before it without a program',()=>{
+    const plan=workoutPlan([session('Week ago','completed',{localDate:'2026-09-30'}),session('Six days ago','completed',{localDate:'2026-10-01'})],'2026-10-07');
+    expect(plan.items.map(item=>item.id)).toEqual(['Six days ago']);
+  });
 });
 
 it('says when an app last answered in the person\'s own day, or nothing when that is unknown',()=>{

@@ -29,6 +29,8 @@ export function useProgressSummary(store:NutritionStore,period:ProgressPeriod,en
   return {
     summary:activeSummary,
     displayedPeriod:activeSummary?.period??period,
+    /** Another period's figures stand in while the asked one loads. A quiet refresh of the same period is not that. */
+    outdated:Boolean(activeSummary&&activeSummary.period!==period),
     error,
     loading:enabled&&(loading||(!cached&&!error)),
     retry:load

@@ -1,4 +1,4 @@
-import {ArrowRight,Calendar,Equal,Target,TrendingDown,TrendingUp} from 'lucide-react';
+import {ArrowRight,Calendar,Equal,TrendingDown,TrendingUp} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
 import type {CoachingSettings,GoalHistorySnapshot,Plan} from '../types';
 import {buildGoalHistory,currentEndKg,goalLabel,type GoalHistoryEntry} from '../lib/goalHistory';
@@ -17,7 +17,7 @@ export function GoalHistoryPanel({plans,history,settings,latestKg}:{plans:readon
     <div className="section-heading">
       <div><h2>Goal history</h2></div>
     </div>
-    {entries.length===0?<EmptyState icon={Target} title="No goals yet"/>:<div className="goal-history-list">
+    {entries.length===0?<EmptyState title="No goals yet"/>:<div className="goal-history-list">
       {entries.map((entry,index)=>{
         const isCurrent=entry.status==='active';
         const endKg=currentEndKg(entry,latestKg);

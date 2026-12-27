@@ -1,5 +1,4 @@
 import {useId,useMemo,useState} from 'react';
-import {Scale} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
 import {SegmentedControl} from './ui/SegmentedControl';
 import type {ProgressWeightPoint,WeightUnit} from '../types';
@@ -131,6 +130,6 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
       {view!=='scale'&&(!fixedView||view==='both')&&<li><span className="legend-line swatch-trend" aria-hidden="true"/>Trend</li>}
       {hasOutside&&view!=='trend'&&<li><span className="legend-dot swatch-outside" aria-hidden="true"/>Not in trend</li>}
       {band&&<li><span className="swatch-weight-maintenance" aria-hidden="true"/>Current maintenance range <strong>{rangeLabel}</strong></li>}
-    </ul>}</>:<EmptyState icon={Scale} title="No weigh-ins yet" description="Log your weight to see your trend here."/>}
+    </ul>}</>:<EmptyState plot="line" title="No weigh-ins yet" description="Your trend starts here."/>}
   </section>;
 }

@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {ChevronDown,CloudDownload,MoreHorizontal,Pencil,Scale,Trash2} from 'lucide-react';
+import {ChevronDown,CloudDownload,MoreHorizontal,Pencil,Trash2} from 'lucide-react';
 import type {ProgressSummary,Weight} from '../types';
 import {displayWeight,weightLabel,type unitsFor} from '../lib/units';
 import {readoutDate,shortDate,weekdayShort} from '../lib/format';
@@ -65,8 +65,6 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
       <div className="section-heading"><div><h2 id="latest-weigh-ins-title">Latest weigh-ins</h2></div></div>
       {editable.length?<><ul className="weigh-in-list">{shown.map(weight=>{
         const change=changeSincePrevious(comparisonSeries,weight.date,weight.kg,units.weight);
-        const context=weightContextLabel(weight.context);
-        const outlier=outliers.has(weight.date);
         const spoken=readoutDate(weight.date);
         return <li className="weigh-in-row" key={weight.id}>
           <time className="weigh-in-date" dateTime={weight.date}><strong>{shortDate(weight.date)}</strong> <span>{weekdayShort(weight.date)}</span></time>
@@ -75,13 +73,12 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
             {/* The source rides beside the value as an icon so every row keeps the same one-line change text. */}
             {weight.source==='google_health'&&<span className="weigh-in-source" title="From Google Health"><CloudDownload size={13} aria-hidden="true"/><span className="sr-only">, from Google Health</span></span>}
           </p>
-          {/* Only the earliest weigh-in ever recorded has nothing to compare with, so its place stays empty. */}
-          <p className="weigh-in-meta">{change!=null&&<WeighInChange change={change} unit={unit}/>}</p>
-          {/* A reason takes a line of its own, so the date, weight and change stand where every other row has them. */}
-          {(context||outlier)&&<p className="weigh-in-notes">
-            {context&&<WeighInContext context={weight.context} label={context}/>}
-            {outlier&&<WeighInOutsideTrend/>}
-          </p>}
+          {/* The line is there with or without words in it, and only the earliest weigh-in ever has no change to show. */}
+          <p className="weigh-in-meta">
+            {change!=null&&<WeighInChange change={change} unit={unit}/>}
+            {weight.context&&<WeighInContext context={weight.context}/>}
+            {outliers.has(weight.date)&&<WeighInOutsideTrend/>}
+          </p>
           <div className="weigh-in-actions">
             <Button variant="tertiary" size="icon" aria-label={`More actions for weigh-in from ${spoken}`} onClick={event=>{setMenuTarget({weight,trigger:event.currentTarget});setMenuOpen(true);}}><MoreHorizontal size={17} aria-hidden="true"/></Button>
           </div>
@@ -96,8 +93,8 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
         {hasHidden?<Button variant="secondary" aria-expanded={showAll} disabled={history.loading} onClick={showMore}><span>Show more</span><ChevronDown size={15} className="disclosure-chevron disclosure-chevron-static" aria-hidden="true"/></Button>
           :<Button variant="secondary" aria-expanded={showAll} onClick={()=>setShowAll(false)}><span>Show fewer</span><ChevronDown size={15} className="disclosure-chevron disclosure-chevron-static is-open" aria-hidden="true"/></Button>}
       </div>}</>
-      :<EmptyState icon={Scale} title="No weigh-ins in this period" description="Pick a longer period, or log a weigh-in to see it here." action={onLogWeight&&<Button variant="secondary" onClick={event=>onLogWeight(event.currentTarget)}>Add weigh-in</Button>}/>}
+      :<EmptyState title={summary.weight.previous?'No weigh-ins in this period':'Nothing here yet'} description={summary.weight.previous?'Pick a longer period or add one.':'Your weigh-ins are listed here.'} action={onLogWeight&&<Button variant="secondary" onClick={event=>onLogWeight(event.currentTarget)}>Add weigh-in</Button>}/>}
     </section>
-    <ActionSheet isOpen={menuOpen} onClose={()=>setMenuOpen(false)} restoreFocus={menuTarget?.trigger} title="Weigh-in" subtitle={menuTarget?readoutDate(menuTarget.weight.date):undefined} options={menuOptions}/>
+    <ActionSheet isOpen={menuOpen} onClose={()=>setMenuOpen(false)} restoreFocus={menuTarget?.trigger} title="Weigh-in" subtitle={menuTarget?[readoutDate(menuTarget.weight.date),weightContextLabel(menuTarget.weight.context)].filter(Boolean).join(' · '):undefined} options={menuOptions}/>
   </>;
 }

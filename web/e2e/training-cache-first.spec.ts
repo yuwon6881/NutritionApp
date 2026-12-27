@@ -74,7 +74,9 @@ for (const status of [503, 401, 403]) test(status === 503 ? 'an unavailable cach
     return route.fulfill({ json: { workoutConnected: true, workoutWarning: null, summaries: [] } });
   });
   await page.goto('/activity');
-  await expect(page.locator('.training-summary')).toContainText('No workouts');
+  // Out of reach is not the same as nothing planned, so a refusal is never read as an empty week.
+  await expect(page.locator('.training-summary')).toContainText(status === 503 ? 'No workouts' : 'Workout sync needs attention');
+  await expect(page.getByText('No workouts', { exact: true })).toHaveCount(status === 503 ? 1 : 0);
   await expect(page.getByText('Workout sync needs attention', { exact: true })).toHaveCount(status === 503 ? 0 : 1);
   expect(requests).toEqual(status === 503 ? [true, false] : [true]);
 });

@@ -9,8 +9,6 @@ const headers={Origin:origin,'X-Nutrition-Request':'1'};
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
 const current=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const daysAgo=(offset:number)=>{const day=new Date(`${current}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-offset);return day.toISOString().slice(0,10);};
-/** Days since Monday: offsets 0 through this one fall in the current Monday-based week. */
-const weekdayOffset=(new Date(`${current}T12:00:00Z`).getUTCDay()+6)%7;
 
 test.beforeAll(async({request})=>{
   const response=await signInApi(request,'insights-review');
@@ -43,12 +41,12 @@ test.beforeEach(async({context})=>{
 });
 
 for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark']] as const){
-  test(`${theme} ${width}: this week and weight trend insights`,async({page})=>{
+  test(`${theme} ${width}: the last seven days and weight trend insights`,async({page})=>{
     await page.setViewportSize({width,height:900});
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
     await page.goto('/energy');
-    const week=page.getByRole('group',{name:'Days this week'});
+    const week=page.getByRole('group',{name:'Last 7 days'});
     const days=week.getByRole('button');
     await expect(days).toHaveCount(7);
     const card=page.locator('.week-nutrition');
@@ -59,11 +57,12 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
       cardHeight:element.closest('.week-nutrition')!.getBoundingClientRect().height
     }));
 
-    // The card opens on the average of the week's past logged days, with today boxed but not selected.
-    // On Monday there is nothing to average yet, so it opens on today.
+    // Today is the last of the seven, whatever weekday it is, and the six days before it are all there.
+    expect(await days.evaluateAll(buttons=>buttons.map(button=>button.getAttribute('data-selection-key')))).toEqual([6,5,4,3,2,1,0].map(daysAgo));
+    // The card opens on the average of the finished logged days, with today boxed but not selected.
     const pressed=days.and(page.locator('[aria-pressed="true"]'));
-    await expect(pressed).toHaveCount(weekdayOffset>0?0:1);
-    await expect(caption).toHaveText(weekdayOffset>0?'Daily average':'Today');
+    await expect(pressed).toHaveCount(0);
+    await expect(caption).toHaveText('Daily average');
     const initialLayout=await weekLayout();
     const todayButton=week.locator(`[data-selection-key="${current}"]`);
     await expect(todayButton).toHaveAttribute('data-today','true');
@@ -74,29 +73,21 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect(caption).toHaveText('Today');
     await expect(card.locator('.week-nutrition-figure.calories strong')).toHaveText('380');
 
-    if(weekdayOffset>0){
-      // The plan was accepted today, so earlier days have intake but no target to compare against.
-      const monday=week.locator(`[data-selection-key="${daysAgo(weekdayOffset)}"]`);
-      await expect(monday).toHaveAccessibleName(new RegExp(`^${longDate(daysAgo(weekdayOffset))}: 380 of no target`));
-      await monday.click();
-      await expect(monday).toHaveAttribute('aria-pressed','true');
-      await expect(caption).toHaveText(`${weekdayShort(daysAgo(weekdayOffset))}, ${shortDate(daysAgo(weekdayOffset))}`);
-      await expect(card.locator('.week-nutrition-figure.calories small')).toHaveText('kcal');
-      // Selecting the same day again shows the average of the week's past logged days.
-      await monday.click();
-      await expect(pressed).toHaveCount(0);
-      await expect(caption).toHaveText('Daily average');
-      await expect(card.locator('.week-nutrition-figure.calories strong')).toHaveText('380');
-    }else{
-      await todayButton.click();
-      await expect(caption).toHaveText('Today');
-    }
+    // The plan was accepted today, so earlier days have intake but no target to compare against.
+    const yesterday=week.locator(`[data-selection-key="${daysAgo(1)}"]`);
+    await expect(yesterday).toHaveAccessibleName(new RegExp(`^${longDate(daysAgo(1))}: 380 of no target`));
+    await yesterday.click();
+    await expect(yesterday).toHaveAttribute('aria-pressed','true');
+    await expect(caption).toHaveText(`${weekdayShort(daysAgo(1))}, ${shortDate(daysAgo(1))}`);
+    await expect(card.locator('.week-nutrition-figure.calories small')).toHaveText('kcal');
+    // Selecting the same day again shows the average.
+    await yesterday.click();
+    await expect(pressed).toHaveCount(0);
+    await expect(caption).toHaveText('Daily average');
+    await expect(card.locator('.week-nutrition-figure.calories strong')).toHaveText('380');
     const selectedLayout=await weekLayout();
     expect(selectedLayout.chartTop).toBeCloseTo(initialLayout.chartTop,1);
     expect(selectedLayout.cardHeight).toBeCloseTo(initialLayout.cardHeight,1);
-    if(weekdayOffset<6){
-      await expect(week.locator(`[data-selection-key="${daysAgo(weekdayOffset-6)}"]`)).toHaveAttribute('data-status','future');
-    }
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
     // Every day is at least a 44 px target at every width.
     for(const box of await days.evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().toJSON())))expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(44);
@@ -122,7 +113,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     const stat=(slide:Locator,label:string)=>slide.locator('.energy-stats > div').filter({hasText:label}).locator('dd');
     const trendSlide=carousel.getByRole('group',{name:'Trend weight, 1 of 3'});
     await expect(stat(trendSlide,'Trend weight')).toHaveText(figure);
-    await expect(stat(trendSlide,'Change in trend')).toHaveText(figure);
+    await expect(stat(trendSlide,'Change')).toHaveText(figure);
     await expect(trendSlide.locator('.weight-chart-panel')).toBeVisible();
     // Phones swipe the track; from 640 px the tests use the named tabs.
     const showView=async(index:number,name:string)=>{
@@ -133,7 +124,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     };
     await showView(1,'Scale weight');
     const scaleSlide=carousel.getByRole('group',{name:'Scale weight, 2 of 3'});
-    await expect(stat(scaleSlide,'Average scale weight')).toHaveText(figure);
+    await expect(stat(scaleSlide,'Average weight')).toHaveText(figure);
     await expect(stat(scaleSlide,'Lowest')).toHaveText(/^80(\.0)? kg$/);
     await expect(stat(scaleSlide,'Highest')).toHaveText(/^81(\.0)? kg$/);
     await showView(2,'Trend and scale');
@@ -148,15 +139,15 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     const metaBox=await firstRow.locator('.weigh-in-meta').boundingBox();
     expect(kgBox).not.toBeNull();
     expect(metaBox).not.toBeNull();
-    // The change follows its weight on one line at every width.
-    expect(metaBox!.x).toBeGreaterThanOrEqual(kgBox!.x+kgBox!.width-1);
-    expect(Math.abs((kgBox!.y+kgBox!.height/2)-(metaBox!.y+metaBox!.height/2))).toBeLessThanOrEqual(6);
+    // The change stands under its weight, on the same edge, at every width.
+    expect(Math.abs(metaBox!.x-kgBox!.x)).toBeLessThanOrEqual(1);
+    expect(metaBox!.y).toBeGreaterThanOrEqual(kgBox!.y+kgBox!.height-1);
 
-    // Selecting Last week still shows a change badge on the earliest row because the prior weigh-in precedes the period.
+    // Selecting the last seven days still shows a change badge on the earliest row because the prior weigh-in precedes the period.
     const periodSelect=weight.getByRole('button',{name:/Weight history period/i}).or(weight.getByLabel('Weight history period'));
     await weight.scrollIntoViewIfNeeded();
     await periodSelect.first().click();
-    await page.getByRole('option',{name:'Last week',exact:true}).click();
+    await page.getByRole('option',{name:'Last 7 days',exact:true}).click();
     await history.scrollIntoViewIfNeeded();
     await expect(history.locator('.weigh-in-list .weigh-in-row')).toHaveCount(7);
     await expect(history.locator('.weigh-in-list .weigh-in-row').last().locator('.weigh-in-change')).toBeVisible();
@@ -167,7 +158,7 @@ test('reduced motion shows the week bars at once',async({browser})=>{
   const context=await browser.newContext({baseURL:origin,reducedMotion:'reduce',storageState:session});
   const page=await context.newPage();
   await page.goto('/energy');
-  await expect(page.getByRole('group',{name:'Days this week'}).getByRole('button')).toHaveCount(7);
+  await expect(page.getByRole('group',{name:'Last 7 days'}).getByRole('button')).toHaveCount(7);
   expect(await page.locator('.week-nutrition').evaluate(element=>element.getAnimations({subtree:true}).length)).toBe(0);
   await context.close();
 });

@@ -1,5 +1,4 @@
 import {useId,useState} from 'react';
-import {Flame} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
 import type {NutritionStore} from '../useNutritionStore';
 import type {ProgressSummary} from '../types';
@@ -14,7 +13,7 @@ import {BalanceChart,IntakeChart} from './EnergyBalanceCharts';
 import {EnergyReadout,type EnergyView} from './EnergyReadout';
 import {EnergyStats} from './EnergyStats';
 import {SkeletonBlock,SkeletonRegion} from './ui/Skeleton';
-import {SkeletonChart,SkeletonReadout,SkeletonStats} from './ui/ChartSkeletons';
+import {SkeletonChart,SkeletonLegend,SkeletonReadout,SkeletonStats} from './ui/ChartSkeletons';
 
 const groupingSingular={daily:'day',weekly:'week',monthly:'month'} as const;
 const groupingPlural={daily:'days',weekly:'weeks',monthly:'months'} as const;
@@ -48,10 +47,12 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
   return <section className="panel energy-history">
     {!fixedView&&<div className="section-heading"><div><h2>Energy balance</h2>{summary?<p>{dateSpan(summary.start,summary.end)}</p>:<SkeletonBlock width={150} height={12} className="skeleton-subtitle"/>}</div></div>}
     {!summary&&!error&&<SkeletonRegion label="Loading energy balance…">
-      <SkeletonStats/>
-      <SkeletonReadout cells={3}/>
+      <SkeletonStats long/>
+      <SkeletonReadout cells={3} energy/>
       <SkeletonChart height={206}/>
+      <SkeletonLegend/>
     </SkeletonRegion>}
+    {!summary&&error&&<EmptyState plot="bars" title="Not available right now" description="Your diary is safe. Retry the connection above."/>}
     {summary&&<>
       {hasIntake&&<EnergyStats stats={stats} energyUnit={units.energy}/>}
       {grouped&&drawable&&<SegmentedControl<'average'|'total'> quiet id={readoutId+'-mode'} label="Chart values" value={mode} onChange={setMode} options={[{value:'average',label:'Daily averages'},{value:'total',label:'Totals'}]}/>}
@@ -84,8 +85,8 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
           </ul>
         </div>}
       </div>:view==='balance'&&hasIntake
-        ?<EmptyState icon={Flame} title="No balance yet" description="A balance needs a finished day of logging and a maintenance estimate."/>
-        :<EmptyState icon={Flame} title="Nothing logged in this period" description="Log food to compare intake with maintenance."/>}
+        ?<EmptyState plot="bars" title="No balance yet" description="It needs one finished day and a maintenance estimate."/>
+        :<EmptyState plot="bars" title="Nothing logged in this period" description="Food you log shows here."/>}
     </>}
   </section>;
 }

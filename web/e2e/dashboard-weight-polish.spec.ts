@@ -72,7 +72,7 @@ test('the Energy card loads into a chart-shaped placeholder, not a line of text'
   const placeholder=slide.locator('.energy-history .skeleton-chart');
   try{
     await expect(placeholder).toBeVisible();
-    await expect(slide.locator('.energy-history .skeleton-stats')).toBeVisible();
+    await expect(slide.locator('.energy-history .energy-stats .skeleton-block').first()).toBeVisible();
     await expect(page.getByText('Loading…',{exact:true})).toHaveCount(0);
     await expect(card.getByRole('heading',{name:'Progress',exact:true})).toBeVisible();
   }finally{

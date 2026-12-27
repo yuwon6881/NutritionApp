@@ -5,16 +5,17 @@ import type {AppState,EnergyUnit,GoalProgress,ProgressPeriod} from '../../types'
 import {goalGlance,goalLine,trendLine,weekBars,wholePercent} from '../../lib/dashboardGlance';
 import {number,shortDate} from '../../lib/format';
 import {calculateKnownDayAverage,getTodayStepCount,useGoogleHealth} from '../../lib/googleHealth';
-import {shiftIsoDate,weekdayIndex} from '../../lib/loggingCalendar';
+import {weekdayIndex} from '../../lib/loggingCalendar';
 import {aimAt} from '../../lib/pageTarget';
 import {progressPeriodLabel} from '../../lib/progress';
 import {displayEnergy,displayWeight,energyLabel,signedWeight,unitsFor,weightLabel} from '../../lib/units';
-import {weekAverage,weekNutrition} from '../../lib/weekNutrition';
+import {lastSevenDays,weekAverage,weekNutrition} from '../../lib/weekNutrition';
 import {workoutPlan} from '../../lib/workouts';
 import {Button} from '../ui/Button';
 import {RangeTrack} from '../ui/RangeTrack';
-import {SkeletonBlock} from '../ui/Skeleton';
+import {LineOutline,SkeletonLine,waitingColumns} from '../ui/Skeleton';
 import {Sparkline} from '../ui/Sparkline';
+import {useArrived} from '../ui/useArrived';
 import {WorkoutSegments} from '../WorkoutSegments';
 import {BodyTile} from './BodyTile';
 import type {Detail} from './DetailPage';
@@ -24,51 +25,61 @@ import './glance.css';
 /**
  * One measure at a glance: its name, one figure, one line on how that compares, and a small picture without
  * axes. The whole tile opens the page that holds the rest, and its spoken name carries what the picture shows.
+ * While it waits, the figure and line are outlines on the same lines; with nothing to show, words say so.
  */
-function Tile({kind,name,figure,unit,note,label,attention=false,words=false,onOpen,children}:{kind:string;name:string;figure?:ReactNode;unit?:string;note?:ReactNode;label:string;attention?:boolean;words?:boolean;onOpen:()=>void;children?:ReactNode}){
-  return <Button presentation="plain" className={`panel glance-tile glance-${kind}`} aria-label={`${label}. Open details`} onClick={onOpen}>
+function Tile({kind,name,figure,unit,note,label,attention=false,words=false,waiting=false,onOpen,children}:{kind:string;name:string;figure?:ReactNode;unit?:string;note?:ReactNode;label:string;attention?:boolean;words?:boolean;waiting?:boolean;onOpen:()=>void;children?:ReactNode}){
+  const arrived=useArrived(waiting);
+  return <Button presentation="plain" className={`panel glance-tile glance-${kind}`} aria-label={`${waiting?`${name}: loading`:label}. Open details`} aria-busy={waiting||undefined} data-arrived={arrived} onClick={onOpen}>
     <span className="glance-name">{name}{attention&&<span className="glance-dot" aria-hidden="true"/>}<ChevronRight size={16} aria-hidden="true"/></span>
-    {figure!=null&&<span className={words?'glance-figure glance-words':'glance-figure'}><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}</span>}
-    {note!=null&&<small className="glance-note">{note}</small>}
+    <span className={words?'glance-figure glance-words':'glance-figure'}>{waiting?<SkeletonLine width={96} height={18}/>:<><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}</>}</span>
+    <small className="glance-note">{waiting?<SkeletonLine width={128}/>:note}</small>
     {children&&<span className="glance-plot" aria-hidden="true">{children}</span>}
   </Button>;
 }
 
-/** Holds a figure's place while it loads, without making its line any taller. */
-const waiting=<SkeletonBlock width={72} height={18}/>;
+const NOT_AVAILABLE={words:true,figure:'Not available',note:'Check your connection'} as const;
 
 const share=(name:string,value:number)=>({[name]:value} as CSSProperties);
 const LETTERS=['M','T','W','T','F','S','S'];
 const letter=(date:string)=>LETTERS[weekdayIndex(date)];
 
+/** The last seven days as columns over their letters, today last. Outlines grow into the real heights once those are known. */
+function Columns({days,current}:{days:readonly {date:string;status:string;height:number;target?:number|null}[];current:string}){
+  return <span className="glance-bars">{days.map(day=><span key={day.date} data-status={day.status} data-today={day.date===current||undefined}>
+    <span className="glance-column">
+      <i style={share('--share',day.height)}/>
+      {day.target!=null&&<b style={share('--target',day.target)}/>}
+    </span>
+    <small>{letter(day.date)}</small>
+  </span>)}</span>;
+}
+
 function WeekTile({state,current,energyUnit,checkInDue,onOpen}:{state:AppState;current:string;energyUnit:EnergyUnit;checkInDue:boolean;onOpen:()=>void}){
   const week=weekNutrition(state,current,checkInDue?current:undefined);
   const average=weekAverage(week,current);
   const unit=energyLabel(energyUnit);
-  const logged=average.days>0;
-  const figure=logged?displayEnergy(average.intake.calories,energyUnit):'—';
+  const soFar=week.at(-1)!.intake.calories;
   const gap=average.intake.calories==null||average.target.calories==null?null:average.intake.calories-average.target.calories;
   const size=gap==null?'0':displayEnergy(Math.abs(gap),energyUnit);
-  const note=!logged?'Nothing logged yet':gap==null?'':size==='0'?'On target':`${size} ${gap<0?'under':'over'} target`;
-  return <Tile kind="week" name="This week" figure={figure} unit={logged?`${unit} a day`:undefined} note={note} onOpen={onOpen}
-    label={logged?`This week: ${figure} ${unit} a day on average${average.target.calories==null?'':`, target ${displayEnergy(average.target.calories,energyUnit)}`}`:'This week: nothing logged yet'}>
-    <span className="glance-bars">{weekBars(week).map(day=><span key={day.date} data-status={day.status} data-today={day.date===current||undefined}>
-      <span className="glance-column">
-        <i style={share('--share',day.height)}/>
-        {day.target!=null&&<b style={share('--target',day.target)}/>}
-      </span>
-      <small>{letter(day.date)}</small>
-    </span>)}</span>
-  </Tile>;
+  const figure=displayEnergy(average.intake.calories,energyUnit);
+  const shown=average.days>0
+    ?{figure,unit:`${unit} a day`,note:gap==null?'':size==='0'?'On target':`${size} ${gap<0?'under':'over'} target`,
+      label:`${figure} ${unit} a day on average${average.target.calories==null?'':`, target ${displayEnergy(average.target.calories,energyUnit)}`}`}
+    // Today alone has no average yet, so it speaks for itself.
+    :soFar?{figure:displayEnergy(soFar,energyUnit),unit:`${unit} today`,note:'Average from tomorrow',label:`${displayEnergy(soFar,energyUnit)} ${unit} today`}
+    :{words:true,figure:'Nothing logged yet',note:'Food you log shows here',label:'nothing logged yet'};
+  return <Tile kind="week" name="Last 7 days" {...shown} label={`Last 7 days: ${shown.label}`} onOpen={onOpen}><Columns days={weekBars(week)} current={current}/></Tile>;
 }
 
-const PERIOD_WORDS:Record<ProgressPeriod,string>={week:'last week',month:'last month','six-months':'in 6 months',year:'in a year',all:'since the start'};
+const PERIOD_WORDS:Record<ProgressPeriod,string>={week:'in 7 days',month:'last month','six-months':'in 6 months',year:'in a year',all:'since the start'};
 
 function WeightTile({store,current,progress,onOpen}:{store:NutritionStore;current:string;progress:WeightProgress;onOpen:()=>void}){
   const units=unitsFor(store.state!.settings);
   const unit=weightLabel(units.weight);
   const {summary}=progress;
-  if(!summary&&!progress.error)return <Tile kind="weight" name="Weight" figure={waiting} note="" label="Weight: loading" onOpen={onOpen}/>;
+  if(!summary&&!progress.error)return <Tile kind="weight" name="Trend weight" waiting label="" onOpen={onOpen}>
+    <span className="sparkline"><LineOutline/></span><span className="glance-foot"><small><SkeletonLine width={64} height={9}/></small></span>
+  </Tile>;
   const stats=summary?.weight.statistics;
   // An edit that has not reached the server leaves the trend unknown, so the scale speaks for the moment.
   const trend=stats&&!stats.trendPending?stats.latestTrendKg:null;
@@ -78,37 +89,36 @@ function WeightTile({store,current,progress,onOpen}:{store:NutritionStore;curren
   const name=trend==null?'Weight':'Trend weight';
   const moved=trend==null||stats?.trendChangeKg==null?null:`${signedWeight(stats.trendChangeKg,units.weight)} ${unit}`;
   const scale=series.filter(point=>point.scaleKg!=null).at(-1);
-  const note=value==null?summary?'No weigh-ins yet':'Not available':moved?`${moved} ${PERIOD_WORDS[summary!.period]}`:'';
-  return <Tile kind="weight" name={name} figure={displayWeight(value,units.weight,1)} unit={value==null?undefined:unit} note={note} onOpen={onOpen}
-    label={value==null?'Weight: no weigh-ins to show':`${name}: ${displayWeight(value,units.weight,1)} ${unit}${moved?`, ${moved} over ${progressPeriodLabel(summary!.period).toLowerCase()}`:''}`}>
-    {line.length>0&&<>
-      <Sparkline points={line}/>
-      {scale&&<span className="glance-foot"><small>Scale {displayWeight(scale.scaleKg,units.weight,1)} {unit}</small><small>{scale.date===current?'Today':shortDate(scale.date)}</small></span>}
-    </>}
+  const kg=displayWeight(value,units.weight,1);
+  const shown=value!=null?{figure:kg,unit,note:moved?`${moved} ${PERIOD_WORDS[summary!.period]}`:trend==null?'Latest weigh-in':''}
+    :summary?{words:true,figure:'No weigh-ins yet',note:'Your trend starts here'}:NOT_AVAILABLE;
+  return <Tile kind="weight" name={name} {...shown} onOpen={onOpen}
+    label={value==null?`Weight: ${shown.figure.toLowerCase()}`:`${name}: ${kg} ${unit}${moved?`, ${moved} over ${progressPeriodLabel(summary!.period).toLowerCase()}`:''}`}>
+    {line.length>0?<Sparkline points={line}/>:<span className="sparkline is-empty"><LineOutline/></span>}
+    {scale&&trend!=null&&<span className="glance-foot"><small>Scale {displayWeight(scale.scaleKg,units.weight,1)} {unit}</small><small>{scale.date===current?'Today':shortDate(scale.date)}</small></span>}
   </Tile>;
 }
 
-const STEP_DAYS=7;
-
 function StepsTile({store,current,onOpen}:{store:NutritionStore;current:string;onOpen:()=>void}){
-  const {state:health,loading}=useGoogleHealth();
+  const {state:health,loading,failed}=useGoogleHealth();
   const linked=health.status==='connected'||health.status==='reconnect_required';
-  if(!linked){
-    // Without steps the page behind the tile is still where activity is connected.
-    const label=store.state!.workoutConnected||loading?'Steps':'Activity';
-    return <Tile kind="activity" name={label} figure={loading?waiting:'—'} note={loading?'':'Not connected'} label={`${label}${loading?'':': not connected'}`} onOpen={onOpen}/>;
-  }
-  const count=getTodayStepCount(health.days,current);
-  const average=calculateKnownDayAverage(health.days,current);
-  const days=Array.from({length:STEP_DAYS},(_,index)=>shiftIsoDate(current,index+1-STEP_DAYS)).map(date=>({date,count:getTodayStepCount(health.days,date)}));
-  const top=Math.max(1,...days.map(day=>day.count??0));
-  const attention=health.status==='reconnect_required'||Boolean(health.warningMessage)||health.freshness==='stale';
-  return <Tile kind="activity" name="Steps today" figure={number(count)} note={average==null?'':`${number(average)} daily average`} attention={attention} onOpen={onOpen}
-    label={`Steps today: ${count==null?'none recorded yet':number(count)}${attention?', needs attention':''}`}>
-    <span className="glance-bars">{days.map(day=><span key={day.date} data-status={day.count==null?'missing':'known'} data-today={day.date===current||undefined}>
-      <span className="glance-column"><i style={share('--share',(day.count??0)/top)}/></span>
-      <small>{letter(day.date)}</small>
-    </span>)}</span>
+  const dates=lastSevenDays(current);
+  const waiting=!linked&&loading;
+  const days=dates.map(date=>({date,count:getTodayStepCount(health.days,date)}));
+  const known=days.flatMap(day=>day.count==null?[]:[day.count]);
+  const top=Math.max(1,...known);
+  const columns=waiting?waitingColumns(dates):days.map(({date,count})=>({date,status:count==null?'missing':'known',height:(count??0)/top}));
+  const average=calculateKnownDayAverage(days,current);
+  const count=days.at(-1)!.count;
+  const attention=linked&&(health.status==='reconnect_required'||Boolean(health.warningMessage)||health.freshness==='stale');
+  // Without steps the page behind the tile is still where activity is connected.
+  const name=waiting||linked?'Steps today':store.state!.workoutConnected?'Steps':'Activity';
+  const shown=!linked?failed?NOT_AVAILABLE:{words:true,figure:'Not connected',note:'Connect Google Health'}
+    :known.length?{figure:number(count),note:average==null?'':`${number(average)} daily average`}
+    :{words:true,figure:'No steps yet',note:'Waiting for a sync'};
+  return <Tile kind="activity" name={name} {...(waiting?{}:shown)} waiting={waiting} attention={attention} onOpen={onOpen}
+    label={`${name}: ${known.length&&linked?count==null?'none recorded yet':number(count):shown.figure!.toLowerCase()}${attention?', needs attention':''}`}>
+    <Columns days={columns} current={current}/>
   </Tile>;
 }
 
@@ -117,17 +127,19 @@ function WorkoutsTile({store,current,onOpen}:{store:NutritionStore;current:strin
   useEffect(()=>{void loadWorkouts?.();},[loadWorkouts]);
   const state=store.state!;
   const {items,progress,next}=workoutPlan(state.trainingSummaries??[],current);
-  const settled=store.trainingResolved||Boolean(state.trainingSyncedAt)||items.length>0;
   const open=()=>{aimAt('workouts');onOpen();};
-  if(!items.length)return <Tile kind="workouts" name="Workouts" words figure={settled?'None planned':waiting} note={settled?'Nothing in the past 7 days':''} label={settled?'Workouts: none planned':'Workouts: loading'} onOpen={open}/>;
-  const figure=next?.workoutName??(progress?'All done':items.at(-1)!.workoutName);
-  const note=next?next.status==='in_progress'?'In progress':'Up next':progress?'Nothing left this week':`Done ${shortDate(items.at(-1)!.localDate)}`;
+  const waiting=!items.length&&!store.trainingResolved&&!state.trainingSyncedAt&&!store.trainingError;
   const count=progress?`${progress.done} of ${progress.total} done`:'';
-  return <Tile kind="workouts" name="Workouts" words figure={figure} note={note} label={`Workouts: ${figure}, ${note.toLowerCase()}${count?`, ${count}`:''}`} onOpen={open}>
-    {progress&&<>
-      <WorkoutSegments items={items}/>
-      <small>{count}</small>
-    </>}
+  const shown=items.length?{
+    figure:next?.workoutName??(progress?'All done':items.at(-1)!.workoutName),
+    note:next?next.status==='in_progress'?'In progress':'Up next':progress?'Nothing left this week':`Done ${shortDate(items.at(-1)!.localDate)}`}
+    :store.trainingError?NOT_AVAILABLE:{figure:'None planned',note:'Nothing in the last 7 days'};
+  return <Tile kind="workouts" name="Workouts" words {...shown} waiting={waiting} onOpen={open}
+    label={`Workouts: ${items.length?`${shown.figure}, ${shown.note.toLowerCase()}`:shown.figure.toLowerCase()}${count?`, ${count}`:''}`}>
+    {waiting?<><span className="workout-segments">{[0,1,2,3].map(index=><i key={index} className="skeleton-block"/>)}</span><small><SkeletonLine width={64}/></small></>
+      :progress?<><WorkoutSegments items={items}/><small>{count}</small></>
+      // An unbroken track: no days are planned to count.
+      :!items.length&&<span className="workout-segments"><i/></span>}
   </Tile>;
 }
 

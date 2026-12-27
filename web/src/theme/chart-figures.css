@@ -1,40 +1,39 @@
 /* Chart cards: the period's figures, the readout of one selected point, and the row that names the
    plot's unit and dates. Semantic tokens only. */
 
-/* Period figures (ChartStats.tsx): no rule above or below them, because the readout under them is a tile.
-   The same row as .figure-row, written as a plain list. The list
-   measures itself, so a number is never broken and a narrow card stacks every unit alike. */
-.energy-stats{container-type:inline-size;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min-content,1fr);margin:0;padding:2px 0 16px}
-.energy-stats>div{display:flex;flex-direction:column;gap:3px;min-width:0;padding-inline:14px 8px;border-inline-start:1px solid var(--border)}
-.energy-stats>div:first-child{padding-inline-start:0;border-inline-start:0}
-.energy-stats dt,.energy-stats small{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:500;line-height:1.3}
-.energy-stats dd{order:-1;margin:0 0 1px;color:var(--ink-strong);font-size:clamp(1.125rem,6.2cqi,1.5rem);font-weight:740;letter-spacing:-.035em;line-height:1.05}
-.energy-stat-value{white-space:nowrap}
-.energy-stats .unit{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:520;letter-spacing:0;white-space:nowrap}
+/* Period figures (ChartStats.tsx): the first one leads, and the rest stand beside it at reading size, so a card has
+   one big number. Their first lines share a baseline. */
+.energy-stats{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 28px;margin:0;padding:0 0 16px}
+.energy-stats>div{display:flex;flex-direction:column;min-width:0}
+.energy-stats>div:first-child{margin-inline-end:auto}
+.energy-stats dt,.energy-stats small{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:500;line-height:1.4}
+.energy-stats dd{order:-1;margin:0;color:var(--ink-strong);font-size:var(--text-base);font-weight:650;letter-spacing:-.01em;line-height:1.4;white-space:nowrap}
+.energy-stats>div:first-child dd{font-size:var(--text-2xl);font-weight:740;letter-spacing:-.035em;line-height:1.25}
+.energy-stats .unit{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:500;letter-spacing:0}
 .energy-stats .is-surplus dd{color:var(--energy)}
-@container (max-width:27rem){
-  .energy-stats dt,.energy-stats small{font-size:var(--text-xs)}
-  .energy-stats .unit{font-size:var(--text-xs)}
-  .energy-stats [data-stacked] .unit{display:block;margin-top:4px;line-height:1.2}
-  .energy-stats .chart-stat-since{display:block}
+@media(max-width:639px){
+  .energy-stats{gap:6px 18px}
+  .energy-stats dt,.energy-stats small,.energy-stats .unit{font-size:var(--text-xs)}
 }
-/* Enlarged text: the figures stack instead of running past the card. */
-@container (max-width:13em){.energy-stats>div,.energy-stats>div:first-child{grid-column:1;padding:6px 0;border-inline-start:0}}
+/* Energy figures are too long for three on a small phone's line, so the first takes one of its own. */
+@media(max-width:389px){.energy-stats[data-long]>div:first-child{flex-basis:100%}}
 .energy-stats+.segmented-control{margin-top:14px}
 
 /* Readout of the selected point: the day and what is known about it, then its figures in fixed cells,
    so another selection never moves the chart. */
-.chart-readout.energy-readout{display:grid;gap:8px;align-items:stretch;min-height:0;margin:0;padding:12px 14px;border:0;border-radius:var(--radius-control);background:var(--muted)}
+.chart-readout.energy-readout{container:readout/inline-size;display:grid;gap:8px;align-items:stretch;min-height:0;margin:0;padding:10px 14px;border:0;border-radius:var(--radius-control);background:var(--muted)}
 .energy-readout-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:calc(var(--text-sm)*2.6)}
 /* What is known about the day, in plain words on the trailing edge. It may take two lines, and the head always has
    room for them, so the date stays where it is. */
 .energy-readout-status{min-width:0;color:var(--muted-foreground);font-size:var(--text-sm);font-weight:550;line-height:1.3;text-align:end;text-wrap:balance;font-variant-numeric:tabular-nums}
 .energy-readout-cells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min-content,1fr);margin:0}
+/* At the largest text sizes three cells no longer fit on a phone's line, so they stand two and one. */
+@container readout (max-width:12rem){.energy-readout-cells{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .energy-readout-cells>div{display:grid;align-content:start;gap:3px;min-width:0;padding:4px 16px 4px 0}
 .energy-readout-cells>div+div{padding-inline-start:16px;box-shadow:inset 1px 0 0 var(--border)}
-.energy-readout-cells dt{display:flex;align-items:center;gap:6px;font-size:var(--text-sm);font-weight:600;line-height:1.35;color:var(--muted-foreground);white-space:nowrap}
-.energy-readout-cells dd{margin:0;font-size:var(--text-xl);line-height:1.25;font-weight:700;letter-spacing:-.02em;color:var(--ink-strong);white-space:nowrap}
-.energy-readout-cells dd .unit{font-size:var(--text-sm);font-weight:500;letter-spacing:0;color:var(--muted-foreground)}
+.energy-readout-cells dt{display:flex;align-items:center;gap:6px;font-size:var(--text-sm);font-weight:500;line-height:1.35;color:var(--muted-foreground);white-space:nowrap}
+.energy-readout-cells dd{margin:0;font-size:var(--text-base);line-height:1.35;font-weight:650;letter-spacing:-.01em;color:var(--ink-strong);white-space:nowrap}
+.energy-readout-cells dd .unit{font-size:var(--text-xs);font-weight:500;letter-spacing:0;color:var(--muted-foreground)}
 .energy-readout-cells .is-unknown{color:var(--muted-foreground)}
 .energy-readout-cells .is-surplus dd,.energy-readout-cells .is-deficit dd{color:var(--energy)}
 .energy-readout-cells small{min-height:1.35em;font-size:var(--text-sm);line-height:1.35;color:var(--muted-foreground)}
@@ -45,12 +44,11 @@
   .energy-readout-cells>div+div{padding-inline-start:12px}
   .energy-readout-cells dt{gap:5px;font-size:var(--text-xs)}
   .energy-readout-cells .legend-line{width:12px}
-  .energy-readout-cells dd{font-size:var(--text-lg)}
   .energy-readout-cells small{font-size:var(--text-xs)}
   /* Energy figures run to six characters, so every unit takes the line under its figure. The cells
      hold room for the unit, and for the count of days under a week or month. */
-  .energy-readout-cells.is-energy{min-height:3.95rem}
-  .energy-readout-cells.has-notes{min-height:4.85rem}
+  .energy-readout-cells.is-energy{min-height:3.7rem}
+  .energy-readout-cells.has-notes{min-height:4.7rem}
   .energy-readout-cells.is-energy dd .unit{display:block;font-size:var(--text-xs);line-height:1.3}
 }
 /* The narrowest phones keep the names whole; the key under the chart still shows each mark. */
@@ -60,11 +58,11 @@
 }
 
 /* One figure needs no cells: the day and its status on the left, the figure on the trailing edge. */
-.chart-readout.chart-readout-single{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;min-height:60px;margin:0;padding:10px 14px;border:0;border-radius:var(--radius-control);background:var(--muted)}
+.chart-readout.chart-readout-single{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin:0;padding:8px 14px;border:0;border-radius:var(--radius-control);background:var(--muted)}
 .chart-readout-when{display:grid;gap:2px;min-width:0}
 .chart-readout-detail{min-height:1.4em;font-size:var(--text-sm);line-height:1.4;color:var(--muted-foreground)}
 .chart-readout-single dl,.chart-readout-single dd{margin:0}
-.chart-readout-single dd{color:var(--ink-strong);font-size:var(--text-xl);font-weight:700;letter-spacing:-.02em;line-height:1.25;text-align:end;white-space:nowrap}
+.chart-readout-single dd{color:var(--ink-strong);font-size:var(--text-body);font-weight:650;letter-spacing:-.01em;line-height:1.35;text-align:end;white-space:nowrap}
 .chart-readout-single dd small{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:500;letter-spacing:0}
 .chart-readout-single dd.is-absent{color:var(--muted-foreground);font-size:var(--text-md);font-weight:500;letter-spacing:0}
 /* A held estimate names its cause, so on phones the unit goes under the figure to leave that line whole. */
@@ -74,11 +72,10 @@
 @media(max-width:379px){
   .chart-readout.energy-readout,.chart-readout.chart-readout-single{padding-inline:8px}
   /* A reason under a missing balance can take two lines here, so every day holds room for them. */
-  .energy-readout-cells.is-energy{min-height:4.85rem}
+  .energy-readout-cells.is-energy{min-height:4.7rem}
   .energy-readout-cells>div+div{padding-inline-start:8px}
   .chart-readout.chart-readout-single{gap:8px}
   .chart-readout-single .chart-readout-date{font-size:var(--text-sm)}
-  .chart-readout-single dd{font-size:var(--text-lg)}
   .chart-readout-single dd.is-absent{font-size:var(--text-sm)}
   /* The longest cause of a held estimate stays on one line, so no day is taller than another. */
   .chart-readout-single .maintenance-status{gap:4px;font-size:var(--text-xs)}
@@ -93,8 +90,8 @@
 /* The narrowest phones give a longer reason a second line, and every day the room for one. */
 @media(max-width:379px){.weight-chart-panel .chart-readout.chart-readout-single{min-height:68px}.weight-chart-panel .chart-readout-detail{white-space:normal;line-height:1.3}}
 /* The card, not the window, says whether there is room: two charts share a row on wide windows. */
-.weight-chart-panel{container-type:inline-size}
-@container (min-width:600px){
+.weight-chart-panel{container:weight-chart/inline-size}
+@container weight-chart (min-width:600px){
   /* One row whatever the day says: a long reason takes a second line beside its date, never a row of its own. */
   .weight-chart-panel .chart-readout.energy-readout{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:24px}
   .weight-chart-panel .energy-readout-head{justify-content:flex-start;min-width:0}

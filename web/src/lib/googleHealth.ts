@@ -86,9 +86,22 @@ export const initialGoogleHealthState: GoogleHealthSyncState = {
   weightImport: initialImportStatus,
 };
 
+/** An answer with every part a screen reads, whatever an older server or a connection it does not know leaves out. */
+const withDefaults = (result: GoogleHealthSyncState): GoogleHealthSyncState => ({
+  ...initialGoogleHealthState,
+  ...result,
+  days: result.days ?? [],
+  weightSync: result.weightSync ?? initialGoogleHealthState.weightSync,
+  nutritionSync: result.nutritionSync ?? initialGoogleHealthState.nutritionSync,
+  bodyFatSync: result.bodyFatSync ?? initialGoogleHealthState.bodyFatSync,
+  weightImport: result.weightImport ?? initialGoogleHealthState.weightImport,
+});
+
 // Google-derived data remains in runtime memory ONLY. Never persist to IndexedDB/localStorage.
 let memoryState: GoogleHealthSyncState = initialGoogleHealthState;
 let lastFetchTime = 0;
+/** Whether the server has answered for this account; until then, not being connected is only an assumption. */
+let answered = false;
 let inFlightPromise: Promise<GoogleHealthSyncState> | null = null;
 let inFlightForced = false;
 let generation = 0;
@@ -225,14 +238,9 @@ export async function recoverGoogleHealthBundledSync(): Promise<void> {
 export async function disconnectGoogleHealth(): Promise<GoogleHealthSyncState> {
   const result = await api<GoogleHealthSyncState>('/integrations/google-health/disconnect', {});
   resetGoogleHealthState();
-  const nextState: GoogleHealthSyncState = {
-    ...result,
-    weightSync: result.weightSync ?? initialGoogleHealthState.weightSync,
-    nutritionSync: result.nutritionSync ?? initialGoogleHealthState.nutritionSync,
-    bodyFatSync: result.bodyFatSync ?? initialGoogleHealthState.bodyFatSync,
-    weightImport: result.weightImport ?? initialGoogleHealthState.weightImport,
-  };
+  const nextState = withDefaults(result);
   memoryState = nextState;
+  answered = true;
   lastFetchTime = Date.now();
   notify();
   return nextState;
@@ -255,13 +263,8 @@ export async function syncGoogleHealth(force = false): Promise<GoogleHealthSyncS
     try {
       const result = await api<GoogleHealthSyncState>('/integrations/google-health/sync', {force, cacheOnly: !force});
       if (epoch !== generation) throw new DOMException('Account changed', 'AbortError');
-      memoryState = {
-        ...result,
-        weightSync: result.weightSync ?? initialGoogleHealthState.weightSync,
-        nutritionSync: result.nutritionSync ?? initialGoogleHealthState.nutritionSync,
-        bodyFatSync: result.bodyFatSync ?? initialGoogleHealthState.bodyFatSync,
-        weightImport: result.weightImport ?? initialGoogleHealthState.weightImport,
-      };
+      memoryState = withDefaults(result);
+      answered = true;
       lastFetchTime = Date.now();
       notify();
       if (memoryState.freshness === 'fresh') recovery.reset();
@@ -315,6 +318,7 @@ export function resetGoogleHealthState() {
   dataSyncAgain = false;
   dataSyncFlight = null;
   memoryState = initialGoogleHealthState;
+  answered = false;
   lastFetchTime = 0;
   inFlightPromise = null;
   notify();
@@ -424,7 +428,10 @@ export function useGoogleHealth(enabled = true) {
 
   return {
     state,
-    loading,
+    // The first frame counts as loading too: the request only starts after it.
+    loading: loading || (enabled && !answered && !error),
+    // An error with nothing saved to show; later failures keep the last steps on screen.
+    failed: Boolean(error) && !answered,
     error,
     refresh,
     connect: connectGoogleHealth,

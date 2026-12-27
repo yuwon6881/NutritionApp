@@ -10,18 +10,18 @@ export type ChartStat={
   tone?:string;
 };
 
-/** Longer than this with its unit, a figure needs the narrow card's stacked units: "172.8 lb" fits beside its unit, "2,063 kcal" does not. */
+/** Longer than this with its unit, three figures no longer share a phone's line: "172.8 lb" does, "2,063 kcal" does not. */
 const INLINE_CHARS=8;
 
 /**
- * The two or three figures that sum a chart's period up, side by side between hairlines above it.
- * A number never breaks: narrow cards stack the unit under every figure alike.
+ * The figures that sum a chart's period up. The first is the one the card is about and the only big number on it;
+ * the rest stand beside it at reading size.
  */
 export function ChartStats({items}:{items:readonly ChartStat[]}){
-  const stacked=items.some(({value,unit=''})=>value.length+unit.length>INLINE_CHARS)||undefined;
-  return <dl className="energy-stats">{items.map(({label,value,unit,note,tone})=><div key={label} className={tone} data-stacked={stacked}>
+  const long=items.some(({value,unit=''})=>value.length+unit.length>INLINE_CHARS)||undefined;
+  return <dl className="energy-stats" data-long={long}>{items.map(({label,value,unit,note,tone})=><div key={label} className={tone}>
     <dt>{label}</dt>
-    <dd><span className="energy-stat-value">{value}</span>{unit&&value!=='—'&&<> <span className="unit">{unit}</span></>}</dd>
+    <dd>{value}{unit&&value!=='—'&&<> <span className="unit">{unit}</span></>}</dd>
     {note&&<small>{note}</small>}
   </div>)}</dl>;
 }

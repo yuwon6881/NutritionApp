@@ -20,10 +20,9 @@
 .glance-name { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; color: var(--muted-foreground); font-size: var(--text-md); font-weight: 600; }
 .glance-name > svg { margin-inline-start: auto; }
 .glance-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--carbs-fill); }
-/* A line keeps its height whatever is in it, so a figure that arrives late moves nothing. */
-.glance-figure { min-width: 0; min-height: 1.2em; overflow-wrap: anywhere; font-size: var(--text-2xl); line-height: 1.2; }
+/* A line keeps its height whatever is in it, words or a figure, so what arrives late moves nothing. */
+.glance-figure { min-width: 0; min-height: calc(var(--text-2xl) * 1.2); align-content: end; overflow-wrap: anywhere; font-size: var(--text-2xl); line-height: 1.2; }
 .glance-figure strong { color: var(--ink-strong); font-weight: 740; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-.glance-figure .skeleton-block { display: inline-block; vertical-align: middle; }
 .glance-words { font-size: var(--text-xl); }
 .glance-words strong { letter-spacing: -.02em; }
 .glance .glance-note { min-height: 1.35em; }
@@ -33,14 +32,17 @@
    empty; the bold letter is today. */
 .glance-bars { --gap: 8px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--gap); }
 .glance-bars > span { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; text-align: center; }
-.glance-bars small { font-size: var(--text-xs); line-height: 1.2; }
+/* Seven letters share the tile's width, so they stop growing where they would touch. */
+.glance-bars small { font-size: min(var(--text-xs), 16px); line-height: 1.2; }
 .glance-bars [data-today] small { color: var(--ink-strong); font-weight: 760; }
 .glance-column { position: relative; display: block; height: 52px; border-bottom: 2px solid var(--track); }
-.glance-bars i { position: absolute; inset: 0; border-radius: 5px 5px 2px 2px; background: var(--energy); transform: scaleY(var(--share)); transform-origin: center bottom; }
+.glance-bars i { position: absolute; inset: 0; border-radius: 5px 5px 2px 2px; background: var(--energy); transform: scaleY(var(--share)); transform-origin: center bottom; transition: transform var(--motion-layout) var(--motion-ease), background-color var(--motion-layout) ease; }
+.glance-bars [data-status=waiting] i { background: color-mix(in srgb, var(--foreground) 9%, transparent); }
 .glance-bars b { position: absolute; inset-inline: calc(var(--gap) / -2); bottom: calc(var(--target) * 100%); height: 1.5px; background: color-mix(in srgb, var(--ink-strong) 45%, transparent); }
 
 .sparkline { position: relative; display: block; height: 52px; }
 .sparkline > svg { position: absolute; inset: 4px 0; width: 100%; height: calc(100% - 8px); overflow: visible; }
+.sparkline > .line-outline { inset: 8px 0; height: calc(100% - 16px); }
 .sparkline polyline { fill: none; stroke: var(--weight); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .sparkline > i { position: absolute; inset-inline-end: -4px; top: calc(4px + (100% - 8px) * var(--y) / 100 - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--weight); box-shadow: 0 0 0 3px var(--card); }
 .glance-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
@@ -63,20 +65,26 @@
 /* The last row is two wide tiles: words on the left, their picture on the right. */
 .glance > .glance-workouts, .glance > .glance-body { grid-column: span 6; }
 .glance > .glance-body:not(.glance-workouts + *) { grid-column: 1 / -1; }
-.glance-workouts .glance-plot { display: flex; align-items: center; gap: 12px; }
+.glance-workouts .glance-plot { display: flex; align-items: center; gap: 12px; min-height: calc(var(--text-sm) * 1.35); }
 .glance-workouts .workout-segments { flex: 1; }
 .workout-segments { display: flex; gap: 5px; }
 .workout-segments i { flex: 1 1 0; height: 8px; border-radius: 999px; background: var(--track); }
 .workout-segments i[data-state=done] { background: var(--primary); }
 .workout-segments i[data-state=active] { background: linear-gradient(90deg, var(--primary) 50%, var(--track) 50%); }
 .glance-body .glance-name > small { font-weight: 500; }
-.glance-measures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; min-height: 4.1rem; }
+.glance-measures { display: grid; grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); gap: 10px 16px; min-height: 4.1rem; }
 .glance-measures > span { display: grid; align-content: start; gap: 2px; min-width: 0; }
 .glance-measures strong { color: var(--ink-strong); font-size: var(--text-xl); font-weight: 740; letter-spacing: -.03em; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .glance-measures strong small { letter-spacing: 0; line-height: 1; }
 .glance .glance-change { color: var(--ink-strong); font-weight: 650; }
 .glance-change > span { color: var(--muted-foreground); font-weight: 500; }
-.glance-measures > .glance-measures-empty { grid-column: 1 / -1; align-content: center; }
+/* Nothing measured yet: a dash over each name whose figure is still to come, beside the words or, on a phone, in
+   the columns the figures will take. */
+.glance > .is-unmeasured { grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; }
+.is-unmeasured .glance-name { grid-column: 1 / -1; }
+.glance-unmeasured { grid-area: 2 / 2 / span 2; display: flex; align-items: end; gap: 32px; }
+.glance-unmeasured small { display: grid; gap: 14px; }
+.glance-unmeasured small::before { content: ''; width: 28px; height: 3px; border-radius: 999px; background: var(--track); }
 
 @media (hover: hover) and (pointer: fine) {
   .glance > .panel:hover { border-color: color-mix(in srgb, var(--control-border) 60%, transparent); }
@@ -105,5 +113,11 @@
 @media (max-width: 639px) {
   .glance > .glance-tile, .glance > .glance-body:not(.glance-workouts + *) { padding: 16px 20px; }
   .glance-measures { gap: 8px 12px; }
+  .glance > .is-unmeasured { grid-template-columns: minmax(0, 1fr); }
+  .is-unmeasured .glance-note { display: none; }
+  .glance-unmeasured { grid-area: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin-top: 12px; }
+  .glance-unmeasured small { gap: 8px; }
   .glance-change > span { display: none; }
 }
+@media (prefers-reduced-motion: no-preference) { .glance-bars [data-status=waiting] i { animation: skeleton-breath 1.8s ease-in-out infinite; } }
+@media (prefers-reduced-motion: reduce) { .glance-bars i { transition: none; } }

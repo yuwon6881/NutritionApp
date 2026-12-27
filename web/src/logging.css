@@ -73,18 +73,21 @@
 /* Page-shaped skeletons (PageSkeletons.tsx): heading, tabs, tiles and rows in the page's own arrangement. */
 /* Shared loading shapes (Skeleton.tsx, ChartSkeletons.tsx): figures, a chart, setting rows and chat bubbles hold their final height. */
 .skeleton-region{display:grid;gap:14px}
+/* A chart's own parts already carry the space between them. */
+.skeleton-region:has(>.energy-stats){gap:0}
 .skeleton-subtitle{margin-top:6px}
-.energy-stats.skeleton-stats>div{gap:9px}
-.skeleton-readout .energy-readout-cells>div{gap:9px}
 /* A plot keeps the real chart's axis column, date row and label strip, so the drawing lands where its outline was. */
 .skeleton-plot{display:grid;grid-template-columns:52px minmax(0,1fr);padding-bottom:30px}
+.skeleton-rows{display:grid;align-content:space-between}
 .skeleton-plot-nav{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:44px}
 .skeleton-plot-axis{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;padding-inline-end:8px}
 .skeleton-chart{display:flex;align-items:flex-end;justify-content:space-around;gap:8px;min-width:0;border-bottom:1px solid var(--border)}
 .skeleton-chart>.skeleton-block{flex:1 1 0;min-width:0;max-width:36px;border-radius:6px 6px 0 0}
-.skeleton-chart>svg{width:100%;height:100%;animation:skeleton-breath 1.8s ease-in-out infinite}
-.skeleton-chart path{fill:none;stroke:color-mix(in srgb,var(--foreground) 13%,transparent);stroke-width:4;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.skeleton-legend{display:flex;justify-content:center;gap:18px;padding:18px 0 14px}
+.line-outline{width:100%;height:100%;animation:skeleton-breath 1.8s ease-in-out infinite}
+.line-outline path{fill:none;stroke:color-mix(in srgb,var(--foreground) 13%,transparent);stroke-width:4;stroke-linecap:round;vector-effect:non-scaling-stroke}
+/* Nothing to draw yet, rather than still loading: a dotted line that holds still. */
+:is(.empty-state-plot,.is-empty)>.line-outline{animation:none}
+:is(.empty-state-plot,.is-empty)>.line-outline path{stroke:color-mix(in srgb,var(--foreground) 24%,transparent);stroke-width:2.5;stroke-dasharray:1 7}
 .chart-card-skeleton-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:-14px 0 6px}
 .skeleton-setting-rows{display:grid;gap:8px}
 .skeleton-setting-copy{display:grid;flex:1;gap:8px}
@@ -129,7 +132,11 @@
 .opening-diary-actions{justify-content:flex-end}
 .skeleton-block{display:block;max-width:100%;background:color-mix(in srgb,var(--foreground) 9%,transparent);animation:skeleton-breath 1.8s ease-in-out infinite}
 @keyframes skeleton-breath{50%{opacity:.45}}
-@media(prefers-reduced-motion:reduce){.skeleton-block,.skeleton-chart>svg{animation:none}}
+@media(prefers-reduced-motion:reduce){.skeleton-block,.line-outline{animation:none}}
+.skeleton-block.skeleton-line{display:inline-block;vertical-align:middle}
+/* Content that takes the place of its outline fades in where the outline stood; nothing moves. */
+@keyframes arrive{from{opacity:0}}
+@media(prefers-reduced-motion:no-preference){[data-arrived] :is(.energy-stats,.chart-readout,.chart-scrub,.chart-legend,.empty-state,.weigh-in-list,.workout-progress,.workout-list,.body-figures,.body-views,.week-nutrition-days,.week-nutrition-readout,.habit-grid,.glance-figure,.glance-note,.glance-foot,.glance-measures,.sparkline){animation:arrive var(--motion-panel) ease-out}}
 .opening-diary,.opening-diary-outline,.page-skeleton,.food-day-skeleton{grid-template-columns:minmax(0,1fr);min-width:0}
 
 .page-skeleton-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 0}

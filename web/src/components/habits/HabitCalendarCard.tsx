@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Maximize2} from 'lucide-react';
 import {Button} from '../ui/Button';
 import {Modal} from '../ui/Modal';
+import {useArrived} from '../ui/useArrived';
 import {calendarMonths,type CalendarCell,type CalendarSummary} from '../../lib/loggingCalendar';
 import {HabitMonthCalendar} from './HabitMonthCalendar';
 import './habits.css';
@@ -46,7 +47,7 @@ export function HabitCalendarCard({title,tone,recent,history,summary,current,leg
   // Start at the first month with a record so a new account does not open on empty months.
   const firstTracked=history.find(cell=>cell.status!=='before'&&cell.status!=='unknown')?.date??current;
   const months=calendarMonths(firstTracked,current);
-  return <article className={`panel habit-calendar habit-${tone}`}>
+  return <article className={`panel habit-calendar habit-${tone}`} data-arrived={useArrived()}>
     <Button
       presentation="plain"
       className="habit-calendar-trigger"

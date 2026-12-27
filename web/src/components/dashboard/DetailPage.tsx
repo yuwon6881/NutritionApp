@@ -4,7 +4,7 @@ import {openCheckIn} from '../../lib/checkIn';
 import {today} from '../../lib/format';
 import {unitsFor} from '../../lib/units';
 import {useProgressSummary} from '../../useProgressSummary';
-import {ChartCardSkeleton,WeighInListSkeleton} from '../ui/ChartSkeletons';
+import {BlockCardSkeleton,ChartCardSkeleton,WeighInListSkeleton} from '../ui/ChartSkeletons';
 import {lazyCard} from '../ui/LazyCard';
 import {PageTitle} from '../ui/PageBack';
 import {HistoryNotice} from './HistoryNotice';
@@ -18,13 +18,14 @@ export const isDetail=(page:string):page is Detail=>page==='energy'||page==='wei
 // Each card's code loads when its page opens; one that cannot be downloaded fails alone.
 const WeekNutritionCard=lazyCard({
   name:'WeekNutritionCard',
-  title:'This week',
-  outline:<ChartCardSkeleton title="This week" figures={4} period={false}/>,
+  title:'Last 7 days',
+  outline:<BlockCardSkeleton title="Last 7 days" className="week-nutrition" height={176}/>,
   load:()=>import('./WeekNutritionCard').then(module=>module.WeekNutritionCard),
 });
 const HabitCalendar=lazyCard({
   name:'HabitCalendars',
   title:'Calendar',
+  outline:({kind})=><BlockCardSkeleton title={kind==='food'?'Food logging':'Weigh-ins'} className="habit-calendar" height={24}/>,
   load:()=>import('../habits/HabitCalendars').then(module=>module.HabitCalendar),
 });
 const WeightProgressCard=lazyCard({
@@ -42,15 +43,20 @@ const WeightHistoryCard=lazyCard({
 const EnergyProgressCard=lazyCard({
   name:'EnergyProgressCard',
   title:'Energy',
-  outline:<ChartCardSkeleton title="Progress" cells={3}/>,
+  outline:<ChartCardSkeleton title="Progress" long cells={3}/>,
   load:()=>import('./EnergyProgressCard').then(module=>module.EnergyProgressCard),
 });
 const ActivityCards=lazyCard({
   name:'ActivityCards',
   title:'Activity',
-  outline:<div className="activity-cards"><ChartCardSkeleton title="Steps" height={196} period={false}/></div>,
+  outline:<div className="activity-cards"><ChartCardSkeleton title="Steps" long height={196} views={false}/><BlockCardSkeleton title="Workouts" height={220}/></div>,
   load:()=>import('./ActivityCards').then(module=>module.ActivityCards),
 });
+
+/** Fetches the pages' code while the Dashboard is idle, so a tile opens on its cards and not on their outlines. */
+export function preloadDetails(){
+  for(const card of [WeekNutritionCard,HabitCalendar,WeightProgressCard,WeightHistoryCard,EnergyProgressCard,ActivityCards])card.preload();
+}
 
 type DetailProps={store:NutritionStore;onBack:()=>void;onSettings?:()=>void;onLogWeight?:(trigger?:HTMLElement|null)=>void};
 
@@ -64,7 +70,7 @@ function Shell({detail,title,onBack,notice,children}:{detail:Detail;title:string
   </>;
 }
 
-/** What was eaten: this week against its targets, the days with food logged, and energy over time. */
+/** What was eaten: the last seven days against their targets, the days with food logged, and energy over time. */
 function EnergyDetail({store,onBack}:DetailProps){
   const state=store.state!;
   const date=today(state.profile?.timeZone);

@@ -110,11 +110,11 @@ test('Google Health disclosure cancels cleanly and empty history stays readable'
 
   await page.getByRole('button',{name:'Dashboard',exact:true}).click();
   // The tile says that something needs a look; the page behind it says what.
-  await page.getByRole('button',{name:'Steps today: none recorded yet, needs attention. Open details',exact:true}).click();
+  await page.getByRole('button',{name:'Steps today: no steps yet, needs attention. Open details',exact:true}).click();
   const steps=page.locator('.steps-card');
   await expect(steps.getByRole('heading',{name:'Steps',exact:true})).toBeVisible();
   await expect(steps.getByText('Daily step history is unavailable right now.',{exact:true})).toBeVisible();
-  await expect(page.getByText('Step history unavailable.',{exact:true})).toBeVisible();
+  await expect(page.getByText('Not available right now',{exact:true})).toBeVisible();
   await expect(page.locator('.chart-date-axis')).toHaveCount(0);
   const accessibleSummary=page.locator('.google-health-progress-section .sr-only').filter({has:page.getByRole('table')});
   await expect(accessibleSummary).toHaveCSS('position','absolute');
@@ -216,8 +216,8 @@ for (const [width, theme] of [[390, 'light'], [1440, 'dark']] as const) {
     await expect(page.getByRole('button',{name:/^(Trend weight|Weight): (?!loading)/})).toBeVisible();
     await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
     // The page is laid out before the steps resolve; nothing may move when they do.
-    const steps=page.getByRole('button',{name:/^Steps today: /});
-    await expect(steps).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'Steps today: loading. Open details',exact:true})).toBeVisible();
+    const steps=page.getByRole('button',{name:/^Steps today: (?!loading)/});
     const before=(await last.boundingBox())!.y;
     releaseSteps();
     await expect(steps).toBeVisible();
@@ -241,7 +241,7 @@ test('Google Health recovers after a gateway 429 on reload',async({page})=>{
     await route.fulfill({json:{status:'connected',connectedAt:'2026-09-17T08:00:00Z',lastSyncedAt:null,freshness:'fresh',days:[]}});
   });
   await signIn(page,'test-alice');
-  await expect(page.getByRole('button',{name:/^Steps today: /})).toBeVisible();
+  await expect(page.getByRole('button',{name:/^Steps today: (?!loading)/})).toBeVisible();
   expect(requests).toBe(2);
 });
 

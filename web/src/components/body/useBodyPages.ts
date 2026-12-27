@@ -2,11 +2,17 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {api} from '../../lib/api';
 import type {BodyPage,BodyRecord} from '../../types';
 
-export function useBodyPages(enabled:boolean,photosOnly=false){
-  const [page,setPage]=useState<BodyPage>();
+// The last answers for one account, in memory only: the Body page opens on what the Dashboard already showed,
+// and both check for anything newer behind it.
+let kept:{account:string;all?:BodyPage;photos?:BodyPage}|null=null;
+
+export function useBodyPages(enabled:boolean,account:string,photosOnly=false){
+  const list=photosOnly?'photos':'all';
+  const [page,setPage]=useState<BodyPage|undefined>(()=>kept?.account===account?kept[list]:undefined);
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(false);
-  const current=useRef<BodyPage>(undefined);
+  const current=useRef(page);
+  const fresh=useRef(false);
   const request=useRef(0);
   const running=useRef(false);
 
@@ -37,6 +43,8 @@ export function useBodyPages(enabled:boolean,photosOnly=false){
       incoming.forEach(record=>records.set(record.id,record));
       current.current={...result,records:[...records.values()]};
       setPage(current.current);
+      fresh.current=true;
+      kept={...(kept?.account===account?kept:null),account,[list]:current.current};
       return [...incoming.values()];
     }catch(ex){
       if(id===request.current)setError((ex as Error).message);
@@ -44,10 +52,10 @@ export function useBodyPages(enabled:boolean,photosOnly=false){
     }finally{
       if(id===request.current){running.current=false;setLoading(false);}
     }
-  },[photosOnly]);
+  },[photosOnly,account,list]);
 
   useEffect(()=>{
-    if(enabled&&!current.current&&!running.current)void load(true);
+    if(enabled&&!fresh.current&&!running.current)void load(true);
   },[enabled,load]);
   useEffect(()=>{
     const refresh=()=>{if(enabled||current.current)void load(true);};

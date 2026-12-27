@@ -65,8 +65,8 @@ export function standingLabel(standing:MaintenanceStanding,units:UnitPreferences
 export function correctionNote(profile:Profile,trendKg:number|null,accepted:CoachResult|undefined):string|null{
   const rate=maintenanceRate(profile,trendKg);
   if(rate===0)return null;
-  const change=rate<0?'a little less':'a little more';
+  const side=rate<0?'under':'over';
   return accepted?.effectiveGoal==='maintain'&&Math.sign(accepted.goalRatePercent??0)===Math.sign(rate)
-    ?`Your target already asks for ${change} than maintenance until your trend is back in range.`
-    :`Your next check-in will ask for ${change} than maintenance until your trend is back in range.`;
+    ?`A little ${side} maintenance until you’re back in range.`
+    :`Your next check-in goes a little ${side} maintenance.`;
 }

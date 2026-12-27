@@ -153,7 +153,12 @@ export function weightContextLabel(context:WeightContextCode|undefined|null){
   return weightContextRule(context)?.label??'';
 }
 
+/** The note in as few words as fit beside a weight. */
+export function weightContextShortLabel(context:WeightContextCode){
+  return shortLabels[context]??weightContextLabel(context);
+}
+
 /** Names why a weigh-in is outside the trend: the reason saved with it, or that it stood apart from its neighbours. */
 export function outsideTrendLabel(reason:string){
-  return shortLabels[reason as WeightContextCode]??(weightContextLabel(reason as WeightContextCode)||'Unusual reading');
+  return weightContextShortLabel(reason as WeightContextCode)||'Unusual reading';
 }

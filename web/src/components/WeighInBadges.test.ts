@@ -4,13 +4,11 @@ import {describe,expect,it} from 'vitest';
 import {WeighInChange,WeighInContext} from './WeighInBadges';
 
 describe('WeighInChange',()=>{
-  it('shows a rise and a drop as direction badges with spoken context',()=>{
+  it('shows a rise and a drop by their sign, with spoken context',()=>{
     const up=renderToStaticMarkup(createElement(WeighInChange,{change:.4,unit:'kg'}));
-    expect(up).toContain('is-up');
     expect(up).toContain('+0.4 kg');
     expect(up).toContain('from the previous weigh-in');
     const down=renderToStaticMarkup(createElement(WeighInChange,{change:-.9,unit:'kg'}));
-    expect(down).toContain('is-down');
     expect(down).toContain('−0.9 kg');
   });
 
@@ -23,9 +21,10 @@ describe('WeighInChange',()=>{
 });
 
 describe('WeighInContext',()=>{
-  it('styles unsure, temporary and genuine notes differently',()=>{
-    expect(renderToStaticMarkup(createElement(WeighInContext,{context:'unsure',label:'Unsure'}))).toContain('is-unsure');
-    expect(renderToStaticMarkup(createElement(WeighInContext,{context:'high_sodium',label:'Salty food'}))).toContain('is-temporary');
-    expect(renderToStaticMarkup(createElement(WeighInContext,{context:'genuine_change',label:'A genuine change'}))).toContain('is-genuine');
+  it('names a note in its short form, and in full on the element',()=>{
+    const html=renderToStaticMarkup(createElement(WeighInContext,{context:'digestion'}));
+    expect(html).toContain('Digestion</span>');
+    expect(html).toContain('title="Digestion or a late large meal"');
+    expect(renderToStaticMarkup(createElement(WeighInContext,{context:'poor_sleep'}))).toContain('Poor sleep');
   });
 });

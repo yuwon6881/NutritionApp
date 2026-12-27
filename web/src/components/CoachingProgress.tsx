@@ -1,5 +1,4 @@
 import {useId,useMemo} from 'react';
-import {Compass} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {ProgressEstimatePoint} from '../types';
 import {displayEnergy,energyLabel,energyValue,unitsFor} from '../lib/units';
@@ -45,7 +44,7 @@ export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:Nutri
   const selected:CoachingDay|undefined=days[selectedIndex];
   useRevealBar(viewport,Math.max(0,selectedIndex));
   if(!selected)return <section className="panel coaching-progress">
-    <EmptyState icon={Compass} title="No guidance yet" description="Maintenance and targets appear here once the coach has an estimate or you accept a plan."/>
+    <EmptyState plot="line" title="No guidance yet" description="It starts with your first accepted plan."/>
   </section>;
 
   const series=(pick:(day:CoachingDay)=>number|null)=>knownRuns(days.map(pick)).map(run=>({

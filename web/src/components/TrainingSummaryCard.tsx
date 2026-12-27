@@ -6,8 +6,9 @@ import {workoutDone,workoutPlan} from '../lib/workouts';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
 import {EmptyState} from './ui/EmptyState';
-import {SkeletonBlock} from './ui/Skeleton';
+import {SkeletonLine} from './ui/Skeleton';
 import {SyncedAt} from './ui/SyncedAt';
+import {useArrived} from './ui/useArrived';
 import {WorkoutSegments} from './WorkoutSegments';
 import './workouts.css';
 
@@ -64,8 +65,9 @@ export function TrainingSummaryCard({summaries,settings,timeZone,syncedAt,workou
   // swapping a settled "No workouts" for a spinner on every background read.
   const settled=resolved||Boolean(syncedAt)||items.length>0;
   const pending=!settled&&workoutConnected!==false;
+  const arrived=useArrived(pending);
   const stateOf=(item:TrainingSummary):RowState=>workoutDone(item)?'done':item.status==='in_progress'?'active':item===next?'next':'planned';
-  return <section className="panel dashboard-wide-card training-summary" aria-labelledby="training-summary-title">
+  return <section className="panel dashboard-wide-card training-summary" data-arrived={arrived} aria-labelledby="training-summary-title">
     <div className="dashboard-card-head">
       <h2 id="training-summary-title" className="dashboard-card-title">Workouts</h2>
       <SyncedAt at={items.length||connected?syncedAt:null} timeZone={timeZone}>
@@ -73,17 +75,18 @@ export function TrainingSummaryCard({summaries,settings,timeZone,syncedAt,workou
       </SyncedAt>
     </div>
     {feedbackMessage&&<CardFeedback tone="warning" title="Workout sync needs attention" message={feedbackMessage} action={onRetry?{label:'Retry',onClick:onRetry}:undefined}/>}
-    {pending?<div className="workout-list" role="status" aria-live="polite" aria-busy="true">
+    {pending?<div role="status" aria-live="polite" aria-busy="true">
       <span className="sr-only">{connected?'Loading workouts':'Checking Workout connection'}</span>
-      {[0,1,2].map(index=><div key={index} className="workout-row" aria-hidden="true">
-        <SkeletonBlock width={28} height={28} radius={999}/>
-        <SkeletonBlock width={`${44+index*12}%`} height={16}/>
-      </div>)}
+      <div className="workout-progress" aria-hidden="true"><p><strong><SkeletonLine width={84} height={16}/></strong></p><span className="workout-segments">{[0,1,2,3].map(index=><i key={index} className="skeleton-block"/>)}</span></div>
+      <div className="workout-list" aria-hidden="true">{[0,1,2,3].map(index=><div key={index} className="workout-row">
+        <span className="workout-mark skeleton-block"/>
+        <div className="workout-copy"><strong><SkeletonLine width={120-index%2*28} height={13}/></strong><small><SkeletonLine width={92}/></small></div>
+      </div>)}</div>
     </div>
-    :!items.length?<EmptyState
-      icon={Dumbbell}
+    // Out of reach is not the same as nothing planned, and the message above already says it.
+    :!items.length?!error&&<EmptyState
       title={connected?'No workouts':'Workout not connected'}
-      description={connected?'Nothing up next or logged in the past 7 days.':'Connect it to see your training here.'}
+      description={connected?'Nothing up next or logged in the last 7 days.':'Connect it to see your training here.'}
       action={!connected&&onOpenSettings&&<Button variant="secondary" onClick={onOpenSettings}>Open connected apps</Button>}
     />
     :<>

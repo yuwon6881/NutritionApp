@@ -7,7 +7,9 @@ import {progressPeriodOptions} from '../../lib/progress';
 import {activeMaintenanceTarget} from '../../lib/maintenanceGoal';
 import {Button} from '../ui/Button';
 import {SkeletonRegion} from '../ui/Skeleton';
-import {SkeletonChart,SkeletonReadout,SkeletonStats} from '../ui/ChartSkeletons';
+import {SkeletonChart,SkeletonLegend,SkeletonReadout,SkeletonStats} from '../ui/ChartSkeletons';
+import {EmptyState} from '../ui/EmptyState';
+import {useArrived} from '../ui/useArrived';
 import {SelectField} from '../ui/Field';
 import {InfoHint} from '../ui/InfoHint';
 import {SwipeCarousel,type CarouselSlide} from '../ui/SwipeCarousel';
@@ -26,13 +28,12 @@ function WeightStats({view,summary,units}:{view:WeightChartView;summary:Progress
   const stats=summary.weight.statistics;
   const pending=Boolean(stats.trendPending);
   const unit=weightLabel(units.weight);
-  const note=pending?'Pending sync':undefined;
-  const trend:ChartStat={label:'Trend weight',value:pending?'—':displayWeight(stats.latestTrendKg,units.weight,1),unit,note};
-  const average:ChartStat={label:'Average scale weight',value:displayWeight(stats.averageKg,units.weight,1),unit};
-  const change:ChartStat={label:'Change in trend',value:pending?'—':signedWeight(stats.trendChangeKg,units.weight),unit,note};
+  const trend:ChartStat={label:pending?'Trend pending':'Trend weight',value:pending?'—':displayWeight(stats.latestTrendKg,units.weight,1),unit};
+  const average:ChartStat={label:view==='both'?'Scale average':'Average weight',value:displayWeight(stats.averageKg,units.weight,1),unit};
+  const change:ChartStat={label:'Change',value:pending?'—':signedWeight(stats.trendChangeKg,units.weight),unit};
   const lowest:ChartStat={label:'Lowest',value:displayWeight(stats.minimumKg,units.weight,1),unit};
   const highest:ChartStat={label:'Highest',value:displayWeight(stats.maximumKg,units.weight,1),unit};
-  return <ChartStats items={view==='scale'?[average,lowest,highest]:view==='trend'?[trend,change]:[trend,average,change]}/>;
+  return <ChartStats items={view==='scale'?[average,lowest,highest]:view==='trend'?[trend,change]:[trend,change,average]}/>;
 }
 
 /**
@@ -40,8 +41,10 @@ function WeightStats({view,summary,units}:{view:WeightChartView;summary:Progress
  * then the weigh-ins behind them. Adding, editing, and deleting a weigh-in stay on this card.
  */
 export function WeightProgressCard({store,period,onPeriod,progress,view:controlledView,onView:onControlledView,onLogWeight}:{store:NutritionStore;period:ProgressPeriod;onPeriod:(period:ProgressPeriod)=>void;progress:WeightProgress;view?:WeightChartView;onView?:(view:WeightChartView)=>void;onLogWeight?:(trigger?:HTMLElement|null)=>void}){
-  const {summary,error,loading}=progress;
-  const pending=useDelayedPending(loading&&Boolean(summary));
+  const {summary,error,loading,outdated}=progress;
+  // Only figures that are about to change to another period are dimmed; a refresh behind the same ones stays unseen.
+  const pending=useDelayedPending(loading&&outdated);
+  const arrived=useArrived(!summary);
   const state=store.state!;
   const units=unitsFor(state.settings);
   const [activeView,handleViewChange]=useCardView<WeightChartView>(store,'weightChartView','trend',controlledView,onControlledView);
@@ -65,10 +68,12 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
         maintenanceTarget={maintenanceTarget}
         selectedIndex={scrubIndex} onSelectIndex={index=>setSelection({rangeKey,index})}
         completeHistory={!summary.weight.historyUnavailable&&summary.weight.statistics.count===series.length}/></>
-    :error?null:<SkeletonRegion label="Loading weight…">
+    :error?<EmptyState plot="line" title="Not available right now" description="Your weigh-ins are safe. Retry the connection above."/>
+    :<SkeletonRegion label="Loading weight…" className="weight-chart-panel">
       <SkeletonStats count={view==='trend'?2:3}/>
       <SkeletonReadout cells={view==='both'?3:0}/>
       <SkeletonChart kind="line" height={tier==='expanded'?300:214}/>
+      {view==='both'&&<SkeletonLegend/>}
     </SkeletonRegion>;
   const slides:CarouselSlide[]=[
     {id:'trend',ariaLabel:'Trend weight',tab:'Trend',content:chart('trend')},
@@ -78,7 +83,7 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
   const sampledNote=summary?.weight.statistics.count!=null&&summary.weight.statistics.count>series.length
     ?`Showing ${series.length} of ${summary.weight.statistics.count} readings, including local highs and lows. Choose a shorter range for daily detail.`
     :null;
-  return <section className="panel dashboard-wide-card weight-progress-card" aria-labelledby="dashboard-weight-title" data-pending={pending||undefined}>
+  return <section className="panel dashboard-wide-card weight-progress-card" data-arrived={arrived} aria-labelledby="dashboard-weight-title" data-pending={pending||undefined}>
     <div className="dashboard-card-head">
       <div className="dashboard-card-title-row">
         <h2 id="dashboard-weight-title" className="dashboard-card-title">Progress</h2>

@@ -54,7 +54,7 @@ test('Energy card Coaching choice survives mid-tween tap, resize, navigation, an
   await page.getByRole('button',{name:'Food Log',exact:true}).first().click();
   await expect(page.getByRole('heading',{name:'Food Log',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Dashboard',exact:true}).first().click();
-  await page.getByRole('button',{name:/^This week: /}).click();
+  await page.getByRole('button',{name:/^Last 7 days: /}).click();
   await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching');
 
   await page.reload();

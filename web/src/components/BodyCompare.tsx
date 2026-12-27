@@ -69,7 +69,7 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
   if(sorted.length<2){
     return <>
       <CompareHeading backLabel={backLabel} onBack={onBack}/>
-      <EmptyState size="card" icon={Scale} title="At least 2 records required" description="Add another record to compare." action={<Button variant="secondary" onClick={onBack}>Return to records</Button>}/>
+      <EmptyState size="card" title="At least 2 records required" description="Add another record to compare." action={<Button variant="secondary" onClick={onBack}>Return to records</Button>}/>
     </>;
   }
 

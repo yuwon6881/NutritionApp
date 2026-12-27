@@ -1,5 +1,5 @@
 import {useId,useMemo} from 'react';
-import {Flame,Pause,TrendingUp} from 'lucide-react';
+import {Pause,TrendingUp} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
 import type {EnergyUnit,ProgressEstimatePoint} from '../types';
 import {displayEnergy,energyLabel,energyValue,signedEnergy} from '../lib/units';
@@ -88,6 +88,6 @@ export function MaintenanceChart({points,energyUnit,rangeStart,rangeEnd}:{points
         {days.some(day=>day.kcal!=null&&day.hold==null)&&<li><span className="legend-line swatch-maintenance-adapting" aria-hidden="true"/>Updated</li>}
         {heldDays>0&&<li><span className="legend-swatch swatch-maintenance-hold" aria-hidden="true"/>On hold</li>}
       </ul>
-    </>:<EmptyState icon={Flame} title="No estimate yet" description="Maintenance appears once you have logged enough food and weigh-ins."/>}
+    </>:<EmptyState plot="line" title="No estimate yet" description="It needs a few weeks of food and weigh-ins."/>}
   </section>;
 }

@@ -35,7 +35,7 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     await page.getByLabel('Weight (kg)',{exact:true}).fill('80.2');
     await page.getByRole('button',{name:'Update weigh-in',exact:true}).click();
     await expect(page.locator('.weigh-in-list').getByText('80.2 kg')).toBeVisible();
-    await expect(page.getByText('Pending sync').first()).toBeVisible();
+    await expect(page.getByText('Trend pending',{exact:true}).filter({visible:true}).first()).toBeVisible();
     await expect(page.locator(`.weigh-in-list time[datetime="${shifted(-45)}"]`)).toBeVisible();
     await context.setOffline(false);
     await page.getByRole('button',{name:'Food Log',exact:true}).click();

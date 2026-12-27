@@ -21,7 +21,7 @@
 .maintenance-line{fill:none;stroke:var(--ink-strong);stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round;opacity:.75;transition:stroke var(--motion-control) ease,opacity var(--motion-control) ease}
 .average-line{stroke:var(--ink-strong);stroke-width:1.5;stroke-dasharray:5 4;opacity:.55;animation:chartTrendReveal var(--motion-layout) var(--motion-ease) both;transition:stroke var(--motion-control) ease,opacity var(--motion-control) ease,y1 var(--motion-layout) var(--motion-ease),y2 var(--motion-layout) var(--motion-ease)}
 
-.chart-readout-date{font-size:var(--text-base);font-weight:600;color:var(--ink-strong)}
+.chart-readout-date{font-size:var(--text-md);font-weight:600;color:var(--ink-strong)}
 
 /* Legends show the mark itself next to its meaning. */
 .chart-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;list-style:none;margin:12px 0 0;padding:0;font-size:var(--text-sm);line-height:1.45;color:var(--muted-foreground)}
@@ -43,7 +43,6 @@
 .chart-block{margin-top:6px}
 .chart-block+.chart-block{margin-top:28px;padding-top:24px;border-top:1px solid var(--border)}
 .chart-block>h3{margin:0 0 6px;font-size:var(--text-body);font-weight:650;color:var(--ink-strong)}
-.chart-description{margin:0 0 14px;font-size:var(--text-md);line-height:1.5;max-width:62ch;color:var(--muted-foreground)}
 
 /* Weight chart. */
 .weight-chart-panel .section-heading>div>p{max-width:52ch}

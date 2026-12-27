@@ -14,59 +14,71 @@ function state(overrides:Partial<AppState>={}):AppState{
 }
 
 describe('week nutrition',()=>{
-  // 2026-09-10 is a Thursday; its week runs Monday 7th through Sunday 13th.
+  // 2026-09-10 is a Thursday; the seven days ending on it start on Friday 4th.
   const current='2026-09-10';
+  const dayOf=(week:ReturnType<typeof weekNutrition>,date:string)=>week.find(item=>item.date===date)!;
 
-  it('covers the Monday-based week with known, missing, today and future days',()=>{
+  it('covers the last six days and today, with known, missing and open days',()=>{
     const week=weekNutrition(state({
       entries:[entry('2026-09-07',1800),entry('2026-09-07',200,{},true)],
       days:[day('2026-09-08',{status:'fasting'}),day('2026-09-09',{status:'not_logged'})],
     }),current);
-    expect(week.map(item=>item.date)).toEqual(['2026-09-07','2026-09-08','2026-09-09','2026-09-10','2026-09-11','2026-09-12','2026-09-13']);
-    expect(week.map(item=>item.status)).toEqual(['known','known','missing','known','future','future','future']);
-    expect(week[0].intake).toEqual({calories:1800,protein:10,carbs:50,fat:5});
+    expect(week.map(item=>item.date)).toEqual(['2026-09-04','2026-09-05','2026-09-06','2026-09-07','2026-09-08','2026-09-09','2026-09-10']);
+    expect(week.map(item=>item.status)).toEqual(['missing','missing','missing','known','known','missing','known']);
+    expect(week[3].intake).toEqual({calories:1800,protein:10,carbs:50,fat:5});
     // A fasting day is an explicit zero; a not-logging day stays unknown, never zero.
-    expect(week[1].intake.calories).toBe(0);
-    expect(week[2].intake.calories).toBeNull();
+    expect(week[4].intake.calories).toBe(0);
+    expect(week[5].intake.calories).toBeNull();
     // Today with nothing yet logged is an open zero.
-    expect(week[3].intake.calories).toBe(0);
+    expect(week[6].intake.calories).toBe(0);
     expect(week[0].target).toEqual({calories:2000,protein:150,carbs:200,fat:60});
   });
 
+  it('moves on with each day, so a Monday still shows the six days before it',()=>{
+    const monday='2026-09-14';
+    const entries=['2026-09-08','2026-09-09','2026-09-12','2026-09-13'].map(date=>entry(date,2000));
+    const week=weekNutrition(state({entries}),monday);
+    expect(week.at(0)!.date).toBe('2026-09-08');
+    expect(week.at(-1)!.date).toBe(monday);
+    expect(weekAverage(week,monday)).toMatchObject({days:4,intake:{calories:2000}});
+    // On Tuesday the 8th has left the window and the 14th is a finished day.
+    expect(weekNutrition(state({entries}),'2026-09-15').map(item=>item.date)).toEqual([...week.map(item=>item.date).slice(1),'2026-09-15']);
+  });
+
   it('keeps unknown nutrients unknown and sums reported values',()=>{
-    const [monday]=weekNutrition(state({entries:[entry('2026-09-07',500,{protein:null}),entry('2026-09-07',300,{protein:20,fat:null,carbs:null}),entry('2026-09-07',100,{fat:null,carbs:null})]}),current);
+    const monday=dayOf(weekNutrition(state({entries:[entry('2026-09-07',500,{protein:null}),entry('2026-09-07',300,{protein:20,fat:null,carbs:null}),entry('2026-09-07',100,{fat:null,carbs:null})]}),current),'2026-09-07');
     expect(monday.intake.protein).toBe(30);
     expect(monday.intake.fat).toBe(5);
-    const [only]=weekNutrition(state({entries:[entry('2026-09-07',500,{protein:null})]}),current);
+    const only=dayOf(weekNutrition(state({entries:[entry('2026-09-07',500,{protein:null})]}),current),'2026-09-07');
     expect(only.intake.protein).toBeNull();
   });
 
   it('leaves dates off the device unknown',()=>{
     const week=weekNutrition(state({start:'2026-09-08',entries:[entry('2026-09-08',1500,{protein:90,carbs:null,fat:40})]}),current);
-    expect(week[0].status).toBe('unknown');
-    expect(week[1]).toMatchObject({status:'known',intake:{calories:1500,protein:90,carbs:null,fat:40}});
+    expect(dayOf(week,'2026-09-07').status).toBe('unknown');
+    expect(dayOf(week,'2026-09-08')).toMatchObject({status:'known',intake:{calories:1500,protein:90,carbs:null,fat:40}});
   });
 
   it('includes Quick Add calories without turning missing macros into zero',()=>{
     const date='2026-09-07';
     const quick={...entry(date,200,{protein:null,carbs:null,fat:null}),source:'Quick add'};
-    const [mixed]=weekNutrition(state({entries:[quick,entry(date,300)]}),current);
+    const mixed=dayOf(weekNutrition(state({entries:[quick,entry(date,300)]}),current),date);
     expect(mixed.intake).toEqual({calories:500,protein:10,carbs:50,fat:5});
-    const [only]=weekNutrition(state({entries:[quick]}),current);
+    const only=dayOf(weekNutrition(state({entries:[quick]}),current),date);
     expect(only.intake).toEqual({calories:200,protein:null,carbs:null,fat:null});
   });
 
   it('has no targets before the first accepted plan',()=>{
-    const [monday,tuesday]=weekNutrition(state({plans:[plan('2026-09-08')],entries:[entry('2026-09-07',900)]}),current);
+    const week=weekNutrition(state({plans:[plan('2026-09-08')],entries:[entry('2026-09-07',900)]}),current);
+    const monday=dayOf(week,'2026-09-07'),tuesday=dayOf(week,'2026-09-08');
     expect(monday.target).toEqual({calories:null,protein:null,carbs:null,fat:null});
     expect(tuesday.target.calories).toBe(2000);
   });
 
   it('hides calorie targets that a due check-in may change',()=>{
     const week=weekNutrition(state({entries:[entry('2026-09-07',1800),entry('2026-09-10',400)]}),current,current);
-    expect(week[0].target.calories).toBe(2000);
-    expect(week[3].target).toEqual({calories:null,protein:150,carbs:200,fat:60});
-    expect(week[6].target.calories).toBeNull();
+    expect(dayOf(week,'2026-09-09').target.calories).toBe(2000);
+    expect(week[6].target).toEqual({calories:null,protein:150,carbs:200,fat:60});
   });
 
   it('averages past days with intake evidence and leaves today out',()=>{
@@ -97,13 +109,14 @@ describe('week selection',()=>{
     expect(resolveWeekSelection(null,weekOf('2026-09-11'),'2026-09-11')).toBe('2026-09-11');
   });
 
-  it('keeps an explicit day or the week average while they remain in the week',()=>{
+  it('keeps an explicit day or the average while they remain in the window',()=>{
     expect(resolveWeekSelection('2026-09-08',weekOf('2026-09-11'),'2026-09-11')).toBe('2026-09-08');
     expect(resolveWeekSelection(WEEK_AVERAGE,weekOf(thursday),thursday)).toBe(WEEK_AVERAGE);
   });
 
-  it('falls back to today when the week rolls over and the chosen day has left it',()=>{
-    const selection=resolveWeekSelection('2026-09-13',weekOf(mondayAfter),mondayAfter);
+  it('falls back to today once the chosen day has left the window',()=>{
+    expect(resolveWeekSelection('2026-09-13',weekOf(mondayAfter),mondayAfter)).toBe('2026-09-13');
+    const selection=resolveWeekSelection('2026-09-07',weekOf(mondayAfter),mondayAfter);
     expect(selection).toBe(mondayAfter);
     expect(weekOf(mondayAfter).some(item=>item.date===selection)).toBe(true);
   });

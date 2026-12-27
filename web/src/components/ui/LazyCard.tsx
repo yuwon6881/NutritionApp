@@ -3,6 +3,7 @@ import {reloadOnceIfOutdated} from '../../lib/freshShell';
 import type {SplitModule} from '../../lib/splitModuleNames';
 import {loadSplitModule} from '../../lib/splitModules';
 import {CardFeedback} from './CardFeedback';
+import {LateCard} from './useArrived';
 import {useOnlineStatus} from './useOnlineStatus';
 
 const QUIET_RETRY_MS=15000;
@@ -24,26 +25,31 @@ function FailedCard({title,retrying,triedAgain,onRetry}:{title:string;retrying:b
  * A card whose code loads after the first paint. When the download fails, only this card says so: it
  * tries again on request, on reconnecting, on returning to the app, and quietly while it stays open.
  * A card without a `title` often has nothing to show, so it stays silent while it waits or fails.
+ * `preload` fetches the code ahead of use, so the card is there in the page's first frame; a failure then is
+ * quiet, because nothing on screen needs the card yet.
  */
 export function lazyCard<P extends object>({name,load,outline=null,title}:{
   name:SplitModule;
   load:()=>Promise<ComponentType<P>>;
-  outline?:ReactNode;
+  /** What stands in the card's place, at its size, until the code is here. */
+  outline?:ReactNode|((props:P)=>ReactNode);
   title?:string;
 }){
   let Loaded:ComponentType<P>|null=null;
   let pending:Promise<void>|null=null;
-  const fetchCard=():Promise<void>=>{
-    pending??=loadSplitModule(name,load).then(component=>{Loaded=component;},error=>{
-      console.warn(error);
-      void reloadOnceIfOutdated();
-      throw error;
-    }).finally(()=>{pending=null;});
+  const fetchCode=():Promise<void>=>{
+    pending??=loadSplitModule(name,load).then(component=>{Loaded=component;}).finally(()=>{pending=null;});
     return pending;
   };
+  const fetchCard=()=>fetchCode().catch(error=>{
+    console.warn(error);
+    void reloadOnceIfOutdated();
+    throw error;
+  });
 
-  return function LazyCard(props:P){
+  function LazyCard(props:P){
     const [phase,setPhase]=useState<Phase>(Loaded?'ready':'loading');
+    const [late]=useState(!Loaded);
     const [triedAgain,setTriedAgain]=useState(false);
     const open=useCallback(()=>fetchCard().then(()=>setPhase('ready'),()=>setPhase('failed')),[]);
 
@@ -63,11 +69,13 @@ export function lazyCard<P extends object>({name,load,outline=null,title}:{
 
     if(phase==='ready'&&Loaded){
       const Card=Loaded;
-      return <Card {...props}/>;
+      return late?<LateCard value><Card {...props}/></LateCard>:<Card {...props}/>;
     }
-    if(phase==='loading')return outline;
+    if(phase==='loading')return typeof outline==='function'?outline(props):outline;
     if(!title)return null;
     return <FailedCard title={title} retrying={phase==='retrying'} triedAgain={triedAgain}
       onRetry={()=>{setPhase('retrying');void open().then(()=>setTriedAgain(true));}}/>;
-  };
+  }
+  LazyCard.preload=()=>{if(!Loaded)void fetchCode().catch(()=>{});};
+  return LazyCard;
 }

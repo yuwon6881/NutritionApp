@@ -1,5 +1,5 @@
 import {useMemo,type CSSProperties} from 'react';
-import {BookOpen,Clock,PencilLine,Plus,Search,Star,Utensils,UtensilsCrossed} from 'lucide-react';
+import {PencilLine,Plus,Search,Star} from 'lucide-react';
 import type {EnergyUnit,Entry,Food,FoodSearchResult} from '../types';
 import {savedFoodKind} from '../lib/savedFoodSearch';
 import {foodToSearchResult} from '../lib/logFood';
@@ -159,7 +159,7 @@ export function LogFoodSavedFoods({
       onChange={onFilterChange}
     />}
     {logging&&filter==='recent'
-      ?(recentEntries.length>0?recentGrid(recentEntries):<EmptyState icon={Clock} title="No recent foods"/>)
+      ?(recentEntries.length>0?recentGrid(recentEntries):<EmptyState title="No recent foods"/>)
       :<>
         {logging&&filter==='all'&&!query.trim()&&recentEntries.length>0&&<section className="recent-foods-section" aria-labelledby="recent-section-heading">
           <div className="recent-foods-heading"><h4 id="recent-section-heading">Recent items</h4>{recentEntries.length>4&&<Button variant="tertiary" size="sm" onClick={()=>onFilterChange('recent')}>See all {recentEntries.length}</Button>}</div>
@@ -167,14 +167,14 @@ export function LogFoodSavedFoods({
         </section>}
         {foods.length===0
           ?(query.trim()
-            ?<EmptyState icon={Search} title="No matching saved foods" description="Try a different search."/>
+            ?<EmptyState title="No matching saved foods" description="Try a different search."/>
             :filter==='favourites'
-            ?<EmptyState icon={Star} title="No favourite foods yet" description="Star foods to find them quickly here."/>
+            ?<EmptyState title="No favourite foods yet" description="Star foods to find them quickly here."/>
             :filter==='custom'
-            ?<EmptyState icon={UtensilsCrossed} title="No custom foods yet"/>
+            ?<EmptyState title="No custom foods yet"/>
             :filter==='recipes'
-            ?<EmptyState icon={BookOpen} title="No recipes yet"/>
-            :<EmptyState icon={Utensils} title="No saved foods yet"/>)
+            ?<EmptyState title="No recipes yet"/>
+            :<EmptyState title="No saved foods yet"/>)
           :sectioned
           ?<>
             {group('favourite-foods-heading','Favourites',null,favourites)}

@@ -24,7 +24,7 @@ import {AiAssistantLauncher,warmAiAssistant} from './components/AiAssistantLaunc
 import {Today} from './components/Today';
 import {OpeningDiary} from './components/OpeningDiary';
 import {useOnlineStatus} from './components/ui/useOnlineStatus';
-import {DetailPage,isDetail,type Detail} from './components/dashboard/DetailPage';
+import {DetailPage,isDetail,preloadDetails,type Detail} from './components/dashboard/DetailPage';
 import {FoodDiary} from './components/FoodDiary';
 import {ConflictReview} from './components/dashboard/ConflictReview';
 import {useAutomaticMissedDays} from './useAutomaticMissedDays';
@@ -57,8 +57,8 @@ const WeightEntryDialog=lazy(()=>import('./components/WeightEntryDialog').then(m
 const CopyDayDialog=lazy(()=>import('./components/CopyDayDialog').then(module=>({default:module.CopyDayDialog})));
 const FoodScanInbox=lazyCard({name:'FoodScanInbox',load:()=>import('./components/FoodScanInbox').then(module=>module.FoodScanInbox)});
 const IncomingPhoto=lazy(()=>import('./components/IncomingPhoto').then(module=>({default:module.IncomingPhoto})));
-const Coach=lazy(()=>import('./components/Coach').then(module=>({default:module.Coach})));
-const BodyPhotos=lazy(()=>loadSplitModule('PhysiquePhotos',()=>import('./components/PhysiquePhotos')).then(module=>({default:module.PhysiquePhotos})));
+const Coach=lazyCard({name:'Coach',title:'Coach',outline:<PageSkeleton page="coach" label="Opening Coach…"/>,load:()=>import('./components/Coach').then(module=>module.Coach)});
+const BodyPhotos=lazyCard({name:'PhysiquePhotos',title:'Body',outline:<PageSkeleton page="detail" label="Opening Body…"/>,load:()=>import('./components/PhysiquePhotos').then(module=>module.PhysiquePhotos)});
 const Settings=lazy(()=>import('./components/Settings').then(module=>({default:module.Settings})));
 // The food dialog mounts on first use; its chunk is warmed once the app is idle.
 const loadLogFood=()=>loadSplitModule('LogFood',()=>import('./components/LogFood'));
@@ -94,7 +94,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   if(foodOpen)foodMounted.current=true;
   useEffect(()=>{
     if(!store.state)return;
-    const warm=()=>{void loadLogFood().catch(()=>{});void warmAiAssistant().catch(()=>{});};
+    const warm=()=>{preloadDetails();BodyPhotos.preload();Coach.preload();void loadLogFood().catch(()=>{});void warmAiAssistant().catch(()=>{});};
     if(typeof window.requestIdleCallback==='function'){const id=window.requestIdleCallback(warm,{timeout:4000});return()=>window.cancelIdleCallback(id);}
     const timer=window.setTimeout(warm,2000);
     return()=>window.clearTimeout(timer);

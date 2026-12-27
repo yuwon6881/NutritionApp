@@ -43,9 +43,10 @@ test('a check-in lowers the target from real logs, counting down from the curren
   const change=Number((await dialog.locator('.check-in-calorie-delta').textContent())!.replace(/\D/g,''));
   expect(change).toBeGreaterThanOrEqual(25);
   expect(change).toBeLessThanOrEqual(100);
-  await expect(dialog.locator('.check-in-context')).toHaveText('Updated from your recent food logs and weigh-ins.');
-  await dialog.getByRole('button',{name:'How this was worked out',exact:true}).click();
-  await expect(dialog.getByText(/^Down [\d,]+ kcal since your last plan$/)).toBeVisible();
+  // The figures say it all, so no sentence repeats them.
+  await expect(dialog.locator('.check-in-context')).toHaveCount(0);
+  await dialog.getByRole('button',{name:'Details',exact:true}).click();
+  await expect(dialog.getByText(/^Down [\d,]+ kcal since last plan$/)).toBeVisible();
   await dialog.getByRole('button',{name:'Accept',exact:true}).click();
   await expect(dialog).toHaveCount(0);
   expect(await activeCalories(page)).toBe(before-change);
@@ -62,13 +63,13 @@ test('maintenance shows the range everywhere and a check-in says why it leaves m
   }
   await page.getByRole('button',{name:'Review this week',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Weekly check-in'});
-  await expect(dialog.locator('.check-in-context')).toContainText('Your trend weight is above your range, so this is a small deficit to bring it back.');
+  await expect(dialog.locator('.check-in-context')).toContainText('A small deficit until you’re back in range.');
   await dialog.getByRole('button',{name:'Accept',exact:true}).click();
   await expect(dialog).toHaveCount(0);
   await page.getByRole('button',{name:'Coach',exact:true}).first().click();
   await expect(page.getByRole('heading',{name:'Maintain 80 kg',exact:true})).toBeVisible();
   await expect(page.getByText('Maintenance range',{exact:true})).toBeVisible();
-  await expect(page.getByText('Your target already asks for a little less than maintenance until your trend is back in range.')).toBeVisible();
+  await expect(page.getByText('A little under maintenance until you’re back in range.')).toBeVisible();
 });
 
 test('a finished maintenance phase asks for the next goal',async({page})=>{

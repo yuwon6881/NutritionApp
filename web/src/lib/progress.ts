@@ -29,7 +29,7 @@ export function interpolateWeightTrend(series:readonly ProgressWeightPoint[]):Pr
   return plotted;
 }
 export const progressPeriodOptions:readonly {value:ProgressPeriod;label:string}[]=[
-  {value:'week',label:'Last week'},
+  {value:'week',label:'Last 7 days'},
   {value:'month',label:'Last month'},
   {value:'six-months',label:'Last 6 months'},
   {value:'year',label:'One year'},

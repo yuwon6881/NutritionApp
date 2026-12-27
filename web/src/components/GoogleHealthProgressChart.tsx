@@ -1,7 +1,7 @@
 import {useId} from 'react';
-import {Footprints} from 'lucide-react';
 import {EmptyState} from './ui/EmptyState';
 import {number,readableDate} from '../lib/format';
+import {shiftIsoDate} from '../lib/loggingCalendar';
 import {GoogleHealthDay, GoogleHealthFreshness, GoogleHealthStatus, calculateKnownDayAverage} from '../lib/googleHealth';
 import {niceTicks} from '../lib/barChart';
 import {bucketAxisLabel, dateSpan} from '../lib/chartLabels';
@@ -10,7 +10,7 @@ import {BAR_AXIS_WIDTH, BarChartFrame, BarChartNav, SelectedSlot} from './ui/Bar
 import {useBarViewport, useRevealBar} from './ui/useBarViewport';
 import {useChartScrub} from './ui/useChartScrub';
 import {SkeletonRegion} from './ui/Skeleton';
-import {SkeletonChart,SkeletonReadout,SkeletonStats} from './ui/ChartSkeletons';
+import {SkeletonChart,SkeletonLegend,SkeletonReadout,SkeletonStats} from './ui/ChartSkeletons';
 import {ChartStats} from './ChartStats';
 import {SingleReadout} from './ChartReadout';
 
@@ -51,15 +51,18 @@ export function GoogleHealthProgressChart({
   useRevealBar(viewport, scrub.index);
   const readoutId = useId();
 
-  if (status === 'disconnected') {
+  if (status === 'disconnected' && !loading) {
     return (
-      <EmptyState icon={Footprints} title="Google Health not connected" description="Connect it to see your daily steps here."
+      <EmptyState plot="bars" title="Google Health not connected" description="Connect it to see your daily steps here."
         action={onOpenSettings && <Button variant="secondary" onClick={onOpenSettings}>Open connected apps</Button>}/>
     );
   }
 
   const completedDays = todayDate ? days.filter(d => d.date !== todayDate) : days;
   const average = calculateKnownDayAverage(completedDays);
+  // The same seven days as the Dashboard's tile: today and the six before it, with today left out while it is still open.
+  const weekStart = todayDate && shiftIsoDate(todayDate, -6);
+  const recent = weekStart ? completedDays.filter(day => day.date >= weekStart) : completedDays.slice(-WEEK);
   const known = completedDays.flatMap(d => d.count === null || d.count === undefined ? [] : [d.count]);
   const hasRenderableHistory = days.some(d => d.count !== null && d.count !== undefined);
   const selected = days[scrub.index];
@@ -77,18 +80,19 @@ export function GoogleHealthProgressChart({
     <div className="google-health-progress-section">
       {known.length > 0 && <ChartStats items={[
         {label: 'Daily average', value: number(average), unit: 'steps', note: known.length < completedDays.length ? `${known.length} of ${completedDays.length} days recorded` : undefined},
-        {label: 'Last 7 days', value: number(calculateKnownDayAverage(completedDays.slice(-WEEK))), unit: 'steps'},
-        {label: 'Highest day', value: number(Math.max(...known)), unit: 'steps'},
+        {label: 'Last 7 days', value: number(calculateKnownDayAverage(recent))},
+        {label: 'Highest day', value: number(Math.max(...known))},
       ]}/>}
 
       {loading && days.length === 0 ? (
         <SkeletonRegion label="Loading step history…">
-          <SkeletonStats count={3}/>
+          <SkeletonStats long/>
           <SkeletonReadout/>
           <SkeletonChart height={HEIGHT}/>
+          <SkeletonLegend/>
         </SkeletonRegion>
       ) : !hasRenderableHistory ? (
-        <EmptyState icon={Footprints} title={freshness === 'unavailable' ? 'Step history unavailable.' : 'No steps recorded.'} description={freshness === 'unavailable' ? 'Try again in a moment.' : 'Steps from Google Health appear here once they sync.'}/>
+        <EmptyState plot="bars" title={freshness === 'unavailable' ? 'Not available right now' : 'No steps yet'} description={freshness === 'unavailable' ? 'Try again in a moment.' : 'They appear after the next sync.'}/>
       ) : (
         <div className="chart-scrub step-chart" role="group" aria-label="Step chart. Tap a bar or use the left and right arrow keys to read a day." aria-describedby={readoutId} {...scrub.groupProps}>
           {/* The readout always holds a day, so selecting a bar never moves the chart. */}

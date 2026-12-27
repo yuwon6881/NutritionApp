@@ -5,6 +5,7 @@ import {displayEnergy,energyLabel} from '../../lib/units';
 import {resolveWeekSelection,targetShare,WEEK_AVERAGE,weekAverage,weekNutrition,WEEK_NUTRIENTS,type WeekDay,type WeekNutrient} from '../../lib/weekNutrition';
 import {Button} from '../ui/Button';
 import {SelectionIndicator} from '../ui/Motion';
+import {useArrived} from '../ui/useArrived';
 import './week-nutrition.css';
 
 const LABELS:Record<WeekNutrient,string>={calories:'Calories',protein:'Protein',carbs:'Carbs',fat:'Fat'};
@@ -39,32 +40,31 @@ function dayName(day:WeekDay,current:string,energyUnit:EnergyUnit){
   const figures=WEEK_NUTRIENTS.map(key=>{
     const label=key==='calories'?'':`${LABELS[key].toLowerCase()} `;
     const target=day.target[key]==null?'no target':`${amount(key,day.target[key],energyUnit)} ${unit(key,energyUnit)}`;
-    if(day.status==='future')return `${label}target ${target}`;
     return `${label}${amount(key,day.intake[key],energyUnit)} of ${target}`;
   });
   return `${when}: ${figures.join(', ')}`;
 }
 
 /**
- * Nutrition against targets for each day of this Monday-based week, after the
- * MacroFactor dashboard: four bars per day, today boxed. The figures carry their own name: they
- * open on the average of the week's past logged days, because the card above already gives today's
+ * Nutrition against targets for each of the last seven days, after the
+ * MacroFactor dashboard: four bars per day, today last and boxed. The figures carry their own name: they
+ * open on the average of the finished logged days, because the card above already gives today's
  * figures; selecting a day shows that day, and selecting it again returns to the average.
  * Unknown and unlogged days keep empty tracks and say so; nothing reads as zero.
  */
 export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{state:AppState;current:string;energyUnit:EnergyUnit;checkInDue?:boolean}){
   const week=useMemo(()=>weekNutrition(state,current,checkInDue?current:undefined),[state,current,checkInDue]);
   const average=useMemo(()=>weekAverage(week,current),[week,current]);
-  // null follows the default: the week so far, or today while no earlier day has been logged.
+  // null follows the default: the average, or today while no earlier day has been logged.
   const [choice,setChoice]=useState<string|null>(null);
   const selected=resolveWeekSelection(choice??(average.days?WEEK_AVERAGE:null),week,current);
   const day=week.find(item=>item.date===selected);
   const readout=day??{intake:average.intake,target:average.target,status:average.days?'known':'missing'};
   const caption=!day?'Daily average':day.date===current?'Today':`${weekdayShort(day.date)}, ${shortDate(day.date)}`;
   const note=day&&dayNote(day,checkInDue,current);
-  return <article className="panel week-nutrition" aria-labelledby="week-nutrition-title">
-    <h3 id="week-nutrition-title" className="dashboard-card-title week-nutrition-title">This week</h3>
-    <SelectionIndicator active={selected} className="week-nutrition-days" role="group" ariaLabel="Days this week">
+  return <article className="panel week-nutrition" data-arrived={useArrived()} aria-labelledby="week-nutrition-title">
+    <h3 id="week-nutrition-title" className="dashboard-card-title week-nutrition-title">Last 7 days</h3>
+    <SelectionIndicator active={selected} className="week-nutrition-days" role="group" ariaLabel="Last 7 days">
       {week.map(item=>{
         const pressed=item.date===selected;
         return <Button
@@ -99,7 +99,7 @@ export function WeekNutritionCard({state,current,energyUnit,checkInDue=false}:{s
         {WEEK_NUTRIENTS.map(key=><div key={key} className={`week-nutrition-figure ${key}`} data-untargeted={readout.target[key]==null||undefined}>
           <dt>{LABELS[key]}</dt>
           <dd>
-            <strong>{readout.status==='future'?'—':amount(key,readout.intake[key],energyUnit)}</strong>
+            <strong>{amount(key,readout.intake[key],energyUnit)}</strong>
             <small>{readout.target[key]==null?` ${unit(key,energyUnit)}`:` / ${amount(key,readout.target[key],energyUnit)} ${unit(key,energyUnit)}`}</small>
           </dd>
         </div>)}

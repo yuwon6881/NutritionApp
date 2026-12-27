@@ -2,7 +2,7 @@ import type {AppState,Day,Entry} from '../types';
 import {calendarTarget} from './calendarProgress';
 import {planForDate,targetsForDate} from './dailyTargets';
 import {number} from './format';
-import {shiftIsoDate,weekdayIndex} from './loggingCalendar';
+import {shiftIsoDate} from './loggingCalendar';
 
 export type WeekNutrient='calories'|'protein'|'carbs'|'fat';
 export const WEEK_NUTRIENTS:readonly WeekNutrient[]=['calories','protein','carbs','fat'];
@@ -12,9 +12,9 @@ type Amounts=Record<WeekNutrient,number|null>;
 /**
  * `known` days carry intake evidence (food, a fasting day, or today so far); `missing` past
  * days have no food and no fasting decision, so their intake stays unknown rather than zero.
- * `unknown` days are outside the range this device holds; `future` days have not happened.
+ * `unknown` days are outside the range this device holds.
  */
-export type WeekDayStatus='known'|'missing'|'unknown'|'future';
+export type WeekDayStatus='known'|'missing'|'unknown';
 
 export interface WeekDay {
   date:string;
@@ -24,7 +24,7 @@ export interface WeekDay {
 }
 
 export interface WeekAverage {
-  /** Past days of this week with intake evidence; today is still open and is left out. */
+  /** Finished days of the week shown with intake evidence; today is still open and is left out. */
   days:number;
   intake:Amounts;
   target:Amounts;
@@ -74,20 +74,21 @@ function dayTargets(state:AppState,date:string):Amounts{
   return targetsForDate(planForDate(state,date),date);
 }
 
+/** Today and the six days before it, oldest first: the one window every "Last 7 days" figure and chart uses. */
+export const lastSevenDays=(current:string):string[]=>Array.from({length:7},(_,index)=>shiftIsoDate(current,index-6));
+
 /**
- * The Monday-based week holding `current`, with each day's logged intake against its targets.
+ * The last seven days ending `current`, oldest first, with each day's logged intake against its targets. The
+ * window moves on with the person's own day, so a Monday shows the week before it rather than six empty days.
  * While a check-in is due, calorie targets from `targetsPendingFrom` on may change, so they stay
  * unknown, as on the Dashboard energy card; macro targets stay shown, as on its macro card.
  */
 export function weekNutrition(state:AppState,current:string,targetsPendingFrom?:string):WeekDay[]{
-  const monday=shiftIsoDate(current,-weekdayIndex(current));
   const entries=state.entries.filter(entry=>!entry.deleted);
   const days=state.days.filter(day=>!day.deleted);
-  return Array.from({length:7},(_,index)=>{
-    const date=shiftIsoDate(monday,index);
+  return lastSevenDays(current).map(date=>{
     const target=dayTargets(state,date);
     if(targetsPendingFrom&&date>=targetsPendingFrom)target.calories=null;
-    if(date>current)return {date,status:'future',intake:none(),target};
     if(date<state.start||date>state.end)return {date,status:'unknown',intake:none(),target};
     const {intake,evidence}=dayIntake(entries.filter(entry=>entry.date===date),days.find(day=>day.date===date));
     // Today is still open: nothing logged yet is a known zero, not a missed day.
@@ -96,7 +97,7 @@ export function weekNutrition(state:AppState,current:string,targetsPendingFrom?:
   });
 }
 
-/** Average intake and target over this week's past days with intake evidence. */
+/** Average intake and target over the finished days with intake evidence. */
 export function weekAverage(week:WeekDay[],current:string):WeekAverage{
   const counted=week.filter(day=>day.status==='known'&&day.date<current);
   const mean=(values:(number|null)[])=>{
@@ -122,7 +123,7 @@ export const WEEK_AVERAGE='week';
 
 /**
  * What the week card shows: the average when chosen, the person's own pick while it is still one
- * of this week's days, otherwise today. A pick that has left the week (Sunday to Monday) or no
+ * of the days shown, otherwise today. A pick that has left the window at midnight or no
  * pick at all follows today, so the card never shows a selection that matches no day.
  */
 export function resolveWeekSelection(choice:string|null,week:WeekDay[],current:string):string{

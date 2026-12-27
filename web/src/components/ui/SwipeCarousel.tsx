@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {startTransition,useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {SegmentedControl} from './SegmentedControl';
 import {useReducedMotion} from './Motion';
 import './swipe-carousel.css';
@@ -10,6 +10,8 @@ export type CarouselSlide={id:string;ariaLabel:string;tab?:string;content:ReactN
 const echoWindowMs=2000;
 /** Saving waits for the swiping to stop, so a burst persists once, where the user landed. */
 const saveDelayMs=350;
+/** The views not in sight are drawn once the page they opened with has finished arriving. */
+const warmUpMs=360;
 /** How far a finger must travel past the first or last view before the carousel wraps round. */
 const wrapSwipePx=56;
 
@@ -52,7 +54,13 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
     return i>=0?i:0;
   },[activeId,slides]);
   const [active,setActive]=useState(initialIndex);
-  const [height,setHeight]=useState<number>();
+  // Only a change of view glides to its height. Content that arrives or grows takes its place at once, so the cards below never drift.
+  const [size,setSize]=useState<{height?:number;glide:boolean}>({glide:false});
+  const [warm,setWarm]=useState(false);
+  useEffect(()=>{
+    const timer=window.setTimeout(()=>startTransition(()=>setWarm(true)),warmUpMs);
+    return()=>window.clearTimeout(timer);
+  },[]);
   const baseId=useId();
   const activeRef=useRef(active);
   activeRef.current=active;
@@ -249,12 +257,13 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
   },[pinTrack,guardWidth]);
 
   // The card follows the height of the slide in view, so a short view leaves no gap below it.
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const slide=slideRefs.current[current];
     if(!slide||typeof ResizeObserver==='undefined')return;
-    const observer=new ResizeObserver(()=>setHeight(slide.offsetHeight));
+    const measure=(glide:boolean)=>setSize(previous=>previous.height===slide.offsetHeight?previous:{height:slide.offsetHeight,glide:glide&&previous.height!==undefined});
+    const observer=new ResizeObserver(()=>measure(false));
+    measure(true);
     observer.observe(slide);
-    setHeight(slide.offsetHeight);
     return()=>observer.disconnect();
   },[current,slides.length]);
 
@@ -282,6 +291,7 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
   const swipeStart=useRef<{x:number;y:number}|null>(null);
   const startTouch=(event:React.TouchEvent<HTMLDivElement>)=>{
     touching.current=true;
+    setWarm(true);
     window.clearTimeout(settleTimer.current);
     const track=trackRef.current;
     const touch=event.touches[0];
@@ -327,12 +337,12 @@ export function SwipeCarousel({label,slides,className='',toolbar,activeId,onChan
         options={slides.map(({id,ariaLabel,tab=ariaLabel})=>({value:id,label:tab,ariaLabel:ariaLabel.includes(tab)?ariaLabel:`${tab}: ${ariaLabel}`}))} onChange={id=>open(slides.findIndex(slide=>slide.id===id))}/>}
       {toolbar&&<div className="swipe-carousel-toolbar">{toolbar}</div>}
     </div>
-    <div ref={trackRef} className="swipe-carousel-track" style={height?{height}:undefined} data-reduced={reduced||undefined}
+    <div ref={trackRef} className="swipe-carousel-track" style={size.height?{height:size.height}:undefined} data-glide={size.glide||undefined} data-reduced={reduced||undefined}
       onWheel={takeOver} onTouchStart={startTouch} onTouchMove={moveTouch} onTouchEnd={endTouch} onTouchCancel={()=>{touching.current=false;swipeStart.current=null;edgeSwipe.current=null;window.clearTimeout(settleTimer.current);settleTimer.current=window.setTimeout(()=>settleRef.current(),80);}}>
       {slides.map((slide,index)=><div key={slide.id} ref={element=>{slideRefs.current[index]=element;}}
         className="swipe-carousel-slide" role="group" aria-roledescription="slide" aria-label={`${slide.ariaLabel}, ${index+1} of ${slides.length}`}
         id={`${baseId}-${slide.id}`} inert={index!==current} aria-hidden={index!==current||undefined}>
-        {slide.content}
+        {index===current||warm?slide.content:null}
       </div>)}
     </div>
   </div>;

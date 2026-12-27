@@ -108,9 +108,9 @@ test('private app: create profile, accept targets, log food and weight, retain o
   await page.getByRole('button',{name:'Scale weight',exact:true}).dispatchEvent('click');await expect(page.getByRole('img',{name:/^Scale weight chart/})).toBeVisible();
   await page.getByRole('button',{name:'Trend weight',exact:true}).dispatchEvent('click');await expect(page.getByRole('img',{name:/Trend weight chart/})).toBeVisible();
   await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
-  await page.getByRole('button',{name:/^This week: /}).click();
+  await page.getByRole('button',{name:/^Last 7 days: /}).click();
   const energyPeriod=page.getByLabel('Energy history period',{exact:true});
-  await expect(energyPeriod.locator('option')).toHaveText(['Last week','Last month','Last 6 months','One year','All time']);
+  await expect(energyPeriod.locator('option')).toHaveText(['Last 7 days','Last month','Last 6 months','One year','All time']);
   await energyPeriod.selectOption('week');await expect(page.getByRole('img',{name:/grouped daily/})).toBeVisible();
   await energyPeriod.selectOption('six-months');await expect(page.getByRole('img',{name:/grouped weekly/})).toBeVisible();
   await energyPeriod.selectOption('year');await expect(page.getByRole('img',{name:/grouped monthly/})).toBeVisible();
@@ -291,7 +291,7 @@ test('phase pace and target-weight goals preserve learned maintenance',async({pa
   // 1871.4 − 80.8 × 0.35% × 7,700 / 7 = 1560.3.
   expect(result.expenditure).toBeCloseTo(1871.4,2);expect(result.calories).toBe(1560);expect(state.profile.goalRatePercent).toBe(-0.35);
   await page.getByRole('button',{name:'Dashboard',exact:true}).first().click();
-  await page.getByRole('button',{name:/^This week: /}).click();
+  await page.getByRole('button',{name:/^Last 7 days: /}).click();
   const energyCard=page.locator('.energy-progress-card');await energyCard.scrollIntoViewIfNeeded();await expect(energyCard.getByRole('heading',{name:'Progress',exact:true})).toBeVisible();
   // Balance is its own carousel view; with nothing to compare it stays an empty chart.
   await energyCard.getByRole('button',{name:'Balance',exact:true}).dispatchEvent('click');
@@ -362,7 +362,7 @@ test('accepted daily targets and offline cadence edits stay explicit',async({pag
   await expect(todayCard.locator('.energy-ring')).toHaveCount(0);
   expect(activeDaily).toBeGreaterThan(0);
   await resolveMissingDays(page);
-  await page.getByRole('button',{name:'Dashboard',exact:true}).first().click();await page.getByRole('button',{name:/^This week: /}).click();const coachingCard=page.locator('.energy-progress-card');await coachingCard.scrollIntoViewIfNeeded();const cardTitle=coachingCard.locator('.swipe-carousel-title');
+  await page.getByRole('button',{name:'Dashboard',exact:true}).first().click();await page.getByRole('button',{name:/^Last 7 days: /}).click();const coachingCard=page.locator('.energy-progress-card');await coachingCard.scrollIntoViewIfNeeded();const cardTitle=coachingCard.locator('.swipe-carousel-title');
   await coachingCard.getByRole('button',{name:'Coaching',exact:true}).dispatchEvent('click');
   await expect(cardTitle).toHaveText('Coaching');
   const acceptedResponse=await context.request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:proposal.revision}});expect(acceptedResponse.ok(),await acceptedResponse.text()).toBeTruthy();

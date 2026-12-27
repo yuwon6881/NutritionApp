@@ -8,6 +8,7 @@ import {SelectField} from '../ui/Field';
 import {InfoHint} from '../ui/InfoHint';
 import {SwipeCarousel,type CarouselSlide} from '../ui/SwipeCarousel';
 import {useDelayedPending} from '../ui/useDelayedPending';
+import {useArrived} from '../ui/useArrived';
 import {useBarViewport} from '../ui/useBarViewport';
 import {EnergyBalance} from '../EnergyBalance';
 import {MaintenanceChart} from '../MaintenanceChart';
@@ -21,7 +22,8 @@ import {useCardView} from './useCardView';
  */
 export function EnergyProgressCard({store,period,onPeriod,progress:energy}:{store:NutritionStore;period:ProgressPeriod;onPeriod:(period:ProgressPeriod)=>void;progress:ReturnType<typeof useProgressSummary>}){
   const state=store.state!;
-  const pending=useDelayedPending(energy.loading&&Boolean(energy.summary));
+  const pending=useDelayedPending(energy.loading&&energy.outdated);
+  const arrived=useArrived(!energy.summary);
   const units=unitsFor(state.settings);
   const range=energy.summary??progressRange(energy.displayedPeriod,today(state.profile?.timeZone),state.start);
   const estimates=energy.summary?.energy.estimates??state.energyEstimates??[];
@@ -48,7 +50,7 @@ export function EnergyProgressCard({store,period,onPeriod,progress:energy}:{stor
     :(activeView==='intake'||activeView==='balance')&&groupedEnergy
       ?{label:'About grouped energy figures',text:'Intake uses logged days. Balance uses complete days with a maintenance estimate. Older estimates stay as recorded after 90 days.'}
       :null;
-  return <section className="panel dashboard-wide-card energy-progress-card" aria-labelledby="dashboard-energy-title" data-pending={pending||undefined}>
+  return <section className="panel dashboard-wide-card energy-progress-card" data-arrived={arrived} aria-labelledby="dashboard-energy-title" data-pending={pending||undefined}>
     <div className="dashboard-card-head">
       <div className="dashboard-card-title-row">
         <h3 id="dashboard-energy-title" className="dashboard-card-title">Progress</h3>

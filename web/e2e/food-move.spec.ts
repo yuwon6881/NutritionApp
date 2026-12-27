@@ -295,7 +295,7 @@ test('an app left open past local midnight opens the Food Log on the new day',as
   expect(logged.ok(),await logged.text()).toBeTruthy();
   await page.clock.install();
   await page.goto('/');
-  await expect(page.getByRole('button',{name:/^This week: /})).toBeVisible();
+  await expect(page.getByRole('button',{name:/^Last 7 days: /})).toBeVisible();
   await context.setOffline(true);
   await page.clock.fastForward(24*60*60*1000);
   // The store advances its calendar date on a ten-second tick; navigation must use that live day, not the one the app opened on.

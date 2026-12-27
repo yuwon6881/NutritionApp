@@ -140,7 +140,7 @@ export async function assertMacroLayout(page:Page){
 
 /** The pages behind the Dashboard's tiles, each with the card that shows its measure. */
 export const DETAIL_PAGES={
-  Energy:{tile:/^This week: /,card:'.energy-progress-card'},
+  Energy:{tile:/^Last 7 days: /,card:'.energy-progress-card'},
   Weight:{tile:/^(Trend weight|Weight): /,card:'.weight-progress-card'},
   Activity:{tile:/^(Steps today|Steps|Activity): /,card:'.activity-cards'},
   Body:{tile:/^Body measurements and photos/,card:'.physique-photo-home'},

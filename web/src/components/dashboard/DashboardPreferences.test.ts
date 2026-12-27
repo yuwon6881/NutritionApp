@@ -71,9 +71,10 @@ describe('Dashboard preferences persistence', () => {
     // Simulate onView callback triggered by SwipeCarousel
     let onViewCallback: ((v: WeightChartView) => void) | undefined;
     const progress = {
+      period: 'month' as const,
       summary: undefined,
       error: '',
-      loading: false,
+      loading: false, outdated: false,
       retry: vi.fn(),
     };
 

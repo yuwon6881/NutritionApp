@@ -19,13 +19,13 @@ describe('the week as seven columns',()=>{
     expect(over.target).toBeLessThan(over.height);
   });
   it('keeps an unlogged day empty and marked, never as a guessed amount',()=>{
-    const [missing,future]=weekBars([day('2026-11-02',null,2000,'missing'),day('2026-11-03',null,null,'future')]);
+    const [missing,unknown]=weekBars([day('2026-11-02',null,2000,'missing'),day('2026-11-03',null,null,'unknown')]);
     expect(missing).toMatchObject({status:'missing',height:0});
     expect(missing.target).toBeCloseTo(1/1.2);
-    expect(future).toMatchObject({status:'future',height:0,target:null});
+    expect(unknown).toMatchObject({status:'unknown',height:0,target:null});
   });
   it('draws nothing out of scale when the week holds neither food nor targets',()=>{
-    expect(weekBars([day('2026-11-02',null,null,'future')])).toEqual([{date:'2026-11-02',status:'future',height:0,target:null}]);
+    expect(weekBars([day('2026-11-02',null,null,'unknown')])).toEqual([{date:'2026-11-02',status:'unknown',height:0,target:null}]);
   });
 });
 

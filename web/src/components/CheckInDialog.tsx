@@ -10,7 +10,7 @@ import {CheckInCalorieChange} from './CheckInCalorieChange';
 import {contextAdjustmentSummary} from '../lib/weighInEvidence';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {confirmLabel} from '../lib/checkInLabels';
-import {checkInHeadline} from '../lib/checkInSummary';
+import {checkInReason} from '../lib/checkInSummary';
 import {CheckInDetails} from './CheckInDetails';
 
 export interface CheckInDialogProps {
@@ -57,7 +57,7 @@ export function CheckInDialog({open,store,onClose,restoreFocus}:CheckInDialogPro
   const changed=previous==null||proposed==null||Math.round(previous)!==Math.round(proposed);
   const confirm=confirmLabel({changed,calories:proposed,unit:units.energy,defaultLabel:'Accept'});
   const explanation=(proposal?.holdReason||result?.explanation)?.trim()||adjusted||undefined;
-  const headline=checkInHeadline({holdReason:proposal?.holdReason,changed,adaptive:result?.adaptive,
+  const reason=checkInReason({holdReason:proposal?.holdReason,changed,adaptive:result?.adaptive,
     reason:result?.explanation,limit:result?.targetLimit,held:result?.held,
     correction:result?.effectiveGoal==='maintain'?result.goalRatePercent:0,energyUnit:units.energy});
   return <Modal open={open} onClose={onClose} restoreFocus={restoreFocus} width="md" title="Weekly check-in">
@@ -68,8 +68,8 @@ export function CheckInDialog({open,store,onClose,restoreFocus}:CheckInDialogPro
       {error&&<Button onClick={()=>void loadProposal()} disabled={!online||pending}>Retry</Button>}
     </div>:<div className="check-in-dialog-content">
       <CheckInCalorieChange previous={previous} proposed={proposed} unit={units.energy}/>
-      <p className="check-in-context">{headline}</p>
-      <CheckInDetails evidence={proposal.evidence??result?.evidence} maintenance={{previous:changes?.previousExpenditure,current:result?.expenditure}} explanation={explanation} energyUnit={units.energy}/>
+      {reason.text&&<p className="check-in-context">{reason.text}</p>}
+      <CheckInDetails evidence={proposal.evidence??result?.evidence} maintenance={{previous:changes?.previousExpenditure,current:result?.expenditure}} explanation={explanation} detail={reason.detail} energyUnit={units.energy}/>
       {(error||declineError)&&<p className="error" role="alert">{error||declineError}</p>}
       <div className="modal-actions">
         <Button variant="secondary" disabled={busy||decliningPending||!online||pending||!!acceptance.current} onClick={()=>void decline()}>
