@@ -204,18 +204,11 @@ test('Back steps out of review, batch line edit, and batch without closing the f
 
 // Earlier tests in this file log food today, so read the true totals from the ring's accessible name.
 async function ringRemaining(page:Page){
-  const slide=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert])');
-  const ring=slide.getByRole('img',{name:/^[\d,]+ kcal (?:left|over), [\d,]+ of [\d,]+ kcal logged$/});
+  const ring=page.locator('.today-nutrition-card').getByRole('img',{name:/^[\d,]+ kcal (?:left|over), [\d,]+ of [\d,]+ kcal logged$/});
   await expect(ring).toBeVisible();
   const [remaining,logged,target]=(await ring.getAttribute('aria-label'))!.match(/\d[\d,]*/g)!.map(value=>Number(value.replace(/,/g,'')));
   expect(logged).toBeGreaterThanOrEqual(1030);
   expect(remaining).toBe(Math.abs(target-logged));
-  // In Remaining view, the ring holds what is left (or over); logged and target sit beside it, each shown once.
-  const overview=slide.locator('.energy-overview');
-  await expect(overview.locator('.energy-target strong')).toHaveText(target.toLocaleString('en-MY'));
-  await expect(overview.locator('.energy-logged')).toContainText('kcal logged');
-  await expect(overview.locator('.energy-logged strong')).toHaveText(logged.toLocaleString('en-MY'));
-  await expect(slide.locator('.energy-panel').getByText('target reached')).toHaveCount(0);
   return {ring,expected:remaining.toLocaleString('en-MY')};
 }
 

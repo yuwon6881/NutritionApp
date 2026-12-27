@@ -1,6 +1,5 @@
-/* Dashboard layout and insight cards: Today nutrition surface, weekly nutrition, goal progress, and weight trend. */
+/* The Dashboard's first look, and what the cards behind its tiles share. */
 @import './today-nutrition.css';
-@import './week-nutrition.css';
 
 /* Cards that carry several swipeable views of one measure (weight, energy, activity). */
 .lazy-card-failed>.card-feedback{margin:0}

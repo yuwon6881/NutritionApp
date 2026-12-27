@@ -29,7 +29,7 @@ async function accept(request:APIRequestContext,revision:number){
 
 test('the weight band follows the accepted maintenance target',async({page,context})=>{
   const request=context.request;
-  await page.goto('/');
+  await page.goto('/weight');
   const card=page.locator('.weight-progress-card');
   await expect(card.getByRole('img',{name:/Trend weight chart/})).toBeVisible();
   await expect(card.getByText('Current maintenance range')).toHaveCount(0);
@@ -67,7 +67,7 @@ test('a past gallery photo displays the same record’s measurements',async({pag
   const sampleImage=process.env.NUTRITION_PREVIEW_PHOTO;
   if(sampleImage)await page.route(/\/api\/photos\/[^/]+\/content/,route=>route.fulfill({path:sampleImage,contentType:'image/png'}));
   await page.setViewportSize({width:1440,height:1000});
-  await page.goto('/');
+  await page.goto('/body');
   await page.getByRole('button',{name:'Open gallery',exact:true}).click();
   await page.getByRole('button',{name:'View photo set from Sep 5, 2026',exact:true}).click();
   const viewer=page.locator('.body-viewer-panel');

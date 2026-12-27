@@ -5,7 +5,7 @@ import {displayEnergy,energyLabel} from '../../lib/units';
 import {resolveWeekSelection,targetShare,WEEK_AVERAGE,weekAverage,weekNutrition,WEEK_NUTRIENTS,type WeekDay,type WeekNutrient} from '../../lib/weekNutrition';
 import {Button} from '../ui/Button';
 import {SelectionIndicator} from '../ui/Motion';
-import './dashboard.css';
+import './week-nutrition.css';
 
 const LABELS:Record<WeekNutrient,string>={calories:'Calories',protein:'Protein',carbs:'Carbs',fat:'Fat'};
 

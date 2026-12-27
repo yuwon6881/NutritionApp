@@ -6,7 +6,7 @@ const headers={Origin:origin,'X-Nutrition-Request':'1'};
 const current=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const shifted=(days:number)=>new Date(Date.parse(`${current}T00:00:00Z`)+days*86400000).toISOString().slice(0,10);
 
-async function seed(page:Page,proteinGrams:number|null=null){
+async function seed(page:Page,path:string,proteinGrams:number|null=null){
   const seedRes=await page.request.post('/api/auth/dev-seed',{headers,data:{
     username:proteinGrams==null?'completion-user':'blocked-protein-user',
     profile:{dateOfBirth:'1996-03-14',age:30,heightCm:175,weightKg:80,sex:'male',activity:1.4,goal:'maintain',maintenance:2500,timeZone:'Asia/Kuala_Lumpur',phaseMode:'open',proteinGrams},
@@ -18,7 +18,7 @@ async function seed(page:Page,proteinGrams:number|null=null){
   const state=await (await page.request.get('/api/state')).json();
   expect((await page.request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'settings',recordId:state.id,expectedRevision:state.settings.revision,delete:false,data:{...state.settings,missingDayAction:'not_logged'}}})).ok()).toBeTruthy();
   expect((await page.request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'day',recordId:randomUUID(),expectedRevision:0,delete:false,data:{date:shifted(-1),status:'not_logged'}}})).ok()).toBeTruthy();
-  await page.goto('/');
+  await page.goto(path);
 }
 
 for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
@@ -26,7 +26,7 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     await page.setViewportSize({width,height:900});
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
-    await seed(page);
+    await seed(page,'/weight');
     await page.locator('.weight-history-card').scrollIntoViewIfNeeded();
     await page.getByLabel('Weight history period',{exact:true}).selectOption('all');
     await expect(page.locator(`.weigh-in-list time[datetime="${shifted(-45)}"]`)).toBeVisible();
@@ -65,7 +65,7 @@ async function queueLength(page:Page){return page.evaluate(async()=>{
 });}
 
 test('a new terminal rejection permits the next independent write in the same drain',async({page,context})=>{
-  await seed(page);
+  await seed(page,'/weight');
   await page.locator('.weight-history-card').scrollIntoViewIfNeeded();
   await expect(page.getByRole('button',{name:/^More actions for weigh-in from /}).first()).toBeVisible();
   // The seed's not-logging preference makes the app queue a decision for each of the ~43 unlogged
@@ -108,7 +108,7 @@ test('a new terminal rejection permits the next independent write in the same dr
 });
 
 test('cached training remains visible while a refresh is pending',async({page})=>{
-  // Dashboard only requests training for a known connection; model that consent in bootstrap.
+  // The app only requests training for a known connection; model that consent in bootstrap.
   await page.route('**/api/bootstrap',async route=>{
     // This fixture changes the JSON, so it needs a full response on conditional refreshes too.
     const requestHeaders={...route.request().headers()};
@@ -125,11 +125,11 @@ test('cached training remains visible while a refresh is pending',async({page})=
     await route.fulfill({status:200,json:{summaries:[summary],workoutConnected:true,workoutWarning:null}});
   });
   try{
-    await seed(page);
+    await seed(page,'/activity');
     await page.locator('.activity-card').getByRole('button',{name:'Workouts',exact:true}).click();
     await expect(page.getByText('Cached training',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Food Log',exact:true}).click();
-    await page.getByRole('button',{name:'Dashboard',exact:true}).click();
+    await page.goBack();
     await expect.poll(async()=>(await (await page.request.get('/api/state')).json()).settings.activityView).toBe('workouts');
     await expect(page.getByRole('status').filter({hasText:'Refreshing…'})).toBeVisible();
     complete();
@@ -165,7 +165,7 @@ test('a settled empty Workout card refreshes quietly and lists up-next program d
     await route.fulfill({status:200,json:{summaries:live?upNext:[],workoutConnected:true,workoutWarning:null,lastSuccessAt:new Date().toISOString()}});
   });
   try{
-    await seed(page);
+    await seed(page,'/activity');
     await page.locator('.activity-card').getByRole('button',{name:'Workouts',exact:true}).click();
     // A known answer stays on screen during the refresh instead of a loading state.
     await expect(page.getByText('No workouts',{exact:true})).toBeVisible();
@@ -213,7 +213,7 @@ test('a stale stored Workout warning stays hidden until the live read answers',a
   });
   try{
     const initialBootstrap=page.waitForResponse(r=>r.url().includes('/api/bootstrap'));
-    await seed(page);
+    await seed(page,'/activity');
     await initialBootstrap;
     await expect(page.getByText('Loading workouts',{exact:true})).toBeVisible();
     await expect(page.getByText('Workout sync needs attention',{exact:true})).toHaveCount(0);
@@ -236,7 +236,7 @@ test('a stale stored Workout warning stays hidden until the live read answers',a
 });
 
 test('a protein override exceeding the energy budget blocks plan progression',async({page})=>{
-  await seed(page,600);
+  await seed(page,'/',600);
   await page.getByRole('button',{name:'Coach',exact:true}).click();
   for(const next of ['Activity','Goal','Details','Macros'])
     await page.getByRole('button',{name:`Next: ${next}`,exact:true}).click();

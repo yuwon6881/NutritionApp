@@ -1,6 +1,4 @@
-/* Dashboard sections and habit calendars. */
-.dashboard-section-habits{container-type:inline-size}
-.habit-calendars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--card-gap,20px)}
+/* Habit calendars: thirty dots on a card, and the month calendar it opens. */
 /* The trigger carries the padding; doubling it with the panel's own made the cards needlessly tall. */
 .panel.habit-calendar{--habit-on:var(--energy);--habit-on-ink:var(--card);padding:0;overflow:hidden}
 .habit-calendar.habit-weight,.habit-months.habit-weight{--habit-on:var(--weight);--habit-on-ink:var(--card)}
@@ -60,34 +58,16 @@
 .habit-day[data-today]{font-weight:700}
 .habit-day[data-today]::after{content:"";position:absolute;inset:calc(var(--day-pad) + 3px);border-radius:999px;border:2px solid currentColor;pointer-events:none}
 
-/* On narrower cards both cards stay side by side with the grid under the summary, so a
-   narrow card never squeezes its title beside the grid. */
-@container (max-width:900px) {
-  /* The two cards share three row tracks, so a title that wraps on one card moves both
-     cards' subtitles and grids together and the grids stay on one line. */
-  .habit-calendars{gap:0 16px;grid-template-rows:repeat(3,auto)}
-  .panel.habit-calendar{display:grid;grid-row:span 3;grid-template-rows:subgrid}
-  .habit-calendar-trigger{grid-row:1/-1;grid-template-rows:subgrid;row-gap:0;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "sub" "grid";padding:18px 20px}
-  .habit-grid-compact{align-self:end;width:100%;margin-top:14px}
-}
 @media(max-width:639px){
-  .habit-calendars{gap:0 14px}
-  /* The expand mark sits in the corner, so a phone keeps "Food Logging" on one line beside "Weigh-ins". */
-  .habit-calendar-trigger{position:relative;padding:16px}
-  .habit-calendar-heading{padding-inline-end:12px}
-  .habit-calendar-expand{position:absolute;top:14px;inset-inline-end:14px}
-  .habit-calendar-title{font-size:clamp(.95rem,4.2vw,1.1rem)}
+  .habit-calendar-trigger{padding:16px 18px;column-gap:14px}
+  .habit-calendar-title{font-size:var(--text-body)}
   .habit-calendar-subtitle{font-size:var(--text-sm)}
-  .habit-grid-compact{max-width:190px;margin-top:12px;gap:3px}
+  .habit-grid-compact{width:min(168px,44vw);gap:3px}
 }
-/* Beside This week the two habits stack, each with its grid on the trailing edge. */
+/* In a narrow column beside another card the dots take the card's width under the title. */
 @media(min-width:1280px){
-  .dashboard-section-habits{container-type:normal}
-  .habit-calendars{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr;height:100%}
-  .habit-calendar-trigger{align-content:center;height:100%;padding:18px 20px;column-gap:14px}
-  .habit-calendar-title{font-size:var(--text-lg)}
-  .habit-calendar-heading{gap:6px}
-  .habit-grid-compact{width:150px}
+  .detail-energy .habit-calendar-trigger{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "sub" "grid";grid-template-rows:auto auto 1fr;height:100%;padding:24px}
+  .detail-energy .habit-grid-compact{align-self:end;width:100%;margin-top:16px;gap:8px}
 }
 @media(prefers-reduced-motion:reduce){
   .habit-calendar-trigger,.habit-calendar-expand{transition:none}

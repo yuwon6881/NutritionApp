@@ -32,8 +32,8 @@ const buildChartSeed=()=>{
 test.beforeEach(async({page,context,request})=>{
   const session=await seedMobileUser(request,'dashboard-chart-views',[{name:'Overnight oats',time:'08:00',calories:410}],buildChartSeed());
   await context.addCookies(session.cookies);
-  await page.goto('/');
-  // The chart cards load lazily after the Dashboard's first paint.
+  await page.goto('/weight');
+  // The chart cards load lazily after the page's first paint.
   await expect(page.locator('.weight-progress-card')).toBeVisible();
 });
 
@@ -94,6 +94,7 @@ test('on a phone the tabs are visible and tappable, with no swipe hint text',asy
 
 test('energy charts switch between intake and balance, with a readout for the selected day',async({page})=>{
   await page.setViewportSize({width:1440,height:900});
+  await page.goto('/energy');
   const card=page.locator('.energy-progress-card');
   await expect(card).toBeVisible();
   // Inactive slides stay in the document but are inert, so look only inside the view that is showing.
@@ -135,7 +136,7 @@ test('a date between weigh-ins is readable on hover and on the keyboard',async({
   const isolated=await seedMobileUser(request,'dashboard-chart-gap',[{name:'Overnight oats',time:'08:00',calories:410}],buildChartSeed());
   await context.clearCookies();
   await context.addCookies(isolated.cookies);
-  await page.goto('/');
+  await page.goto('/weight');
   await expect(page.locator('.weight-progress-card')).toBeVisible();
   await page.emulateMedia({reducedMotion:'reduce'});
   const date=daysAgo(1);
@@ -240,13 +241,12 @@ test('a newest weigh-in outside the trend holds the trend, says why, and moves n
 test('long chart periods remain legible at every layout tier in dark',async({page})=>{
   const theme='dark';
   await page.evaluate(value=>localStorage.setItem('nutrition-theme',value),theme);
-  await page.reload();
-  const weight=page.locator('.weight-progress-card');
-  const energy=page.locator('.energy-progress-card');
-  for(const width of [390,768,1440]){
-    await page.setViewportSize({width,height:900});
-    for(const [period,label,grouping] of [['six-months','Last 6 months','weekly'],['year','One year','monthly'],['all','All time','daily']]){
-      for(const [card,series] of [[weight,'weight'],[energy,'energy']] as const){
+  for(const series of ['weight','energy'] as const){
+    await page.goto(`/${series}`);
+    const card=page.locator(`.${series}-progress-card`);
+    for(const width of [390,768,1440]){
+      await page.setViewportSize({width,height:900});
+      for(const [period,label,grouping] of [['six-months','Last 6 months','weekly'],['year','One year','monthly'],['all','All time','daily']]){
         const picker=card.getByRole('button',{name:`Choose ${series} history period`});
         await picker.click();
         const option=page.getByRole('option',{name:label,exact:true});
@@ -263,14 +263,15 @@ test('long chart periods remain legible at every layout tier in dark',async({pag
         }
         // Chromium can report a settled 44 px control one subpixel below its CSS height.
         if(width<1024)await expect.poll(async()=> (await picker.boundingBox())?.height??0).toBeGreaterThanOrEqual(44-1/32);
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
       }
-      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
     }
   }
 });
 
 test('the maintenance chart shades the days the estimate held',async({page})=>{
   await page.setViewportSize({width:390,height:844});
+  await page.goto('/energy');
   const card=page.locator('.energy-progress-card');
   await expect(card).toBeVisible();
   await showView(card,2);
@@ -311,6 +312,7 @@ test('maintenance and coaching read older estimates from the selected history pe
     summary.energy.estimates.push({date:todayInTestZone(),revision:1_000_000,expenditure:2500,suggestedCalories:2500});
     await route.fulfill({response,json:summary});
   });
+  await page.goto('/energy');
   const card=page.locator('.energy-progress-card');
   const yearResponse=page.waitForResponse(response=>yearSummary(new URL(response.url()))&&response.ok());
   await page.getByLabel('Energy history period',{exact:true}).selectOption('year');
@@ -383,6 +385,7 @@ test('hovering the edge of a chart dot keeps the cursor and dot size stable',asy
   await verifyDotStability(scaleDot,5,'.weight-progress-card .swipe-carousel-slide:not([inert]) .scale-dot.is-selected');
   await verifyDotStability(trendDot,5.5,'.weight-progress-card .swipe-carousel-slide:not([inert]) .trend-dot.is-selected');
 
+  await page.goto('/energy');
   const energyCard=page.locator('.energy-progress-card');
   await expect(energyCard).toBeVisible();
   await showView(energyCard,2);
@@ -393,6 +396,7 @@ test('hovering the edge of a chart dot keeps the cursor and dot size stable',asy
 
 test('daily averages work on a narrow screen',async({page})=>{
   await page.setViewportSize({width:360,height:800});
+  await page.goto('/energy');
   const card=page.locator('.energy-progress-card');
   await showView(card,0);
   const yearResponse=page.waitForResponse(r=>r.url().includes('period=year')&&r.ok());

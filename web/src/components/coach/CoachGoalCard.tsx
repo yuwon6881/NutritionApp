@@ -33,6 +33,6 @@ export function CoachGoalCard({state,units,acceptedPlan,current,disabled,onEdit}
         <Button variant="secondary" size="md" disabled={disabled} onClick={onEdit}><Sliders size={16} aria-hidden="true"/>Edit plan</Button>
       </div>
     </div>
-    {progress&&<GoalSummary progress={progress} units={units} weightGoalMetric={metric} titleId="coach-goal-progress-title" headlined/>}
+    {progress&&<GoalSummary progress={progress} units={units} weightGoalMetric={metric}/>}
   </section>;
 }

@@ -1,4 +1,4 @@
-import type {AppState} from '../types';
+import type {AppState,CoachResult} from '../types';
 
 const shift=(date:string,days:number)=>new Date(Date.parse(date)+days*86400000).toISOString().slice(0,10);
 
@@ -63,4 +63,19 @@ export {weekStart as mondayWeekStart};
 /** A due check-in may change today's and later targets, so those dates show none until it is answered. */
 export function targetAwaitsCheckIn(state:Pick<AppState,'plans'|'profileRevision'|'checkIns'|'settings'>,date:string,current:string){
   return date>=current&&checkInDue(state,current);
+}
+
+/**
+ * The check-in as the Dashboard and the pages behind it treat it. While one is `ready` the calorie target may
+ * change, so it stays hidden until the check-in is accepted or declined, which recomputes the schedule. A
+ * finished goal that waits for its successor comes first.
+ */
+export function openCheckIn(state:AppState,current:string):{schedule?:CheckInSchedule;ready:boolean}{
+  const accepted=state.plans.find(plan=>!plan.deleted);
+  if(!state.profile||!accepted)return {ready:false};
+  const schedule=checkInSchedule(state,current);
+  const decision=state.phaseDecisions?.find(item=>item.profileRevision===state.profileRevision&&!item.deleted);
+  const choosingNextGoal=decision?.decision==='completed'&&state.profile.goal!=='maintain'&&(JSON.parse(accepted.resultJson) as CoachResult).phaseComplete!==true;
+  const loaded=current>=state.start&&current<=state.end;
+  return {schedule,ready:schedule.due&&loaded&&!choosingNextGoal};
 }

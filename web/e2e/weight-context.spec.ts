@@ -44,7 +44,7 @@ test.beforeAll(async({request})=>{
 
 test('unusual weigh-ins collect an optional context and let the user revise it',async({page,context})=>{
   await context.addCookies(session.cookies);
-  await page.goto('/');
+  await page.goto('/weight');
   await page.getByRole('button',{name:'Add entry',exact:true}).last().click();
   await page.getByRole('button',{name:/Log weight/}).click();
 

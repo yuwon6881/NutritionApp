@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {checkInDue,checkInSchedule,nextOccurrenceAfter,periodStart,targetAwaitsCheckIn,weekStart} from './checkIn';
+import {checkInDue,checkInSchedule,nextOccurrenceAfter,openCheckIn,periodStart,targetAwaitsCheckIn,weekStart} from './checkIn';
 import type {AppState} from '../types';
 
 const state=(extra:Partial<AppState>={}):Pick<AppState,'plans'|'profileRevision'|'checkIns'|'settings'>=>({
@@ -75,5 +75,26 @@ describe('targets awaiting a check-in',()=>{
     expect(targetAwaitsCheckIn(state(),'2026-09-15','2026-09-14')).toBe(true);
     expect(targetAwaitsCheckIn(state(),'2026-09-13','2026-09-14')).toBe(false);
     expect(targetAwaitsCheckIn(state(),'2026-09-07','2026-09-07')).toBe(false);
+  });
+});
+
+describe('the check-in the Dashboard offers',()=>{
+  const app=(extra:Partial<AppState>={})=>({
+    ...state(),profile:{goal:'cut'},start:'2026-08-01',end:'2026-09-30',phaseDecisions:[],...extra
+  }) as unknown as AppState;
+  it('is ready on its day, once there is a plan to review',()=>{
+    expect(openCheckIn(app(),'2026-09-07')).toMatchObject({ready:false,schedule:{due:false}});
+    expect(openCheckIn(app(),'2026-09-14')).toMatchObject({ready:true,schedule:{due:true}});
+    expect(openCheckIn(app({plans:[]}),'2026-09-14')).toEqual({ready:false});
+    expect(openCheckIn(app({profile:null}),'2026-09-14')).toEqual({ready:false});
+  });
+  it('waits while today is not on this device yet',()=>{
+    expect(openCheckIn(app({end:'2026-09-13'}),'2026-09-14').ready).toBe(false);
+  });
+  it('gives way to choosing what follows a finished goal',()=>{
+    const phaseDecisions=[{id:'phase',revision:6,deleted:false,date:'2026-09-13',profileRevision:3,reachedBy:'scale',decision:'completed'}];
+    expect(openCheckIn(app({phaseDecisions}),'2026-09-14').ready).toBe(false);
+    const plans=[{...state().plans[0],resultJson:JSON.stringify({phaseComplete:true})}];
+    expect(openCheckIn(app({phaseDecisions,plans}),'2026-09-14').ready).toBe(true);
   });
 });

@@ -6,7 +6,7 @@ const circumference=301.59;
 
 /**
  * Today's calories against the target, with either the remaining or logged calories inside
- * the ring; the Dashboard shows the matching pair beside it. On the first Dashboard of a launch
+ * the ring and, for logged calories, the target under them. On the first Dashboard of a launch
  * the ring draws in while the centre figure counts toward its value; the accessible name always
  * carries the true numbers.
  *
@@ -42,7 +42,7 @@ export function EnergyRing({total,target,energyUnit,intro,pending,view='current'
     :showRemaining
       // In Remaining view, the figure counts down from the target as the ring fills toward logged intake.
       ?{value:shownAbs,caption:`${unit} ${remainingOver?'over':'left'}`}
-      :{value:displayEnergy(total*progress,energyUnit),caption:`${unit} logged`};
+      :{value:displayEnergy(total*progress,energyUnit),caption:hasTarget?`of ${displayEnergy(target,energyUnit)} ${unit}`:`${unit} logged`};
   // A round line cap draws a zero-length arc as a dot, which would read as food already logged.
   const fillLength=ratio*progress*circumference;
   const pendingLength=pendingRatio*progress*circumference;

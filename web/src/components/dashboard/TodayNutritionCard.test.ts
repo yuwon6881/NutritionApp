@@ -3,7 +3,6 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import type {AppState,Entry} from '../../types';
 import type {NutritionStore} from '../../useNutritionStore';
-import {EnergyOverview} from '../EnergyOverview';
 import {EnergyRing} from '../EnergyRing';
 import {TodayMacros} from './TodayMacros';
 import {TodayNutritionCard} from './TodayNutritionCard';
@@ -26,29 +25,26 @@ const sampleEntries:Entry[]=[
   }
 ];
 
-describe('TodayNutritionCard Remaining and Logged views',()=>{
-  it('renders EnergyOverview with left/logged swapped cleanly between Remaining and Logged views',()=>{
-    const remainingHtml=renderToStaticMarkup(
-      createElement(EnergyOverview,{total:1320,target:2409,energyUnit:'kcal',intro:false,view:'remaining'})
+describe('Today: what is left, or what is logged',()=>{
+  it('puts one figure in the ring and keeps the other in its spoken name',()=>{
+    const left=renderToStaticMarkup(
+      createElement(EnergyRing,{total:1320,target:2409,energyUnit:'kcal',intro:false,view:'remaining'})
     );
-    expect(remainingHtml).toContain('1,320');
-    expect(remainingHtml).toContain('kcal logged');
-    expect(remainingHtml).toContain('1,089');
-    expect(remainingHtml).toContain('kcal left');
-    expect(remainingHtml).toContain('2,409');
-    expect(remainingHtml).toContain('kcal target');
-    expect(remainingHtml).toContain('1,089 kcal left, 1,320 of 2,409 kcal logged');
+    expect(left).toContain('>1,089</text>');
+    expect(left).toContain('>kcal left</text>');
+    expect(left).toContain('aria-label="1,089 kcal left, 1,320 of 2,409 kcal logged"');
 
-    const currentHtml=renderToStaticMarkup(
-      createElement(EnergyOverview,{total:1320,target:2409,energyUnit:'kcal',intro:false,view:'current'})
+    const logged=renderToStaticMarkup(
+      createElement(EnergyRing,{total:1320,target:2409,energyUnit:'kcal',intro:false,view:'current'})
     );
-    expect(currentHtml).toContain('1,089');
-    expect(currentHtml).toContain('kcal left');
-    expect(currentHtml).toContain('1,320');
-    expect(currentHtml).toContain('kcal logged');
-    expect(currentHtml).toContain('2,409');
-    expect(currentHtml).toContain('kcal target');
-    expect(currentHtml).toContain('1,320 of 2,409 kcal logged');
+    expect(logged).toContain('>1,320</text>');
+    expect(logged).toContain('>of 2,409 kcal</text>');
+    expect(logged).toContain('aria-label="1,320 of 2,409 kcal logged"');
+
+    const noTarget=renderToStaticMarkup(
+      createElement(EnergyRing,{total:1320,target:null,energyUnit:'kcal',intro:false,view:'remaining'})
+    );
+    expect(noTarget).toContain('>kcal logged</text>');
   });
 
   it('handles over-target calories in EnergyRing and preserves pending preview',()=>{
@@ -73,37 +69,31 @@ describe('TodayNutritionCard Remaining and Logged views',()=>{
       createElement(TodayMacros,{entries:sampleEntries,savedDay:undefined,targets,view:'remaining'})
     );
     expect(remainingHtml).toContain('data-view="remaining"');
-    expect(remainingHtml).toContain('92');
-    expect(remainingHtml).toContain('g left');
-    expect(remainingHtml).toContain('41');
-    expect(remainingHtml).toContain('/ 133 g');
+    expect(remainingHtml).toContain('<strong>92</strong><small>g left</small>');
+    expect(remainingHtml).not.toContain('/ 133 g');
+    expect(remainingHtml).toContain('Protein: 41 g logged of 133 g, 92 g left');
 
     const currentHtml=renderToStaticMarkup(
       createElement(TodayMacros,{entries:sampleEntries,savedDay:undefined,targets,view:'current'})
     );
     expect(currentHtml).toContain('data-view="current"');
-    expect(currentHtml).toContain('41');
-    expect(currentHtml).toContain('<small>g logged</small>');
-    expect(currentHtml).toContain('of 133 g');
+    expect(currentHtml).toContain('<strong>41</strong><small>/ 133 g</small>');
     expect(currentHtml).not.toContain('<small>g left</small>');
     expect(currentHtml).toContain('Protein: 41 g logged of 133 g, 92 g left');
 
-    // On-target and over-target in Current view show numeric logged grams instead of checkmarks or "g over"
+    // Logged keeps the figure at and past the target, where Remaining would say so in words.
     const edgeEntries:Entry[]=[
       {...sampleEntries[0],id:'e2',protein:133,carbs:310,fat:null}
     ];
     const edgeCurrent=renderToStaticMarkup(
       createElement(TodayMacros,{entries:edgeEntries,savedDay:undefined,targets:{protein:133,carbs:289,fat:null},view:'current'})
     );
-    expect(edgeCurrent).toContain('133');
-    expect(edgeCurrent).toContain('310');
-    expect(edgeCurrent).toContain('g logged');
+    expect(edgeCurrent).toContain('<strong>133</strong><small>/ 133 g</small>');
+    expect(edgeCurrent).toContain('<strong>310</strong><small>/ 289 g</small>');
     expect(edgeCurrent).toContain('Not reported');
-    expect(edgeCurrent).toContain('No target');
-    expect(edgeCurrent).not.toContain('macro-ring-check');
   });
 
-  it('wraps Energy and Macronutrients in a SwipeCarousel with Remaining active by default and Logged when saved',()=>{
+  it('opens on what is left, or on the saved view, with a switch that names the other one',()=>{
     const makeStore=(todayNutritionView?:'remaining'|'current')=>({
       state:{
         id:'user-1',
@@ -143,9 +133,9 @@ describe('TodayNutritionCard Remaining and Logged views',()=>{
         onOpenGoal:()=>{},
       })
     );
-    expect(defaultHtml).toContain('aria-label="Today nutrition view"');
-    expect(defaultHtml).toMatch(/aria-pressed="true"[^>]*>Remaining</);
-    expect(defaultHtml).toMatch(/aria-pressed="false"[^>]*>Logged</);
+    expect(defaultHtml).toContain('data-view="remaining"');
+    expect(defaultHtml).toContain('aria-label="Show what is logged"');
+    expect(defaultHtml).toContain('kcal left');
 
     const currentHtml=renderToStaticMarkup(
       createElement(TodayNutritionCard,{
@@ -163,7 +153,8 @@ describe('TodayNutritionCard Remaining and Logged views',()=>{
         onOpenGoal:()=>{},
       })
     );
-    expect(currentHtml).toMatch(/aria-pressed="true"[^>]*>Logged</);
-    expect(currentHtml).toMatch(/aria-pressed="false"[^>]*>Remaining</);
+    expect(currentHtml).toContain('data-view="current"');
+    expect(currentHtml).toContain('aria-label="Show what is left"');
+    expect(currentHtml).toContain('of 2,409 kcal');
   });
 });

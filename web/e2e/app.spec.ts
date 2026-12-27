@@ -103,9 +103,12 @@ test('private app: create profile, accept targets, log food and weight, retain o
   await expect.poll(async()=>{const s=await context.request.get('/api/state');return (await s.json()).entries.some((e:{name:string})=>e.name==='Nasi lemak reviewed portion');}).toBeTruthy();
   await expect(page.getByText('Still logging',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Dashboard',exact:true}).first().click();await expect(page.locator('[data-page-heading]')).toHaveText('Dashboard');await page.getByRole('button',{name:'Add entry',exact:true}).last().click();await page.getByRole('button',{name:/Log weight/}).click();await page.getByLabel('Weight (kg)',{exact:true}).fill('80.8');await page.getByRole('button',{name:/Save weigh-in|Update weigh-in/}).click();
-  await expect(page.getByText('80.8 kg',{exact:true}).first()).toBeVisible();
+  await page.getByRole('button',{name:/^(Trend weight|Weight): /}).click();
+  await expect(page.locator('.weight-history-card').getByText('80.8 kg',{exact:true}).first()).toBeVisible();
   await page.getByRole('button',{name:'Scale weight',exact:true}).dispatchEvent('click');await expect(page.getByRole('img',{name:/^Scale weight chart/})).toBeVisible();
   await page.getByRole('button',{name:'Trend weight',exact:true}).dispatchEvent('click');await expect(page.getByRole('img',{name:/Trend weight chart/})).toBeVisible();
+  await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
+  await page.getByRole('button',{name:/^This week: /}).click();
   const energyPeriod=page.getByLabel('Energy history period',{exact:true});
   await expect(energyPeriod.locator('option')).toHaveText(['Last week','Last month','Last 6 months','One year','All time']);
   await energyPeriod.selectOption('week');await expect(page.getByRole('img',{name:/grouped daily/})).toBeVisible();
@@ -166,7 +169,7 @@ test('changed food dialog asks before closing while AI input stays transient',as
 });
 
 test('physique photo draft survives offline reopening without cloud credentials',async({page,context})=>{
-  await signIn(context.request);await page.goto('/');
+  await signIn(context.request);await page.goto('/body');
   await page.getByRole('button',{name:'Add photo set',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Front',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Side',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Back',exact:true})).toBeVisible();
   await page.getByLabel('Front photo',{exact:true}).setInputFiles('public/icon-512.png');
@@ -214,7 +217,7 @@ test('photo gallery paginates sets and saves revisioned photo edits and removal'
     return route.continue();
   });
   await page.route(/\/api\/photos\/[^/]+\/content/,route=>route.fulfill({path:'public/icon-512.png',contentType:'image/png'}));
-  await page.goto('/');
+  await page.goto('/body');
   await page.getByRole('button',{name:'Open gallery',exact:true}).click();await expect(page.getByRole('heading',{name:'Gallery',exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Sep 12, 2026',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Load more',exact:true})).toBeVisible();
   await expect(page.locator('.photo-gallery-row').first().getByText('Not uploaded',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Load more',exact:true}).click();await expect(page.getByRole('heading',{name:'Sep 1, 2026',exact:true})).toBeVisible();
@@ -288,10 +291,12 @@ test('phase pace and target-weight goals preserve learned maintenance',async({pa
   // 1871.4 − 80.8 × 0.35% × 7,700 / 7 = 1560.3.
   expect(result.expenditure).toBeCloseTo(1871.4,2);expect(result.calories).toBe(1560);expect(state.profile.goalRatePercent).toBe(-0.35);
   await page.getByRole('button',{name:'Dashboard',exact:true}).first().click();
-  const energyCard=page.locator('.energy-progress-card');await energyCard.scrollIntoViewIfNeeded();await expect(energyCard.getByRole('heading',{name:'Energy',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:/^This week: /}).click();
+  const energyCard=page.locator('.energy-progress-card');await energyCard.scrollIntoViewIfNeeded();await expect(energyCard.getByRole('heading',{name:'Progress',exact:true})).toBeVisible();
   // Balance is its own carousel view; with nothing to compare it stays an empty chart.
   await energyCard.getByRole('button',{name:'Balance',exact:true}).dispatchEvent('click');
   await expect(page.getByText('No complete days to compare.',{exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
 
   const shift=(date:string,days:number)=>new Date(Date.parse(date)+days*86400000).toISOString().slice(0,10);
   let latest=await (await context.request.get('/api/state')).json();
@@ -352,13 +357,12 @@ test('accepted daily targets and offline cadence edits stay explicit',async({pag
   const proposal=await (await context.request.get('/api/coach/preview')).json();expect(proposal.canAccept).toBeTruthy();expect(proposal.result.dailyCalories).toHaveLength(7);expect(proposal.result.dailyCalories.reduce((sum:number,value:number)=>sum+value,0)).toBe(proposal.result.weeklyCalories);
   await page.goto('/');
   // The waiting proposal makes a check-in due: it replaces the ring, and no target is shown until it is reviewed.
-  const energyPanel=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .energy-panel');
-  await expect(energyPanel.getByRole('button',{name:'Review this week',exact:true})).toBeVisible();
-  await expect(energyPanel.locator('.energy-ring')).toHaveCount(0);
-  await expect(energyPanel.getByText('kcal target')).toHaveCount(0);
+  const todayCard=page.locator('.today-nutrition-card');
+  await expect(todayCard.getByRole('button',{name:'Review this week',exact:true})).toBeVisible();
+  await expect(todayCard.locator('.energy-ring')).toHaveCount(0);
   expect(activeDaily).toBeGreaterThan(0);
   await resolveMissingDays(page);
-  await page.getByRole('button',{name:'Dashboard',exact:true}).first().click();const coachingCard=page.locator('.energy-progress-card');await coachingCard.scrollIntoViewIfNeeded();const cardTitle=coachingCard.locator('.swipe-carousel-title');
+  await page.getByRole('button',{name:'Dashboard',exact:true}).first().click();await page.getByRole('button',{name:/^This week: /}).click();const coachingCard=page.locator('.energy-progress-card');await coachingCard.scrollIntoViewIfNeeded();const cardTitle=coachingCard.locator('.swipe-carousel-title');
   await coachingCard.getByRole('button',{name:'Coaching',exact:true}).dispatchEvent('click');
   await expect(cardTitle).toHaveText('Coaching');
   const acceptedResponse=await context.request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:proposal.revision}});expect(acceptedResponse.ok(),await acceptedResponse.text()).toBeTruthy();

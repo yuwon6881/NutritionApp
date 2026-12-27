@@ -16,14 +16,14 @@ const MACROS:{key:Macro;label:string}[]=[
 /**
  * The Dashboard's macros for one date against its targets: the three macros only, so the card
  * stays a glance (fiber lives in the Food Log). Calories own the ring; each macro is one bar, as in
- * the Food Log. Remaining leads with what is left (or over) and names logged / target underneath;
- * Logged leads with grams logged. A nutrient no food reports reads as unknown (—), never as zero.
+ * the Food Log. Remaining says what is left (or over), Logged what is logged against the target: one
+ * figure each, never both. A nutrient no food reports reads as unknown (—), never as zero.
  */
 export function TodayMacros({entries,savedDay,targets,view='remaining'}:{entries:Entry[];savedDay:Day|undefined;targets:MacroTargets;view?:TodayNutritionView}){
   const {intake}=dayIntake(entries,savedDay);
   // Nothing logged yet today is a known zero; a nutrient no logged food reports stays unknown.
   const empty=!entries.length;
-  return <article className="panel macros" data-view={view}>
+  return <div className="macros" data-view={view}>
     <h3 className="sr-only">Macronutrients</h3>
     {MACROS.map(({key,label})=>{
       const value=intake[key]??(empty?0:null);
@@ -35,19 +35,14 @@ export function TodayMacros({entries,savedDay,targets,view='remaining'}:{entries
         <span className="macro-name" aria-hidden="true">{label}</span>
         <span className="macro-figure" aria-hidden="true">
           {!onTarget&&<strong>{number(view==='current'?value:standing.grams)}</strong>}
-          <small>{macroStandingCaption(standing,view)}</small>
+          <small>{view==='current'&&target!=null&&standing.kind!=='unknown'?`/ ${number(target)} g`:macroStandingCaption(standing,view)}</small>
         </span>
         <span className="macro-bar" aria-hidden="true" style={{'--fill':standing.fill,'--overflow':standing.overflow} as CSSProperties}>
           {standing.fill>0&&<span className="macro-bar-fill"/>}
           {/* Past the target the bar is full, and its deeper end says by how much. */}
           {standing.overflow>0&&<span className="macro-bar-overflow"/>}
         </span>
-        <span className="macro-eaten" aria-hidden="true">
-          {view==='current'
-            ?<span className="macro-eaten-target">{target==null?'No target':`of ${number(target)} g`}</span>
-            :<span>{number(value)}<span className="macro-eaten-target">{target==null?' g · No target':` / ${number(target)} g`}</span></span>}
-        </span>
       </div>;
     })}
-  </article>;
+  </div>;
 }

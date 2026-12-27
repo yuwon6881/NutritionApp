@@ -21,7 +21,7 @@ test.beforeEach(async({page,context,request})=>{
 
 for(const width of [390,1440])test(`steps calculator opens as an empty dialog and steps chart pager follows the window size at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:900});
-  await page.goto('/');
+  await page.goto('/activity');
   const card=page.locator('.activity-card');
   await expect(card).toBeVisible();
   await expect(page.getByRole('textbox',{name:/Energy to burn/})).toHaveCount(0);
@@ -67,7 +67,7 @@ test('the Energy card loads into a chart-shaped placeholder, not a line of text'
     await gate;
     await route.continue();
   });
-  await page.goto('/');
+  await page.goto('/energy');
   const card=page.locator('.energy-progress-card');
   const slide=activeSlide(card);
   const placeholder=slide.locator('.energy-history .skeleton-chart');
@@ -75,7 +75,7 @@ test('the Energy card loads into a chart-shaped placeholder, not a line of text'
     await expect(placeholder).toBeVisible();
     await expect(slide.locator('.energy-history .skeleton-stats')).toBeVisible();
     await expect(page.getByText('Loading…',{exact:true})).toHaveCount(0);
-    await expect(card.getByRole('heading',{name:'Energy',exact:true})).toBeVisible();
+    await expect(card.getByRole('heading',{name:'Progress',exact:true})).toBeVisible();
   }finally{
     release();
   }
@@ -84,9 +84,9 @@ test('the Energy card loads into a chart-shaped placeholder, not a line of text'
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
 });
 
-for(const width of [320,390])test(`Dashboard weight and energy figure rows keep every value inside its card at ${width}px`,async({page})=>{
+for(const width of [320,390])test(`weight and energy figure rows keep every value inside its card at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:900});
-  await page.goto('/');
+  await page.goto('/weight');
   const inside=async(card:Locator)=>{
     await expect(card).toBeVisible();
     const cells=activeSlide(card).locator('.energy-stats > div > dd');
@@ -106,5 +106,6 @@ for(const width of [320,390])test(`Dashboard weight and energy figure rows keep 
   await inside(weight);
   await showView(weight,1);
   await inside(weight);
+  await page.goto('/energy');
   await inside(page.locator('.energy-progress-card'));
 });

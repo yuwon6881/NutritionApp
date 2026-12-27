@@ -34,6 +34,26 @@ test('Back returns through visited pages to the Dashboard',async({page})=>{
   await expect(heading(page,'Dashboard')).toBeVisible();
 });
 
+test('each Dashboard tile opens its own page, and Back returns to the same place on the Dashboard',async({page})=>{
+  for(const [tile,name,path] of [[/^This week: /,'Energy','/energy'],[/^(Trend weight|Weight): /,'Weight','/weight'],[/^(Steps today|Next workout|Activity)/,'Activity','/activity'],[/^Body measurements and photos/,'Body','/body']] as const){
+    const button=page.getByRole('button',{name:tile});
+    await button.scrollIntoViewIfNeeded();
+    // The place it was tapped at: a tap first scrolls its tile out from under the dock.
+    const tapped=page.evaluate(()=>new Promise<number>(resolve=>addEventListener('click',()=>resolve(scrollY),{capture:true,once:true})));
+    await button.tap();
+    const scrolled=await tapped;
+    await expect(heading(page,name)).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(path);
+    // The page belongs to the Dashboard, so the dock keeps it marked.
+    await expect(page.locator('.nav-mobile-items').getByRole('button',{name:'Dashboard',exact:true})).toHaveAttribute('aria-current','page');
+    if(name==='Weight')await page.getByRole('button',{name:'Back to Dashboard',exact:true}).tap();
+    else await page.goBack();
+    await expect(heading(page,'Dashboard')).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/');
+    await expect.poll(async()=>Math.abs(await page.evaluate(()=>scrollY)-scrolled)).toBeLessThanOrEqual(2);
+  }
+});
+
 test('Back leaves selection mode before it leaves the Food Log',async({page})=>{
   await page.getByRole('button',{name:'Food Log',exact:true}).click();
   await page.getByRole('button',{name:'Day options',exact:true}).click();
@@ -77,6 +97,7 @@ test('Back closes an open date popover without leaving the page',async({page})=>
 });
 
 test('weigh-in deletion needs confirmation, can be undone, and persists after the undo window',async({page})=>{
+  await page.getByRole('button',{name:/^(Trend weight|Weight): /}).click();
   const rows=page.locator('.weight-history-card .weigh-in-row');
   await expect(rows.first()).toBeVisible();
   const before=await rows.count();

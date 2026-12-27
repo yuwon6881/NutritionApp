@@ -51,7 +51,7 @@ export function EnergyProgressCard({store,period,onPeriod,progress:energy}:{stor
   return <section className="panel dashboard-wide-card energy-progress-card" aria-labelledby="dashboard-energy-title" data-pending={pending||undefined}>
     <div className="dashboard-card-head">
       <div className="dashboard-card-title-row">
-        <h3 id="dashboard-energy-title" className="dashboard-card-title">Energy</h3>
+        <h3 id="dashboard-energy-title" className="dashboard-card-title">Progress</h3>
         {infoNote&&<InfoHint label={infoNote.label} text={infoNote.text}/>}
       </div>
       <div className="dashboard-card-tools">

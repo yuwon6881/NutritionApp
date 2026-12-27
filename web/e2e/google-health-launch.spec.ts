@@ -44,7 +44,7 @@ for (const theme of ['light', 'dark']) {
       });
       await page.goto('/');
       await page.getByRole('button', {name: 'Dashboard', exact: true}).click();
-      const card = page.locator('.steps-chip');
+      const card = page.getByRole('button', {name: /^Steps today: /});
       await expect(card).toContainText('4,321');
       await expect.poll(() => refreshes).toBe(1);
       await page.evaluate(() => {

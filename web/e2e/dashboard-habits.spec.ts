@@ -46,98 +46,52 @@ test.beforeAll(async({request})=>{
   session=await request.storageState();
 });
 
-for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
-  test(`${theme} ${width}: dashboard sections and habit calendars`,async({page,context})=>{
+/** The food calendar sits on the Energy page, the weigh-in calendar on the Weight page. */
+const CALENDARS=[
+  {path:'/energy',title:'Food logging',days:[[/Food logged/,8],[/Fasting day/,1]]},
+  {path:'/weight',title:'Weigh-ins',days:[[/Weighed in/,6]]},
+] as const;
+
+for(const [width,theme] of [[320,'light'],[390,'light'],[768,'dark'],[1440,'dark']] as const){
+  for(const {path,title,days} of CALENDARS)test(`${theme} ${width}: the ${title} calendar shows thirty days and opens by month`,async({page,context})=>{
     await context.clearCookies();
     await context.addCookies(session.cookies);
     await page.setViewportSize({width,height:900});
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
-    await page.goto('/');
-    for(const name of ['Today','Habits','Trends'])await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+    await page.goto(path);
 
-    const food=page.getByRole('button',{name:/^Food logging: /});
-    const weight=page.getByRole('button',{name:/^Weigh-ins: /});
-    await expect(food).toHaveAccessibleName('Food logging: Last 30 days. Open full calendar');
-    await expect(weight).toHaveAccessibleName('Weigh-ins: Last 30 days. Open full calendar');
-    await expect(food.locator('.habit-calendar-title')).toHaveText('Food logging');
-    await expect(food.locator('.habit-calendar-subtitle')).toHaveText('Last 30 days');
-    await expect(weight.locator('.habit-calendar-title')).toHaveText('Weigh-ins');
-    await expect(weight.locator('.habit-calendar-subtitle')).toHaveText('Last 30 days');
-    await expect(food.locator('.habit-calendar-count')).toHaveCount(0);
-    await expect(food.locator('.habit-calendar-streak')).toHaveCount(0);
-    await expect(food).not.toHaveText(/streak/i);
-    await expect(food).not.toHaveText(/so far/i);
-    await expect(weight).not.toHaveText(/streak/i);
-    await expect(weight).not.toHaveText(/so far/i);
-
+    const card=page.getByRole('button',{name:new RegExp(`^${title}: `)});
+    await expect(card).toHaveAccessibleName(`${title}: Last 30 days. Open full calendar`);
+    await expect(card.locator('.habit-calendar-title')).toHaveText(title);
+    await expect(card.locator('.habit-calendar-subtitle')).toHaveText('Last 30 days');
+    await expect(card).not.toHaveText(/streak|so far/i);
     await page.evaluate(()=>document.fonts.ready);
-    // The landing cascade staggers the two cards; measure once it settles.
-    await expect.poll(()=>page.evaluate(()=>document.getAnimations().filter(animation=>animation.playState==='running').length)).toBe(0);
-    // The cards sit side by side, and stack beside This week on wide windows, with 44 px targets.
-    const foodBox=(await food.boundingBox())!;
-    const weightBox=(await weight.boundingBox())!;
-    if(width<1280)expect(Math.abs(foodBox.y-weightBox.y)).toBeLessThanOrEqual(1);
-    else expect(Math.abs(foodBox.x-weightBox.x)).toBeLessThanOrEqual(1);
-    // The two thirty-day grids line up even when one title wraps on a phone.
-    const foodGrid=(await food.locator('.habit-grid-compact').boundingBox())!;
-    const weightGrid=(await weight.locator('.habit-grid-compact').boundingBox())!;
-    if(width<1280)expect(Math.abs(foodGrid.y-weightGrid.y)).toBeLessThanOrEqual(1);
-    else expect(Math.abs(foodGrid.x-weightGrid.x)).toBeLessThanOrEqual(1);
-    expect(foodBox.height).toBeGreaterThanOrEqual(44);
-    // The medium navigation rail leaves room for an extra wrapped summary line.
-    expect(foodBox.height).toBeLessThan(width<640?260:width<1024?216:200);
-    // The compact grid is the last thirty days ending today; the dialog holds the month calendar.
-    await expect(food.locator('.habit-cell')).toHaveCount(30);
-    await expect(food.locator('.habit-cell').last()).toHaveAttribute('data-today','true');
-    await expect(food.locator('.habit-cell[data-status="logged"]')).not.toHaveCount(0);
-    // Days are round dots, not tiles.
-    await expect(food.locator('.habit-cell').first()).toHaveCSS('border-radius','50%');
+    expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // The compact grid is the last thirty days ending today, as round dots; the dialog holds the month calendar.
+    await expect(card.locator('.habit-cell')).toHaveCount(30);
+    await expect(card.locator('.habit-cell').last()).toHaveAttribute('data-today','true');
+    await expect(card.locator('.habit-cell[data-status="logged"]')).not.toHaveCount(0);
+    await expect(card.locator('.habit-cell').first()).toHaveCSS('border-radius','50%');
+    expect(await card.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
-    await debugScreenshot(page,{path:`artifacts/ui-uplift/dashboard-habits-${theme}-${width}.png`,fullPage:true,animations:'disabled'});
+    await debugScreenshot(page,{path:`artifacts/ui-uplift/dashboard-habits-${theme}-${width}${path.replace('/','-')}.png`,fullPage:true,animations:'disabled'});
 
     // The card opens the full calendar; Escape closes it and returns focus.
-    await food.click();
-    const dialog=page.getByRole('dialog',{name:'Food logging'});
+    await card.click();
+    const dialog=page.getByRole('dialog',{name:title});
     await expect(dialog).toBeVisible();
     // One month at a time, opening on the current month.
     await expect(dialog.locator('.habit-grid-full')).toHaveCount(1);
     await expect(dialog.getByRole('button',{name:'Next month'})).toBeDisabled();
     await expect(dialog.locator('.habit-day[data-today]')).toHaveCount(1);
-    expect(await countAcrossMonths(dialog,/Food logged/)).toBe(8);
-    expect(await countAcrossMonths(dialog,/Fasting day/)).toBe(1);
+    for(const [text,count] of days)expect(await countAcrossMonths(dialog,text)).toBe(count);
     // Adjacent days of one kind in a week row form a streak: every join has a partner on the other side.
     const joins=dialog.locator('.habit-day[data-join-next]');
     await expect(dialog.locator('.habit-day[data-join-prev]')).toHaveCount(await joins.count());
     for(const day of await joins.all())await expect(day).toHaveAttribute('data-status',/^(logged|fasting|not_logged)$/);
     expect(await dialog.locator('.modal-body').evaluate(element=>element.scrollWidth<=element.clientWidth)).toBeTruthy();
-    await debugScreenshot(page,{path:`artifacts/ui-uplift/dashboard-habits-dialog-${theme}-${width}.png`,animations:'disabled'});
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await expect(food).toBeFocused();
-
-    await weight.click();
-    const weighIns=page.getByRole('dialog',{name:'Weigh-ins'});
-    expect(await countAcrossMonths(weighIns,/Weighed in/)).toBe(6);
-    await page.keyboard.press('Escape');
+    await expect(card).toBeFocused();
   });
 }
-
-test('narrow 320px viewport: habit cards and compact heatmaps fit without overflow',async({page,context})=>{
-  await context.clearCookies();
-  await context.addCookies(session.cookies);
-  await page.setViewportSize({width:320,height:900});
-  await page.goto('/');
-  const food=page.getByRole('button',{name:/^Food logging: /});
-  const weight=page.getByRole('button',{name:/^Weigh-ins: /});
-  await expect(food).toBeVisible();
-  await expect(weight).toBeVisible();
-  await page.evaluate(()=>document.fonts.ready);
-  await expect.poll(()=>page.evaluate(()=>document.getAnimations().filter(animation=>animation.playState==='running').length)).toBe(0);
-  const foodBox=(await food.boundingBox())!;
-  const weightBox=(await weight.boundingBox())!;
-  expect(Math.abs(foodBox.y-weightBox.y)).toBeLessThanOrEqual(1);
-  const foodGrid=(await food.locator('.habit-grid-compact').boundingBox())!;
-  const weightGrid=(await weight.locator('.habit-grid-compact').boundingBox())!;
-  expect(Math.abs(foodGrid.y-weightGrid.y)).toBeLessThanOrEqual(1);
-  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
-});

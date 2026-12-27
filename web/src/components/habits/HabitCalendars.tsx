@@ -39,20 +39,17 @@ const WEIGHT_LEGEND:HabitLegendItem[]=[
   {status:'unknown',label:'Not on this device'},
 ];
 
-export function HabitCalendars({state,current}:{state:AppState;current:string}){
-  const calendars=useMemo(()=>{
+/** One habit's last thirty days as dots; the card opens its month calendar. */
+export function HabitCalendar({kind,state,current}:{kind:'food'|'weight';state:AppState;current:string}){
+  const calendar=useMemo(()=>{
     const historyDays=Math.max(1,Math.round((Date.parse(current)-Date.parse(state.start))/86400000)+1);
-    const food=foodCalendar(state,current,current,historyDays);
-    const weight=weightCalendar(state,current,current,historyDays);
-    return {
-      food:{recent:foodCalendar(state,current,current,RECENT_DAYS),history:food,summary:summarizeCalendar(food,current)},
-      weight:{recent:weightCalendar(state,current,current,RECENT_DAYS),history:weight,summary:summarizeCalendar(weight,current)},
-    };
-  },[state,current]);
-  return <div className="habit-calendars">
-    <HabitCalendarCard title="Food logging" tone="food" current={current} legend={FOOD_LEGEND}
-      describe={status=>FOOD_LABELS[status as FoodCalendarStatus]??status} {...calendars.food}/>
-    <HabitCalendarCard title="Weigh-ins" tone="weight" current={current} legend={WEIGHT_LEGEND}
-      describe={status=>WEIGHT_LABELS[status as WeightCalendarStatus]??status} {...calendars.weight}/>
-  </div>;
+    const days=(count:number)=>kind==='food'?foodCalendar(state,current,current,count):weightCalendar(state,current,current,count);
+    const history=days(historyDays);
+    return {recent:days(RECENT_DAYS),history,summary:summarizeCalendar(history,current)};
+  },[kind,state,current]);
+  return kind==='food'
+    ?<HabitCalendarCard title="Food logging" tone="food" current={current} legend={FOOD_LEGEND}
+      describe={status=>FOOD_LABELS[status as FoodCalendarStatus]??status} {...calendar}/>
+    :<HabitCalendarCard title="Weigh-ins" tone="weight" current={current} legend={WEIGHT_LEGEND}
+      describe={status=>WEIGHT_LABELS[status as WeightCalendarStatus]??status} {...calendar}/>;
 }

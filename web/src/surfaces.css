@@ -20,7 +20,6 @@ h1{font-size:clamp(1.9rem,3vw,2.35rem);line-height:1.12}
 h2{font-weight:680;letter-spacing:-.022em}
 .page-heading h1{font-weight:760;letter-spacing:-.035em}
 .eyebrow{text-transform:none!important;letter-spacing:-.005em!important;font-size:var(--text-md)!important;font-weight:620!important;color:var(--muted-foreground)}
-.dashboard-section-title{text-transform:none;letter-spacing:-.02em;font-size:var(--text-lg);font-weight:720;color:var(--ink-strong)}
 
 /* Cards: flat, one hairline, no lift. Only layers that float over the page (dialogs, the dock, popovers) cast a shadow. */
 .panel{border-color:var(--border);border-radius:var(--radius)}
@@ -91,9 +90,6 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 .figure-row .figure{font-size:clamp(1.125rem,6.4cqi,1.75rem)}
 /* Goal progress: the bar runs from start to target, so its two ends carry those weights. */
 .goal-summary{margin:0;padding:0;border:0}
-.goal-summary-head{display:flex;align-items:center;gap:12px}
-.goal-summary-title-group{flex:1;min-width:0}
-.goal-summary-head h3{margin:0;font-size:var(--text-xl);font-weight:680}
 .goal-percent{padding:0;border:0;background:none;color:var(--ink-strong);font-size:var(--text-xl);font-weight:740;letter-spacing:-.03em}
 .goal-summary progress{display:block;width:100%;height:10px;margin:14px 0 8px}
 .goal-ends,.goal-facts>div{display:flex;justify-content:space-between;gap:12px}

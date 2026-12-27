@@ -47,10 +47,10 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const)test(theme+' '
   await page.addInitScript(theme=>localStorage.setItem('nutrition-theme',theme),theme);
   await page.goto('/');
   await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
-  // Quick-jump shortcuts link Dashboard cards to Food Log, Quick Add/Log Food, and Weight entry without embedding full logs.
-  await expect(page.locator('.today-nutrition-card').getByRole('button',{name:'Log food from Dashboard',exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Open Food Log from Energy',exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Add weigh-in',exact:true}).first()).toBeVisible();
+  // Adding food is the page's one action, and phones have it in the dock instead.
+  const addFood=page.getByRole('button',{name:'Log food from Dashboard',exact:true});
+  if(width>=640)await expect(addFood).toBeVisible();
+  else await expect(addFood).toBeHidden();
   await expect(page.getByRole('button',{name:'Log weight',exact:true})).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'Food entries',exact:true})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Choose diary date'})).toHaveCount(0);

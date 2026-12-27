@@ -13,7 +13,7 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     await page.setViewportSize({width,height:900});
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
-    await page.goto('/');
+    await page.goto('/weight');
     const rows=page.locator('.weigh-in-list .weigh-in-row');
     await rows.first().scrollIntoViewIfNeeded();
     await expect(rows.first()).toBeVisible();
@@ -47,8 +47,8 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     await dialog.getByRole('button',{name:'Delete weigh-in',exact:true}).click();
     await expect(dialog).toBeHidden();
     await expect(rows).toHaveCount(before-1);
-    // The deleted row's trigger is gone, so focus falls back to the Dashboard heading.
-    await expect(page.getByRole('heading',{name:'Dashboard',exact:true,level:1})).toBeFocused();
+    // The deleted row's trigger is gone, so focus falls back to the page's heading.
+    await expect(page.getByRole('heading',{name:'Weight',exact:true,level:1})).toBeFocused();
     const toast=page.locator('.undo-toast');
     await expect(toast).toBeVisible();
     const appearance=await toast.evaluate(element=>{

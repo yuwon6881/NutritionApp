@@ -16,15 +16,17 @@ test.describe('quality of life workflows', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({ timeout: 30000 });
 
-    const macrosCard = page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .daily-grid > .macros');
+    const macrosCard = page.locator('.today-nutrition-card .macros');
     await expect(macrosCard).toContainText(/\d+\s+g\s+(?:left|over)|On target/);
     await expect(macrosCard).not.toContainText('Fiber');
 
+    await page.getByRole('button', { name: /^Trend weight: / }).click();
     await page.getByRole('button', { name: 'Add weigh-in', exact: true }).first().click();
     const weightDialog = page.getByRole('dialog');
     await expect(weightDialog.getByRole('heading', { name: /Log weight|Edit weigh-in/ })).toBeVisible();
     await expect(weightDialog.getByRole('button', { name: /Decrease weight|Increase weight/ })).toHaveCount(0);
     await weightDialog.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Back to Dashboard', exact: true }).click();
 
     await page.getByRole('button', { name: 'Log food from Dashboard', exact: true }).click();
     const foodDialog = page.getByRole('dialog');
@@ -40,9 +42,9 @@ test.describe('quality of life workflows', () => {
     await foodDialog.getByRole('button', { name: 'Add entry', exact: true }).click();
 
     await expect(foodDialog).toBeHidden();
-    await expect(macrosCard).toContainText(/75\s*\/\s*130 g/);
+    await expect(macrosCard).toContainText('Protein: 75 g logged of 130 g, 55 g left');
 
-    await page.getByRole('button', { name: 'Open Food Log from Energy', exact: true }).click();
+    await page.getByRole('button', { name: 'Food Log', exact: true }).first().click();
     await expect(page.locator('.food-day-summary')).toBeVisible();
     await expect(page.getByText('Afternoon shake')).toBeVisible();
     await expect(page.locator('.food-day-nutrients')).toContainText(/\d+\s+g\s+(?:left|over)|On target/);
@@ -72,6 +74,7 @@ test.describe('quality of life workflows', () => {
     await expect(page.getByRole('button', { name: 'Save profile', exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Dashboard', exact: true }).last().click();
+    await page.getByRole('button', { name: /^Body measurements and photos/ }).click();
     await page.getByRole('button', { name: 'Add body record', exact: true }).click();
     let dialog = page.getByRole('dialog', { name: 'Add body record' });
     await dialog.getByLabel('Waist (cm)').fill('82');
@@ -135,12 +138,18 @@ test.describe('quality of life workflows', () => {
       }));
     await page.route('**/api/ai/action-batches/*/resolve', route => route.fulfill({ status: 204 }));
 
+    // Ask AI is still closing while the dialog it opens is already there: wait until one is left.
+    const openProposal = async () => {
+      await page.getByRole('button', { name: 'Open', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: 'Ask AI', exact: true })).toBeHidden();
+    };
+
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({ timeout: 30000 });
     await page.getByRole('button', { name: 'Ask AI', exact: true }).last().click();
 
     await expect(page.getByText('Review quick add')).toBeVisible();
-    await page.getByRole('button', { name: 'Open', exact: true }).click();
+    await openProposal();
     let dialog = page.getByRole('dialog');
     await expect(dialog.getByLabel(/Calories/)).toHaveValue('180');
     await expect(dialog.getByLabel('Label (optional)')).toHaveValue('Protein latte');
@@ -158,7 +167,7 @@ test.describe('quality of life workflows', () => {
     };
     await page.getByRole('button', { name: 'Ask AI', exact: true }).last().click();
     await expect(page.getByText('Review meal description')).toBeVisible();
-    await page.getByRole('button', { name: 'Open', exact: true }).click();
+    await openProposal();
     dialog = page.getByRole('dialog');
     await expect(dialog.getByLabel('Meal description and portions')).toHaveValue('Two poached eggs on sourdough');
     await dialog.getByRole('button', { name: 'Close' }).click();
@@ -168,7 +177,7 @@ test.describe('quality of life workflows', () => {
     currentAction = { type: 'openWeightEntry', payload: { date: currentDate, kg: 79.4 } };
     await page.getByRole('button', { name: 'Ask AI', exact: true }).last().click();
     await expect(page.getByText('Review weight entry')).toBeVisible();
-    await page.getByRole('button', { name: 'Open', exact: true }).click();
+    await openProposal();
     dialog = page.getByRole('dialog');
     await expect(dialog.getByLabel(/Weight \(kg\)/)).toHaveValue('79.4');
     // The suggestion differs from today's recorded weigh-in, so it is an unsaved change.

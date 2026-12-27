@@ -39,48 +39,36 @@ test.beforeEach(async()=>{
 });
 
 for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark']] as const){
-  test(`${theme} ${width}: Today nutrition card toggles between Remaining and Logged and persists`,async({page,context},testInfo)=>{
+  test(`${theme} ${width}: Today nutrition card turns between what is left and what is logged, and remembers it`,async({page,context},testInfo)=>{
     await context.addCookies(session.cookies);
     await page.setViewportSize({width,height:900});
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
     await page.goto('/');
 
     const card=page.locator('.today-nutrition-card');
-    const carousel=card.getByRole('group',{name:'Today nutrition view',exact:true});
-    const title=carousel.locator('.swipe-carousel-title');
-    await expect(title).toHaveText('Remaining');
-
-    const remainingSlide=carousel.locator('.swipe-carousel-slide').nth(0);
-    await expect(remainingSlide).not.toHaveAttribute('inert');
-    await expect(remainingSlide.locator('.energy-ring .ring-value')).toHaveText('1,180');
-    await expect(remainingSlide.locator('.energy-ring .ring-label')).toHaveText('kcal left');
-    await expect(remainingSlide.locator('.energy-logged strong')).toHaveText('1,320');
-    await expect(remainingSlide.locator('.energy-target strong')).toHaveText('2,500');
-    await expect(remainingSlide.locator('.macro.protein .macro-figure strong')).toHaveText('89');
-    await expect(remainingSlide.locator('.macro.protein .macro-figure small')).toHaveText('g left');
-    await expect(remainingSlide.locator('.macro.protein .macro-eaten')).toContainText('41 / 130 g');
-
+    const value=card.locator('.energy-ring .ring-value');
+    const caption=card.locator('.energy-ring .ring-label');
+    const protein=card.locator('.macro.protein .macro-figure');
+    await expect(value).toHaveText('1,180');
+    await expect(caption).toHaveText('kcal left');
+    // One figure per macro: what is left, or what is logged against its target.
+    await expect(protein).toHaveText(/^89\s*g left$/);
+    await expect(card.getByRole('img',{name:'1,180 kcal left, 1,320 of 2,500 kcal logged'})).toBeVisible();
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
-    if(width<1024){
-      for(const button of await carousel.locator('.view-tabs').getByRole('button').all()){
-        const box=(await button.boundingBox())!;
-        expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(43);
-      }
-    }
+
+    const showLogged=card.getByRole('button',{name:'Show what is logged',exact:true});
+    const target=(await showLogged.boundingBox())!;
+    expect(Math.min(target.width,target.height)).toBeGreaterThanOrEqual(44);
+    const place=(await card.boundingBox())!;
     await debugScreenshot(page,{path:testInfo.outputPath(`today-remaining-${theme}-${width}.png`),animations:'disabled'});
 
-    await carousel.getByRole('button',{name:'Logged',exact:true}).click();
-    await expect(title).toHaveText('Logged');
-    const currentSlide=carousel.locator('.swipe-carousel-slide').nth(1);
-    await expect(currentSlide).not.toHaveAttribute('inert');
-    await expect(remainingSlide).toHaveAttribute('inert','');
-    await expect(currentSlide.locator('.energy-ring .ring-value')).toHaveText('1,320');
-    await expect(currentSlide.locator('.energy-ring .ring-label')).toHaveText('kcal logged');
-    await expect(currentSlide.locator('.energy-left strong')).toHaveText('1,180');
-    await expect(currentSlide.locator('.energy-target strong')).toHaveText('2,500');
-    await expect(currentSlide.locator('.macro.protein .macro-figure strong')).toHaveText('41');
-    await expect(currentSlide.locator('.macro.protein .macro-figure small')).toHaveText('g logged');
-    await expect(currentSlide.locator('.macro.protein .macro-eaten')).toHaveText('of 130 g');
+    await showLogged.click();
+    await expect(value).toHaveText('1,320');
+    await expect(caption).toHaveText('of 2,500 kcal');
+    await expect(protein).toHaveText(/^41\s*\/ 130 g$/);
+    // Turning the card moves nothing around it.
+    const turned=(await card.boundingBox())!;
+    expect(Math.abs(turned.height-place.height)).toBeLessThanOrEqual(1);
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
     await debugScreenshot(page,{path:testInfo.outputPath(`today-current-${theme}-${width}.png`),animations:'disabled'});
 
@@ -90,25 +78,20 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     }).toBe('current');
 
     await page.reload();
-    await expect(page.locator('.today-nutrition-card .swipe-carousel-title')).toHaveText('Logged');
-    await expect(page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .energy-ring .ring-value')).toHaveText('1,320');
-
-    // The other tab goes back to Remaining.
-    await page.locator('.today-nutrition-card').getByRole('button',{name:'Remaining',exact:true}).click();
-    await expect(page.locator('.today-nutrition-card .swipe-carousel-title')).toHaveText('Remaining');
+    await expect(value).toHaveText('1,320');
+    await card.getByRole('button',{name:'Show what is left',exact:true}).click();
+    await expect(value).toHaveText('1,180');
   });
 }
 
-test('Today nutrition views stay usable with reduced motion and visible focus',async({browser})=>{
+test('the Today card turns from the keyboard and keeps its place with reduced motion',async({browser})=>{
   const context=await browser.newContext({baseURL:origin,reducedMotion:'reduce',storageState:session});
   const page=await context.newPage();
   await page.goto('/');
   const card=page.locator('.today-nutrition-card');
-  const next=card.getByRole('button',{name:'Logged',exact:true});
-  await next.focus();
-  await expect(next).toBeFocused();
+  await card.getByRole('button',{name:'Show what is logged',exact:true}).focus();
   await page.keyboard.press('Enter');
-  await expect(card.locator('.swipe-carousel-title')).toHaveText('Logged');
-  await expect(card.locator('.swipe-carousel-slide:not([inert]) .energy-ring .ring-value')).toHaveText('1,320');
+  await expect(card.locator('.energy-ring .ring-value')).toHaveText('1,320');
+  await expect(card.getByRole('button',{name:'Show what is left',exact:true})).toBeFocused();
   await context.close();
 });

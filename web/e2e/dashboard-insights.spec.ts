@@ -47,7 +47,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await page.setViewportSize({width,height:900});
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
-    await page.goto('/');
+    await page.goto('/energy');
     const week=page.getByRole('group',{name:'Days this week'});
     const days=week.getByRole('button');
     await expect(days).toHaveCount(7);
@@ -102,11 +102,12 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     for(const box of await days.evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().toJSON())))expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(44);
     await debugScreenshot(page,{path:`artifacts/ui-uplift/dashboard-insights-${theme}-${width}.png`,fullPage:true,animations:'disabled'});
 
-    // The Weight card summarizes the cleaned trend, then swipes to the scale readings and to both
-    // together; the latest weigh-ins sit in their own card at the foot of the Dashboard.
+    // The Weight page opens on the cleaned trend, then swipes to the scale readings and to both
+    // together; the latest weigh-ins sit in their own card beside it.
+    await page.goto('/weight');
     const weight=page.locator('.weight-progress-card');
     await weight.scrollIntoViewIfNeeded();
-    await expect(weight.getByRole('heading',{name:'Weight',exact:true})).toBeVisible();
+    await expect(weight.getByRole('heading',{name:'Progress',exact:true})).toBeVisible();
     const carousel=weight.getByRole('group',{name:'Weight view',exact:true});
     const title=carousel.locator('.swipe-carousel-title');
     for(let step=0;step<3&&(await title.textContent())!=='Trend weight';step++){
@@ -165,7 +166,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
 test('reduced motion shows the week bars at once',async({browser})=>{
   const context=await browser.newContext({baseURL:origin,reducedMotion:'reduce',storageState:session});
   const page=await context.newPage();
-  await page.goto('/');
+  await page.goto('/energy');
   await expect(page.getByRole('group',{name:'Days this week'}).getByRole('button')).toHaveCount(7);
   expect(await page.locator('.week-nutrition').evaluate(element=>element.getAnimations({subtree:true}).length)).toBe(0);
   await context.close();

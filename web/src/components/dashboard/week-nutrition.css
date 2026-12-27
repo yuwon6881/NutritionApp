@@ -1,13 +1,10 @@
 /* Weekly nutrition card: MacroFactor-style 7-day nutrition and macro progress bars. */
 
-/* The loading outline (.week-outline, ui/Skeleton.tsx) takes the card's layout under a name of its own. */
-.week-nutrition,
-.week-outline {
+.week-nutrition {
   --week-gap: 8px;
 }
 
-.week-nutrition .week-nutrition-title,
-.week-outline .week-nutrition-title {
+.week-nutrition .week-nutrition-title {
   margin: 0 0 16px;
 }
 
@@ -222,8 +219,7 @@
 
 /* Wide windows put the figures beside the week so the bars keep a readable length. */
 @media (min-width: 1024px) {
-  .week-nutrition,
-  .week-outline {
+  .week-nutrition {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr);
     grid-template-areas: "title readout" "days readout";
@@ -256,27 +252,11 @@
   }
 }
 
-/* Landing cascade: bars grow from the left after their card rises; no transform outlives it. */
-@keyframes weekBarGrow { from { transform: scaleX(0); } }
-
-.dashboard-intro .week-day-bar > span {
-  animation: weekBarGrow 820ms var(--motion-ease) 360ms backwards;
-}
-
-.dashboard-intro .week-day:nth-child(3) .week-day-bar > span { animation-delay: 390ms; }
-.dashboard-intro .week-day:nth-child(4) .week-day-bar > span { animation-delay: 420ms; }
-.dashboard-intro .week-day:nth-child(5) .week-day-bar > span { animation-delay: 450ms; }
-.dashboard-intro .week-day:nth-child(6) .week-day-bar > span { animation-delay: 480ms; }
-.dashboard-intro .week-day:nth-child(7) .week-day-bar > span { animation-delay: 510ms; }
-.dashboard-intro .week-day:nth-child(8) .week-day-bar > span { animation-delay: 540ms; }
-
 @media (max-width: 639px) {
   /* Seven 44 px day targets need the card's side padding on a 360 px phone: the row reaches
      into it with no gaps, and each day keeps its own inner spacing so the bars stay apart. */
-  .week-nutrition,
-  .week-outline { --week-gap: 0px; }
-  .week-nutrition .week-nutrition-title,
-  .week-outline .week-nutrition-title { margin-bottom: 8px; }
+  .week-nutrition { --week-gap: 0px; }
+  .week-nutrition .week-nutrition-title { margin-bottom: 8px; }
   .week-nutrition-days { margin-inline: -12px; }
   .week-day { padding: 10px 6px 6px; gap: 5px; }
   .week-day-bars { gap: 3px; }

@@ -24,7 +24,7 @@ import {AiAssistantLauncher,warmAiAssistant} from './components/AiAssistantLaunc
 import {Today} from './components/Today';
 import {OpeningDiary} from './components/OpeningDiary';
 import {useOnlineStatus} from './components/ui/useOnlineStatus';
-import type {BodyRoot} from './components/PhysiquePhotos';
+import {DetailPage,isDetail,type Detail} from './components/dashboard/DetailPage';
 import {FoodDiary} from './components/FoodDiary';
 import {ConflictReview} from './components/dashboard/ConflictReview';
 import {useAutomaticMissedDays} from './useAutomaticMissedDays';
@@ -58,16 +58,17 @@ const CopyDayDialog=lazy(()=>import('./components/CopyDayDialog').then(module=>(
 const FoodScanInbox=lazyCard({name:'FoodScanInbox',load:()=>import('./components/FoodScanInbox').then(module=>module.FoodScanInbox)});
 const IncomingPhoto=lazy(()=>import('./components/IncomingPhoto').then(module=>({default:module.IncomingPhoto})));
 const Coach=lazy(()=>import('./components/Coach').then(module=>({default:module.Coach})));
-const BodyPhotos=lazy(()=>import('./components/PhysiquePhotos').then(module=>({default:module.PhysiquePhotos})));
+const BodyPhotos=lazy(()=>loadSplitModule('PhysiquePhotos',()=>import('./components/PhysiquePhotos')).then(module=>({default:module.PhysiquePhotos})));
 const Settings=lazy(()=>import('./components/Settings').then(module=>({default:module.Settings})));
 // The food dialog mounts on first use; its chunk is warmed once the app is idle.
 const loadLogFood=()=>loadSplitModule('LogFood',()=>import('./components/LogFood'));
 const LogFood=lazy(()=>loadLogFood().then(module=>({default:module.LogFood})));
 
-// 'body' is a sub-page of the Dashboard (history, gallery, compare): it has its own history entry
-// but no dock item, so the Dashboard stays highlighted while it is open.
-type Page='today'|'food'|'coach'|'settings'|'body';
-const PAGES:readonly Page[]=['today','food','coach','settings','body'];
+// Energy, weight, activity and body are the pages behind the Dashboard's tiles: each has its own
+// history entry but no dock item, so the Dashboard stays highlighted while one is open.
+type Page='today'|'food'|'coach'|'settings'|Detail|'body';
+const PAGES:readonly Page[]=['today','food','coach','settings','energy','weight','activity','body'];
+const PAGE_TITLES:Partial<Record<Page,string>>={food:'Food Log',coach:'Coach',settings:'Settings',energy:'Energy',weight:'Weight',activity:'Activity',body:'Body records'};
 const asPage=(value:unknown):Page|undefined=>PAGES.find(page=>page===value);
 
 function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:string;authReady:boolean;onLogout:()=>Promise<void>;onUsable?:()=>void;onSessionExpired?:()=>void}){
@@ -85,9 +86,8 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   const initialPage=typeof window==='undefined'?'today':window.location.search.includes('google_health')||hasConnectIntent()?'settings':asPage(Object.keys(pagePaths).find(key=>pagePaths[key as Page]===window.location.pathname))??'today';
   const [page,setPage]=useState<Page>(initialPage);
   const [settingsSection,setSettingsSection]=useState<SettingsSectionId|null>(()=>initialPage==='settings'?settingsSectionOnArrival(window.location.search,hasConnectIntent()):null);
-  useEffect(()=>{document.title=page==='today'?'Nutrition':`${page==='food'?'Food Log':page==='coach'?'Coach':page==='body'?'Body records':'Settings'} | Nutrition`;return()=>{document.title='Nutrition';};},[page]);
+  useEffect(()=>{const title=PAGE_TITLES[page];document.title=title?`${title} | Nutrition`:'Nutrition';return()=>{document.title='Nutrition';};},[page]);
   const online=useOnlineStatus();
-  const [bodyRoot,setBodyRoot]=useState<BodyRoot>('history');
   const [foodOpen,setFoodOpen]=useState(false);
   const foodOpening=useRef<(()=>void)|undefined>(undefined);
   const foodMounted=useRef(false);
@@ -167,7 +167,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
           requestPage('coach');
           break;
         case 'openExpenditure':
-          requestPage('today');
+          requestPage('energy');
           break;
         case 'openBarcodeScanner':
           openFood(selectedEntryDate,undefined,'barcode');
@@ -301,11 +301,10 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
     {id:'scan',label:'Scan food or label',icon:<Camera size={20}/>,onClick:()=>openFood(selectedEntryDate,undefined,'barcode',addReturnFocus)},
     {id:'quick',label:'Quick add',icon:<Zap size={20}/>,onClick:()=>openFood(selectedEntryDate,undefined,'search',addReturnFocus,undefined,undefined,'quick')},
   ];
-  const openBody=(root:BodyRoot)=>{setBodyRoot(root);requestPage('body');};
   // Back to the Dashboard by unwinding the entry the page pushed, so the Dashboard keeps its scroll.
-  const leaveBody=()=>{
+  const leaveDetail=()=>{
     if(pageDepth(readState(window.history))>0)window.history.back();
-    else{backCoordinator().replacePage('today');showPage('today');}
+    else{backCoordinator().replacePage('today',true);showPage('today');}
   };
   const navigate=(next:Page,settings:SettingsSectionId|null=null)=>{
     if(next==='settings')setSettingsSection(settings);
@@ -318,7 +317,8 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
     requestPage(next);
   };
   const foodSavedPage=foodOriginPage==='food'?'food':'today';
-  const navPage:Page=page==='body'?'today':page;
+  const behindTile=isDetail(page)||page==='body';
+  const [navPage,outline]=behindTile?(['today','detail'] as const):[page,page];
   const nav=[
     {id:'today',label:'Dashboard',icon:LayoutDashboard},
     {id:'food',label:'Food Log',icon:BookOpen},
@@ -327,7 +327,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   ] as const;
 
   // Background sync indicators update independently of the live page's data.
-  const pageContent=useMemo(()=>!needsProfile&&page==='today'?<Today store={store} onCoach={()=>navigate('coach')} onSettings={()=>navigate('settings','connections')} onOpenBody={openBody} onFoodLog={()=>navigate('food')} onLogFood={trigger=>openFood(activeDate,undefined,'search',trigger)} onLogWeight={trigger=>openWeight(activeDate,undefined,trigger)}/>:!needsProfile&&page==='body'?<BodyPhotos store={store} root={bodyRoot} onExit={leaveBody}/>:!needsProfile&&page==='food'?<FoodDiary store={store} date={foodDate} setDate={setFoodDate} onLog={time=>openFood(foodDate,undefined,false,null,time)} onEdit={entry=>openFood(entry.date,entry)} onCopyDay={openCopy}/>:needsProfile||page==='coach'?<Coach store={store} onboarding={needsProfile}/>:<Settings store={store} section={settingsSection} onSection={setSettingsSection} onLogout={onLogout}/>,[needsProfile,page,settingsSection,store.state,store.local,store.error,store.busy,store.trainingLoading,store.trainingResolved,store.trainingError,store.calendarDate,foodDate,activeDate,bodyRoot,onLogout]);
+  const pageContent=useMemo(()=>!needsProfile&&page==='today'?<Today store={store} onCoach={()=>navigate('coach')} onOpen={requestPage} onLogFood={trigger=>openFood(activeDate,undefined,'search',trigger)}/>:!needsProfile&&isDetail(page)?<DetailPage detail={page} store={store} onBack={leaveDetail} onSettings={()=>navigate('settings','connections')} onLogWeight={trigger=>openWeight(activeDate,undefined,trigger)}/>:!needsProfile&&page==='body'?<BodyPhotos store={store} onExit={leaveDetail}/>:!needsProfile&&page==='food'?<FoodDiary store={store} date={foodDate} setDate={setFoodDate} onLog={time=>openFood(foodDate,undefined,false,null,time)} onEdit={entry=>openFood(entry.date,entry)} onCopyDay={openCopy}/>:needsProfile||page==='coach'?<Coach store={store} onboarding={needsProfile}/>:<Settings store={store} section={settingsSection} onSection={setSettingsSection} onLogout={onLogout}/>,[needsProfile,page,settingsSection,store.state,store.local,store.error,store.busy,store.trainingLoading,store.trainingResolved,store.trainingError,store.calendarDate,foodDate,activeDate,onLogout]);
 
   const [accountHead,accountTail]=splitAtSign(store.state?.displayName??'');
 
@@ -374,7 +374,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
       <ConnectionFeedback message={store.error} drain={store.drain} refresh={store.refresh}/>
       {store.state&&<ConflictReview key={store.state.id} store={store}/>}
       {store.state&&authReady&&!needsProfile&&<FoodScanInbox key={user} accountId={user} zone={store.state.profile?.timeZone} energyUnit={unitsFor(store.state.settings).energy} show={page==='today'||page==='food'} onOpen={(date,step)=>openFood(date,undefined,step==='scan'?'ai':'search',null,undefined,undefined,step)}/>}
-      {!store.state?<OpeningDiary page={navPage} online={online} onSignOut={()=>void onLogout()}/>:<Suspense fallback={<PageSkeleton page={needsProfile?'coach':navPage} label="Opening this page…"/>}><MotionScene sceneKey={needsProfile?'coach':page}>
+      {!store.state?<OpeningDiary page={outline} online={online} onSignOut={()=>void onLogout()}/>:<Suspense fallback={<PageSkeleton page={needsProfile?'coach':outline} label="Opening this page…"/>}><MotionScene sceneKey={needsProfile?'coach':page}>
         {pageContent}
       </MotionScene></Suspense>}
       {store.state&&<>

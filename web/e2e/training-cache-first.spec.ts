@@ -29,7 +29,7 @@ test('dated cached workouts remain usable while the live peer refresh waits', as
           workingSetCount:0, externalVolumeKg:null, systemVolumeKg:null, averageRpe:null }] } });
   });
   try {
-    await page.goto('/');
+    await page.goto('/activity');
     await page.getByRole('button',{name:'Workouts',exact:true}).click();
     const card = page.locator('.training-summary');
     await expect(card).toContainText('Cached training');
@@ -74,7 +74,7 @@ for (const status of [503, 401, 403]) test(status === 503 ? 'an unavailable cach
     if (cached) return route.fulfill({ status, json: { message: 'Stored summary unavailable' } });
     return route.fulfill({ json: { workoutConnected: true, workoutWarning: null, summaries: [] } });
   });
-  await page.goto('/');
+  await page.goto('/activity');
   await expect(page.locator('.training-summary')).toContainText('No workouts');
   await expect(page.getByText('Workout sync needs attention', { exact: true })).toHaveCount(status === 503 ? 0 : 1);
   expect(requests).toEqual(status === 503 ? [true, false] : [true]);

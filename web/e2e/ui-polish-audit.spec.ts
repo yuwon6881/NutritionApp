@@ -2,6 +2,7 @@ import {expect,test,type APIRequestContext,type Locator} from '@playwright/test'
 import {randomUUID} from 'node:crypto';
 import {signInApi} from './signIn';
 import {openSettingsSection} from './helpers/settings';
+import {assertDashboardTiles,openDetailPage} from './helpers/boundary-support';
 import {showView} from './helpers/carousel';
 
 const origin=process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088';
@@ -49,7 +50,7 @@ test.beforeAll(async({request})=>{
 });
 
 for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
-  test(`${theme} ${width}: Coach Plan details, Connected apps, Food timeline, and all Dashboard cards`,async({page,context})=>{
+  test(`${theme} ${width}: Coach Plan details, Connected apps, Food timeline, and every page behind the Dashboard`,async({page,context})=>{
     test.setTimeout(120000);
     await context.addCookies(session.cookies);
     await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
@@ -89,11 +90,12 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
 
     await page.goto('/');
     await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
-    await expect(page.locator('.energy-progress-card')).toBeVisible();
-    await expect(page.locator('.activity-card')).toBeVisible();
-    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+    await assertDashboardTiles(page);
+    // The goal is one line here; its start, target and finish are on Coach.
+    await expect(page.getByRole('button',{name:/^3\.7 kg to goal, [67]% done\. Open Coach$/})).toBeVisible();
 
     // 1. Check all Energy carousel views including Coaching guidance
+    await openDetailPage(page,'Energy');
     const energy=page.locator('.energy-progress-card');
     await energy.scrollIntoViewIfNeeded();
     for(const [index,name] of [[0,'Intake'],[1,'Balance'],[2,'Maintenance'],[3,'Coaching']] as const){
@@ -124,14 +126,14 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
       }
     }
 
-    // 2. Check Goal summary, Weight, and Activity cards without horizontal overflow
-    const goal=page.locator('.dashboard-goal-panel');
-    await expect(goal.locator('.goal-ends dt')).toHaveText(['Start','Target']);
-    await expect(goal.locator('.goal-figures dt').filter({hasText:/^(Now|Remaining)$/})).toHaveCount(2);
-    await expect(goal.locator('.goal-facts dt')).toHaveText([/finish$/]);
+    // 2. Check the Weight and Activity pages without horizontal overflow
+    await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
+    await openDetailPage(page,'Weight');
     const weight=page.locator('.weight-progress-card');
     await showView(weight,2);
     await expect(weight.locator('.swipe-carousel-title')).toHaveText('Trend and scale');
+    await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
+    await openDetailPage(page,'Activity');
     const activity=page.locator('.activity-card');
     await showView(activity,0);
     await expect(activeSlide(activity).getByRole('button',{name:'Steps for an energy target'})).toBeVisible();
@@ -140,6 +142,7 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
 
     // 3. Coach -> Plan details border gap check
     await page.getByRole('button',{name:'Coach',exact:true}).first().click();
+    await expect(page.locator('.coach-goal-card .goal-ends dt')).toHaveText(['Start','Progress','Target']);
     const planDetails=page.locator('.panel').filter({has:page.getByRole('heading',{name:'Plan details',exact:true})});
     await expect(planDetails).toBeVisible();
     // Clear of the phone's floating dock, which covers the window's last rows.

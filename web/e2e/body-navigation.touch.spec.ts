@@ -12,7 +12,7 @@ test.beforeAll(async({request})=>{
 test('a horizontal swipe on the photo moves between Body records; a vertical one scrolls',async({context,page})=>{
   await context.addCookies(session.cookies);
   await mockBodyRecords(page,null);
-  await page.goto('/');
+  await page.goto('/body');
   await page.getByRole('button',{name:'Open history',exact:true}).click();
   await page.getByRole('button',{name:/^Sep 26, 2026/}).click();
   const navigation=page.getByRole('navigation',{name:'Record navigation'});

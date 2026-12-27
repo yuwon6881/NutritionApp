@@ -101,7 +101,7 @@ The Weight chart shows the current maintenance range when an accepted maintenanc
 
 ## Energy-balance history
 
-The Dashboard Energy card contains intake/maintenance bars and signed energy-balance bars. Weight has its own recent-90-days/calendar-year selector. Energy ranges are 7, 28, 90 days or a calendar year; bars group by day, calendar week or month. History views have independent account-scoped caches and do not replace the main diary window. The comparison uses accepted, effective-dated maintenance estimates, including the accepted estimate preceding the displayed window. New coaching estimates do not retroactively replace older dates.
+The Energy page (behind the Dashboard's This week tile) contains intake/maintenance bars and signed energy-balance bars. Weight has its own recent-90-days/calendar-year selector. Energy ranges are 7, 28, 90 days or a calendar year; bars group by day, calendar week or month. History views have independent account-scoped caches and do not replace the main diary window. The comparison uses accepted, effective-dated maintenance estimates, including the accepted estimate preceding the displayed window. New coaching estimates do not retroactively replace older dates.
 
 Positive balance means intake above estimated maintenance; negative means below. Incomplete/missing intake or unavailable historical maintenance produces an unknown balance, never an invented deficit. Aggregated net balance requires every included day to be known; an additional subtotal explicitly reports only fully logged days. Confirmed fasting is an explicit zero. The chart does not create additional stored history.
 
@@ -112,7 +112,7 @@ Forms use the shared application validation layer (`Form` and `FieldFrame`): inl
 
 The barcode camera decodes only the pixels inside the displayed frame, accounting for centered video cropping and viewport resizing. A successful detection fills the barcode field for one lookup and stops the camera. Manual barcode entry remains available if camera access fails.
 
-Dashboard shows current-day energy, macros, coaching actions, and a compact trend-weight summary. Browse dates, edit meal entries, and copy days in Food Log. Food batches use compact rows with aligned energy and desktop actions; on mobile, swipe left or open the visible row menu to edit or remove a food. A compact batch button sits beside the Log food title. Fibre remains stored and editable but is omitted from compact previews. Search inputs reset when switching logging methods or returning to selection. Successful AI estimates enter the batch as editable best-effort lines and clear the description/photo input; logging the batch explicitly saves them. Recipes combine API-search or saved-food ingredients, gram quantities, cooked yield, and servings into one saved food while preserving unknown nutrients.
+The Dashboard is a glance: what is left of today's calories and macros, then one figure each for the week, trend weight, steps and the goal. Each tile opens the page with the charts, lists and calendars behind it (Energy, Weight, Activity, Body). Browse dates, edit meal entries, and copy days in Food Log. Food batches use compact rows with aligned energy and desktop actions; on mobile, swipe left or open the visible row menu to edit or remove a food. A compact batch button sits beside the Log food title. Fibre remains stored and editable but is omitted from compact previews. Search inputs reset when switching logging methods or returning to selection. Successful AI estimates enter the batch as editable best-effort lines and clear the description/photo input; logging the batch explicitly saves them. Recipes combine API-search or saved-food ingredients, gram quantities, cooked yield, and servings into one saved food while preserving unknown nutrients.
 
 ## Food Log navigation and saved foods
 
@@ -120,11 +120,11 @@ Time-zone fields and account-card labels are hidden. Stored account and reminder
 
 The calendar scrolls through adjacent days on phones; desktop arrows scroll one week without selecting a different day. Tap a day, use the date picker, or return to Today to select a date. Each date has a ring showing known intake as a percentage of that date’s accepted calorie target, capped at 100%. Unknown intake or targets do not imply zero progress. Retained edits use the same diary data projection.
 
-Recent and frequent foods remain in the food picker. Dashboard focuses on daily summaries. Starring resolves existing saved foods by barcode before name/source, preserves saved nutrition, and retains pending favourites while the library refreshes. Previously blocked barcode conflicts still require explicit review.
+Recent and frequent foods remain in the food picker. The Dashboard focuses on today. Starring resolves existing saved foods by barcode before name/source, preserves saved nutrition, and retains pending favourites while the library refreshes. Previously blocked barcode conflicts still require explicit review.
 
 ### Retained progress and integration resilience
 
-The Dashboard weight card shows locally retained scale weights and queued changes immediately, including All history. Unknown calculated trends stay pending in statistics, chart gaps, readouts, and tables until server synchronization. Explicit Close dismisses food logging after dirty confirmation; Back/Escape unwinds new-food steps but closes an existing entry editor.
+The Weight page shows locally retained scale weights and queued changes immediately, including All history. Unknown calculated trends stay pending in statistics, chart gaps, readouts, and tables until server synchronization. Explicit Close dismisses food logging after dirty confirmation; Back/Escape unwinds new-food steps but closes an existing entry editor.
 
 Workout summary refreshes use bounded deadlines and an in-process breaker for transient service failures, preserving each account's cached history and visible refresh feedback. Offline logout queues exact device-token revocations; an origin-protected capability endpoint can complete them while signed out or after account changes, without revoking a rotated token.
 

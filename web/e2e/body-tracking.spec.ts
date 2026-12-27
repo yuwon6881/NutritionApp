@@ -14,7 +14,7 @@ test.beforeEach(async({context,page})=>{
 });
 
 async function openNewestRecord(page:Page){
-  await page.goto('/');
+  await page.goto('/body');
   await page.getByRole('button',{name:'Open history',exact:true}).click();
   await page.getByRole('button',{name:/^Sep 26, 2026/}).click();
   await expect(page.getByRole('heading',{name:'Body record',exact:true})).toBeVisible();
@@ -60,7 +60,7 @@ test('compare pickers step one record at a time and keep one Back button',async(
 test('a photo-only record opens its available angle and keeps previous measurements available',async({page})=>{
   const photoOnly={...bodyRecords[0],measurements:{},photos:bodyRecords[0].photos.filter(photo=>photo.angle==='side')};
   await page.route(/\/api\/body-records\?/,route=>route.fulfill({json:{records:[photoOnly,...bodyRecords.slice(1)],hasMore:false,nextCursor:null}}));
-  await page.goto('/');
+  await page.goto('/body');
   await page.getByRole('button',{name:'Add body record',exact:true}).click();
   await page.getByRole('button',{name:'Copy previous measurements'}).click();
   await expect(page.getByLabel('Waist (cm)',{exact:true})).toHaveValue('83.5');
@@ -68,15 +68,17 @@ test('a photo-only record opens its available angle and keeps previous measureme
   await expect(page.getByRole('img',{name:'Side physique photo from Sep 26, 2026'})).toBeVisible();
 });
 
-test('dashboard comparison returns to the dashboard',async({page})=>{
-  await page.goto('/');
-  await page.locator('.physique-photo-home').getByRole('button',{name:/Compare/}).click();
-  await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
+test('a comparison opened from the Body page returns to it, and Back leaves for the Dashboard',async({page})=>{
+  await page.goto('/body');
+  await page.getByRole('button',{name:/^Compare/}).click();
+  await page.getByRole('button',{name:'Back to Body',exact:true}).click();
   await expect(page.getByRole('button',{name:'Open gallery',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Dashboard',exact:true,level:1})).toBeVisible();
 });
 
 test('oldest record opens a comparison with a distinct newer record',async({page})=>{
-  await page.goto('/');
+  await page.goto('/body');
   await page.getByRole('button',{name:'Open history',exact:true}).click();
   await page.getByRole('button',{name:/^Jul 20, 2026/}).click();
   await page.getByRole('button',{name:'Compare',exact:true}).click();
@@ -84,7 +86,7 @@ test('oldest record opens a comparison with a distinct newer record',async({page
 });
 
 test('AI body-fat estimate needs three photos and fills the field only when used',async({page})=>{
-  await page.goto('/');
+  await page.goto('/body');
   await page.getByRole('button',{name:'Add body record',exact:true}).click();
   const add=page.getByRole('dialog',{name:'Add body record'});
   await expect(add.getByRole('button',{name:'Estimate body fat',exact:true})).toBeDisabled();
@@ -135,7 +137,7 @@ test('changing only a weight-snapshot omission requires dirty dismissal confirma
 
 test('creates, edits, and deletes a measurement record through the real API',async({page})=>{
   await page.unroute(/\/api\/body-records(\?.*)?$/);
-  await page.goto('/');
+  await page.goto('/body');
   await page.getByRole('button',{name:'Open history',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Body history',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Add body record',exact:true}).first().click();

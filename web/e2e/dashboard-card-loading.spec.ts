@@ -7,11 +7,11 @@ test.use({serviceWorkers:'block'});
 const weightScript=/\/assets\/WeightProgressCard-[^/]*\.js/;
 const weighInStyles=/\/assets\/WeightEntryDialog-[^/]*\.css/;
 
-async function openDashboard(page:Page,username:string){
+async function openWeightPage(page:Page,username:string){
   const session=await seedMobileUser(page.context().request,username,[]);
   await page.context().addCookies(session.cookies);
-  await page.goto('/');
-  await expect(page.locator('.week-nutrition')).toBeVisible();
+  await page.goto('/weight');
+  await expect(page.getByRole('heading',{name:'Weight',exact:true,level:1})).toBeVisible();
 }
 
 /** Marks this document, so a reload the person did not ask for is caught. */
@@ -22,11 +22,11 @@ const failedCard=(page:Page,title:string)=>page.locator('.lazy-card-failed').fil
 
 test('a card whose code cannot be downloaded fails alone and loads on Try again',async({page})=>{
   await page.route(weightScript,route=>route.abort('connectionfailed'));
-  await openDashboard(page,'card-script');
+  await openWeightPage(page,'card-script');
   const card=failedCard(page,'Weight');
   await expect(card).toBeVisible();
   await markDocument(page);
-  await expect(page.locator('.energy-progress-card')).toBeVisible();
+  await expect(page.locator('.weight-history-card')).toBeVisible();
   await expect(page.getByRole('button',{name:'Food Log',exact:true})).toBeVisible();
   await card.getByRole('button',{name:'Try again'}).click();
   await expect(card.getByRole('button',{name:'Try again'})).toBeEnabled();
@@ -40,7 +40,7 @@ test('a card whose code cannot be downloaded fails alone and loads on Try again'
 
 test('a card recovers with its styles after its stylesheet could not be downloaded',async({page})=>{
   await page.route(weighInStyles,route=>route.abort('connectionfailed'));
-  await openDashboard(page,'card-styles');
+  await openWeightPage(page,'card-styles');
   const card=failedCard(page,'Latest weigh-ins');
   await expect(card).toBeVisible();
 
@@ -54,15 +54,18 @@ test('a card recovers with its styles after its stylesheet could not be download
 });
 
 test('cards that failed offline load by themselves on reconnecting',async({page,context})=>{
-  const blocked=/\/assets\/(WeightProgressCard|EnergyProgressCard|ActivityCard|PhysiquePhotos|WeightHistoryCard|FoodScanInbox)-/;
+  const blocked=/\/assets\/(WeightProgressCard|WeightHistoryCard|HabitCalendars|FoodScanInbox)-/;
   await page.route(blocked,route=>route.abort('internetdisconnected'));
-  await openDashboard(page,'card-offline');
+  await openWeightPage(page,'card-offline');
+  // The food dialog is fetched ahead of use and shares files with these cards. A routed page has no browser
+  // cache, so its import has to finish while there is still a connection to read them from.
+  await page.waitForLoadState('networkidle');
   await context.setOffline(true);
-  for(const title of ['Weight','Energy','Body','Activity','Latest weigh-ins'])await expect(failedCard(page,title)).toBeVisible();
+  for(const title of ['Weight','Latest weigh-ins','Calendar'])await expect(failedCard(page,title)).toBeVisible();
   await page.unroute(blocked);
   await context.setOffline(false);
   await expect(page.locator('.weight-progress-card')).toBeVisible();
-  await expect(page.locator('.energy-progress-card')).toBeVisible();
+  await expect(page.locator('.weight-history-card')).toBeVisible();
   await expect(page.getByText('could not load')).toHaveCount(0);
 });
 
@@ -78,7 +81,7 @@ test('a card missing because a newer version is live reloads the page once',asyn
   });
   const session=await seedMobileUser(page.context().request,'card-outdated',[]);
   await page.context().addCookies(session.cookies);
-  await page.goto('/');
+  await page.goto('/weight');
   await expect.poll(()=>opened).toBe(2);
   await expect(failedCard(page,'Weight')).toBeVisible();
   // Still missing after the reload, so asking again must not reload a second time.

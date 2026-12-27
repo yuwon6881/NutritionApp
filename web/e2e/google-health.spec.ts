@@ -109,8 +109,9 @@ test('Google Health disclosure cancels cleanly and empty history stays readable'
   expect(descriptionBox!.y).toBeGreaterThanOrEqual(titleBox!.y+titleBox!.height-1);
 
   await page.getByRole('button',{name:'Dashboard',exact:true}).click();
+  // The tile says that something needs a look; the page behind it says what.
+  await page.getByRole('button',{name:'Steps today: none recorded yet, needs attention. Open details',exact:true}).click();
   const activity=page.locator('.activity-card');
-  await activity.scrollIntoViewIfNeeded();
   await expect(activity.getByRole('heading',{name:'Google Health steps',exact:true})).toBeVisible();
   await expect(page.getByText('Step history unavailable.',{exact:true})).toBeVisible();
   await expect(page.locator('.chart-date-axis')).toHaveCount(0);
@@ -118,10 +119,10 @@ test('Google Health disclosure cancels cleanly and empty history stays readable'
   await expect(accessibleSummary).toHaveCSS('position','absolute');
   await expect(accessibleSummary).toHaveCSS('width','1px');
 
-  // The chip sits inside the Today heading row, which already holds its height.
+  // The chip sits inside the page's heading row, which already holds its height.
   const chip=page.locator('.steps-chip');
   await expect(chip).toBeVisible();
-  const headRow=await page.locator('.dashboard-heading').boundingBox();
+  const headRow=await page.locator('.detail-heading').boundingBox();
   const chipBox=await chip.boundingBox();
   expect(headRow && chipBox).toBeTruthy();
   expect(chipBox!.y).toBeGreaterThanOrEqual(headRow!.y-1);
@@ -178,10 +179,8 @@ test('Google Health step chart selects a day by click and keyboard',async({page}
   }
 
   await ensureAcceptedPlan(page.request);
-  await page.goto('/');
-  await page.getByRole('button',{name:'Dashboard',exact:true}).click();
+  await page.goto('/activity');
   const activity=page.locator('.activity-card');
-  await activity.scrollIntoViewIfNeeded();
   await expect(activity.getByRole('heading',{name:'Google Health steps',exact:true})).toBeVisible();
 
   // The readout always holds a day (the latest first), so selecting never moves the chart.
@@ -225,16 +224,20 @@ for (const [width, theme] of [[390, 'light'], [1440, 'dark']] as const) {
     await signIn(page,'test-alice');
     await ensureAcceptedPlan(page.request);
     await page.goto('/');
-    const habits=page.locator('.dashboard-section-habits');
-    await expect(habits).toBeVisible();
+    // The last thing on the page, so whatever grows above it would push it down.
+    const last=page.getByRole('button',{name:/^Body measurements and photos/});
+    await expect(last).toBeVisible();
+    await expect(page.getByRole('button',{name:/^(Trend weight|Weight): (?!loading)/})).toBeVisible();
     await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
     // The page is laid out before the steps resolve; nothing may move when they do.
-    await expect(page.locator('.steps-chip')).toHaveCount(0);
-    const before=(await habits.boundingBox())!.y;
+    const steps=page.getByRole('button',{name:/^Steps today: /});
+    await expect(steps).toHaveCount(0);
+    const before=(await last.boundingBox())!.y;
     releaseSteps();
-    await expect(page.locator('.steps-chip')).toBeVisible();
-    expect(Math.abs((await habits.boundingBox())!.y-before)).toBeLessThan(.5);
+    await expect(steps).toBeVisible();
+    expect(Math.abs((await last.boundingBox())!.y-before)).toBeLessThan(.5);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+    await steps.click();
     await page.locator('.steps-chip').click();
     const dialog=page.getByRole('dialog',{name:'Steps today'});
     const calculator=dialog.getByRole('button',{name:/Steps calculator/i});
@@ -257,7 +260,7 @@ test('Google Health recovers after a gateway 429 on reload',async({page})=>{
     await route.fulfill({json:{status:'connected',connectedAt:'2026-09-17T08:00:00Z',lastSyncedAt:null,freshness:'fresh',days:[]}});
   });
   await signIn(page,'test-alice');
-  await expect(page.locator('.steps-chip')).toBeVisible();
+  await expect(page.getByRole('button',{name:/^Steps today: /})).toBeVisible();
   expect(requests).toBe(2);
 });
 
@@ -299,12 +302,13 @@ test('a failed manual step refresh keeps the previous step total visible',async(
     await route.fulfill({json:{status:'connected',connectedAt:'2026-09-17T08:00:00Z',lastSyncedAt:null,freshness:'fresh',days:[{date,count:5300}]}});
   });
   await signIn(page,'test-alice');
-  await expect(page.locator('.steps-chip')).toContainText('5,300');
+  await expect(page.getByRole('button',{name:'Steps today: 5,300. Open details',exact:true})).toBeVisible();
   await openSettingsSection(page,'Connected apps');
   failing=true;
   await page.getByRole('button',{name:'Sync now',exact:true}).click();
   await expect(page.getByText('Step sync unavailable',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Dashboard',exact:true}).click();
+  await page.getByRole('button',{name:'Steps today: 5,300, needs attention. Open details',exact:true}).click();
   await expect(page.locator('.steps-chip')).toContainText('5,300');
   await page.locator('.steps-chip').click();
   await expect(page.getByRole('dialog',{name:'Steps today'}).locator('.steps-panel')).toContainText('Stale');

@@ -25,14 +25,16 @@ test('the narrowest supported phone keeps menus, card bars and the plan editor i
   }
   await foodDialog.getByRole('button',{name:'Close dialog'}).click();
 
-  // Dashboard: the weight card's view bar and the photo action.
+  // Weight and Body: the weight card's view bar and the photo action.
+  await page.goto('/weight');
   const weightBar=page.locator('.weight-progress-card .swipe-carousel-bar');
   await weightBar.scrollIntoViewIfNeeded();
   await fits(weightBar);
+  await page.goto('/body');
   const physique=page.locator('.physique');
   const addPhoto=physique.getByRole('button',{name:'Add photo set',exact:true});
   await addPhoto.scrollIntoViewIfNeeded();
-  const photoBox=(await addPhoto.boundingBox())!,photoHeading=(await physique.locator('.section-heading h2').boundingBox())!;
+  const photoBox=(await addPhoto.boundingBox())!,photoHeading=(await physique.getByRole('heading',{name:'Photo gallery',exact:true}).boundingBox())!;
   expect(photoBox.y).toBeGreaterThanOrEqual(photoHeading.y);
   expect(photoBox.height).toBeGreaterThanOrEqual(43.99);
   expect(photoBox.width).toBeGreaterThanOrEqual(43.99);

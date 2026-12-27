@@ -59,8 +59,9 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
     else expect(addBox!.y).toBeGreaterThanOrEqual(labelBox!.y+labelBox!.height-1);
     await noHorizontalOverflow(page);
 
-    // Dashboard weigh-ins: flat rows in their own card, and the more icon is not red at rest.
+    // Weigh-ins: flat rows in their own card, and the more icon is not red at rest.
     await page.locator('nav button:visible',{hasText:/^Dashboard$/}).first().click();
+    await page.getByRole('button',{name:/^(Trend weight|Weight): /}).click();
     const row=page.locator('.weight-history-card .weigh-in-row').first();
     await row.scrollIntoViewIfNeeded();
     await expect(row).toBeVisible();
@@ -71,17 +72,13 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
     await noHorizontalOverflow(page);
 
     // Body: the hub states what is on file and keeps every action.
-    await page.locator('.dashboard-section-body').scrollIntoViewIfNeeded();
+    await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
+    await page.getByRole('button',{name:/^Body measurements and photos/}).click();
     await expect(page.getByText('No records yet.',{exact:false}).first()).toBeVisible();
     await expect(page.getByText('No photo sets yet.',{exact:false}).first()).toBeVisible();
     for(const name of ['Add body record','Open history','Add photo set','Open gallery'])await expect(page.getByRole('button',{name})).toBeVisible();
-    await expect(page.getByRole('button',{name:/^Compare/})).toBeVisible();
-    // The heading and Compare share a row at every width (phones used to stack Compare full-width beneath it).
-    const [headingBox,compareBox]=[await page.locator('.dashboard-section-body .section-heading h2',{hasText:/^Body$/}).boundingBox(),await page.getByRole('button',{name:/^Compare/}).boundingBox()];
-    expect(compareBox!.y).toBeLessThan(headingBox!.y+headingBox!.height);
-    expect(compareBox!.width).toBeLessThan(260);
-    // Comparing needs two records, so with none on file it is disabled rather than opening an empty page.
-    await expect(page.getByRole('button',{name:/^Compare/})).toBeDisabled();
+    // Comparing needs two records, so with none on file it is not offered.
+    await expect(page.getByRole('button',{name:/^Compare/})).toHaveCount(0);
     await noHorizontalOverflow(page);
 
     // No visible text on the Dashboard shows an ISO date.

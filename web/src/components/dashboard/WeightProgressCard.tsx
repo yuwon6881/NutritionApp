@@ -81,7 +81,7 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
   return <section className="panel dashboard-wide-card weight-progress-card" aria-labelledby="dashboard-weight-title" data-pending={pending||undefined}>
     <div className="dashboard-card-head">
       <div className="dashboard-card-title-row">
-        <h3 id="dashboard-weight-title" className="dashboard-card-title">Weight</h3>
+        <h2 id="dashboard-weight-title" className="dashboard-card-title">Progress</h2>
         {sampledNote&&<InfoHint label="About sampled weigh-ins" text={sampledNote}/>}
       </div>
       <div className="dashboard-card-tools">

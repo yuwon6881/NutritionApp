@@ -1,6 +1,6 @@
 /** Source files, by name, whose code is downloaded in full before it is imported (see `splitModules.ts`). */
 export const SPLIT_MODULES=[
-  'WeightProgressCard','EnergyProgressCard','PhysiquePhotos','ActivityCard','WeightHistoryCard',
+  'WeekNutritionCard','HabitCalendars','WeightProgressCard','EnergyProgressCard','PhysiquePhotos','ActivityCard','WeightHistoryCard',
   'FoodScanInbox','LogFood','AiAssistantPanel',
 ] as const;
 export type SplitModule=typeof SPLIT_MODULES[number];

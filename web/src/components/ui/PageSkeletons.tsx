@@ -1,7 +1,7 @@
 import {DashboardSkeleton,FoodDaySkeleton,SkeletonBlock} from './Skeleton';
 import './page-skeletons.css';
 
-export type SkeletonPage='today'|'food'|'coach'|'settings';
+export type SkeletonPage='today'|'food'|'coach'|'settings'|'detail';
 
 /** The page's own name is known before its data, so it stands in place at once instead of as a block. */
 const SkeletonTitle=({children}:{children:string})=><h1 aria-hidden="true">{children}</h1>;
@@ -56,6 +56,14 @@ function SettingsSkeleton(){
   </div>;
 }
 
+/** A page behind a Dashboard tile: its way back, its title and one card. */
+function DetailSkeleton(){
+  return <div className="page-skeleton-stack" aria-hidden="true">
+    <div className="page-heading"><div><SkeletonBlock width={132} height={14}/><SkeletonBlock width={148} height={30} className="page-skeleton-title"/></div></div>
+    <div className="panel page-skeleton-card"><SkeletonBlock width={132} height={22}/><FigureBlocks count={3}/><SkeletonBlock height={220} radius={12}/></div>
+  </div>;
+}
+
 /**
  * A placeholder shaped like the page that is opening, so content lands where its outline was
  * instead of every page flashing the Dashboard's shape first.
@@ -64,6 +72,6 @@ export function PageSkeleton({page,label}:{page:SkeletonPage;label:string}){
   if(page==='today')return <DashboardSkeleton label={label}/>;
   return <div className="page-skeleton" aria-busy="true">
     <p className="sr-only" role="status">{label}</p>
-    {page==='food'?<FoodLogSkeleton/>:page==='coach'?<CoachSkeleton/>:<SettingsSkeleton/>}
+    {page==='food'?<FoodLogSkeleton/>:page==='coach'?<CoachSkeleton/>:page==='detail'?<DetailSkeleton/>:<SettingsSkeleton/>}
   </div>;
 }

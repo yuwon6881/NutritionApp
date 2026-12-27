@@ -94,7 +94,7 @@ export async function assertPanelsFitViewport(page:Page){
  * 3-column repeat grid set apart by space rather than rules, and child elements contained without horizontal overflow.
  */
 export async function assertMacroLayout(page:Page){
-  const macros=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .daily-grid > .macros:visible').first();
+  const macros=page.locator('.today-nutrition-card .macros');
   await expect(macros).toBeVisible();
   const styles=await macros.evaluate(el=>{
     const cs=getComputedStyle(el);
@@ -138,37 +138,44 @@ export async function assertMacroLayout(page:Page){
   }
 }
 
-/**
- * Asserts the four Dashboard analytics surfaces (Weight, Energy, Body, Activity) are reachable:
- * each card renders (after its lazy chunk loads), scrolls into view, stays inside the viewport,
- * and does not overflow horizontally. The Weight and Energy carousels expose their title and
- * next-view control (visible from 640 px, screen-reader-only below).
- */
-export async function assertDashboardCardsVisibility(page:Page){
-  const viewportWidth=page.viewportSize()!.width;
-  const cards={
-    Weight:page.locator('.weight-progress-card'),
-    Energy:page.locator('.energy-progress-card'),
-    Body:page.locator('.dashboard-section-body'),
-    Activity:page.locator('.activity-card')
-  } as const;
-  for(const [label,card] of Object.entries(cards)){
-    await card.scrollIntoViewIfNeeded();
-    await expect(card,`${label} card is visible`).toBeVisible();
-    const fit=await card.evaluate(el=>{
-      const rect=el.getBoundingClientRect();
-      return {left:rect.left,right:rect.right,fits:el.scrollWidth<=el.clientWidth+1,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth};
-    });
-    expect(fit.left,`${label} card left edge`).toBeGreaterThanOrEqual(-1);
-    expect(fit.right,`${label} card right edge`).toBeLessThanOrEqual(viewportWidth+1);
-    expect(fit.fits,`${label} card scrollWidth (${fit.scrollWidth}) <= clientWidth+1 (${fit.clientWidth+1})`).toBe(true);
+/** The pages behind the Dashboard's tiles, each with the card that shows its measure. */
+export const DETAIL_PAGES={
+  Energy:{tile:/^This week: /,card:'.energy-progress-card'},
+  Weight:{tile:/^(Trend weight|Weight): /,card:'.weight-progress-card'},
+  Activity:{tile:/^(Steps today|Next workout|Activity)/,card:'.activity-card'},
+  Body:{tile:/^Body measurements and photos/,card:'.physique-photo-home'},
+} as const;
+
+/** Asserts that every tile is on the Dashboard, large enough to tap and not cut off. */
+export async function assertDashboardTiles(page:Page){
+  for(const [name,{tile}] of Object.entries(DETAIL_PAGES)){
+    const button=page.getByRole('button',{name:tile});
+    await expect(button,`${name} tile is visible`).toBeVisible();
+    const fit=await button.evaluate(el=>({height:el.getBoundingClientRect().height,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth}));
+    expect(fit.height,`${name} tile height`).toBeGreaterThanOrEqual(44);
+    expect(fit.scrollWidth,`${name} tile scrollWidth <= clientWidth+1`).toBeLessThanOrEqual(fit.clientWidth+1);
   }
-  for(const label of ['Weight','Energy'] as const){
-    const carousel=cards[label].locator('.swipe-carousel');
-    await expect(carousel.locator('.view-tabs')).toBeVisible();
-    await expect(carousel.locator('.view-tabs [aria-pressed="true"]')).toHaveCount(1);
+  await assertContained(page);
+}
+
+/** Opens one page behind the Dashboard by its tile and waits for its main card, inside the window. */
+export async function openDetailPage(page:Page,name:keyof typeof DETAIL_PAGES){
+  const {tile,card:selector}=DETAIL_PAGES[name];
+  await page.getByRole('button',{name:tile}).click();
+  await expect(page.locator('[data-page-heading]')).toHaveText(name);
+  const card=page.locator(selector);
+  await expect(card).toBeVisible();
+  const width=page.viewportSize()!.width;
+  const fit=await card.evaluate(el=>{const {left,right}=el.getBoundingClientRect();return {left,right,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth};});
+  expect(fit.left,`${name} card left edge`).toBeGreaterThanOrEqual(-1);
+  expect(fit.right,`${name} card right edge`).toBeLessThanOrEqual(width+1);
+  expect(fit.scrollWidth,`${name} card scrollWidth <= clientWidth+1`).toBeLessThanOrEqual(fit.clientWidth+1);
+  if(name==='Weight'||name==='Energy'){
+    await expect(card.locator('.view-tabs')).toBeVisible();
+    await expect(card.locator('.view-tabs [aria-pressed="true"]')).toHaveCount(1);
   }
-  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+  await assertContained(page);
+  return card;
 }
 
 /**

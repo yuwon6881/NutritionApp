@@ -19,7 +19,7 @@ export interface HistoryPort {
   back():void;
 }
 
-export const pagePaths={today:'/',food:'/food-log',coach:'/coach',settings:'/settings',body:'/body'} as const;
+export const pagePaths={today:'/',food:'/food-log',coach:'/coach',settings:'/settings',energy:'/energy',weight:'/weight',activity:'/activity',body:'/body'} as const;
 const pathFor=(page:string)=>pagePaths[page as keyof typeof pagePaths];
 
 export const PAGE_KEY='__nutritionPage';

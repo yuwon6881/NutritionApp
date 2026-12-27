@@ -16,7 +16,7 @@ test.beforeEach(async({page,request,context})=>{
   await context.addCookies(session.cookies);
   await mockNativeDevice(page);
   await page.setViewportSize({width:390,height:844});
-  await page.goto('/');
+  await page.goto('/energy');
   await expect(page.locator('.energy-progress-card .energy-stats').first()).toBeVisible();
 });
 
@@ -49,7 +49,7 @@ test('returning to Android gives a suspended history read a fresh deadline',asyn
   }finally{release();}
 });
 
-test('a real connection failure shows one visible retry for both cached charts',async({page})=>{
+test('a real connection failure shows one visible retry for the cached chart',async({page})=>{
   let recovered=false;
   let release!:()=>void;
   const held=new Promise<void>(resolve=>{release=resolve;});

@@ -150,7 +150,7 @@ describe('Dashboard preferences persistence', () => {
     expect(projected.settings?.weightChartView).toBe('both');
   });
 
-  it('persists TodayNutritionCard view changes and renders the saved active slide', async () => {
+  it('persists TodayNutritionCard view changes and renders the saved view', async () => {
     let local: LocalData = { state: baseState, queue: [] };
     const store = {
       state: baseState,
@@ -178,8 +178,8 @@ describe('Dashboard preferences persistence', () => {
       })
     );
 
-    expect(html).toContain('Logged');
-    expect(html).toContain('Remaining');
+    expect(html).toContain('data-view="current"');
+    expect(html).toContain('aria-label="Show what is left"');
 
     await store.mutate({
       kind: 'settings',

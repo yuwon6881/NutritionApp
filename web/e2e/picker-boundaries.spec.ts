@@ -274,6 +274,7 @@ test('1280x800 desktop unit select dropdown inside food review modal is aligned 
 
 test('reopening a select after a choice keeps the page where it was',async({page})=>{
   await preparePage(page,1280,720);
+  await page.goto('/weight');
   await page.locator('.weight-progress-card').scrollIntoViewIfNeeded();
   const trigger=page.getByRole('button',{name:'Choose weight history period'});
   await trigger.click();

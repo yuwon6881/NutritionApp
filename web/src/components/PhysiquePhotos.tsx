@@ -32,23 +32,16 @@ const hubDate=(date:string)=>inThisYear(date)?shortDate(date):readableDate(date)
 const measurementTotal=(record:BodyRecord)=>allMeasurementKeys.filter(key=>record.measurements[key]!=null).length;
 
 type BodyView='home'|'history'|'body-viewer'|'gallery'|'viewer'|'compare';
-export type BodyRoot='history'|'gallery'|'compare';
 
-interface PhysiquePhotosProps {
-  store:NutritionStore;
-  /** Set on the dedicated Body page; the Dashboard hub omits it and shows only the summary card. */
-  root?:BodyRoot;
-  /** Hub only: asks the app to open the dedicated page. */
-  onOpenPage?:(root:BodyRoot)=>void;
-  /** Dedicated page only: leaves the Body page for the Dashboard. */
-  onExit?:()=>void;
-}
+// Where Back goes from each inner view; the first view leaves the page instead.
+const PARENT_VIEW:Partial<Record<BodyView,BodyView>>={history:'home',gallery:'home','body-viewer':'history',viewer:'gallery'};
 
-// Where Back goes from each inner view; the view the page opened on leaves the page instead.
-const PARENT_VIEW:Partial<Record<BodyView,BodyView>>={'body-viewer':'history',compare:'history',viewer:'gallery'};
-
-export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProps){
-  const [page,setPage]=useState<BodyView>(root??'home');
+/** The Body page: the latest figures with the way to the history, the gallery and Compare. */
+export function PhysiquePhotos({store,onExit}:{store:NutritionStore;onExit:()=>void}){
+  const [page,setPage]=useState<BodyView>('home');
+  // Compare opens from the summary, the history or one record, and returns to the list it came from.
+  const [comparedFrom,setComparedFrom]=useState<'home'|'history'>('home');
+  const parentView=page==='compare'?comparedFrom:PARENT_VIEW[page];
   const history=useBodyPages(page!=='gallery'&&page!=='viewer');
   const gallery=useBodyPages(page==='home'||page==='gallery'||page==='viewer',true);
   const {records:bodyRecords,hasMore:bodyHasMore,loaded:bodyLoaded,error:bodyError,loading:bodyLoading,load:loadBodyPage}=history;
@@ -63,24 +56,23 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
   const historyScroll=useRef<number>(undefined);
 
   useEffect(()=>{
-    const top=page==='gallery'?galleryScroll.current:page==='history'?historyScroll.current:root?0:undefined;
+    const top=page==='gallery'?galleryScroll.current:page==='history'?historyScroll.current:0;
     if(top==null)return;
     const frame=window.requestAnimationFrame(()=>window.scrollTo({top,behavior:'instant'}));
     return()=>window.cancelAnimationFrame(frame);
-  },[page,root]);
+  },[page]);
 
   useEffect(()=>{
     if(page==='compare'&&bodyLoaded&&bodyHasMore&&!bodyLoading&&!bodyError)void loadBodyPage(false,100);
   },[page,bodyLoaded,bodyHasMore,bodyLoading,bodyError,loadBodyPage]);
 
   // Hardware and browser Back step out of an inner view before leaving the page.
-  const pageRef=useRef(page);
-  pageRef.current=page;
-  const parentView=page===root?undefined:PARENT_VIEW[page];
+  const parentRef=useRef(parentView);
+  parentRef.current=parentView;
   const inInnerView=Boolean(parentView);
   useEffect(()=>{
     if(!inInnerView)return;
-    return backCoordinator().register(()=>{const parent=PARENT_VIEW[pageRef.current];if(parent)setPage(parent);});
+    return backCoordinator().register(()=>{if(parentRef.current)setPage(parentRef.current);});
   },[inInnerView]);
 
   const bodyIndex=selectionIndex(bodyRecords,bodySelection);
@@ -116,6 +108,7 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
   };
   const openCompare=(index=0)=>{
     if(page==='history')historyScroll.current=window.scrollY;
+    setComparedFrom(page==='home'?'home':'history');
     setBodyIndex(index);setPage('compare');
   };
 
@@ -136,8 +129,8 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
   const photoStatus=error?'The gallery is unavailable right now.':!loaded?<><span className="sr-only">Checking your photos…</span><SkeletonBlock width="70%" height={11} className="body-hub-status-skeleton"/></>:sets.length?`${hubDate(sets[0].date)} · ${latestViews} of 3 views`:'No photo sets yet. Front, side and back photos stay private.';
 
   let view: React.ReactNode;
-  const leaveCompare=()=>parentView?setPage(parentView):onExit?.();
-  const compareBack=parentView?'Back to Body history':'Back to Dashboard';
+  const leaveCompare=()=>setPage(comparedFrom);
+  const compareBack=comparedFrom==='history'?'Back to Body history':'Back to Body';
   if(page==='compare'){
     view=<>
       {!bodyLoaded&&!bodyRecords.length?!bodyError&&<BodyCompareSkeleton backLabel={compareBack} onBack={leaveCompare}/>:<BodyCompare backLabel={compareBack} records={bodyRecords} initialPresentIndex={bodyIndex===bodyRecords.length-1?0:bodyIndex} initialPastIndex={bodyRecords.length-1} weightUnit={weightUnit} onBack={leaveCompare} onEditRecord={rec=>openBodyEditor(rec)}/>}
@@ -145,7 +138,7 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
     </>;
   }else if(page==='history'){
     view=<>
-      <header className="page-heading photo-view-heading"><div className="subpage-header-title">{back('Back to Dashboard',()=>onExit?.())}<h2>Body history</h2></div>{(bodyRecords.length>0||!bodyLoaded||bodyError)&&<Button variant="primary" onClick={event=>openBodyEditor(undefined,event.currentTarget)}>Add body record</Button>}</header>
+      <header className="page-heading photo-view-heading"><div className="subpage-header-title">{back('Back to Body',()=>setPage('home'))}<h2>Body history</h2></div>{(bodyRecords.length>0||!bodyLoaded||bodyError)&&<Button variant="primary" onClick={event=>openBodyEditor(undefined,event.currentTarget)}>Add body record</Button>}</header>
       {bodyError&&<CardFeedback title="Body history unavailable" message={bodyError} action={{label:'Retry history',onClick:()=>void loadBodyPage(true),disabled:bodyLoading}}/>}
       <section className="panel body-history-panel">
         <div className="section-heading"><div><h2>Records</h2><p>Newest first.</p></div>{bodyRecords.length>1&&<Button variant="secondary" onClick={()=>openCompare(0)}><ArrowLeftRight size={16} aria-hidden="true"/>Compare</Button>}</div>
@@ -165,7 +158,7 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
     </>;
   }else if(page==='gallery'){
     view=<>
-      <header className="page-heading photo-view-heading"><div className="subpage-header-title">{back('Back to Dashboard',()=>onExit?.())}<h2>Gallery</h2></div>{(sets.length>0||!loaded||error)&&<Button variant="primary" onClick={event=>openUpload(undefined,event.currentTarget)}>Add photo set</Button>}</header>
+      <header className="page-heading photo-view-heading"><div className="subpage-header-title">{back('Back to Body',()=>setPage('home'))}<h2>Gallery</h2></div>{(sets.length>0||!loaded||error)&&<Button variant="primary" onClick={event=>openUpload(undefined,event.currentTarget)}>Add photo set</Button>}</header>
       {error&&<CardFeedback title="Photo gallery unavailable" message={error} action={{label:'Retry gallery',onClick:()=>void loadPage(true),disabled:photoLoading}}/>}
       <section className="panel physique-gallery-panel">
         <div className="section-heading"><div><h2>Photo sets</h2><p>Newest first.</p></div>{sets.length>0&&<Button variant="secondary" aria-label="Step through sets" onClick={()=>openViewer()}><Images size={16} aria-hidden="true"/><span className="tab-label-full">Step through sets</span><span className="tab-label-short">Step through</span></Button>}</div>
@@ -185,8 +178,11 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
     </>;
   }else{
     view=<>
+      <header className="page-heading photo-view-heading detail-heading">
+        <div className="subpage-header-title">{back('Back to Dashboard',onExit)}<h1 data-page-heading tabIndex={-1}>Body</h1></div>
+        {bodyRecords.length>1&&<Button variant="secondary" onClick={()=>openCompare()}><ArrowLeftRight size={16} aria-hidden="true"/><span className="tab-label-full">Compare past & present</span><span className="tab-label-short">Compare</span></Button>}
+      </header>
       <section className="panel physique physique-photo-home">
-        <div className="section-heading"><div><h2>Body</h2></div><Button variant="secondary" size="md" disabled={bodyRecords.length<2} title={bodyRecords.length<2?"Comparing needs two body records":undefined} onClick={()=>onOpenPage?.('compare')}><ArrowLeftRight size={16} aria-hidden="true"/><span className="tab-label-full">Compare past & present</span><span className="tab-label-short">Compare</span></Button></div>
         {!bodyLoaded&&!bodyError?<SkeletonStats/>:figures.length>0&&<ChartStats items={figures.map(({label,value,unit,change,since})=>({
           label,value:unit==='%'?`${value}%`:value,unit:unit==='%'?undefined:unit,
           note:change&&since?<>{change} <span className="chart-stat-since">since {shortDate(since).replace(' ','\u00a0')}</span></>:undefined,
@@ -199,7 +195,7 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
             </div>
             <div className="body-hub-actions">
               <Button variant="secondary" aria-label="Add body record" onClick={event=>openBodyEditor(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/><span>Add record</span></Button>
-              <Button variant="secondary" aria-label="Open history" onClick={()=>onOpenPage?.('history')}><span>Open history</span><ChevronRight size={18} aria-hidden="true"/></Button>
+              <Button variant="secondary" aria-label="Open history" onClick={()=>setPage('history')}><span>Open history</span><ChevronRight size={18} aria-hidden="true"/></Button>
             </div>
           </section>
           <section className="body-hub-row" aria-labelledby="body-hub-photos">
@@ -209,7 +205,7 @@ export function PhysiquePhotos({store,root,onOpenPage,onExit}:PhysiquePhotosProp
             </div>
             <div className="body-hub-actions">
               <Button variant="secondary" aria-label="Add photo set" onClick={event=>openUpload(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/><span>Add photo</span></Button>
-              <Button variant="secondary" aria-label="Open gallery" onClick={()=>onOpenPage?.('gallery')}><span>Open gallery</span><ChevronRight size={18} aria-hidden="true"/></Button>
+              <Button variant="secondary" aria-label="Open gallery" onClick={()=>setPage('gallery')}><span>Open gallery</span><ChevronRight size={18} aria-hidden="true"/></Button>
             </div>
           </section>
         </div>

@@ -8,8 +8,9 @@ import {
   assertMacroLayout,
   assertMobileNavFit,
   assertPanelsFitViewport,
-  assertDashboardCardsVisibility,
+  assertDashboardTiles,
   captureBoundary,
+  openDetailPage,
   waitSettled,
 } from './helpers/boundary-support';
 
@@ -55,7 +56,7 @@ for(const [width,theme] of BOUNDARY_MATRIX){
     await expect(page.locator('.account-name')).toHaveText('boundary-user');
     await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
     await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
-    const activeRing=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .energy-ring');
+    const activeRing=page.locator('.today-nutrition-card .energy-ring');
     await expect(activeRing).not.toHaveClass(/energy-ring-intro/);
     await expect(activeRing.locator('.ring-value')).toHaveText('1,440');
     if(width===640||width===899){
@@ -92,10 +93,10 @@ for(const [width,theme] of BOUNDARY_MATRIX){
 
     await page.getByRole('button',{name:'Dashboard',exact:true}).click();
     await expect(page.locator('[data-page-heading]')).toHaveText('Dashboard');
-    await assertDashboardCardsVisibility(page);
+    await assertDashboardTiles(page);
     await assertMobileNavFit(page);
     for(const section of ['Weight','Energy','Body','Activity'] as const){
-      await page.locator({Weight:'.weight-progress-card',Energy:'.energy-progress-card',Body:'.dashboard-section-body',Activity:'.activity-card'}[section]).scrollIntoViewIfNeeded();
+      await openDetailPage(page,section);
       if(section==='Weight'){
         await expect(page.locator('.weight-progress-card .swipe-carousel-slide:not([inert]) .energy-stats')).toBeVisible();
       }
@@ -106,13 +107,15 @@ for(const [width,theme] of BOUNDARY_MATRIX){
       }
       if(section==='Body'){
         await expect(page.getByRole('button',{name:'Add photo set',exact:true})).toBeVisible();
-        await expect(page.locator('.body-hub-skeleton, .physique-photo-home[aria-busy="true"]')).toHaveCount(0);
+        await expect(page.locator('.physique-photo-home [aria-busy="true"]')).toHaveCount(0);
       }
       await waitSettled(page);
       await assertContained(page);
       await assertPanelsFitViewport(page);
       await assertMobileNavFit(page);
-      await captureBoundary(page,`${theme}-${width}-Dashboard-${section}`);
+      await captureBoundary(page,`${theme}-${width}-${section}`);
+      await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
+      await expect(page.locator('[data-page-heading]')).toHaveText('Dashboard');
     }
 
     await page.getByRole('button',{name:'Coach',exact:true}).click();
@@ -258,13 +261,13 @@ test('landscape short height 844x390 and 200% text size: dialog reachable and fo
   await page.addStyleTag({content:'html{font-size:200%!important}'});
   await assertContained(page);
   await assertMacroLayout(page);
-  await assertDashboardCardsVisibility(page);
+  await assertDashboardTiles(page);
 
   await page.setViewportSize({width:360,height:800});
   await assertContained(page);
   await assertMobileNavFit(page);
   await assertContained(page);
-  await assertDashboardCardsVisibility(page);
+  await assertDashboardTiles(page);
   await captureBoundary(page,'360-text200-Dashboard-cards');
 
   await launcher.click();

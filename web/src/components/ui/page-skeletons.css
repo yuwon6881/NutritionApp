@@ -1,5 +1,6 @@
 /* Page outlines at the real pages' sizes: the title is real text, everything still loading is a block. */
 .page-skeleton-date { margin-bottom: 18px; }
+.page-skeleton-title { margin-top: 14px; }
 .page-skeleton-strip { display: flex; gap: 8px; margin: 0 0 24px; overflow: hidden; }
 .page-skeleton-strip > .skeleton-block { flex: none; }
 .page-skeleton .page-skeleton-tabs { max-width: 158px; margin-bottom: 24px; }

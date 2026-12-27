@@ -1,5 +1,6 @@
 import {debugScreenshot} from './helpers/screenshots';
 import {test,expect,type Page,type APIRequestContext} from '@playwright/test';
+import {openDetailPage} from './helpers/boundary-support';
 import {seedMobileUser,todayInTestZone} from './helpers/seed';
 
 let session:Awaited<ReturnType<APIRequestContext['storageState']>>;
@@ -83,12 +84,11 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
       expect(Math.abs(scrolledSidebar!.height - 900)).toBeLessThanOrEqual(1);
       await page.evaluate(()=>window.scrollTo(0,0));
     }
-    await expect(page.locator('.activity-card')).toBeVisible();
     for(const name of ['Dashboard','Food Log','Coach','Settings']){
       await page.getByRole('button',{name,exact:true}).click();
       await expect(page.locator('[data-page-heading]')).toHaveText(name);
       if(name==='Dashboard'){
-        const activeRing=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .energy-ring');
+        const activeRing=page.locator('.today-nutrition-card .energy-ring');
         await expect(activeRing).not.toHaveClass(/energy-ring-intro/);
         await expect(activeRing.locator('.ring-value')).toHaveText('1,440');
       }
@@ -97,8 +97,8 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
         await expect(page.locator('.food-day-skeleton, [aria-busy="true"].food-day-summary')).toHaveCount(0);
       }
       if(name==='Dashboard'){
-        await expect(page.locator('.weight-progress-card .swipe-carousel-slide:not([inert]) .energy-stats')).toBeVisible();
-        await expect(page.locator('.skeleton[aria-busy="true"]')).toHaveCount(0);
+        await expect(page.getByRole('button',{name:/^Trend weight: /})).toBeVisible();
+        await expect(page.locator('.glance .skeleton-block')).toHaveCount(0);
       }
       await capture(page,`${theme}-${width}-${name.replaceAll(' ','-')}`);
       if(name==='Food Log'){
@@ -112,11 +112,6 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
         expect(box!.x+box!.width).toBeLessThanOrEqual(width);
         await capture(page,`${theme}-${width}-${name.replaceAll(' ','-')}-calendar`);
         await page.keyboard.press('Escape');await expect(calendar).toHaveCount(0);await expect(trigger).toBeFocused();
-      }
-      if(name==='Dashboard'){
-        // The weight plot scrolls inside its frame, so the frame (not the plot) must fit the window.
-        const chart=page.locator('.weight-progress-card .bar-chart-scroller').first();
-        await expect.poll(()=>chart.evaluate(element=>element.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
       }
       if(name==='Food Log'&&width<640){
         const firstMeal=page.locator('[data-time-row="08:00"]');
@@ -152,11 +147,17 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
       }
     }
     await page.getByRole('button',{name:'Dashboard',exact:true}).click();
-    for(const section of ['Energy','Body']){
-      await page.locator(section==='Energy'?'.energy-progress-card':'.dashboard-section-body').scrollIntoViewIfNeeded();
+    for(const section of ['Weight','Energy','Activity','Body'] as const){
+      await openDetailPage(page,section);
+      if(section==='Weight'){
+        await expect(page.locator('.weight-progress-card .swipe-carousel-slide:not([inert]) .energy-stats')).toBeVisible();
+        // The weight plot scrolls inside its frame, so the frame (not the plot) must fit the window.
+        const chart=page.locator('.weight-progress-card .bar-chart-scroller').first();
+        await expect.poll(()=>chart.evaluate(element=>element.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
+      }
       if(section==='Body'){
         await expect(page.getByRole('button',{name:'Add photo set',exact:true})).toBeVisible();
-        await expect(page.locator('.body-hub-skeleton, .physique-photo-home[aria-busy="true"]')).toHaveCount(0);
+        await expect(page.locator('.physique-photo-home [aria-busy="true"]')).toHaveCount(0);
       }
       if(section==='Energy'){
         // The chosen view is remembered, so an earlier test may have left another one showing.
@@ -167,7 +168,8 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
         await expect(page.locator('.energy-progress-card .swipe-carousel-slide:not([inert]) .energy-readout')).toBeVisible();
         await expect(page.locator('.energy-history .skeleton[aria-busy="true"], [role="status"][aria-busy="true"]')).toHaveCount(0);
       }
-      await capture(page,`${theme}-${width}-Dashboard-${section}`);
+      await capture(page,`${theme}-${width}-${section}`);
+      if(section!=='Body')await page.getByRole('button',{name:'Back to Dashboard',exact:true}).click();
     }
     await page.getByRole('button',{name:'Add photo set',exact:true}).click();
     const photoDialog=page.getByRole('dialog',{name:'Add photo set',exact:true});

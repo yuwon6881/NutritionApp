@@ -1,43 +1,38 @@
-/* Dashboard page for both themes: the grid its cards sit on, and the marks they share. Semantic tokens
-   only. Selectors are prefixed with .dashboard-cards because the cards' own sheets load after this layer. */
-
-/* One column until a card's figures would only be stretched by more room; then twelve columns, with the
-   day's cards (Today, Goal, This week, Habits) paired by how much they have to say. */
-.dashboard-cards{--card-gap:20px}
-.dashboard-cards .dashboard-section{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--card-gap);margin-bottom:var(--card-gap)}
+/* The Dashboard and the pages behind its tiles, for both themes: the grids their cards sit on and the marks
+   they share. Semantic tokens only. Selectors are prefixed with .dashboard-cards because the cards' own
+   sheets load after this layer. */
+.dashboard-cards{--card-gap:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--card-gap)}
 .dashboard-cards .panel{margin:0}
-.dashboard-cards .dashboard-section-title{margin:12px 0 -4px;font-size:var(--text-xl);font-weight:720;letter-spacing:-.025em;text-transform:none;color:var(--ink-strong)}
-@media(min-width:1280px){
-  .dashboard-cards .dashboard-section{grid-template-columns:repeat(12,minmax(0,1fr))}
-  .dashboard-section>*{grid-column:span 6}
-  .dashboard-section>.dashboard-section-title{grid-column:1/-1}
-  .dashboard-section-today>:is(.today-nutrition-card,.week-nutrition,.week-outline){grid-column:span 8}
-  .dashboard-section-today>:is(.dashboard-goal-panel,.dashboard-section-habits){grid-column:span 4}
-  /* With no goal to show, Today takes the row. */
-  .dashboard-section-today:not(:has(>.dashboard-goal-panel))>.today-nutrition-card{grid-column:1/-1}
-  /* Trends read down each column: Weight with its weigh-ins, Energy with Activity. Body takes the row. */
-  .dashboard-section-insights>:nth-child(-n+3){grid-column:1/span 6}
-  .dashboard-section-insights>:nth-child(n+4){grid-column:7/span 6}
-  .dashboard-section-insights>.dashboard-section-title{grid-column:1/-1}
-  .dashboard-section-insights>:is(:nth-child(2),:nth-child(4)){grid-row:2}
-  .dashboard-section-insights>:is(:nth-child(3),:nth-child(5)){grid-row:3;align-self:start}
-  .dashboard-section-body>*{grid-column:1/-1}
-}
 @media(max-width:639px){.dashboard-cards{--card-gap:14px}}
 
+/* A page behind a tile: its way back over its title, and the one action beside them. */
+.detail-heading{align-items:flex-end}
+@media(max-width:639px){
+  .page-heading.detail-heading{flex-direction:row;align-items:flex-end;justify-content:space-between}
+  .page-heading.detail-heading>div{width:auto}
+  .page-heading.detail-heading>.button{width:auto}
+}
+/* The page's title names its only card. */
+.detail-activity .dashboard-card-head{position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%)}
+.detail-activity .dashboard-card-head+.swipe-carousel{margin-top:-8px}
+@media(min-width:1280px){
+  .detail-cards{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .detail-cards>*{grid-column:1/-1}
+  .detail-energy>.week-nutrition{grid-column:span 8}
+  .detail-energy>.habit-calendar{grid-column:span 4}
+  /* Weight over its calendar, with the weigh-ins beside both. */
+  .detail-weight>:nth-child(1),.detail-weight>:nth-child(3){grid-column:1/span 7}
+  .detail-weight>:nth-child(2){grid-column:8/span 5;grid-row:1/span 2;align-self:start}
+  .detail-weight{grid-template-rows:auto 1fr}
+  .detail-weight>.habit-calendar{align-self:start}
+}
+
 /* The inline actions sit flush with the panel's trailing edge while keeping focus outlines unclipped. */
-.dashboard-cards .dashboard-inline-action{min-height:44px;padding-inline:10px;white-space:nowrap;color:var(--primary-ink);font-weight:600}
-@media(min-width:1024px){.dashboard-cards .dashboard-inline-action{min-height:36px}}
-:root[data-theme=dark] .dashboard-cards .dashboard-inline-action{color:var(--primary)}
+:is(.dashboard-cards,.dashboard-heading) .dashboard-inline-action{min-height:44px;padding-inline:10px;white-space:nowrap;color:var(--primary-ink);font-weight:600}
+@media(min-width:1024px){:is(.dashboard-cards,.dashboard-heading) .dashboard-inline-action{min-height:36px}}
+:root[data-theme=dark] :is(.dashboard-cards,.dashboard-heading) .dashboard-inline-action{color:var(--primary)}
 
 /* This week: today gets a quiet ring, the selection a filled accent tile. */
 .dashboard-cards .week-nutrition-days .selection-indicator-marker{border-radius:12px;background:var(--primary-tint);box-shadow:none}
 .dashboard-cards .week-day{border-radius:12px}
 .dashboard-cards .week-day[data-today]{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--primary) 45%,transparent)}
-
-/* Goal progress: a mark for the goal's kind leads the title, so the card reads before its words. */
-.dashboard-cards .goal-summary-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:var(--radius-control);background:var(--primary-tint);color:var(--primary-ink)}
-:root[data-theme=dark] .dashboard-cards .goal-summary-icon{color:var(--primary)}
-.dashboard-cards .goal-summary.goal-reached .goal-summary-icon{background:color-mix(in srgb,var(--success) 14%,var(--card));color:var(--success)}
-.dashboard-goal-panel .goal-figures{border-top:0}
-.dashboard-goal-panel .goal-figures>dl{padding:4px 0 16px}

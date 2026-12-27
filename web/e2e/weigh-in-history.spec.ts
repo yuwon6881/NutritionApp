@@ -16,7 +16,7 @@ test.beforeEach(async({page,context,request})=>{
   }
   const session=await seedMobileUser(request,'weigh-in-history',[{name:'Overnight oats',time:'08:00',calories:410}],{extraWeights,extraEntries});
   await context.addCookies(session.cookies);
-  await page.goto('/');
+  await page.goto('/weight');
   const period=page.getByLabel('Weight history period',{exact:true});
   await period.scrollIntoViewIfNeeded();
   await period.selectOption('six-months');

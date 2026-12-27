@@ -14,62 +14,39 @@ export function SkeletonBlock({width='100%',height=14,radius=8,className=''}:{wi
 }
 
 /**
- * Placeholder for the Dashboard while the diary opens from this device or the server. It uses the
- * real section titles and card classes (energy figures either side of the ring, a bar per macro,
- * the goal and week cards, then the two habit cards) so each card lands where its outline was.
+ * Placeholder for the Dashboard while the diary opens from this device or the server. It uses the real
+ * card classes (the ring, a bar per macro, three tiles and a row) so each card lands where its outline was.
  */
 export function DashboardSkeleton({label,heading=true}:{label:string;heading?:boolean}){
   return <div className="dashboard-skeleton" aria-busy="true">
     <p className="sr-only" role="status">{label}</p>
     {heading&&<SkeletonBlock width="46%" height={34} className="skeleton-heading"/>}
     <div className="dashboard-cards" aria-hidden="true">
-      <section className="dashboard-section dashboard-section-today">
-        <div className="panel today-nutrition-card">
-          <div className="swipe-carousel-bar"><SkeletonBlock width={164} height={30} radius={15}/><SkeletonBlock width={72} height={16}/></div>
-          <div className="daily-grid">
-            <div className="panel energy-panel energy-panel-overview">
-              <div className="energy-overview">
-                <span className="energy-side"><SkeletonBlock width="70%" height={26}/><SkeletonBlock width="50%" height={11}/></span>
-                <svg className="energy-ring" viewBox="0 0 120 120"><circle className="ring-track" cx="60" cy="60" r="48"/></svg>
-                <span className="energy-side energy-target"><SkeletonBlock width="70%" height={26}/><SkeletonBlock width="50%" height={11}/></span>
-              </div>
-            </div>
-            <div className="panel macros">
-              {MACRO_TILES.map(macro=><div key={macro} className={`macro ${macro}`}>
-                <span className="macro-name dashboard-skeleton-macro-label">{macro}</span>
-                <span className="macro-figure"><SkeletonBlock width={56} height={18}/></span>
-                <span className="macro-bar"/>
-                <span className="macro-eaten"><SkeletonBlock width={64} height={13}/></span>
-              </div>)}
-            </div>
-          </div>
+      <div className="panel today-nutrition-card">
+        <div className="energy-today"><svg className="energy-ring" viewBox="0 0 120 120"><circle className="ring-track" cx="60" cy="60" r="48"/></svg></div>
+        <div className="macros">
+          {MACRO_TILES.map(macro=><div key={macro} className={`macro ${macro}`}>
+            <span className="macro-name dashboard-skeleton-macro-label">{macro}</span>
+            <span className="macro-figure"><SkeletonBlock width={56} height={18}/></span>
+            <span className="macro-bar"/>
+          </div>)}
         </div>
-        <div className="panel skeleton-panel dashboard-goal-panel"><SkeletonBlock width="54%" height={20}/><SkeletonBlock height={10} radius={999}/><SkeletonBlock width="70%" height={24}/><SkeletonBlock height={14}/></div>
-        <div className="panel week-outline">
-          <p className="dashboard-card-title week-nutrition-title">This week</p>
-          <div className="week-nutrition-days">{WEEK_DAYS.map((day,index)=><div key={index} className="week-day">
-            <span className="week-day-bars">{[0,1,2,3].map(bar=><span key={bar} className="week-day-bar"/>)}</span>
-            <span className="week-day-name">{day}</span>
-            <SkeletonBlock width={18} height={13} className="skeleton-centred"/>
-          </div>)}</div>
-          <div className="week-nutrition-readout">
-            <div className="week-nutrition-caption"><SkeletonBlock width={96} height={14}/></div>
-            <div className="week-nutrition-figures">{WEEK_FIGURES.map(name=><div key={name} className="week-nutrition-figure"><SkeletonBlock width="60%" height={12}/><SkeletonBlock width="80%" height={22}/></div>)}</div>
-          </div>
-        </div>
-        <div className="dashboard-section-habits">
-          <div className="dashboard-skeleton-habits">{[0,1].map(index=><div key={index} className="panel skeleton-panel dashboard-skeleton-habit">
-            <SkeletonBlock width="60%" height={20}/><SkeletonBlock width="40%" height={11}/><SkeletonBlock height={64} radius={12}/>
-          </div>)}</div>
-        </div>
-      </section>
+      </div>
+      <div className="glance">
+        {GLANCE_TILES.map(name=><div key={name} className="panel glance-tile">
+          <span className="glance-name">{name}</span>
+          <span className="glance-figure"><SkeletonBlock width={88} height={18}/></span>
+          <span className="glance-plot"/>
+        </div>)}
+        <div className="panel glance-row glance-goal"><SkeletonBlock width="60%" height={14}/></div>
+        <div className="panel glance-row glance-body"><SkeletonBlock width="40%" height={14}/></div>
+      </div>
     </div>
   </div>;
 }
 
 const MACRO_TILES=['protein','carbs','fat'];
-const WEEK_DAYS=['M','T','W','T','F','S','S'];
-const WEEK_FIGURES=['calories','protein','carbs','fat'];
+const GLANCE_TILES=['This week','Weight','Activity'];
 const TIMELINE_ROWS=[{title:'58%',energy:52},{title:'72%',energy:44},{title:'46%',energy:52}];
 
 /**

@@ -76,7 +76,7 @@ test('a saved food edited from an open dialog cannot replace a newer version fro
 
 async function latestWeighIn(page:Page,context:BrowserContext){
   const weight=(await savedRecords(context,'weight')).find(row=>row.date===date)!;
-  await page.goto('/');
+  await page.goto('/weight');
   const row=page.locator('.weigh-in-list .weigh-in-row').first();
   await row.scrollIntoViewIfNeeded();
   await row.getByRole('button',{name:/^More actions for weigh-in from /}).click();

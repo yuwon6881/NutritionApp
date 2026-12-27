@@ -98,45 +98,15 @@ test('200% text enlargement on dense Dashboard and Log food without clipping or 
   const viewportWidth=page.viewportSize()!.width;
   await expect.poll(async()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewportWidth+1);
 
-  // Dense dashboard: energy overview triplet (side value, ring, target value) without inventing h2
-  const energyPanel=page.locator('.today-nutrition-card .swipe-carousel-slide:not([inert]) .energy-panel');
-  await expect(energyPanel).toBeVisible();
-  expect(await energyPanel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-
-  const leftSide=energyPanel.locator('.energy-side').first();
-  const leftStrong=leftSide.locator('strong');
-  const ring=energyPanel.locator('.energy-ring');
-  const targetSide=energyPanel.locator('.energy-side.energy-target');
-  const targetStrong=targetSide.locator('strong');
-
-  await expect(leftStrong).toBeVisible();
-  await expect(ring).toBeVisible();
-  await expect(targetStrong).toBeVisible();
-
-  // Actual left/target values and ring accessible name
-  expect((await leftStrong.innerText()).trim().length).toBeGreaterThan(0);
-  expect((await targetStrong.innerText()).trim().length).toBeGreaterThan(0);
+  // The ring and the macros under it keep apart, and no figure is cut off.
+  const card=page.locator('.today-nutrition-card');
+  const ring=card.locator('.energy-ring');
   await expect(ring).toHaveAttribute('aria-label',/logged/);
-
-  // Unclipped text on strong elements
-  expect(await leftStrong.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-  expect(await targetStrong.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-
-  // Geometry: ring size and pairwise triplet non-overlapping bounding boxes
-  const leftBox=await leftSide.boundingBox();
-  const ringBox=await ring.boundingBox();
-  const targetBox=await targetSide.boundingBox();
-  expect(leftBox).not.toBeNull();
-  expect(ringBox).not.toBeNull();
-  expect(targetBox).not.toBeNull();
-  expect(ringBox!.width).toBeGreaterThanOrEqual(44);
-  expect(ringBox!.height).toBeGreaterThanOrEqual(44);
-
-  const overlap=(a:{x:number;y:number;width:number;height:number},b:{x:number;y:number;width:number;height:number})=>
-    a.x<b.x+b.width-0.5&&a.x+a.width>b.x+0.5&&a.y<b.y+b.height-0.5&&a.y+a.height>b.y+0.5;
-  expect(overlap(leftBox!,ringBox!)).toBe(false);
-  expect(overlap(ringBox!,targetBox!)).toBe(false);
-  expect(overlap(leftBox!,targetBox!)).toBe(false);
+  const ringBox=(await ring.boundingBox())!,macrosBox=(await card.locator('.macros').boundingBox())!;
+  expect(Math.min(ringBox.width,ringBox.height)).toBeGreaterThanOrEqual(44);
+  expect(ringBox.y+ringBox.height).toBeLessThanOrEqual(macrosBox.y+.5);
+  const cutOff=await page.locator('.today-nutrition-card .macro, .glance > .panel').evaluateAll(items=>items.filter(item=>item.scrollWidth>item.clientWidth+1).map(item=>item.textContent));
+  expect(cutOff).toEqual([]);
 
   // Every page keeps its content inside the phone, and the nav stays tappable and separate.
   for(const name of ['Food Log','Coach','Settings','Dashboard']){

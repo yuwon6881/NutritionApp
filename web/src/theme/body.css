@@ -60,7 +60,6 @@
    2. BODY HUB (Progress → Body tab)
    ========================================================================== */
 .physique-photo-home { padding: 24px 26px; }
-.physique-photo-home .section-heading { margin-bottom: 20px; }
 
 /* ==========================================================================
    3. ADD / EDIT RECORD DIALOGS
@@ -402,17 +401,13 @@
 .body-hub-row { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(60%); align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--border); }
 .body-hub-row:last-child { padding-bottom: 0; }
 .energy-stats + .body-hub-list > .body-hub-row:first-child { border-top: 0; }
-.body-hub-skeleton-name { color: var(--ink-strong); font-size: var(--text-body) !important; font-weight: 680; letter-spacing: -0.02em; }
-.body-hub-skeleton-action { width: 124px !important; }
 .body-hub-text { min-width: 0; }
 .body-hub-text h3 { margin: 0 0 2px; font-size: var(--text-body); font-weight: 680; letter-spacing: -0.02em; }
 .body-hub-text p { margin: 0; font-size: var(--text-sm); line-height: 1.45; }
 .body-hub-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 @media (max-width: 639px) {
   .physique-photo-home { padding: 20px; }
-  .physique-photo-home .section-heading { flex-direction: row; align-items: center; margin-bottom: 12px; }
   .body-hub-actions > .button { width: 44px; padding: 0; justify-content: center; }
-  .body-hub-skeleton-action { width: 44px !important; }
   .body-hub-actions > .button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 

@@ -33,7 +33,7 @@ test('Energy card Coaching choice survives mid-tween tap, resize, navigation, an
   }
   await context.addCookies((await request.storageState()).cookies);
   await page.setViewportSize({width:1440,height:900});
-  await page.goto('/');
+  await page.goto('/energy');
 
   const energy=page.locator('.energy-progress-card');
   await expect(energy).toBeVisible();
@@ -54,6 +54,7 @@ test('Energy card Coaching choice survives mid-tween tap, resize, navigation, an
   await page.getByRole('button',{name:'Food Log',exact:true}).first().click();
   await expect(page.getByRole('heading',{name:'Food Log',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Dashboard',exact:true}).first().click();
+  await page.getByRole('button',{name:/^This week: /}).click();
   await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching');
 
   await page.reload();
@@ -75,10 +76,10 @@ test('a card keeps its view when the window shrinks to nothing and comes back',a
   await openDashboardAccount(request,'card-window');
   await context.addCookies((await request.storageState()).cookies);
   await page.setViewportSize({width:390,height:844});
-  await page.goto('/');
-  const today=page.getByRole('group',{name:'Today nutrition view'});
-  await today.getByRole('button',{name:'Logged'}).click();
-  await expect.poll(async()=>(await (await request.get('/api/state')).json()).settings?.todayNutritionView).toBe('current');
+  await page.goto('/weight');
+  const weight=page.getByRole('group',{name:'Weight view'});
+  await weight.getByRole('button',{name:'Scale weight'}).click();
+  await expect.poll(async()=>(await (await request.get('/api/state')).json()).settings?.weightChartView).toBe('scale');
 
   // Split screen, a minimised window or a resuming app can pass through a zero-width layout.
   for(const pause of [40,400]){
@@ -86,10 +87,10 @@ test('a card keeps its view when the window shrinks to nothing and comes back',a
     await page.waitForTimeout(pause);
     await page.setViewportSize({width:390,height:844});
     await page.waitForTimeout(900);
-    await expect(today.locator('.swipe-carousel-title')).toHaveText('Logged');
-    expect(await today.locator('.swipe-carousel-track').evaluate(track=>Math.round(track.scrollLeft/track.clientWidth))).toBe(1);
+    await expect(weight.locator('.swipe-carousel-title')).toHaveText('Scale weight');
+    expect(await weight.locator('.swipe-carousel-track').evaluate(track=>Math.round(track.scrollLeft/track.clientWidth))).toBe(1);
   }
-  expect((await (await request.get('/api/state')).json()).settings.todayNutritionView).toBe('current');
+  expect((await (await request.get('/api/state')).json()).settings.weightChartView).toBe('scale');
 });
 
 test('two devices picking card views never ask for a review',async({page,request,context,browser})=>{
@@ -100,17 +101,20 @@ test('two devices picking card views never ask for a review',async({page,request
   const second=await other.newPage();
   // The second device never hears about the first one's change, as if it had been asleep.
   await second.route('**/api/revisions',route=>route.abort());
-  const card=(device:typeof page)=>device.getByRole('group',{name:'Today nutrition view'});
+  const card=(device:typeof page)=>device.locator('.today-nutrition-card');
   const saved=async()=>(await (await request.get('/api/state')).json()).settings;
   await Promise.all([page.goto('/'),second.goto('/')]);
-  await expect(card(second)).toBeVisible();
+  await expect(card(second)).toHaveAttribute('data-view','remaining');
+  await second.getByRole('button',{name:/^(Trend weight|Weight): /}).click();
+  await expect(second.locator('.weight-progress-card')).toBeVisible();
 
-  await card(page).getByRole('button',{name:'Logged'}).click();
+  await card(page).getByRole('button',{name:'Show what is logged'}).click();
   await expect.poll(async()=>(await saved())?.todayNutritionView).toBe('current');
   const sync=second.waitForResponse(response=>response.url().endsWith('/api/sync'));
   await second.getByRole('group',{name:'Weight view'}).getByRole('button',{name:'Scale weight'}).click();
   expect((await sync).status()).toBe(200);
-  await expect(card(second).locator('.swipe-carousel-title')).toHaveText('Logged');
+  await second.getByRole('button',{name:'Back to Dashboard'}).click();
+  await expect(card(second)).toHaveAttribute('data-view','current');
   await expect(second.getByRole('region',{name:'Changes to review'})).toHaveCount(0);
   expect((await saved()).todayNutritionView).toBe('current');
   await other.close();
@@ -149,25 +153,20 @@ test('all charts and goal history stay intact across cut, bulk, and maintenance 
   await context.addCookies((await request.storageState()).cookies);
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/');
+  await expect(page.getByRole('button',{name:'Maintaining 77 kg. Open Coach',exact:true})).toBeVisible();
 
-  const weight=page.locator('.weight-progress-card');
-  const energy=page.locator('.energy-progress-card');
-  await expect(weight).toBeVisible();
-  await expect(energy).toBeVisible();
-  await expect(page.locator('.dashboard-goal-panel')).toContainText('Maintenance weight');
-  await expect(activeSlide(weight).getByText('Current maintenance range')).toBeVisible();
-
-  for(const width of [1440,390]){
-    await page.setViewportSize({width,height:844});
-    for(const index of [0,1,2]){
-      await showView(weight,index);
-      await expect(activeSlide(weight).locator('.bar-chart-plot')).toBeVisible();
-      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
-    }
-    for(const index of [0,1,2,3]){
-      await showView(energy,index);
-      await expect(activeSlide(energy).locator('.bar-chart-plot')).toBeVisible();
-      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+  for(const [path,views] of [['weight',[0,1,2]],['energy',[0,1,2,3]]] as const){
+    await page.goto(`/${path}`);
+    const card=page.locator(`.${path}-progress-card`);
+    await expect(card).toBeVisible();
+    if(path==='weight')await expect(activeSlide(card).getByText('Current maintenance range')).toBeVisible();
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:844});
+      for(const index of views){
+        await showView(card,index);
+        await expect(activeSlide(card).locator('.bar-chart-plot')).toBeVisible();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+      }
     }
   }
 

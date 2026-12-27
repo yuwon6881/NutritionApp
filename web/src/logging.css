@@ -68,19 +68,14 @@
 
 /* Static skeletons (no shimmer): shapes of the content they replace. */
 /* Tinted from the foreground so placeholders stay visible on cards in both themes (muted is nearly the card colour in dark). */
-.skeleton-panel{display:grid;gap:12px;box-shadow:none}
 .dashboard-skeleton .skeleton-heading{margin:0 0 28px}
 .dashboard-skeleton-macro-label{text-transform:capitalize}
-.dashboard-skeleton-habits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--card-gap)}
-@media(min-width:1280px){.dashboard-skeleton-habits{grid-template-columns:minmax(0,1fr);height:100%}}
-.dashboard-skeleton-habit{min-height:110px;align-content:start}
 /* Page-shaped skeletons (PageSkeletons.tsx): heading, tabs, tiles and rows in the page's own arrangement. */
 /* Shared loading shapes (Skeleton.tsx, ChartSkeletons.tsx): figures, a chart, setting rows and chat bubbles hold their final height. */
 .skeleton-region{display:grid;gap:14px}
 .skeleton-subtitle{margin-top:6px}
 .energy-stats.skeleton-stats>div{gap:9px}
 .skeleton-readout .energy-readout-cells>div{gap:9px}
-.skeleton-centred{margin-inline:auto}
 /* A plot keeps the real chart's axis column, date row and label strip, so the drawing lands where its outline was. */
 .skeleton-plot{display:grid;grid-template-columns:52px minmax(0,1fr);padding-bottom:30px}
 .skeleton-plot-nav{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:44px}
@@ -135,7 +130,6 @@
 .body-hub-status-skeleton{margin:5px 0 3px}
 .skeleton-block{display:block;max-width:100%;background:color-mix(in srgb,var(--foreground) 9%,transparent);animation:skeleton-breath 1.8s ease-in-out infinite}
 @keyframes skeleton-breath{50%{opacity:.45}}
-.dashboard-skeleton .swipe-carousel-bar{display:flex;justify-content:space-between;align-items:center}
 @media(prefers-reduced-motion:reduce){.skeleton-block,.skeleton-chart>svg{animation:none}}
 .opening-diary,.opening-diary-outline,.page-skeleton,.food-day-skeleton{grid-template-columns:minmax(0,1fr);min-width:0}
 
