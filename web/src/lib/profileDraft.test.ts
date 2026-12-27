@@ -85,12 +85,17 @@ describe('choosing the next goal',()=>{
     expect(followSavedProfile(asking,saved(newer,6),true).draft).toEqual(newer);
   });
 
+  it('keeps a finished maintenance plan in the form, since any goal may follow it',()=>{
+    const hold={...cached,goal:'maintain',targetWeightKg:75,phaseMode:'duration'} as Profile;
+    expect(startProfileEdit(saved(hold,2,{choosingNextGoal:true})).draft).toMatchObject({goal:'maintain',targetWeightKg:75,phaseMode:'duration'});
+  });
+
   it('reads completion only from a decision about the saved profile',()=>{
     const decision={id:'d',revision:3,deleted:false,date:'2026-12-01',profileRevision:2,reachedBy:null,decision:'completed'};
     const state={profile:cut,profileRevision:2,phaseDecisions:[decision]} as unknown as AppState;
     expect(savedProfileOf(state,[]).choosingNextGoal).toBe(true);
     expect(savedProfileOf({...state,profileRevision:4},[]).choosingNextGoal).toBe(false);
-    expect(savedProfileOf({...state,profile:cached},[]).choosingNextGoal).toBe(false);
+    expect(savedProfileOf({...state,profile:{...cut,goal:'maintain'}},[]).choosingNextGoal).toBe(true);
   });
 });
 

@@ -1,5 +1,6 @@
 import type {GoalProgress,ProgressWeightPoint,UnitPreferences} from '../types';
 import {number,inThisYear,readableDate,shortDate} from './format';
+import {maintenanceStanding,standingLabel} from './maintenanceGoal';
 import {interpolateWeightTrend} from './progress';
 import {displayWeight,signedWeight,weightLabel} from './units';
 import type {WeekDay} from './weekNutrition';
@@ -47,53 +48,81 @@ export function trendLine(series:readonly ProgressWeightPoint[]):{x:number;y:num
   return sparkline(interpolateWeightTrend(series).flatMap(point=>point.trendKg==null?[]:[{date:point.date,value:point.trendKg}]),MIN_SPAN_KG);
 }
 
+const phaseDay=(date:string)=>inThisYear(date)?shortDate(date):readableDate(date);
+const isReached=(progress:GoalProgress)=>progress.complete||progress.durationReached||progress.scaleReached||progress.trendReached;
+
 /** The goal in one line: how much is left or when it ends, and how far along it is when that is known. */
 export function goalLine(progress:GoalProgress,units:UnitPreferences):{text:string;percent:number|null}{
   const kg=(value:number|null|undefined)=>`${displayWeight(value,units.weight,1)} ${weightLabel(units.weight)}`;
   const percent=progress.percent??null;
   if(progress.complete)return {text:'Goal complete',percent:100};
-  if(progress.durationReached||progress.scaleReached||progress.trendReached)return {text:'Goal reached',percent:100};
+  if(isReached(progress))return {text:'Goal reached',percent:100};
   if(progress.mode==='weight')return {text:progress.remaining==null?`Goal ${kg(progress.targetWeight)}`:`${kg(progress.remaining)} to goal`,percent};
-  if(progress.phaseEnd)return {text:`Phase ends ${inThisYear(progress.phaseEnd)?shortDate(progress.phaseEnd):readableDate(progress.phaseEnd)}`,percent};
-  if(progress.goal==='maintain'&&progress.targetWeight!=null)return {text:`Maintaining ${kg(progress.targetWeight)}`,percent:null};
+  // Holding a weight is about staying in range, so the time through the phase is not its progress.
+  if(progress.goal==='maintain'&&progress.targetWeight!=null){
+    const standing=maintenanceStanding(progress.targetWeight,progress.trendWeight);
+    return {text:[`Maintaining ${kg(progress.targetWeight)}`,
+      ...(standing.state==='unknown'?[]:[standingLabel(standing,units).replace(/^[A-Z]/,first=>first.toLowerCase())]),
+      ...(progress.phaseEnd?[`phase ends ${phaseDay(progress.phaseEnd)}`]:[])].join(', '),percent:null};
+  }
+  if(progress.phaseEnd)return {text:`Phase ends ${phaseDay(progress.phaseEnd)}`,percent};
   return {text:'Ongoing phase',percent:null};
 }
 
 export const wholePercent=(value:number)=>`${number(Math.floor(value+1e-6),0)}%`;
 
 export type GoalGlance={
-  /** The figure that leads: what is left, the date a phase ends, or a state in words. */
+  /** The figure that leads: what is left of the weight or the time, the weight to hold, or a state in words. */
   figure:string;
   unit:string;
   percent:number|null;
   /** Both ends of the bar, named. */
   ends:readonly [string,string]|null;
+  /** The maintenance range, its edges and the trend's place in it. */
+  range?:{position:number|null;out:boolean;low:string;high:string;label:string};
   facts:readonly {label:string;value:string}[];
 };
 
+const daysBetween=(from:string,to:string)=>Math.max(0,Math.round((Date.parse(to)-Date.parse(from))/86400000));
+
 /** The goal as a small card: the same standing as `goalLine`, with its ends, pace and finish. */
-export function goalGlance(progress:GoalProgress,units:UnitPreferences):GoalGlance{
+export function goalGlance(progress:GoalProgress,units:UnitPreferences,{current,phaseStart,weeklyPaceKg}:{current:string;phaseStart?:string|null;weeklyPaceKg?:number|null}):GoalGlance{
   const unit=weightLabel(units.weight);
   const kg=(value:number|null|undefined)=>`${displayWeight(value,units.weight,1)} ${unit}`;
-  const day=(date:string)=>inThisYear(date)?shortDate(date):readableDate(date);
   const {text,percent}=goalLine(progress,units);
   const facts=[
     ...(progress.weeklyChange!=null?[{label:'Per week',value:`${signedWeight(progress.weeklyChange,units.weight)} ${unit}`}]:[]),
   ];
-  const reached=progress.complete||progress.durationReached||progress.scaleReached||progress.trendReached;
+  const reached=isReached(progress);
   if(progress.mode==='weight'){
     const ends=progress.startWeight!=null&&progress.targetWeight!=null?[`Start ${kg(progress.startWeight)}`,`Target ${kg(progress.targetWeight)}`] as const:null;
     if(reached)return {figure:text,unit:'',percent,ends,facts};
     const finish=progress.optimisticFinish??progress.estimatedFinish;
     return {
       figure:displayWeight(progress.remaining??progress.targetWeight,units.weight,1),unit:progress.remaining==null?`${unit} goal`:`${unit} to go`,percent,ends,
-      facts:[...facts,...(finish?[{label:progress.optimisticFinish?'Best-case finish':'Finish',value:day(finish)}]:[])],
+      facts:[...facts,...(finish?[{label:progress.optimisticFinish?'Best-case finish':'Finish',value:phaseDay(finish)}]:[])],
     };
   }
-  if(!reached&&progress.phaseEnd)return {figure:day(progress.phaseEnd),unit:'phase ends',percent,ends:null,facts};
-  if(!reached&&progress.goal==='maintain'&&progress.targetWeight!=null)return {
-    figure:displayWeight(progress.targetWeight,units.weight,1),unit:`${unit} to hold`,percent:null,ends:null,
-    facts:[...(progress.trendWeight!=null?[{label:'Trend weight',value:kg(progress.trendWeight)}]:[]),...facts],
-  };
+  if(!reached&&progress.goal==='maintain'&&progress.targetWeight!=null){
+    const standing=maintenanceStanding(progress.targetWeight,progress.trendWeight);
+    return {
+      figure:displayWeight(progress.targetWeight,units.weight,1),unit:`${unit} to hold`,percent:null,ends:null,
+      range:{position:standing.position,out:standing.offKg>0,low:kg(standing.lowKg),high:kg(standing.highKg),label:standingLabel(standing,units)},
+      facts:[...(progress.trendWeight!=null?[{label:'Trend weight',value:kg(progress.trendWeight)}]:[]),...facts,
+        ...(progress.phaseEnd?[{label:'Phase ends',value:phaseDay(progress.phaseEnd)}]:[])],
+    };
+  }
+  if(!reached&&progress.phaseEnd){
+    const left=daysBetween(current,progress.phaseEnd);
+    const now=progress.trendWeight??progress.scaleWeight;
+    return {
+      figure:number(left,0),unit:left===1?'day left':'days left',percent,
+      ends:phaseStart?[`Started ${phaseDay(phaseStart)}`,`Ends ${phaseDay(progress.phaseEnd)}`]:['',`Ends ${phaseDay(progress.phaseEnd)}`],
+      facts:[
+        ...(now!=null&&progress.startWeight!=null?[{label:'Since start',value:`${signedWeight(now-progress.startWeight,units.weight)} ${unit}`}]:[]),
+        ...(weeklyPaceKg?[{label:'Planned pace',value:`${signedWeight(weeklyPaceKg,units.weight)} ${unit} a week`}]:[]),
+        ...facts],
+    };
+  }
   return {figure:text,unit:'',percent,ends:null,facts};
 }

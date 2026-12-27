@@ -37,7 +37,8 @@ export function GoalPhaseSetup({
   weights=[],
   trendSeed=[],
   weightGoalMetric='scale',
-  currentWeightKg
+  currentWeightKg,
+  maintenanceWeightKg
 }:{
   profile:ProfileDraft;
   set:(key:keyof ProfileDraft,value:unknown)=>void;
@@ -46,6 +47,8 @@ export function GoalPhaseSetup({
   trendSeed?:readonly Weight[];
   weightGoalMetric?:WeightGoalMetric;
   currentWeightKg?:number;
+  /** Offered as the weight to maintain until one is chosen. */
+  maintenanceWeightKg?:number;
 }){
   const loss=profile.goal==='lose';
   const paced=profile.goal==='lose'||profile.goal==='gain';
@@ -54,7 +57,7 @@ export function GoalPhaseSetup({
   const mode=profile.phaseMode??(profile.goal==='maintain'?'duration':'weight');
   const durationWeeks=profile.durationWeeks??8;
   const bounds=goalWeightBounds(profile.goal,startWeight,profile.heightCm);
-  const requestedTarget=profile.targetWeightKg??startWeight;
+  const requestedTarget=profile.targetWeightKg??(profile.goal==='maintain'?maintenanceWeightKg:undefined)??startWeight;
   const targetWeight=Math.min(Math.max(requestedTarget,bounds.min),bounds.max);
   const bmi=profile.heightCm>0?profile.weightKg/Math.pow(profile.heightCm/100,2):null;
   const blockedReason=profileAge(profile,current)<18||profile.pregnancyOrBreastfeeding||profile.medicalNutrition

@@ -12,6 +12,7 @@ import {displayEnergy,displayWeight,energyLabel,signedWeight,unitsFor,weightLabe
 import {weekAverage,weekNutrition} from '../../lib/weekNutrition';
 import {workoutPlan} from '../../lib/workouts';
 import {Button} from '../ui/Button';
+import {RangeTrack} from '../ui/RangeTrack';
 import {SkeletonBlock} from '../ui/Skeleton';
 import {Sparkline} from '../ui/Sparkline';
 import {WorkoutSegments} from '../WorkoutSegments';
@@ -131,13 +132,17 @@ function WorkoutsTile({store,current,onOpen}:{store:NutritionStore;current:strin
 }
 
 /** The goal with its bar, both ends, its pace and its finish. The plan behind it is on Coach. */
-function GoalTile({progress,store,onOpen}:{progress:GoalProgress;store:NutritionStore;onOpen:()=>void}){
+function GoalTile({progress,store,current,onOpen}:{progress:GoalProgress;store:NutritionStore;current:string;onOpen:()=>void}){
   const units=unitsFor(store.state!.settings);
   const {text}=goalLine(progress,units);
-  const {figure,unit,percent,ends,facts}=goalGlance(progress,units);
+  const {goalRatePercent,phaseStart}=store.state!.profile??{};
+  const weight=progress.trendWeight??progress.scaleWeight??progress.startWeight;
+  const {figure,unit,percent,ends,range,facts}=goalGlance(progress,units,{current,phaseStart,
+    weeklyPaceKg:goalRatePercent&&weight!=null?weight*goalRatePercent/100:null});
   return <Button presentation="plain" className="panel glance-tile glance-goal" aria-label={`${text}${percent==null?'':`, ${wholePercent(percent)} done`}. Open Coach`} onClick={onOpen}>
     <span className="glance-name">Goal<ChevronRight size={16} aria-hidden="true"/></span>
-    <span className={unit?'glance-figure':'glance-figure glance-words'}><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}{percent!=null&&<small className="goal-share">{wholePercent(percent)}</small>}</span>
+    <span className={unit?'glance-figure':'glance-figure glance-words'}><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}{percent!=null&&<small className="goal-share">{wholePercent(percent)}</small>}{range&&<small className="goal-share">{range.label}</small>}</span>
+    {range&&<RangeTrack {...range}/>}
     {percent!=null&&<span className="goal-track" aria-hidden="true">
       <span className="glance-track"><i style={share('--share',percent/100)}/></span>
       {ends&&<span className="glance-foot"><small>{ends[0]}</small><small>{ends[1]}</small></span>}
@@ -153,7 +158,7 @@ export function GlanceTiles({store,current,energyUnit,checkInDue,weight,goal,onO
   const workouts=Boolean(state.workoutConnected||state.trainingSummaries?.length);
   return <section className="glance" aria-labelledby="dashboard-glance-title">
     <h2 id="dashboard-glance-title" className="sr-only">At a glance</h2>
-    {goal&&<GoalTile progress={goal} store={store} onOpen={()=>onOpen('coach')}/>}
+    {goal&&<GoalTile progress={goal} store={store} current={current} onOpen={()=>onOpen('coach')}/>}
     <WeekTile state={state} current={current} energyUnit={energyUnit} checkInDue={checkInDue} onOpen={()=>onOpen('energy')}/>
     <WeightTile store={store} current={current} progress={weight} onOpen={()=>onOpen('weight')}/>
     <StepsTile store={store} current={current} onOpen={()=>onOpen('activity')}/>

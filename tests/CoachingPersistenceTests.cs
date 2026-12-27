@@ -188,6 +188,45 @@ public class CoachingPersistenceTests
         Assert.Equal(2200,result.Calories);
     }
 
+    [Fact] public async Task A_check_in_on_a_paused_day_still_uses_what_the_estimate_learned_before_it()
+    {
+        await using var connection=new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");await connection.OpenAsync();
+        await using var db=new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options);await db.Database.EnsureCreatedAsync();
+        var user=await TestUsers.CreateAsync(db,"paused-day");db.CurrentUser=user.Id;
+        var profile=new Profile { Age=30,HeightCm=175,WeightKg=80,Sex="male",Activity=1.4,Goal="gain",GoalRatePercent=.25,Maintenance=2500,TimeZone="UTC" };
+        user.ProfileJson=Json.Write(profile);user.ProfileRevision=1;user.Revision=2;user.TrajectoryRevision=1;
+        var today=ProfileClock.Today(user.ProfileJson);
+        // Nothing logged in the last four days, so today's update waits for food logs.
+        for(var i=1;i<=60;i++)
+        {
+            if(i>4)db.Entries.Add(new DiaryEntry { Id=Guid.NewGuid(),UserId=user.Id,Date=today.AddDays(-i),Name="Meals",Calories=2700 });
+            db.Weights.Add(new Weight { Id=Guid.NewGuid(),UserId=user.Id,Date=today.AddDays(-i),Kg=82-i*.05 });
+        }
+        await db.SaveChangesAsync();
+        var trajectory=new ExpenditureTrajectoryService(db);
+        var latest=(await trajectory.EnsureThroughToday(default))[^1];
+        Assert.NotNull(latest.HoldReason);
+        var plan=AcceptedPlan(user,profile,today.AddDays(-7),2720,latest.Expenditure!.Value);
+        db.Plans.Add(plan);
+        await db.SaveChangesAsync();
+
+        var nothingNew=(await new CoachingService(db,trajectory).Preview(default)).Result;
+        Assert.False(nothingNew.Adaptive);
+        Assert.Equal(2720,nothingNew.Calories);
+
+        plan.ResultJson=AcceptedPlan(user,profile,today.AddDays(-7),2720,latest.Expenditure!.Value+60).ResultJson;
+        plan.ProfileJson=user.ProfileJson;
+        await db.SaveChangesAsync();
+        var learned=(await new CoachingService(db,trajectory).Preview(default)).Result;
+
+        Assert.True(learned.Adaptive);
+        Assert.Equal(latest.Expenditure,learned.Expenditure);
+        Assert.NotEqual(2720,learned.Calories);
+        Assert.InRange(Math.Abs(learned.Calories!.Value-2720),25,100);
+        Assert.StartsWith(CoachingService.LearnedThisWeek,learned.Explanation);
+        Assert.Contains("Holding: need at least",learned.Explanation);
+    }
+
     [Fact] public async Task A_held_proposal_for_a_new_goal_explains_the_hold_and_the_chosen_pace()
     {
         await using var connection=new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");await connection.OpenAsync();

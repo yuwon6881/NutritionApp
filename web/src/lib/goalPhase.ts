@@ -1,5 +1,6 @@
 import type {WeightGoalMetric} from '../types';
 import {trend} from './format';
+import {cleanTrend,type SignalPoint} from './weightSignal';
 
 type GoalWeightPoint={date:string;kg:number;deleted?:boolean};
 
@@ -22,6 +23,15 @@ export function resolveGoalStartWeight({
   if(!points.length)return fallbackKg;
   if(metric==='trend')return trend(points).at(-1)?.kg??points.at(-1)!.kg;
   return points.at(-1)!.kg;
+}
+
+/**
+ * The weight a new maintenance phase offers to hold. Coach compares the range with the trend, so starting from one
+ * scale reading a kilogram off it would open the phase outside its own range and start a correction at once.
+ */
+export function resolveMaintenanceWeight(weights:readonly SignalPoint[],current:string,fallbackKg:number):number{
+  const kg=cleanTrend(weights.filter(point=>point.date<=current),current).at(-1)?.kg;
+  return kg==null?fallbackKg:Math.round(kg*10)/10;
 }
 
 export function goalWeightBounds(goal:string,startKg:number,heightCm?:number){

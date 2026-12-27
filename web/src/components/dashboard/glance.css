@@ -53,6 +53,7 @@
 .glance-goal .glance-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; }
 .glance-figure .goal-share { margin-inline-start: auto; color: var(--ink-strong); font-size: var(--text-md); font-weight: 650; }
 .goal-track { display: block; }
+.glance-goal .range-track { padding-top: 4px; }
 .glance-track { display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--track); }
 .glance-track > i { display: block; width: calc(var(--share) * 100%); height: 100%; border-radius: inherit; background: var(--weight); }
 .goal-facts-row { display: flex; flex-wrap: wrap; gap: 10px 28px; }

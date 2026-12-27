@@ -39,6 +39,8 @@ public record PreviousPlan(double Calories, double Expenditure, bool PhaseComple
     public double? GoalRatePercent { get; init; }
     public string? TargetLimit { get; init; }
 }
+/// A weekly change too small to apply: how far the target would have moved (negative is down) and how far it must be to move.
+public record HeldChange(double Kcal, double Threshold);
 public record CoachResult(bool Eligible, bool Adaptive, double? Calories, double? Expenditure,
     double? Protein, double? Fat, double? Carbs, string Explanation, string Version = Coach.Version)
 {
@@ -52,16 +54,21 @@ public record CoachResult(bool Eligible, bool Adaptive, double? Calories, double
     public bool ProteinFixed { get; init; }
     /// Coach.LimitWeeklyStep or Coach.LimitMinimum when that limit set the target; null when it was free.
     public string? TargetLimit { get; init; }
+    /// Set when the estimate was free to move the target and the change was too small to apply.
+    public HeldChange? Held { get; init; }
 }
 
 public static class Coach
 {
-    public const string Version = "2.6.0";
+    public const string Version = "2.7.0";
     public const string LimitWeeklyStep = "weekly_step";
     public const string LimitMinimum = "minimum";
     private const double WeeklyStepKcal = 100;
-    /// A smaller weekly change is within the estimate's own noise, so the accepted target stays.
-    private const double DeadBandKcal = 50;
+    /// The smallest weekly change worth making. The estimate itself moves only about 5-20 kcal a week, so a
+    /// wider band hides most of a phase's learning until the next phase starts and absorbs it.
+    private const double DeadBandKcal = 25;
+    /// Holding a weight has its own correction outside a band around it, so expenditure drift waits for more.
+    private const double MaintenanceDeadBandKcal = 50;
     private const double MinimumPaceTargetKcal = 1000;
     public static double Resting(Profile p) => 10 * p.WeightKg + 6.25 * p.HeightCm - 5 * p.Age + (p.Sex == "male" ? 5 : -161);
 
@@ -124,14 +131,30 @@ public static class Coach
         // A selected pace resolves to the nearest kcal; the legacy percentage path keeps 25 kcal steps.
         var targetStep = p.GoalRatePercent is not null || maintenanceTarget.HasValue ? 1 : 25;
         var target = Math.Round((expenditure + change) / targetStep, MidpointRounding.AwayFromZero) * targetStep;
+        // Safety boundaries take precedence over the ordinary weekly step limit.
+        var minimum = p.GoalRatePercent is null || maintenanceTarget.HasValue
+            ? Math.Ceiling(Math.Max(1500, expenditure * .75) / 25) * 25
+            : MinimumPaceTargetKcal;
         string? limit = null;
-        if (previous != null && !progress.Complete)
+        HeldChange? held = null;
+        // A finished cut or bulk moves straight to maintenance; a finished maintenance phase simply continues,
+        // so its weekly limits still apply until the next goal is chosen.
+        if (previous != null && (!progress.Complete || p.Goal == "maintain"))
         {
             // A maintenance correction is itself close to the dead band, so it is followed exactly while it
             // starts, ends or is still being stepped in; ordinary expenditure drift is not.
             var correctionMoved = maintenanceTarget.HasValue && (previous.GoalRatePercent is not {} previousRate
                 || Math.Abs(previousRate - rate) > 1e-9 || previous.TargetLimit == LimitWeeklyStep);
-            if (!adaptive || !correctionMoved && Math.Abs(target - previous.Calories) < DeadBandKcal) target = previous.Calories;
+            var band = effectiveGoal == "maintain" ? MaintenanceDeadBandKcal : DeadBandKcal;
+            // Measured before the 25 kcal rounding, or a 2 kcal drift across a rounding edge would count as 25.
+            var gap = Math.Round(expenditure + change - previous.Calories, MidpointRounding.AwayFromZero);
+            if (!adaptive) target = previous.Calories;
+            else if (!correctionMoved && Math.Abs(gap) < band)
+            {
+                if (target < minimum && previous.Calories <= minimum) limit = LimitMinimum;
+                else held = new(gap, band);
+                target = previous.Calories;
+            }
             else
             {
                 var stepped = Math.Clamp(target, previous.Calories - WeeklyStepKcal, previous.Calories + WeeklyStepKcal);
@@ -139,14 +162,11 @@ public static class Coach
                 target = stepped;
             }
         }
-        // Safety boundaries take precedence over the ordinary weekly step limit.
-        var minimum = p.GoalRatePercent is null || maintenanceTarget.HasValue
-            ? Math.Ceiling(Math.Max(1500, expenditure * .75) / 25) * 25
-            : MinimumPaceTargetKcal;
         if (target < minimum)
         {
             target = minimum;
             limit = LimitMinimum;
+            held = null;
         }
         reason += limit switch
         {
@@ -154,7 +174,12 @@ public static class Coach
             LimitMinimum => $" This is the lowest target Coach sets for this plan ({target:0} kcal/day), so weight may change more slowly than planned.",
             _ => ""
         };
-        if (progress.Complete) reason += " Phase complete: review a maintenance target before accepting the transition.";
+        if (held is { Kcal: not 0 })
+            reason += $" Your target would move {(held.Kcal < 0 ? "down" : "up")} by {Math.Abs(held.Kcal):0} kcal. Coach waits until the change reaches {held.Threshold:0} kcal, so it stays the same this week.";
+        if (progress.Complete)
+            reason += p.Goal == "maintain"
+                ? " Phase complete: Coach keeps you at maintenance until you choose your next goal."
+                : " Phase complete: review a maintenance target before accepting the transition.";
         if (maintenanceTarget is {} anchor && (previous == null || adaptive))
             reason += " " + MaintenanceGoal.Explanation(maintenanceTrend, rate, anchor);
         if (p.GoalRatePercent is {} selectedRate && effectiveGoal != "maintain")
@@ -198,7 +223,8 @@ public static class Coach
                 : null,
             GoalRatePercent=rate,
             ProteinFixed=proteinFixed,
-            TargetLimit=limit
+            TargetLimit=limit,
+            Held=held
         };
     }
 

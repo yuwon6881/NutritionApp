@@ -80,6 +80,14 @@ describe('planHeadline', () => {
     expect(text).toMatch(/^Fat loss until /);
   });
 
+  it('names the weight a maintenance plan holds, and says when a timed phase is over',() => {
+    const hold={mode:'open',goal:'maintain',percent:null,complete:false,estimatedFinish:null,phaseEnd:null,trendWeight:74.8,targetWeight:75,weeklyChange:null,explanation:''};
+    expect(planHeadline(hold,'maintain',units)).toBe('Maintain 75 kg');
+    expect(planHeadline({...hold,mode:'duration',phaseEnd:'2026-12-20'},'maintain',units)).toMatch(/^Maintain 75 kg until /);
+    expect(planHeadline({...hold,targetWeight:null},'maintain',units)).toBe('Maintenance');
+    expect(planHeadline({...hold,mode:'duration',goal:'gain',targetWeight:null,phaseEnd:'2026-12-20',durationReached:true},'gain',units)).toBe('Bulking phase finished');
+  });
+
   it('falls back to the goal name without progress',() => {
     expect(planHeadline(null,'maintain',units)).toBe('Maintenance');
     expect(planHeadline(null,'',units)).toBe('Maintenance');

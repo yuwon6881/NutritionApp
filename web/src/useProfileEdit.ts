@@ -1,6 +1,7 @@
 import {useLayoutEffect,useState} from 'react';
 import type {ProfileDraft} from './types';
 import type {NutritionStore} from './useNutritionStore';
+import {coachOpensAt} from './lib/coachPlace';
 import {profilesEqual} from './lib/profile';
 import {followSavedProfile,hasUnsavedEdits,isBehindSavedProfile,savedProfileOf,startProfileEdit,type ProfileEdit} from './lib/profileDraft';
 
@@ -48,7 +49,7 @@ export function useProfileEdit({store,paused,onReplaced}:{
     setProfile,
     prefillStartingWeight,
     startedOver,
-    choosingNextGoal:edit.base.choosingNextGoal,
+    opensAt:coachOpensAt(edit.base),
     /** The revision and profile the draft was built from; a save must name these, not the newest ones. */
     baseRevision:edit.base.revision,
     basedOn:edit.submitted??edit.base.profile,

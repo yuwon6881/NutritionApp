@@ -153,7 +153,7 @@ test('all charts and goal history stay intact across cut, bulk, and maintenance 
   await context.addCookies((await request.storageState()).cookies);
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/');
-  await expect(page.getByRole('button',{name:'Maintaining 77 kg. Open Coach',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:/^Maintaining 77 kg, .*range\. Open Coach$/})).toBeVisible();
 
   for(const [path,views] of [['weight',[0,1,2]],['energy',[0,1,2,3]]] as const){
     await page.goto(`/${path}`);

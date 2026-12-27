@@ -59,6 +59,11 @@
   .target-macro-rows > div { padding-inline: 10px; }
 }
 .coach-goal-card.panel { padding-bottom: 20px; }
+.goal-range { margin: 14px 0 16px; }
+.goal-range > p { margin: 0; }
+.goal-range > p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-bottom: 14px; color: var(--muted-foreground); font-size: var(--text-md); }
+.goal-range strong { color: var(--ink-strong); font-weight: 680; font-variant-numeric: tabular-nums; }
+.goal-range > .goal-range-note { margin-top: 12px; color: var(--muted-foreground); font-size: var(--text-md); line-height: 1.5; }
 .coach-goal-card .goal-figures { margin-bottom: 0; }
 @media (min-width: 640px) { .target-energy-gap { text-align: end; } }
 

@@ -109,6 +109,45 @@ public sealed class AskAiCoachingToolTests
     }
 
     [Fact]
+    public async Task Recommendation_says_when_a_change_was_too_small_to_apply()
+    {
+        await using var account = await Create();
+        var user = await account.Db.Users.SingleAsync();
+        var fresh = (await account.Coaching.Preview(default)).Result;
+        account.Db.Plans.Add(new AcceptedPlan
+        {
+            Id = Guid.NewGuid(), UserId = user.Id, Date = account.Today.AddDays(-14), ProfileJson = user.ProfileJson!, ProfileRevision = user.ProfileRevision, CheckInWeekday = user.CheckInWeekday,
+            ResultJson = Json.Write(fresh with { Calories = fresh.Calories + 10, Explanation = "plan" })
+        });
+        await account.Db.SaveChangesAsync();
+
+        var data = await account.Run(new GetCoachingRecommendationTool(account.Coaching));
+
+        var held = data.GetProperty("heldChange");
+        Assert.Equal(Math.Round(-10 * KjPerKcal), held.GetProperty("calories").GetDouble());
+        Assert.Equal(Math.Round(25 * KjPerKcal), held.GetProperty("appliedFrom").GetDouble());
+        Assert.False(data.TryGetProperty("maintenance", out var maintenance) && maintenance.ValueKind == JsonValueKind.Object);
+    }
+
+    [Fact]
+    public async Task Recommendation_gives_a_maintenance_plan_its_weight_and_range()
+    {
+        await using var account = await Create();
+        var user = await account.Db.Users.SingleAsync();
+        user.ProfileJson = Json.Write(Json.Read<Profile>(user.ProfileJson!) with { Goal = "maintain", GoalRatePercent = 0, TargetWeightKg = 75 });
+        user.Revision++; user.ProfileRevision++;
+        await account.Db.SaveChangesAsync();
+
+        var data = await account.Run(new GetCoachingRecommendationTool(account.Coaching));
+
+        var maintenance = data.GetProperty("maintenance");
+        Assert.Equal(Math.Round(75 * LbPerKg, 1), maintenance.GetProperty("targetWeight").GetDouble());
+        Assert.Equal("above_range", maintenance.GetProperty("standing").GetString());
+        Assert.InRange(maintenance.GetProperty("rangeHigh").GetDouble() - maintenance.GetProperty("rangeLow").GetDouble(), 2.9, 3.1);
+        Assert.Equal(-.15, data.GetProperty("goalRatePercent").GetDouble());
+    }
+
+    [Fact]
     public async Task Ninety_days_of_expenditure_fit_one_result_and_mark_the_days_the_estimate_was_held()
     {
         await using var account = await Create();

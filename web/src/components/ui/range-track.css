@@ -1,0 +1,9 @@
+.range-track { display: block; }
+.range-track-line { position: relative; display: block; height: 8px; border-radius: 999px; background: var(--track); }
+.range-track-line > i { position: absolute; inset: 0 25%; background: color-mix(in srgb, var(--weight) 45%, var(--track)); }
+/* The marker stays whole at both ends of the track. */
+.range-track-line > b { position: absolute; top: 50%; left: calc(8px + var(--at) * (100% - 16px)); width: 16px; height: 16px; border: 3px solid var(--card); border-radius: 50%; background: var(--weight); transform: translate(-50%, -50%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--weight) 50%, transparent); }
+.range-track.is-out .range-track-line > b { background: var(--ink-strong); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink-strong) 40%, transparent); }
+/* Each edge's figure is centred under the edge it names. */
+.range-track-ends { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; text-align: center; }
+.range-track-ends small { color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.2; font-variant-numeric: tabular-nums; }

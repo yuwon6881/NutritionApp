@@ -19,7 +19,7 @@ Scope: how weigh-ins become a trend, how outliers and user-supplied context are 
 ## What is already sound
 
 - 28-day window, coverage/density/noise confidence, adaptive gain clamped to 8–30%, and explicit "Holding: …" reasons instead of guessing.
-- Weekly target steps limited to ±100 kcal with a 50 kcal dead band; calorie floors take precedence.
+- Weekly target steps limited to ±100 kcal with a dead band (25 kcal for a cut or bulk, 50 kcal at maintenance); calorie floors take precedence.
 - Theil–Sen slope (robust to single outliers) plus an endpoint cross-check that holds when a level shift may be inside the window.
 - Unusual weigh-in prompt with optional context; only an explicit temporary context is excluded, and a context never maps directly to a calorie change.
 
@@ -91,6 +91,16 @@ Source and unit-test review plus web references; the .NET suite and browser test
 
 Sources: Hall et al., Lancet 2011 (PMC3880593); Frankenfield et al. systematic review of resting-energy equations (PubMed 15883556); MacroFactor help centre (weight trend).
 
+
+## Targets that never moved — 2026-12-27
+
+Reported from months of real use: every weekly check-in kept the target. The estimate itself was learning, so the rules between the estimate and the target were simulated on diaries with a known true expenditure (uneven logging, heavier weekends, 40–60 diaries per case).
+
+- **Dead band against learning speed.** The estimate moves about 5–20 kcal a week, so a gap took 8–10 weeks to reach 50 kcal. A new phase recalculates its target from the current estimate, which absorbs whatever had built up, so most 8-week phases never showed a change: 36–39 of 60 from a cold start, and 11–20 of 40 with earlier data.
+- **One paused day hid the week.** The check-in looked only at whether that day's update was on hold (24–31% of days on uneven logging), and then kept the target although the estimate had moved earlier in the week. It now compares the estimate with the accepted plan's.
+- **25 kcal, not less.** With both changes (Coach 2.7.0) a 24-week cut or bulk gets 7–8 changes of about 40 kcal instead of 3–5, the first around week 3–4, and 1–3 of 40 eight-week phases still end without one. The distance from the ideal target is unchanged (within 3 kcal) and direction reversals go from about 1 to 3. At 15 kcal there are 10 changes, and with no dead band the target wobbles nearly every week with 5–6 reversals. MacroFactor's help centre says it applies no threshold.
+- **Maintenance keeps 50 kcal.** At 25 kcal its changes and reversals doubled (5 to 10, and 2.5 to 5 in 26 weeks) with no gain in how closely the weight was held; its weight range already corrects a real drift.
+- A held week now states the size of the change that was left out, and the check-in details show how far the maintenance estimate moved.
 
 ## Closed-loop review — 2026-12-25
 

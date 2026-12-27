@@ -70,14 +70,18 @@ public static class GoalPolicy
             var percent = Math.Clamp(100d * (today.DayNumber - start.DayNumber) / (weeks * 7), 0, 100);
             return Progress("duration", durationShownAsReached ? 100 : percent, durationShownAsReached, null, end, null,
                 durationShownAsReached ? "Your phase duration has elapsed. Complete the goal when you are ready to review the next phase."
-                    : "This percentage measures time through your phase, not fat or muscle change. Pace remains your chosen deficit or surplus.",
+                    : p.Goal == "maintain"
+                        ? "This percentage measures time through your phase. Coach aims to keep your trend weight near the weight you chose."
+                        : "This percentage measures time through your phase, not fat or muscle change. Pace remains your chosen deficit or surplus.",
                 durationReached: durationReachedNow, reachedBy: durationReachedNow ? "duration" : null,
                 reachedOn: durationReachedNow ? end : null);
         }
 
         if (p.PhaseMode != "weight" || p.TargetWeightKg is not {} target)
             return Progress("open", null, complete, null, null, null,
-                "Choose a duration or weight goal to track phase progress.");
+                p.Goal == "maintain"
+                    ? "This phase has no end date. Coach aims to keep your trend weight near the weight you chose."
+                    : "Choose a duration or weight goal to track phase progress.");
 
         var initial = startWeight;
         var totalDelta = target - initial;

@@ -30,7 +30,7 @@ import {coachOpensAt,isMaintenanceConfirmed,stepIn,type StepKey} from '../lib/co
 import {MiniUnitToggle} from './ui/MiniUnitToggle';
 import {cmFromHeightParts,displayEnergy,displayHeight,displayWeight,energyLabel,heightPartsFromCm,inputEnergy,inputWeight,parseEnergy,parseWeight,unitsFor,weightLabel} from '../lib/units';
 import {useAsyncAction} from './ui/useAsyncAction';
-import {resolveGoalStartWeight} from '../lib/goalPhase';
+import {resolveGoalStartWeight,resolveMaintenanceWeight} from '../lib/goalPhase';
 import {goalLabel} from '../lib/goalHistory';
 import {GoalHistoryPanel} from './GoalHistoryPanel';
 import {CardFeedback} from './ui/CardFeedback';
@@ -56,14 +56,14 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const state=store.state!;
   const [review,setReview]=useState(false);
   const {busy:saving,run:runSave,pending:savingPending}=useAsyncAction();
-  const {profile,setProfile,prefillStartingWeight,startedOver,baseRevision,basedOn,overtaken,choosingNextGoal,submit,discard}=useProfileEdit({
+  const {profile,setProfile,prefillStartingWeight,startedOver,baseRevision,basedOn,overtaken,opensAt,submit,discard}=useProfileEdit({
     store,paused:review||savingPending,onReplaced:(next,previous)=>{
       setWeeklyDraft(undefined);
       setMaintenanceConfirmed(isMaintenanceConfirmed(next.base.profile));
       setCustomSplit(storedSplit(next.draft)??balancedSplit());
       // Follow the plan to where Coach would open for it, unless the user has already gone somewhere else.
-      const opened=coachOpensAt(previous.base.choosingNextGoal);
-      const opens=coachOpensAt(next.base.choosingNextGoal);
+      const opened=coachOpensAt(previous.base);
+      const opens=coachOpensAt(next.base);
       const stillThere=mainTab===opened.tab&&(opened.tab!=='plan'||step===opened.step);
       if(stillThere)setMainTab(opens.tab);
       setStep(stillThere&&opens.tab!==opened.tab?opens.step:stepIn(next.draft,step));
@@ -76,7 +76,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     const timer=window.setTimeout(()=>setMessage(''),4000);
     return()=>window.clearTimeout(timer);
   },[message]);
-  const [mainTab,setMainTab]=useState<MainTab>(coachOpensAt(choosingNextGoal).tab);
+  const [mainTab,setMainTab]=useState<MainTab>(opensAt.tab);
   const previousTab=useRef<MainTab>(mainTab);
   const tabDirection=useRef<1|-1>(1);
   if(previousTab.current!==mainTab){
@@ -88,7 +88,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const [maintenanceConfirmed,setMaintenanceConfirmed]=useState(isMaintenanceConfirmed(state.profile));
   const [weeklyDraft,setWeeklyDraft]=useState<number[]>();
   const [customSplit,setCustomSplit]=useState<MacroSplit>(()=>storedSplit(profile)??balancedSplit());
-  const {step,go:setStep,stage}=useCoachSteps<StepKey>(coachOpensAt(choosingNextGoal).step,stepOrder,`${mainTab}-${review}`);
+  const {step,go:setStep,stage}=useCoachSteps<StepKey>(opensAt.step,stepOrder,`${mainTab}-${review}`);
   const reviewPanel=useRef<HTMLElement>(null);
   useEffect(()=>{if(review)reviewPanel.current?.focus({preventScroll:true});},[review]);
 
@@ -188,7 +188,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const acceptedExpenditure=accepted?.profileRevision===store.state!.profileRevision?acceptedPlan?.expenditure:null;
   const draftExpenditure=carryExpenditure(store.state!.profile,profile,latestExpenditure??acceptedExpenditure);
   const coachingWeights=[...state.weightTrendSeed??[],...state.weights.filter(weight=>!weight.deleted)];
-  const maintenanceWeight=profile.targetWeightKg??currentGoalWeight;
+  const maintenanceWeight=profile.targetWeightKg??resolveMaintenanceWeight(coachingWeights,current,currentGoalWeight);
   const previewProfile=equationProfile(profile.goal==='maintain'?{...profile,targetWeightKg:maintenanceWeight}:profile,coachingWeights,current);
   const maintenanceTrend=profile.goal==='maintain'?recentMaintenanceTrend(cleanTrend(coachingWeights,current),current):null;
   const live=calculateLivePace(previewProfile,undefined,draftExpenditure,current,maintenanceTrend);
@@ -484,7 +484,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
           weights={store.state!.weights}
           trendSeed={store.state!.weightTrendSeed??[]}
           weightGoalMetric={settings.weightGoalMetric??'scale'}
-          currentWeightKg={currentGoalWeight}
+          currentWeightKg={currentGoalWeight} maintenanceWeightKg={maintenanceWeight}
         />
         <div className="step-actions">
           <Button type="button" size="md" variant="secondary" onClick={()=>setStep('goal')}><ArrowLeft size={16}/> Back</Button>

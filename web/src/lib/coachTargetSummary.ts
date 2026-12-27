@@ -42,6 +42,10 @@ export function planHeadline(progress:GoalProgress|null,goal:string,units:UnitPr
     if(progress.optimisticFinish)return `${left} · Best-case finish ${readableDate(progress.optimisticFinish)}`;
     return progress.estimatedFinish?`${left} by ${readableDate(progress.estimatedFinish)}`:left;
   }
-  if(progress.mode==='duration'&&progress.phaseEnd)return `${name} until ${readableDate(progress.phaseEnd)}`;
+  if(progress.durationReached)return `${name} phase finished`;
+  const holding=progress.goal==='maintain'&&progress.targetWeight!=null
+    ?`Maintain ${displayWeight(progress.targetWeight,units.weight,1)} ${weightLabel(units.weight)}`:name;
+  if(progress.mode==='duration'&&progress.phaseEnd)return `${holding} until ${readableDate(progress.phaseEnd)}`;
+  if(progress.goal==='maintain')return holding;
   return name;
 }

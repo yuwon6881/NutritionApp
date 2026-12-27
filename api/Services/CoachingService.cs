@@ -14,6 +14,8 @@ public record CoachingPreview(long Revision, CoachResult Result, bool CanAccept,
 
 public sealed class CoachingService(AppDb db, ExpenditureTrajectoryService? trajectory = null)
 {
+    internal const string LearnedThisWeek = "Today's update is on hold, so this uses what Coach learned before it.";
+
     /// A read: it waits for the account lock only when the trajectory must be rebuilt. Without the
     /// lock a concurrent write can land between its reads, but the user revision is read first, so
     /// such a preview carries an older revision and Accept, which recomputes under the lock, rejects it.
@@ -72,12 +74,20 @@ public sealed class CoachingService(AppDb db, ExpenditureTrajectoryService? traj
             // must come from one calculation. The advisory snapshot contributes only its adaptation
             // state and hold reason: its own suggestion reads profile.Goal directly and would both
             // desynchronise the macros and reinstate a deficit on a completed phase.
+            // A check-in covers the week, not only its last day: when today's update is on hold, what the
+            // estimate learned since the accepted plan still counts. Holding on today alone would skip it.
+            var updatedToday = trajectoryPoint.SuggestedCalories != null;
+            var learned = previousPlan != null && trajectoryPoint.Expenditure is {} estimated && Math.Abs(estimated - previousPlan.Expenditure) >= 1;
+            var adaptive = updatedToday || learned;
+            var estimateReason = !updatedToday && learned
+                ? $"{LearnedThisWeek} {trajectoryPoint.HoldReason}"
+                : trajectoryPoint.HoldReason;
             var provisional = Coach.Calculate(profile, days, weights, previousPlan, today, trajectoryPoint.Expenditure, false, phaseDecision, user.WeightGoalMetric ?? "scale",
-                trajectoryPoint.SuggestedCalories != null, trajectoryPoint.HoldReason);
+                adaptive, estimateReason);
             // An ineligible result keeps its own reason: the trajectory's adaptation state and hold
             // reason describe a target this profile cannot be given.
             result = provisional.Eligible
-                ? provisional with { Adaptive = trajectoryPoint.SuggestedCalories != null }
+                ? provisional with { Adaptive = adaptive }
                 : provisional;
         }
         // Explicit completion makes the next-plan review due separately from the check-in cadence.

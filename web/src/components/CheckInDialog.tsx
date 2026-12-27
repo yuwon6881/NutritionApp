@@ -58,7 +58,8 @@ export function CheckInDialog({open,store,onClose,restoreFocus}:CheckInDialogPro
   const confirm=confirmLabel({changed,calories:proposed,unit:units.energy,defaultLabel:'Accept'});
   const explanation=(proposal?.holdReason||result?.explanation)?.trim()||adjusted||undefined;
   const headline=checkInHeadline({holdReason:proposal?.holdReason,changed,adaptive:result?.adaptive,
-    reason:result?.explanation,limit:result?.targetLimit,energyUnit:units.energy});
+    reason:result?.explanation,limit:result?.targetLimit,held:result?.held,
+    correction:result?.effectiveGoal==='maintain'?result.goalRatePercent:0,energyUnit:units.energy});
   return <Modal open={open} onClose={onClose} restoreFocus={restoreFocus} width="md" title="Weekly check-in">
     {!proposal?<div className="check-in-loading" role={error?'alert':'status'}>
       <p>{error||operation==='error'?'Could not prepare this check-in yet.':operation==='refresh-error'?'Your plan is active. The latest view could not be loaded.':'Preparing your check-in…'}</p>
@@ -68,7 +69,7 @@ export function CheckInDialog({open,store,onClose,restoreFocus}:CheckInDialogPro
     </div>:<div className="check-in-dialog-content">
       <CheckInCalorieChange previous={previous} proposed={proposed} unit={units.energy}/>
       <p className="check-in-context">{headline}</p>
-      <CheckInDetails evidence={proposal.evidence??result?.evidence} explanation={explanation} energyUnit={units.energy}/>
+      <CheckInDetails evidence={proposal.evidence??result?.evidence} maintenance={{previous:changes?.previousExpenditure,current:result?.expenditure}} explanation={explanation} energyUnit={units.energy}/>
       {(error||declineError)&&<p className="error" role="alert">{error||declineError}</p>}
       <div className="modal-actions">
         <Button variant="secondary" disabled={busy||decliningPending||!online||pending||!!acceptance.current} onClick={()=>void decline()}>

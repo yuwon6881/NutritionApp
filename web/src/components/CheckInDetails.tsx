@@ -1,16 +1,16 @@
 import {useId,useState} from 'react';
-import {CalendarCheck,CalendarX2,ChevronDown,RotateCw,Scale,type LucideIcon} from 'lucide-react';
+import {CalendarCheck,CalendarX2,ChevronDown,Flame,RotateCw,Scale,type LucideIcon} from 'lucide-react';
 import type {EnergyEvidence,EnergyUnit} from '../types';
 import {Button} from './ui/Button';
-import {checkInAdjustments,checkInFigures,type CheckInFigureKind} from '../lib/checkInSummary';
+import {checkInAdjustments,checkInFigures,type CheckInFigureKind,type MaintenanceMove} from '../lib/checkInSummary';
 
-const FIGURE_ICONS:Record<CheckInFigureKind,LucideIcon>={logged:CalendarCheck,unlogged:CalendarX2,weighIns:Scale};
+const FIGURE_ICONS:Record<CheckInFigureKind,LucideIcon>={maintenance:Flame,logged:CalendarCheck,unlogged:CalendarX2,weighIns:Scale};
 
 /** Evidence behind a check-in, collapsed so the headline figure stays the focus. */
-export function CheckInDetails({evidence,explanation,energyUnit}:{evidence:EnergyEvidence|null|undefined;explanation?:string;energyUnit:EnergyUnit}){
+export function CheckInDetails({evidence,maintenance,explanation,energyUnit}:{evidence:EnergyEvidence|null|undefined;maintenance?:MaintenanceMove;explanation?:string;energyUnit:EnergyUnit}){
   const [open,setOpen]=useState(false);
   const bodyId=useId();
-  const figures=checkInFigures(evidence,energyUnit);
+  const figures=checkInFigures(evidence,energyUnit,maintenance);
   const adjustments=checkInAdjustments(evidence);
   // The long explanation is only the fallback when there is no evidence to show as figures.
   const fallback=figures.length?undefined:explanation;

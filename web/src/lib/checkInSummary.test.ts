@@ -23,6 +23,19 @@ describe('check-in summary',()=>{
   it('credits the goal, not recent logs, when a held estimate still produced a new target',()=>{
     expect(checkInHeadline({changed:true,adaptive:false,reason:'Holding: need at least 14 logged days'})).toBe('Set from your goal and current estimate. Coach will adjust it as you log food and weigh in.');
   });
+  it('says how small a change was when Coach left it out',()=>{
+    const small=(kcal:number,energyUnit:'kcal'|'kj'='kcal')=>checkInHeadline({changed:false,held:{kcal,threshold:25},energyUnit});
+    expect(small(-18)).toBe('Your target would only drop by 18 kcal, so it stays the same. Coach makes changes of 25 kcal or more.');
+    expect(small(12)).toMatch(/would only rise by 12 kcal/);
+    expect(small(-18,'kj')).toBe('Your target would only drop by 75 kJ, so it stays the same. Coach makes changes of 105 kJ or more.');
+    expect(small(0)).toBe('Your target already matches your estimated needs, so it stays the same.');
+  });
+  it('says why a maintenance plan leaves maintenance, and that it stays there until the trend is back',()=>{
+    expect(checkInHeadline({changed:true,correction:-.15})).toBe('Your trend weight is above your range, so this is a small deficit to bring it back.');
+    expect(checkInHeadline({changed:true,correction:.15,limit:'weekly_step'})).toMatch(/below your range, so this is a small surplus to bring it back\. Targets move at most 100 kcal/);
+    expect(checkInHeadline({changed:false,correction:-.15,held:{kcal:-5,threshold:50}})).toBe('Your trend weight is still above your range, so the small deficit stays.');
+    expect(checkInHeadline({changed:true,correction:0})).toBe('Updated from your recent food logs and weigh-ins.');
+  });
   it('explains a target that a limit stopped short',()=>{
     expect(checkInHeadline({changed:true,adaptive:true,limit:'weekly_step'})).toBe('Updated from your recent food logs and weigh-ins. Targets move at most 100 kcal a week, so more may follow.');
     expect(checkInHeadline({changed:true,adaptive:true,limit:'weekly_step',energyUnit:'kj'})).toMatch(/at most 418 kJ a week/);
@@ -38,6 +51,13 @@ describe('check-in summary',()=>{
     expect(checkInFigures(evidence,'kj')[1].note).toBe('Counted at about 10,334 kJ a day');
     expect(checkInFigures({...evidence,unloggedDays:0},'kcal').map(f=>f.label)).toEqual(['Days logged','Weigh-ins']);
     expect(checkInFigures(null,'kcal')).toEqual([]);
+  });
+  it('leads with the maintenance estimate and how far it moved, so a held week still shows progress',()=>{
+    expect(checkInFigures(evidence,'kcal',{previous:2300,current:2305.4})[0]).toEqual({kind:'maintenance',label:'Maintenance estimate',value:'2,305 kcal',note:'Up 5 kcal since your last plan'});
+    expect(checkInFigures(evidence,'kcal',{previous:2300,current:2288})[0].note).toBe('Down 12 kcal since your last plan');
+    expect(checkInFigures(evidence,'kcal',{previous:2300,current:2300.2})[0].note).toBe('No change since your last plan');
+    expect(checkInFigures(evidence,'kcal',{previous:null,current:2300})[0]).not.toHaveProperty('note');
+    expect(checkInFigures(evidence,'kcal',{previous:2300,current:null})[0].kind).toBe('logged');
   });
   it('describes ignored and restored weigh-ins in plain sentences and omits settling',()=>{
     expect(checkInAdjustments(evidence)).toEqual([

@@ -68,7 +68,11 @@ public static class AuthEndpoints
                 if (input.AcceptPlan && user.ProfileJson is not null)
                 {
                     var preview = await coach.Preview(ct);
-                    await coach.Accept(Guid.NewGuid(), preview.Revision, ct);
+                    var plan = await coach.Accept(Guid.NewGuid(), preview.Revision, ct);
+                    // A check-in needs a week after the plan, which a seeded account would otherwise never have.
+                    if (input.PlanDaysAgo is > 0 and <= 60)
+                        await db.Plans.Where(item => item.Id == plan.Id)
+                            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.Date, plan.Date.AddDays(-input.PlanDaysAgo.Value)), ct);
                     rev = await db.Users.Where(u => u.Id == user.Id).Select(u => u.Revision).SingleAsync(ct);
                 }
 
@@ -149,7 +153,8 @@ public static class AuthEndpoints
         System.Text.Json.JsonElement? Profile,
         bool AcceptPlan,
         IReadOnlyList<DevSeedWeight>? Weights,
-        IReadOnlyList<DevSeedEntry>? Entries);
+        IReadOnlyList<DevSeedEntry>? Entries,
+        int? PlanDaysAgo = null);
 
     public sealed record DevSeedWeight(string Date, double Kg, string? Context = null);
 

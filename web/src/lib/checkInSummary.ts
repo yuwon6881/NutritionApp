@@ -1,8 +1,8 @@
-import type {EnergyEvidence,EnergyUnit,TargetLimit} from '../types';
+import type {EnergyEvidence,EnergyUnit,HeldChange,TargetLimit} from '../types';
 import {holdKind,type HoldKind} from './estimateHold';
 import {displayEnergy,energyLabel} from './units';
 
-export type CheckInFigureKind='logged'|'unlogged'|'weighIns';
+export type CheckInFigureKind='maintenance'|'logged'|'unlogged'|'weighIns';
 export interface CheckInFigure {kind:CheckInFigureKind;label:string;value:string;note?:string}
 
 /** The most a target moves at one check-in; mirrors Coach.WeeklyStepKcal. */
@@ -19,12 +19,22 @@ const heldHeadlines:Record<HoldKind,string>={
   other:'Your target stays the same. There is not enough recent data to update it.'
 };
 
+/** The change that was left out, with its size, so a week that holds still shows the estimate at work. */
+function heldChangeHeadline(held:HeldChange,energyUnit:EnergyUnit):string{
+  const size=displayEnergy(Math.abs(held.kcal),energyUnit);
+  const unit=energyLabel(energyUnit);
+  return held.kcal===0||size==='0'
+    ?'Your target already matches your estimated needs, so it stays the same.'
+    :`Your target would only ${held.kcal<0?'drop':'rise'} by ${size} ${unit}, so it stays the same. Coach makes changes of ${displayEnergy(held.threshold,energyUnit)} ${unit} or more.`;
+}
+
 /**
  * Plain words for why the target moved or stayed. A held estimate names what is missing: it is unknown whether
- * needs moved, so it never reads as "barely moved".
+ * needs moved, so it never reads as "barely moved". `correction` is the pace a maintenance plan uses to come back
+ * into its range, zero inside it.
  */
-export function checkInHeadline({holdReason,changed,adaptive=true,reason,limit,energyUnit='kcal'}:{
-  holdReason?:string|null;changed:boolean;adaptive?:boolean;reason?:string|null;limit?:TargetLimit|null;energyUnit?:EnergyUnit;
+export function checkInHeadline({holdReason,changed,adaptive=true,reason,limit,held,correction=0,energyUnit='kcal'}:{
+  holdReason?:string|null;changed:boolean;adaptive?:boolean;reason?:string|null;limit?:TargetLimit|null;held?:HeldChange|null;correction?:number|null;energyUnit?:EnergyUnit;
 }):string{
   const hold=holdReason?.trim();
   if(hold)return hold;
@@ -32,20 +42,37 @@ export function checkInHeadline({holdReason,changed,adaptive=true,reason,limit,e
   if(!adaptive)return changed
     ?'Set from your goal and current estimate. Coach will adjust it as you log food and weigh in.'
     :heldHeadlines[holdKind(reason??'')??'other'];
-  if(!changed)return 'Your estimated needs barely moved, so your target stays the same.';
-  const updated='Updated from your recent food logs and weigh-ins.';
+  const side=correction?correction<0?'above':'below':null;
+  const nudge=correction&&correction<0?'deficit':'surplus';
+  if(!changed){
+    if(side)return `Your trend weight is still ${side} your range, so the small ${nudge} stays.`;
+    return held?heldChangeHeadline(held,energyUnit):'Your estimated needs barely moved, so your target stays the same.';
+  }
+  const updated=side?`Your trend weight is ${side} your range, so this is a small ${nudge} to bring it back.`:'Updated from your recent food logs and weigh-ins.';
   return limit==='weekly_step'
     ?`${updated} Targets move at most ${displayEnergy(WEEKLY_STEP_KCAL,energyUnit)} ${energyLabel(energyUnit)} a week, so more may follow.`
     :updated;
+}
+
+/** What the person burns as Coach now estimates it, and how far that moved since the accepted plan. */
+export type MaintenanceMove={previous:number|null|undefined;current:number|null|undefined};
+
+function maintenanceFigure({previous,current}:MaintenanceMove,energyUnit:EnergyUnit):CheckInFigure[]{
+  if(current==null)return [];
+  const unit=energyLabel(energyUnit);
+  const moved=previous==null?null:current-previous;
+  const size=moved==null?'0':displayEnergy(Math.abs(moved),energyUnit);
+  return [{kind:'maintenance',label:'Maintenance estimate',value:`${displayEnergy(current,energyUnit)} ${unit}`,
+    ...(moved==null?{}:{note:size==='0'?'No change since your last plan':`${moved>0?'Up':'Down'} ${size} ${unit} since your last plan`})}];
 }
 
 /**
  * Evidence behind the estimate as plain rows. Missing evidence yields no row rather than a zero.
  * The unlogged-day intake is stored in kcal and shown in the account's energy unit.
  */
-export function checkInFigures(evidence:EnergyEvidence|null|undefined,energyUnit:EnergyUnit):CheckInFigure[]{
+export function checkInFigures(evidence:EnergyEvidence|null|undefined,energyUnit:EnergyUnit,maintenance?:MaintenanceMove):CheckInFigure[]{
   if(!evidence)return [];
-  const figures:CheckInFigure[]=[{kind:'logged',label:'Days logged',value:`${evidence.loggedDays} of ${evidence.windowDays}`}];
+  const figures:CheckInFigure[]=[...(maintenance?maintenanceFigure(maintenance,energyUnit):[]),{kind:'logged',label:'Days logged',value:`${evidence.loggedDays} of ${evidence.windowDays}`}];
   const unlogged=evidence.unloggedDays??0;
   if(unlogged>0){
     const mean=evidence.unloggedMeanIntake;

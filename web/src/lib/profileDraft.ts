@@ -35,7 +35,7 @@ export type SavedProfile={
   profile:Profile|null;
   revision:number;
   queued:boolean;
-  /** A completed cut or bulk opens the next plan instead of the finished one. */
+  /** A completed phase opens the next plan instead of the finished one. */
   choosingNextGoal:boolean;
 };
 
@@ -55,13 +55,13 @@ export function savedProfileOf(state:AppState,queue:readonly Mutation[]):SavedPr
     profile:state.profile,
     revision:queued?.expectedRevision??state.profileRevision,
     queued:queued!==undefined,
-    choosingNextGoal:state.profile?.goal!=='maintain'&&(state.phaseDecisions??[]).some(decision=>
+    choosingNextGoal:(state.phaseDecisions??[]).some(decision=>
       decision.profileRevision===state.profileRevision&&!decision.deleted&&decision.decision==='completed')
   };
 }
 
 export function startProfileEdit(saved:SavedProfile):ProfileEdit{
-  const start=normalizeProfileSex<ProfileDraft>(saved.choosingNextGoal&&saved.profile?{
+  const start=normalizeProfileSex<ProfileDraft>(saved.choosingNextGoal&&saved.profile&&saved.profile.goal!=='maintain'?{
     ...saved.profile,goal:'maintain',phaseMode:'open',goalRatePercent:0,energyAdjustmentPercent:0,targetWeightKg:null
   }:saved.profile??emptyProfile);
   return {draft:start,start,base:saved};

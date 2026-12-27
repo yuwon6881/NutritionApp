@@ -1,3 +1,4 @@
+using Nutrition.Api.Data;
 using Nutrition.Api.Domain;
 using Xunit;
 
@@ -59,6 +60,39 @@ public sealed class MaintenanceGoalTests
         var result = Coach.Calculate(Profile, [], Weights(75), new(2500, 2500) { GoalRatePercent = 0 }, Today,
             expenditure, adaptiveOverride: true);
         Assert.Equal(expected, result.Calories);
+        Assert.Equal(expected == 2500 ? new HeldChange(expenditure - 2500, 50) : null, result.Held);
+    }
+
+    [Fact]
+    public void A_finished_maintenance_phase_keeps_its_weekly_limits_until_the_next_goal()
+    {
+        var finished = Profile with { PhaseMode = "duration", PhaseStart = Today.AddDays(-56), DurationWeeks = 8 };
+        var decision = new PhaseDecision { Decision = "completed", ReachedBy = "duration", Date = Today };
+
+        var stepped = Coach.Calculate(finished, [], Weights(75), new(2500, 2500) { GoalRatePercent = 0 }, Today,
+            2700, adaptiveOverride: true, phaseDecision: decision);
+        var steady = Coach.Calculate(finished, [], Weights(75), new(2500, 2500) { GoalRatePercent = 0 }, Today,
+            2520, adaptiveOverride: true, phaseDecision: decision);
+
+        Assert.True(stepped.PhaseComplete);
+        Assert.Equal((2600d, Coach.LimitWeeklyStep), (stepped.Calories!.Value, stepped.TargetLimit));
+        Assert.Contains("until you choose your next goal", stepped.Explanation);
+        Assert.Equal(2500, steady.Calories);
+    }
+
+    [Fact]
+    public void Phase_progress_describes_holding_a_weight_rather_than_a_deficit_or_surplus()
+    {
+        var open = GoalPolicy.Evaluate(Profile, Weights(75), Today);
+        var timed = GoalPolicy.Evaluate(Profile with { PhaseMode = "duration", PhaseStart = Today.AddDays(-14), DurationWeeks = 8 }, Weights(75), Today);
+
+        Assert.All([open, timed], progress =>
+        {
+            Assert.Contains("near the weight you chose", progress.Explanation);
+            Assert.DoesNotContain("deficit", progress.Explanation);
+            Assert.Equal(75, progress.TargetWeight);
+        });
+        Assert.Equal(25, timed.Percent);
     }
 
     [Fact]
