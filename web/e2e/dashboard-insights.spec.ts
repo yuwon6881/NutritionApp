@@ -36,7 +36,8 @@ test.beforeEach(async({context})=>{
   expect(response.ok(),await response.text()).toBeTruthy();
   const state=await response.json();
   if((state.settings?.weightChartView&&state.settings.weightChartView!=='trend')||(state.settings?.weightPeriod&&state.settings.weightPeriod!=='month')){
-    await request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'settings',recordId:state.id,expectedRevision:state.settings.revision,delete:false,data:{weightChartView:'trend',weightPeriod:'month'}}});
+    const reset=await request.post('/api/sync',{headers,data:{id:randomUUID(),kind:'settings',recordId:state.id,expectedRevision:state.settings.revision,delete:false,data:{weightChartView:'trend',weightPeriod:'month'}}});
+    expect(reset.ok(),await reset.text()).toBeTruthy();
   }
 });
 
@@ -147,10 +148,13 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     const periodSelect=weight.getByRole('button',{name:/Weight history period/i}).or(weight.getByLabel('Weight history period'));
     await weight.scrollIntoViewIfNeeded();
     await periodSelect.first().click();
+    // The next width starts on this account: a choice still on its way when this page closes would land in the middle of it.
+    const saved=page.waitForResponse(response=>response.url().endsWith('/api/sync')&&Boolean(response.request().postData()?.includes('"weightPeriod":"week"')));
     await page.getByRole('option',{name:'Last 7 days',exact:true}).click();
     await history.scrollIntoViewIfNeeded();
     await expect(history.locator('.weigh-in-list .weigh-in-row')).toHaveCount(7);
     await expect(history.locator('.weigh-in-list .weigh-in-row').last().locator('.weigh-in-change')).toBeVisible();
+    expect((await saved).ok()).toBeTruthy();
   });
 }
 
