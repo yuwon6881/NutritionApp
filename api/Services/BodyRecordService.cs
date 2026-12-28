@@ -127,10 +127,7 @@ public sealed class BodyRecordService(AppDb db, GcsPhotoStore store, IConfigurat
                 var patch=op.Data??throw new DomainException("Body record data is required.");
                 if(patch.Date is {} date)body.Date=date;
                 ValidateDate(body.Date,user.ProfileJson);
-                var previousPercent = body.Measurements.BodyFatPercent;
                 ApplyMeasurements(body.Measurements,patch.Measurements);
-                // A label saved before methods were removed described the old figure, not a new one.
-                if (previousPercent != body.Measurements.BodyFatPercent) body.BodyFatMethod = null;
                 var removeIds=patch.RemovePhotoIds?.ToHashSet()??[];
                 var existing=await db.Photos.Where(p=>p.SetId==recordId&&!p.Deleted).ToListAsync(ct);
                 var pending=Json.Read<List<BodyPhotoIntent>>(body.PendingPhotosJson);

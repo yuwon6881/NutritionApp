@@ -32,8 +32,6 @@ public sealed class BodyRecord : OwnedRecord
     public DateTime Created { get; set; }
     public DateTime Updated { get; set; }
     public BodyMeasurements Measurements { get; set; } = new();
-    /// Written until 2026-12-28. Nothing reads it now; the stored values stay until the person asks to delete them.
-    public string? BodyFatMethod { get; set; }
     public string WeightContextJson { get; set; } = "{}";
     public string PendingPhotosJson { get; set; } = "[]";
     /// Tombstone retention starts when the user deletes the record, not when it was created.

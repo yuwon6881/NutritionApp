@@ -300,7 +300,6 @@ await using(var scope=app.Services.CreateAsyncScope())
     if(db.Database.IsSqlite()&&app.Environment.IsDevelopment())
     {
         await db.Database.EnsureCreatedAsync();
-        await SqliteBodyRecordCompatibility.EnsureBodyFatMethod(db);
     }
     else if(builder.Configuration.GetValue("Database:MigrateOnStartup",true)||args.Contains("--migrate-only"))
     {
