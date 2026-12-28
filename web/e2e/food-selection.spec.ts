@@ -9,6 +9,7 @@ test.beforeAll(async({request})=>{
   session=await seedMobileUser(request,'test-selection',[
     {name:'Labelled packaged food',time:'09:54',calories:380},
     {name:'Banana, raw',time:'12:18',calories:122},
+    {name:'Milk tea with pearls',time:'12:31',calories:1090},
     {name:'Quick add meal',time:'18:45',calories:1200},
   ]);
   // A long portion label or 4-digit calorie total must not push the macros out of line with shorter rows.
@@ -65,11 +66,18 @@ for(const width of [320,390])test(`macros stand in one place on every food at ${
   await page.setViewportSize({width,height:800});
   await page.goto('/');
   await page.getByRole('button',{name:'Food Log',exact:true}).first().click();
-  await expect(page.locator('.food-time-card')).toHaveCount(4);
-  const columns=()=>page.locator('.food-time-card').evaluateAll(cards=>cards.map(card=>
+  await expect(page.locator('.food-time-card')).toHaveCount(5);
+  const columns=(rows='.food-time-card')=>page.locator(rows).evaluateAll(cards=>cards.map(card=>
     [...card.querySelectorAll('.food-macro')].map(macro=>Math.round(macro.getBoundingClientRect().x)).join(' ')));
   // The seeded foods mix short and long portions, one and three digit grams, and three and four digit calories.
   expect(new Set(await columns()).size).toBe(1);
+  // A sitting's total stands on its time's own line, clear of "+", in the columns of the foods below it.
+  expect(await columns('.food-time-summary')).toEqual([(await columns())[0]]);
+  const sitting=page.locator('.food-time-row').filter({hasText:'Banana, raw'});
+  const [time,sum,add]=await Promise.all([sitting.locator('.food-time-label'),sitting.locator('.food-time-summary'),sitting.locator('.food-slot-add')].map(async part=>(await part.boundingBox())!));
+  expect(Math.abs(time.y+time.height/2-(sum.y+sum.height/2))).toBeLessThanOrEqual(3);
+  expect(time.x+time.width).toBeLessThanOrEqual(sum.x+1);
+  expect(sum.x+sum.width).toBeLessThanOrEqual(add.x+4);
   // Larger browser text moves the macros under the portion, but on every food alike.
   await page.addStyleTag({content:'html{font-size:200%!important}'});
   await expect.poll(async()=>new Set(await columns()).size).toBe(1);

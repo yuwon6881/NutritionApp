@@ -50,10 +50,10 @@ describe('FoodTimeline sync indicators',()=>{
 });
 
 describe('FoodTimeline sitting totals',()=>{
-  it('closes a sitting with its total only when there is more than one food to add up',()=>{
+  it('heads a sitting with its total only when there is more than one food to add up',()=>{
     const together=render(undefined,[]);
     expect(together.split('Time group totals').length-1).toBe(1);
-    expect(together.indexOf('Oats')).toBeLessThan(together.indexOf('Time group totals'));
+    expect(together.indexOf('Time group totals')).toBeLessThan(together.indexOf('Banana'));
     expect(render(undefined,[],entries.slice(0,1))).not.toContain('Time group totals');
   });
 });

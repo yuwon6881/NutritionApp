@@ -141,6 +141,8 @@ export function FoodTimeline({
             ><Plus size={16} strokeWidth={2.4} aria-hidden="true"/></Button>}
           </div>
         </div>
+        {/* One food is its own total, so only two or more are summed. */}
+        {group.entries.length>1&&<FoodTimeSummary entries={group.entries} energyUnit={energyUnit}/>}
         <div className={`food-time-cards ${group.entries.length===0?'food-time-cards-empty':''}`}>
           {group.entries.length===0&&(
             <div className="food-empty-slot-actions">
@@ -171,8 +173,6 @@ export function FoodTimeline({
               dragProps={dragProps}
             />;
           })}
-          {/* One food is its own total, so only two or more are summed. */}
-          {group.entries.length>1&&<FoodTimeSummary entries={group.entries} energyUnit={energyUnit}/>}
         </div>
       </li>)}
     </ol>
