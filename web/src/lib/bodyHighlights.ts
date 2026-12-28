@@ -42,7 +42,7 @@ export type LatestFigure={
   /** Change from the reading before it; null when there is none, or when it rounds to nothing. */
   change:string|null;
   since:string|null;
-  /** The readings on file that compare with this one, in the unit shown, oldest first. */
+  /** Every reading on file, in the unit shown, oldest first. */
   readings:{date:string;value:number}[];
 };
 
@@ -62,12 +62,9 @@ export function latestFigures(records:readonly BodyRecord[],weightUnit:WeightUni
     if(!latest)return [];
     const percent=key==='bodyFatPercent';
     const shown=(value:number)=>percent?value:fromCentimetres(value,unit);
-    // Two body-fat methods read differently, so the gap between them is not a change in the body.
-    const comparable=previous&&(!percent||(latest.bodyFatMethod??null)===(previous.bodyFatMethod??null));
-    const difference=comparable?shown(latest.measurements[key]!-previous.measurements[key]!):null;
+    const difference=previous?shown(latest.measurements[key]!-previous.measurements[key]!):null;
     return [{key,label:measurementLabel(key),value:number(shown(latest.measurements[key]!),1),unit:percent?'%':unit,
-      date:latest.date,change:signedChange(difference),since:comparable?previous.date:null,
-      // A line across two methods would draw a jump the body never made.
-      readings:(percent?known.filter(record=>(record.bodyFatMethod??null)===(latest.bodyFatMethod??null)):known).map(record=>({date:record.date,value:shown(record.measurements[key]!)})).reverse()}];
+      date:latest.date,change:signedChange(difference),since:previous?.date??null,
+      readings:known.map(record=>({date:record.date,value:shown(record.measurements[key]!)})).reverse()}];
   }).slice(0,limit);
 }

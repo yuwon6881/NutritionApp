@@ -49,7 +49,7 @@ public sealed record ExportStepDay(DateOnly Date, int? StepCount);
 
 public sealed partial class ExportService(AppDb db, IGoogleHealthKms? kms = null)
 {
-    private const int JsonSchemaVersion = 6;
+    private const int JsonSchemaVersion = 7;
     private const string PhotoNote = "Physique photo binaries are excluded; download_path is an authenticated metadata route.";
     private const string StepsUnreadableNote = "Google Health step history could not be read for this export; google_health_steps is empty. Try the export again later.";
 
@@ -288,7 +288,7 @@ public sealed partial class ExportService(AppDb db, IGoogleHealthKms? kms = null
         await using var stream = await entry.OpenAsync(ct);
         await using var writer = new StreamWriter(stream, new UTF8Encoding(false), CsvBufferChars, leaveOpen: false);
         await writer.WriteAsync("NutritionApp CSV export\r\n");
-        await writer.WriteAsync("csvSchemaVersion=7\r\n\r\n");
+        await writer.WriteAsync("csvSchemaVersion=8\r\n\r\n");
         await writer.WriteAsync("Files use RFC 4180 commas and CRLF line endings. CSV files are UTF-8 with a BOM for spreadsheet compatibility.\r\n");
         await writer.WriteAsync("Null values are empty cells. Text beginning with =, +, -, @, tab, or carriage return is prefixed with an apostrophe.\r\n");
         await writer.WriteAsync("Dates use yyyy-MM-dd; timestamps use yyyy-MM-ddTHH:mm:ssZ; numeric values are invariant round-trip values.\r\n");
@@ -367,14 +367,14 @@ public sealed partial class ExportService(AppDb db, IGoogleHealthKms? kms = null
             var fields=BodyRecordService.MeasurementFields.ToArray();
             var names=fields.Select(field=>System.Text.RegularExpressions.Regex.Replace(field.Key,"[A-Z]",match=>"_"+match.Value.ToLowerInvariant()));
             await writer.WriteAsync(Csv.Line(new[]{"id","date","creation_order","revision","created_at","updated_at"}.Concat(names)
-                .Concat(new[]{"body_fat_method","scale_kg","scale_source_date","trend_kg","trend_source_date","snapshot_captured_at","calculation_version","provenance","photo_ids"}).ToArray()));
+                .Concat(new[]{"scale_kg","scale_source_date","trend_kg","trend_source_date","snapshot_captured_at","calculation_version","provenance","photo_ids"}).ToArray()));
             var records=await BuildBodyRecords(ct);
             foreach(var body in records)
             {
                 var snapshot=body.WeightContext;
                 await writer.WriteAsync(Csv.Line(new[]{Csv.Field(body.Id),Csv.Field(body.Date),Csv.Field(body.CreationOrder),Csv.Field(body.Revision),Csv.Field(body.Created),Csv.Field(body.Updated)}
                     .Concat(fields.Select(field=>Csv.Field((double?)field.Value.GetValue(body.Measurements))))
-                    .Concat(new[]{Csv.Field(body.BodyFatMethod),Csv.Field(snapshot.ScaleKg),Csv.Field(snapshot.ScaleDate),Csv.Field(snapshot.TrendKg),Csv.Field(snapshot.TrendDate),Csv.Field(snapshot.CapturedAt),Csv.Field(snapshot.CalculationVersion),Csv.Field(snapshot.Provenance),Csv.Field(string.Join(";",body.Photos.Select(p=>p.Id)))}).ToArray()));
+                    .Concat(new[]{Csv.Field(snapshot.ScaleKg),Csv.Field(snapshot.ScaleDate),Csv.Field(snapshot.TrendKg),Csv.Field(snapshot.TrendDate),Csv.Field(snapshot.CapturedAt),Csv.Field(snapshot.CalculationVersion),Csv.Field(snapshot.Provenance),Csv.Field(string.Join(";",body.Photos.Select(p=>p.Id)))}).ToArray()));
             }
             return records.Count;
         },ct);

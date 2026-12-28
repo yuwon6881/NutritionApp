@@ -2,7 +2,9 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Nutrition.Api.Data;
 namespace Nutrition.Api.Services;
-public sealed record SyncWriteResult(long Revision,IReadOnlyList<DayStatus>? Days=null,IReadOnlyList<Weight>? Weights=null);
+/// <param name="BootstrapEtag">The validator a bootstrap would carry right after this write, for a device that already holds its result.</param>
+public sealed record SyncWriteResult(long Revision,IReadOnlyList<DayStatus>? Days=null,IReadOnlyList<Weight>? Weights=null,
+    IReadOnlyList<DiaryEntry>? Entries=null,string? BootstrapEtag=null);
 public static class SyncWriteResults
 {
     // Called inside the account transaction after flushing the changed rows.
@@ -14,8 +16,9 @@ public static class SyncWriteResults
             ?await db.Weights.AsNoTracking().Where(w=>w.Id==mutation.RecordId||w.Date==date).ToListAsync(ct):null;
         return new(revision,days,weights);
     }
-    public static async Task<SyncWriteResult> Read(AppDb db,Mutation mutation,long revision,CancellationToken ct){
-        var receipt=await db.Receipts.AsNoTracking().SingleAsync(r=>r.Id==mutation.Id,ct);
-        return receipt.CanonicalJson is {} json?Json.Read<SyncWriteResult>(json):await Capture(db,mutation,revision,ct);
-    }
+    public static async Task<SyncWriteResult> Replay(AppDb db,Mutation mutation,MutationReceipt receipt,CancellationToken ct)
+        =>receipt.CanonicalJson is {} json?Json.Read<SyncWriteResult>(json):await Capture(db,mutation,receipt.Revision,ct);
+    public static MutationReceipt Receipt(Mutation mutation,Guid userId,string hash,SyncWriteResult result)
+        =>new(){Id=mutation.Id,UserId=userId,Hash=hash,Revision=result.Revision,
+            CanonicalJson=result.Days!=null||result.Weights!=null?Json.Write(result):null};
 }

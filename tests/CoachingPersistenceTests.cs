@@ -72,7 +72,8 @@ public class CoachingPersistenceTests
         var snapshots = await trajectory.EnsureThroughToday(default);
         Assert.Equal(ExpenditureTrajectoryService.BackfillDays, snapshots.Count);
         Assert.Equal(ExpenditureTrajectoryService.BackfillDays, snapshots.Select(snapshot => snapshot.Date).Distinct().Count());
-        Assert.All(snapshots, snapshot => Assert.Equal(revision, snapshot.SourceRevision));
+        // The rebuild reaches the current day, whose snapshot shows that the latest mutation is included.
+        Assert.Equal(revision, snapshots[^1].SourceRevision);
     }
 
     [Fact]

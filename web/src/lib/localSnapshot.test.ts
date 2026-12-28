@@ -42,3 +42,9 @@ it('aborts synchronous write failures and performs no transaction for unchanged 
   mock.transaction.mockClear();await writeLocalSnapshot(mock.db,'a',data,data);
   expect(mock.transaction).not.toHaveBeenCalled();
 });
+it('keeps the validator in the same record as the state it describes',async()=>{
+  const mock=database();
+  await writeLocalSnapshot(mock.db,'a',{...data,bootstrapEtag:'"2"'},{...data,bootstrapEtag:'"1"'});
+  expect(mock.transaction).toHaveBeenCalledWith(['accounts'],'readwrite');
+  expect(mock.put).toHaveBeenCalledWith(expect.objectContaining({state:data.state,bootstrapEtag:'"2"'}),'a');
+});

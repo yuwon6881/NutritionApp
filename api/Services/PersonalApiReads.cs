@@ -16,7 +16,7 @@ public sealed record PersonalApiPlan(Guid Id, long Revision, DateOnly EffectiveF
     IReadOnlyList<PersonalApiWeekdayTargets> WeekdayTargets);
 public sealed record PersonalApiWeight(double? ScaleKg, DateOnly? ScaleDate, double? TrendKg, DateOnly? TrendDate);
 public sealed record PersonalApiBodyRecord(Guid Id, DateOnly Date, DateTime Created, DateTime Updated,
-    BodyMeasurements Measurements, PersonalApiWeight Weight, string? BodyFatMethod);
+    BodyMeasurements Measurements, PersonalApiWeight Weight);
 
 // Read-only projections for personal API tokens. They reuse the app's day, target and body
 // rules so an agent sees the same figures as the diary, Coach and Body views.
@@ -98,7 +98,7 @@ internal static class PersonalApiReads
             var context = string.IsNullOrWhiteSpace(record.WeightContextJson) ? new BodyWeightContext()
                 : Json.Read<BodyWeightContext>(record.WeightContextJson);
             return new PersonalApiBodyRecord(record.Id, record.Date, record.Created, record.Updated, record.Measurements,
-                new(context.ScaleKg, context.ScaleDate, context.TrendKg, context.TrendDate), record.BodyFatMethod);
+                new(context.ScaleKg, context.ScaleDate, context.TrendKg, context.TrendDate));
         }).ToList();
     }
 

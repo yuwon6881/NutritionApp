@@ -7,13 +7,13 @@
 .photo-view-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 
 /* Sentence-case typography for labels, table headers, tags, and chips */
-.compare-table thead th, .compare-table-group-header th, .compare-photo-card-head .tag, .compare-overlay-tag-past, .compare-overlay-tag-present, .body-measurement-group h4, .body-weight-context h4, .body-fat-estimate-cues li, .photo-gallery-row-heading h3, .photo-slot-empty strong, .photo-slot-empty span, .compare-days-badge, .compare-pill {
+.compare-table thead th, .compare-table-group-header th, .compare-photo-card-head .tag, .compare-overlay-tag-past, .compare-overlay-tag-present, .body-measurement-group h4, .body-weight-context h4, .photo-gallery-row-heading h3, .photo-slot-empty strong, .photo-slot-empty span, .compare-days-badge, .compare-pill {
   text-transform: none !important;
   letter-spacing: -0.005em !important;
 }
 
 /* Rounded chips & pill badges */
-.compare-delta-badge, .compare-photo-card-head .tag, .compare-overlay-tag-past, .compare-overlay-tag-present, .body-fat-estimate-cues li {
+.compare-delta-badge, .compare-photo-card-head .tag, .compare-overlay-tag-past, .compare-overlay-tag-present {
   border-radius: 999px !important;
 }
 
@@ -86,28 +86,6 @@
 .physique-upload-slot .photo-preview { width: 100%; max-width: none; aspect-ratio: 3 / 4; max-height: 260px; object-fit: contain; background: var(--muted); border-radius: 18px !important; }
 :root[data-theme=dark] .physique-upload-slot .photo-preview { background: var(--background); }
 
-/* AI body fat estimate */
-.body-fat-estimate { display: grid; gap: 12px; }
-.body-fat-estimate-action { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.body-fat-estimate-action > .button { min-height: 44px; border-radius: var(--radius-control); padding-inline: 18px; font-weight: 680; }
-.body-fat-estimate-note { flex: 1 1 240px; margin: 0; font-size: var(--text-sm); line-height: 1.45; color: var(--muted-foreground); }
-.body-fat-estimate-result {
-  border: 1px solid transparent !important; border-radius: 18px !important;
-  padding: 18px 20px !important; background: var(--card) !important; box-shadow: var(--shadow); display: grid; gap: 12px;
-}
-:root[data-theme=dark] .body-fat-estimate-result { background: var(--card) !important; border-color: var(--border) !important; box-shadow: none; }
-.body-fat-estimate-result[data-stale] { border: 1.5px dashed var(--border) !important; }
-.body-fat-estimate-headline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }
-.body-fat-estimate-headline h4 { margin: 0; font-size: var(--text-xl) !important; font-weight: 760 !important; letter-spacing: -0.025em; color: var(--ink-strong) !important; font-variant-numeric: tabular-nums; }
-.body-fat-estimate-range { font-size: var(--text-sm); font-weight: 600; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-.body-fat-estimate-explanation { margin: 0; font-size: var(--text-md); line-height: 1.5; color: var(--foreground); }
-.body-fat-estimate-cues { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.body-fat-estimate-cues li { padding: 4px 12px !important; border-radius: 999px !important; background: var(--muted) !important; font-size: var(--text-sm) !important; font-weight: 650 !important; color: var(--foreground) !important; }
-:root[data-theme=dark] .body-fat-estimate-cues li { background: var(--raised) !important; }
-.body-fat-estimate-inputs { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: var(--text-sm); }
-.body-fat-estimate-inputs dt { color: var(--muted-foreground); font-weight: 600; }
-.body-fat-estimate-inputs dd { margin: 0; color: var(--foreground); }
-.body-fat-estimate-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .body-context-switches { display: flex; gap: 20px; flex-wrap: wrap; padding-top: 4px; }
 @media (max-width: 639px) { .body-context-switches { flex-direction: column; gap: 8px; } }
 

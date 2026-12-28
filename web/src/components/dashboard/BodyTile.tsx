@@ -19,7 +19,7 @@ export function BodyTile({store,onOpen}:{store:NutritionStore;onOpen:()=>void}){
   const unsent=(store.local?.photoDrafts?.length??0)+(store.local?.bodyDrafts?.length??0);
   const waiting=!records&&!error;
   const arrived=useArrived(waiting);
-  const [missing,hint]=records?['Nothing measured yet','Add a record to follow each change']:['Not available','Check your connection'];
+  const [missing,hint]=records?['No measurements','Add a record to follow each change']:['Not available','Check your connection'];
   const spoken=waiting?'loading':figures.length?figures.map(({label,value,unit,change})=>`${label} ${value}${unit==='%'?'%':` ${unit}`}${change?` ${change}`:''}`).join(', '):missing.toLowerCase();
   return <Button presentation="plain" className={`panel glance-tile glance-body${records&&!figures.length?' is-unmeasured':''}`} aria-busy={waiting||undefined} data-arrived={arrived} onClick={onOpen}
     aria-label={`Body measurements and photos: ${spoken}${unsent?`, ${unsent} waiting to sync`:''}. Open details`}>

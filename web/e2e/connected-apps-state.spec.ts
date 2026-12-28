@@ -87,7 +87,9 @@ test('status request failure does not appear as disconnected',async({page})=>{
 
 test('dashboard loads Workout summaries once instead of re-fetching after each response',async({page})=>{
   await page.route('**/api/bootstrap',async route=>{
-    const response=await route.fetch();
+    const headers={...route.request().headers()};
+    delete headers['if-none-match'];
+    const response=await route.fetch({headers});
     await route.fulfill({response,json:{...await response.json(),workoutConnected:true}});
   });
   let requests=0;

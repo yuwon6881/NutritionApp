@@ -24,10 +24,11 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
 {
     public static readonly string[] Periods = ["week", "month", "six-months", "year", "all"];
 
-    public async Task<ProgressSummaryResponse> Get(string? requestedPeriod, CancellationToken ct)
+    /// <paramref name="account"/> is the row a caller has just read, so it is not read twice.
+    public async Task<ProgressSummaryResponse> Get(string? requestedPeriod, CancellationToken ct, AppUser? account = null)
     {
         using var timing = PerformanceMetrics.Measure("progress.read");
-        var user = await db.Users.AsNoTracking().SingleAsync(item => item.Id == db.CurrentUser, ct);
+        var user = account ?? await db.Users.AsNoTracking().SingleAsync(item => item.Id == db.CurrentUser, ct);
         var profile = string.IsNullOrWhiteSpace(user.ProfileJson) ? null : Json.Read<Profile>(user.ProfileJson);
         var current = ProfileClock.Today(user.ProfileJson);
         var period = NormalizePeriod(requestedPeriod);
@@ -38,7 +39,7 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         using var gate = await ReadGate.Enter(key,ct);
         if (cache.TryGetValue(key, out cached) && cached is not null) return cached;
 
-        var snapshots = profile is null ? [] : await ReadEstimates(start, end, ct);
+        var snapshots = profile is null ? [] : await ReadEstimates(user, start, end, ct);
         var weight = await BuildWeightSummary(start, end, current, ct);
         var energy = await BuildEnergySummary(period, start, end, current, snapshots, ct);
         var result = new ProgressSummaryResponse(
@@ -117,9 +118,9 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
         return days <= 31 ? "daily" : days <= 186 ? "weekly" : "monthly";
     }
 
-    private async Task<IReadOnlyList<ProgressEstimatePoint>> ReadEstimates(DateOnly start, DateOnly end, CancellationToken ct)
+    private async Task<IReadOnlyList<ProgressEstimatePoint>> ReadEstimates(AppUser user, DateOnly start, DateOnly end, CancellationToken ct)
     {
-        var recent = await trajectory.EnsureThroughToday(ct);
+        var recent = await trajectory.EnsureThroughToday(ct, user);
         if (recent.Count == 0) return [];
 
         var oldestRecent = recent[0].Date;
@@ -142,13 +143,14 @@ public sealed class ProgressSummaryService(AppDb db, ExpenditureTrajectoryServic
     private async Task<DateOnly> EarliestRelevantDate(DateOnly fallback, CancellationToken ct)
     {
         // One indexed minimum per table rather than sorting the union of every dated row.
-        DateOnly?[] earliest =
-        [
-            await db.Entries.Where(item => !item.Deleted).MinAsync(item => (DateOnly?)item.Date, ct),
-            await db.Days.Where(item => !item.Deleted).MinAsync(item => (DateOnly?)item.Date, ct),
-            await db.Weights.Where(item => !item.Deleted).MinAsync(item => (DateOnly?)item.Date, ct),
-            await db.Plans.Where(item => !item.Deleted).MinAsync(item => (DateOnly?)item.Date, ct)
-        ];
+        var first = await db.Users.Where(item => item.Id == db.CurrentUser).Select(_ => new
+        {
+            Entry = db.Entries.Where(item => !item.Deleted).Min(item => (DateOnly?)item.Date),
+            Day = db.Days.Where(item => !item.Deleted).Min(item => (DateOnly?)item.Date),
+            Weight = db.Weights.Where(item => !item.Deleted).Min(item => (DateOnly?)item.Date),
+            Plan = db.Plans.Where(item => !item.Deleted).Min(item => (DateOnly?)item.Date)
+        }).SingleAsync(ct);
+        DateOnly?[] earliest = [first.Entry, first.Day, first.Weight, first.Plan];
         return earliest.Where(date => date <= fallback).Min() ?? fallback;
     }
 

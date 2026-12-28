@@ -45,21 +45,18 @@ describe('latestFigures',()=>{
     ]);
   });
 
-  it('never compares body fat across two methods, and omits a figure nobody recorded',()=>{
-    const figures=latestFigures([
-      record('2026-12-22',{bodyFatPercent:17},null,{bodyFatMethod:'dexa'}),
-      record('2026-12-01',{bodyFatPercent:20},null,{bodyFatMethod:'scale'}),
-    ],'kg');
+  it('omits a figure nobody recorded, and a first reading has no change',()=>{
+    const figures=latestFigures([record('2026-12-22',{bodyFatPercent:17},null)],'kg');
     expect(figures).toEqual([expect.objectContaining({label:'Body fat',value:'17',change:null,since:null})]);
   });
 
-  it('keeps the readings that compare with the latest, oldest first and in the unit shown',()=>{
+  it('keeps every reading, oldest first and in the unit shown',()=>{
     const [fat,waist]=latestFigures([
-      record('2026-12-22',{bodyFatPercent:17,waistCm:81.28},null,{bodyFatMethod:'tape'}),
-      record('2026-12-01',{bodyFatPercent:21},null,{bodyFatMethod:'scale'}),
-      record('2026-11-01',{bodyFatPercent:18,waistCm:83.82},null,{bodyFatMethod:'tape'}),
+      record('2026-12-22',{bodyFatPercent:17,waistCm:81.28},null),
+      record('2026-12-01',{bodyFatPercent:21},null),
+      record('2026-11-01',{bodyFatPercent:18,waistCm:83.82},null),
     ],'lb');
-    expect(fat.readings).toEqual([{date:'2026-11-01',value:18},{date:'2026-12-22',value:17}]);
+    expect(fat.readings).toEqual([{date:'2026-11-01',value:18},{date:'2026-12-01',value:21},{date:'2026-12-22',value:17}]);
     expect(waist.readings.map(reading=>Math.round(reading.value))).toEqual([33,32]);
   });
 });

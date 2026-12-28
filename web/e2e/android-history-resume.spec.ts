@@ -29,7 +29,7 @@ test('returning to Android gives a suspended history read a fresh deadline',asyn
     await route.continue().catch(()=>{});
   });
   await page.clock.install();
-  const bootstrapped=page.waitForResponse(response=>response.url().includes('/api/bootstrap')&&response.ok());
+  const bootstrapped=page.waitForResponse(response=>response.url().includes('/api/bootstrap')&&response.status()<400);
   await page.reload();
   await bootstrapped;
   await expect.poll(()=>reads).toBe(1);

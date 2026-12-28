@@ -2,6 +2,8 @@
 
 Status: planned 2026-09-29 02:15 (+08:00); executed from 06:00. Parts A, A4, and B are implemented; see A3/A4 for findings and the final report for verification. Deferred items are in `ENHANCEMENT_PLAN.md`.
 
+Part B was removed on 2026-12-28. The estimate's own instructions put a guess from photos within 3 to 5 percentage points at best, while body fat moves by about one or two points a month, so it could not show a change between two records. Body fat is again a figure the person types.
+
 ## 0. Before starting
 
 - Run `git status`. At planning time 46 files were dirty from concurrent work (food logging, barcode, check-in, and `api/Services/NutritionAi.cs`, `NutritionAiPrompt.cs`, `tests/NutritionAiTests.cs`, `api/appsettings.json`, `web/src/index.css`). Preserve all of it. Do not reformat or revert those files; when a change must land in one of them (for example `index.css`), make a minimal, local addition only.

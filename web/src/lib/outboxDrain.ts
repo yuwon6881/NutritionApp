@@ -22,12 +22,17 @@ export interface DrainLoopOptions {
   onRejectedNotice: (message: string) => void;
 }
 
-export async function runOutboxDrainLoop(options: DrainLoopOptions): Promise<boolean> {
+/**
+ * Sends the queue in order. `sent` says whether the server answered anything; `stale` says whether an answer left
+ * something this device does not hold yet, so the account has to be read again.
+ */
+export async function runOutboxDrainLoop(options: DrainLoopOptions): Promise<{ sent: boolean; stale: boolean }> {
   const {
     user, isAlive, isSessionExpired, getQueue, inFlightKeepalive, inFlightDrain, commit,
     setSendingRecordId, scheduleRetry, onSessionExpired, onRejectedNotice
   } = options;
   let sent = false;
+  let stale = false;
 
   while (isAlive() && !isSessionExpired() && getQueue()?.length && await renewAccountDispatch(user)) {
     const op = nextDispatchableMutation(getQueue()!);
@@ -35,7 +40,7 @@ export async function runOutboxDrainLoop(options: DrainLoopOptions): Promise<boo
     const inFlight = inFlightKeepalive.get(op.id);
     if (inFlight) {
       await inFlight;
-      if (!getQueue()?.some(item => item.id === op.id)) sent = true;
+      if (!getQueue()?.some(item => item.id === op.id)) sent = stale = true;
       continue;
     }
     // An undoable operation at the head waits out its window; later work stays behind it in order.
@@ -53,7 +58,11 @@ export async function runOutboxDrainLoop(options: DrainLoopOptions): Promise<boo
       const { revision } = acknowledgement;
       sent = true;
       const { acknowledgeLocalWrite } = await import('./nutritionAcknowledgement');
-      await commit(current => acknowledgeLocalWrite(current, op, revision, acknowledgement));
+      await commit(current => {
+        const next = acknowledgeLocalWrite(current, op, revision, acknowledgement);
+        stale ||= !next.bootstrapEtag;
+        return next;
+      });
       await sharedDiaryCoordinator.acknowledge(op, revision, acknowledgement.days ?? undefined);
     } catch (ex) {
       const failure = classifySyncFailure(ex);
@@ -62,13 +71,13 @@ export async function runOutboxDrainLoop(options: DrainLoopOptions): Promise<boo
         await commit(current => retainMutationConflict(
           current, op, ex instanceof ApiError ? ex.message : 'This change conflicts with saved data.', Date.now()
         ));
-        sent = true;
+        sent = stale = true;
         continue;
       }
       if (failure === 'rejected') {
         // A terminal rejection leaves the saved server record in place so later queued work continues.
         await commit(current => ({ ...current, queue: retireRejectedMutation(current.queue, op) }));
-        sent = true;
+        sent = stale = true;
         onRejectedNotice(rejectedEditMessage(op));
         continue;
       }
@@ -82,5 +91,5 @@ export async function runOutboxDrainLoop(options: DrainLoopOptions): Promise<boo
       inFlightDrain.delete(op.id);
     }
   }
-  return sent;
+  return { sent, stale };
 }

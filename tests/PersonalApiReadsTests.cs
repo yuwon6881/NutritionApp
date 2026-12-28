@@ -68,30 +68,30 @@ public sealed class PersonalApiReadsTests(SharedApiFactory factory) : IClassFixt
     }
 
     [Fact]
-    public async Task BodyFatMethod_SavesWithTheMeasurement_AndClearsWhenItIsRemoved()
+    public async Task BodyFatMethod_FromAnInstalledApp_IsAccepted_Replayed_AndNoLongerReported()
     {
         var (alice, _) = await SeedAccounts();
         using var owner = Browser(factory, alice);
         using var agent = await Agent(alice);
         var path = $"/api/body-records/{Guid.NewGuid()}";
-        var date = today.AddDays(-6);
-        var save = new BodyMutation(Guid.NewGuid(), 0, new BodyPatch(date,
+        var save = new BodyMutation(Guid.NewGuid(), 0, new BodyPatch(today.AddDays(-6),
             new() { ["bodyFatPercent"] = 16.5, ["waistCm"] = 82 }, BodyFatMethod: "dexa"));
         using var saved = await owner.PostAsJsonAsync(path, save);
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
-        var result = (await saved.Content.ReadFromJsonAsync<JsonElement>());
-        Assert.Equal("dexa", result.GetProperty("bodyFatMethod").GetString());
+        var result = await saved.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(16.5, result.GetProperty("measurements").GetProperty("bodyFatPercent").GetDouble());
+        Assert.False(result.TryGetProperty("bodyFatMethod", out _));
 
-        var url = $"/api/personal-api/body-records?from={D(-6)}&to={D(-6)}";
-        var read = await agent.GetFromJsonAsync<JsonElement>(url);
-        Assert.Equal("dexa", read.GetProperty("records")[0].GetProperty("bodyFatMethod").GetString());
+        // The app sends the same request again when its answer was lost; the ignored field must not turn that into a conflict.
+        using var replayed = await owner.PostAsJsonAsync(path, save);
+        Assert.Equal(HttpStatusCode.OK, replayed.StatusCode);
+        Assert.Equal(result.GetProperty("revision").GetInt64(),
+            (await replayed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("revision").GetInt64());
 
-        var clear = new BodyMutation(Guid.NewGuid(), result.GetProperty("revision").GetInt64(),
-            new BodyPatch(Measurements: new() { ["bodyFatPercent"] = null }));
-        using var cleared = await owner.PostAsJsonAsync(path, clear);
-        Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
-        read = await agent.GetFromJsonAsync<JsonElement>(url);
-        Assert.Equal(JsonValueKind.Null, read.GetProperty("records")[0].GetProperty("bodyFatMethod").ValueKind);
+        var read = await agent.GetFromJsonAsync<JsonElement>($"/api/personal-api/body-records?from={D(-6)}&to={D(-6)}");
+        var record = read.GetProperty("records")[0];
+        Assert.Equal(16.5, record.GetProperty("measurements").GetProperty("bodyFatPercent").GetDouble());
+        Assert.False(record.TryGetProperty("bodyFatMethod", out _));
     }
 
     [Fact]

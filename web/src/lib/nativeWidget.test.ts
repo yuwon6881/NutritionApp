@@ -95,7 +95,7 @@ describe('buildWidgetSummaryPayload', () => {
   it('renders an honest state when no plan targets exist', () => {
     const summary = buildWidgetSummaryPayload(makeState({ plans: [] }), '2026-11-27');
     expect(summary.caloriesText).toBe('0 kcal');
-    expect(summary.caloriesSubtext).toBe('Nothing logged yet');
+    expect(summary.caloriesSubtext).toBe('Logged today');
     expect(summary.macrosText).toBe('P 0g · C 0g · F 0g');
   });
 

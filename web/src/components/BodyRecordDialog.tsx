@@ -1,7 +1,7 @@
 import {Trash2} from 'lucide-react';
 import {useEffect,useRef,useState,type ChangeEvent,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
-import type {BodyDraft,BodyFatMethod,BodyMeasurementKey,BodyRecord,BodyWeightContext,PhysiqueAngle,PhysiquePhoto} from '../types';
+import type {BodyDraft,BodyMeasurementKey,BodyRecord,BodyWeightContext,PhysiqueAngle,PhysiquePhoto} from '../types';
 import {api} from '../lib/api';
 import {number,readableDate,today} from '../lib/format';
 import {Button} from './ui/Button';
@@ -12,15 +12,11 @@ import {useAsyncAction} from './ui/useAsyncAction';
 import {Form} from './ui/Form';
 import {DatePicker} from './ui/DatePicker';
 import {Field} from './ui/Field';
-import {Select} from './ui/Select';
 import {FileInput} from './ui/FileInput';
 import {prepareImage} from '../lib/image';
 import {unitsFor} from '../lib/units';
-import {allMeasurementKeys,angleLabel,angles,bodyFatMethods,circumferenceUnitFor,fromCentimetres,measurementGroups,measurementLabel,photoContentUrl,toCentimetres} from '../lib/bodyMeasurements';
-import {buildEstimateRequest} from '../lib/bodyFatEstimate';
+import {allMeasurementKeys,angleLabel,angles,circumferenceUnitFor,fromCentimetres,measurementGroups,measurementLabel,photoContentUrl,toCentimetres} from '../lib/bodyMeasurements';
 import {cachedTrendOnOrBefore} from '../lib/cachedTrend';
-import {BodyFatEstimate} from './body/BodyFatEstimate';
-import {useOnlineStatus} from './ui/useOnlineStatus';
 
 async function captureBodyContext(store:NutritionStore,date:string):Promise<BodyWeightContext>{
   if(navigator.onLine){
@@ -58,15 +54,13 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
   const [date,setDate]=useState(current);
   const [unit,setUnit]=useState<'cm'|'in'>(defaultUnit);
   const [values,setValues]=useState<Record<BodyMeasurementKey,string>>(()=>Object.fromEntries(allMeasurementKeys.map(k=>[k,''])) as Record<BodyMeasurementKey,string>);
-  const [bodyFatMethod,setBodyFatMethod]=useState<BodyFatMethod|''>('');
   const [slots,setSlots]=useState<BodySlot[]>(()=>makeBodySlots());
   const [omitScale,setOmitScale]=useState(false);
   const [omitTrend,setOmitTrend]=useState(false);
   const [confirmDelete,setConfirmDelete]=useState(false);
   const [error,setError]=useState('');
   const {busy,run,reset,pending:busyPending}=useAsyncAction();
-  const online=useOnlineStatus();
-  const initialRef=useRef({date,values,bodyFatMethod});
+  const initialRef=useRef({date,values});
   // Exact centimetres behind each field, and which fields the person typed in. Toggling units re-displays from
   // the exact value, and saving sends only typed fields, so a tab flip never rounds a measurement they left alone.
   const exactCm=useRef<Partial<Record<BodyMeasurementKey,number>>>({});
@@ -88,13 +82,12 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
     setUnit(initialUnit);
     setValues(nextValues);
     setSlots(nextSlots);
-    setBodyFatMethod(record?.bodyFatMethod??'');
     setOmitScale(false);
     setOmitTrend(false);
     setConfirmDelete(false);
     setError('');
     reset();
-    initialRef.current={date:record?.date??current,values:nextValues,bodyFatMethod:record?.bodyFatMethod??''};
+    initialRef.current={date:record?.date??current,values:nextValues};
   },[open,record?.id,current,defaultUnit,reset]);
 
   const handleUnitToggle=(nextUnit:'cm'|'in')=>{
@@ -114,7 +107,6 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
   const hasPreviousMeasurements=!record&&Boolean(previousRecord&&allMeasurementKeys.some(key=>previousRecord.measurements[key]!=null));
   const copyPreviousMeasurements=()=>{
     if(!previousRecord)return;
-    if(previousRecord.measurements.bodyFatPercent!=null)setBodyFatMethod(previousRecord.bodyFatMethod??'');
     setValues(prev=>{
       const next={...prev};
       for(const key of allMeasurementKeys){
@@ -137,9 +129,9 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
     return `Previous: ${number(fromCentimetres(cm,unit),1)} ${unit}`;
   };
   const previousBodyFat=previousRecord?.measurements.bodyFatPercent;
-  const previousBodyFatHint=previousBodyFat!=null?`Previous (${readableDate(previousRecord!.date)}): ${number(previousBodyFat,1)}%`:undefined;
+  const previousBodyFatHint=previousBodyFat!=null?`Previous: ${number(previousBodyFat,1)}%`:undefined;
 
-  const dirty=bodyFatMethod!==initialRef.current.bodyFatMethod||omitScale||omitTrend||date!==initialRef.current.date||values.bodyFatPercent!==initialRef.current.values.bodyFatPercent||editedKeys.current.size>0||slots.some(s=>s.changed||s.deleted);
+  const dirty=omitScale||omitTrend||date!==initialRef.current.date||values.bodyFatPercent!==initialRef.current.values.bodyFatPercent||editedKeys.current.size>0||slots.some(s=>s.changed||s.deleted);
 
   const selectPhoto=async(photoAngle:PhysiqueAngle,event:ChangeEvent<HTMLInputElement>)=>{
     const file=event.currentTarget.files?.[0];
@@ -195,7 +187,6 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
         await store.saveBodyDraft({
           id:record?.id??crypto.randomUUID(),date,measurements,photos,photoSet,removePhotoIds:removePhotoIds.length?removePhotoIds:undefined,
           mutationId:crypto.randomUUID(),photoMutationId:photos.length?crypto.randomUUID():undefined,
-          bodyFatMethod:!photoSet&&values.bodyFatPercent.trim()?bodyFatMethod:undefined,
           weightContext,omitScale,omitTrend,expectedRevision:record?.revision??0
         });
       });
@@ -239,22 +230,10 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
         <Button type="button" variant="secondary" disabled={busyPending} onClick={copyPreviousMeasurements}>Copy previous measurements</Button>
       </div>}
 
-      {!photoSet&&<section className="body-form-section body-composition-section">
-        <div className="body-form-section-header">
-          <h3>Body fat</h3>
-        </div>
-        <div className="body-field-grid body-composition-grid">
-          <Field id="body-bodyFatPercent" type="number" min="0.1" max="99.9" step="0.1" label="Body fat (%)" hint={previousBodyFatHint} value={values.bodyFatPercent} onChange={e=>{const value=e.currentTarget.value;setValues(cv=>({...cv,bodyFatPercent:value}));}}/>
-          <Select id="body-fat-method" label="Body fat method" value={bodyFatMethod} disabled={!values.bodyFatPercent}
-            onChange={value=>setBodyFatMethod(value as BodyFatMethod|'')}
-            options={[{value:'',label:'Unspecified'},...Object.entries(bodyFatMethods).map(([value,label])=>({value,label}))]}/>
-          <BodyFatEstimate slots={slots} online={online} disabled={busyPending} request={buildEstimateRequest(date,slots,values,unit)} onUse={percent=>{setValues(cv=>({...cv,bodyFatPercent:String(percent)}));setBodyFatMethod('photo_estimate');}}/>
-        </div>
-      </section>}
-
-      {!photoSet&&measurementGroups.map(([group,keys])=><section className="body-form-section" key={group}>
+      {!photoSet&&measurementGroups.map(([group,keys],index)=><section className="body-form-section" key={group}>
         <div className="body-form-section-header"><h3>{group}</h3></div>
         <div className="body-field-grid">
+          {index===0&&<Field id="body-bodyFatPercent" type="number" min="0.1" max="99.9" step="0.1" label="Body fat (%)" hint={previousBodyFatHint} value={values.bodyFatPercent} onChange={e=>{const value=e.currentTarget.value;setValues(cv=>({...cv,bodyFatPercent:value}));}}/>}
           {keys.map(key=><Field key={key} id={'body-'+key} type="number" min="0.1" max={fromCentimetres(250,unit)} step="any" label={`${measurementLabel(key)} (${unit})`} hint={previousCircumferenceHint(key)} value={values[key]} onChange={e=>{const val=e.currentTarget.value;editedKeys.current.add(key);const num=Number(val);if(val.trim()!==''&&Number.isFinite(num))exactCm.current[key]=unit==='in'?num*2.54:num;else delete exactCm.current[key];setValues(cv=>({...cv,[key]:val}));}}/>)}
         </div>
       </section>)}

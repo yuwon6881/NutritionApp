@@ -25,8 +25,12 @@ export default defineConfig({
     modulePreload:{resolveDependencies:(filename,dependencies)=>/\/(IncomingPhoto|NativeBarcodeScanner|ReminderReadiness|reminderReadiness|nativeShortcuts|nativeIncomingImage|nativeAppBridge|nativeOutbox|nativeWidget|nativeExportFile|nativeShare)-/.test(filename)?[]:dependencies},
     // Small font subsets must stay same-origin files: CSP does not allow data: fonts.
     assetsInlineLimit:filePath=>/\.(?:woff2?|ttf|otf)$/i.test(filePath)?false:undefined,
-    // Firebase is needed only to enable push reminders; one named chunk lets the precache skip it.
-    rollupOptions:{output:{manualChunks:id=>/\/node_modules\/(?:@firebase|firebase)\//.test(id.replaceAll('\\','/'))?'firebase-push':undefined,chunkFileNames:chunk=>chunk.moduleIds.some(id=>id.includes('@zxing'))?'assets/barcode-zxing-[hash].js':chunk.moduleIds.some(id=>id.replaceAll('\\','/').includes('/@capacitor/share/'))?'assets/nativeShare-[hash].js':'assets/[name]-[hash].js'}}
+    rollupOptions:{output:{codeSplitting:{groups:[
+      // Firebase is needed only to enable push reminders; one named chunk lets the precache skip it.
+      {name:'firebase-push',test:/[\\/]node_modules[\\/](?:@firebase|firebase)[\\/]/,priority:1},
+      // Everything the page starts with is one file. Shared between lazy pages, it would otherwise start as some thirty small ones.
+      {name:'core',tags:['$initial']},
+    ]},chunkFileNames:chunk=>chunk.moduleIds.some(id=>id.includes('@zxing'))?'assets/barcode-zxing-[hash].js':chunk.moduleIds.some(id=>id.replaceAll('\\','/').includes('/@capacitor/share/'))?'assets/nativeShare-[hash].js':'assets/[name]-[hash].js'}}
   },
   server:{port:5178,proxy},
   preview:{port:5088,proxy}

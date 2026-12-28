@@ -14,8 +14,19 @@ public sealed class MutationLock : IAsyncDisposable
     private static readonly ConditionalWeakTable<DbConnection, SemaphoreSlim> MemoryGates = new();
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> FileGates = new(StringComparer.OrdinalIgnoreCase);
     private static readonly SemaphoreSlim FallbackGate = new(1);
+    private readonly AppDb db;
+    private readonly bool autoSavepoints;
     private IDbContextTransaction? transaction;
     private SemaphoreSlim? localGate;
+
+    // A failed save under the lock abandons the whole transaction, so EF's savepoint around every
+    // SaveChanges would only add two database round trips to each one.
+    private MutationLock(AppDb db)
+    {
+        this.db = db;
+        autoSavepoints = db.Database.AutoSavepointsEnabled;
+        db.Database.AutoSavepointsEnabled = false;
+    }
 
     private static SemaphoreSlim GateFor(AppDb db)
     {
@@ -34,14 +45,14 @@ public sealed class MutationLock : IAsyncDisposable
     public static async Task<MutationLock> Acquire(AppDb db, Guid? user, CancellationToken ct)
     {
         using var timing = PerformanceMetrics.Measure("mutation.lock_wait");
-        var result = new MutationLock();
         var isSqlite = db.Database.IsSqlite();
+        SemaphoreSlim? gate = null;
         if (isSqlite)
         {
-            var gate = GateFor(db);
+            gate = GateFor(db);
             await gate.WaitAsync(ct);
-            result.localGate = gate;
         }
+        var result = new MutationLock(db) { localGate = gate };
         try
         {
             result.transaction = await db.Database.BeginTransactionAsync(ct);
@@ -57,6 +68,7 @@ public sealed class MutationLock : IAsyncDisposable
     public async Task Commit(CancellationToken ct) => await transaction!.CommitAsync(ct);
     public async ValueTask DisposeAsync()
     {
+        db.Database.AutoSavepointsEnabled = autoSavepoints;
         if (transaction != null) await transaction.DisposeAsync();
         if (localGate is { } gate) { localGate = null; gate.Release(); }
     }

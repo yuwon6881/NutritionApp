@@ -58,16 +58,16 @@ function WeekTile({state,current,energyUnit,checkInDue,onOpen}:{state:AppState;c
   const week=weekNutrition(state,current,checkInDue?current:undefined);
   const average=weekAverage(week,current);
   const unit=energyLabel(energyUnit);
-  const soFar=week.at(-1)!.intake.calories;
+  const today=week.at(-1)!;
+  const soFar=displayEnergy(today.intake.calories,energyUnit);
   const gap=average.intake.calories==null||average.target.calories==null?null:average.intake.calories-average.target.calories;
   const size=gap==null?'0':displayEnergy(Math.abs(gap),energyUnit);
   const figure=displayEnergy(average.intake.calories,energyUnit);
   const shown=average.days>0
     ?{figure,unit:`${unit} a day`,note:gap==null?'':size==='0'?'On target':`${size} ${gap<0?'under':'over'} target`,
       label:`${figure} ${unit} a day on average${average.target.calories==null?'':`, target ${displayEnergy(average.target.calories,energyUnit)}`}`}
-    // Today alone has no average yet, so it speaks for itself.
-    :soFar?{figure:displayEnergy(soFar,energyUnit),unit:`${unit} today`,note:'Average from tomorrow',label:`${displayEnergy(soFar,energyUnit)} ${unit} today`}
-    :{words:true,figure:'Nothing logged yet',note:'Food you log shows here',label:'nothing logged yet'};
+    // Today alone has no average yet, so it speaks for itself against its own target.
+    :{figure:soFar,unit:`${unit} today`,note:today.target.calories==null?'':`Target ${displayEnergy(today.target.calories,energyUnit)}`,label:`${soFar} ${unit} today`};
   return <Tile kind="week" name="Last 7 days" {...shown} label={`Last 7 days: ${shown.label}`} onOpen={onOpen}><Columns days={weekBars(week)} current={current}/></Tile>;
 }
 

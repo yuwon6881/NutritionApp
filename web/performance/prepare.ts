@@ -23,7 +23,8 @@ export async function prepare(page:Page,data:LocalData) {
     const path=new URL(route.request().url()).pathname;
     const state=data.state;
     if(path==='/api/auth/me')return route.fulfill({json:{id:state.id,displayName:state.displayName}});
-    if(path==='/api/bootstrap')return route.fulfill({json:state,headers:{ETag:'"performance"'}});
+    if(path==='/api/bootstrap')return route.request().headers()['if-none-match']==='"performance"'
+      ?route.fulfill({status:304,headers:{ETag:'"performance"'}}):route.fulfill({json:state,headers:{ETag:'"performance"'}});
     if(path==='/api/body-records')return route.fulfill({json:{records:[],nextCursor:null,hasMore:false}});
     if(path==='/api/photos')return route.fulfill({json:{configured:false,usedBytes:0,maxBytes:0,sets:[],nextCursor:null,hasMore:false}});
     if(path==='/api/revisions')return route.fulfill({status:304,headers:{ETag:'"performance"'}});

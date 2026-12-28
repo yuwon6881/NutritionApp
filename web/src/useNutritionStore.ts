@@ -54,7 +54,6 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
   const heldDrainTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const windowDate = useRef<string | undefined>(undefined);
   const refreshSequence = useRef(0);
-  const bootstrapEtag = useRef<string | undefined>(undefined);
   const foodsEtag = useRef<string | undefined>(undefined);
   const revisionsEtag = useRef<string | undefined>(undefined);
   const lastPeerRefresh = useRef(0);
@@ -171,11 +170,10 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
       let state: AppState | null = null;
       let foodsLoaded=false;
       let receivedEtag:string|undefined;
-      if(selected)bootstrapEtag.current=undefined;
       if (!selected) {
         try {
           const bRes = await apiWithMeta<BootstrapResponse>('/bootstrap', {
-            headers: bootstrapEtag.current ? { 'If-None-Match': bootstrapEtag.current } : undefined,
+            headers: ref.current?.bootstrapEtag ? { 'If-None-Match': ref.current.bootstrapEtag } : undefined,
             signal:readController.current.signal
           });
           receivedEtag=bRes.etag??undefined;
@@ -184,6 +182,7 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
             // issue the compatibility /state request or rebuild the same payload.
             state = ref.current?.state ?? null;
             foodsLoaded=ref.current?.foodsLoaded??false;
+            lastPeerRefresh.current = Date.now();
           }
           if (bRes.data) {
             const b = bRes.data;
@@ -211,7 +210,7 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
       if (!alive.current || sequence !== refreshSequence.current || !state) return;
       if (state.id !== user) throw new Error('The signed-in account changed. Sign in again.');
       if (!ref.current) {
-        const data: LocalData = { state, queue: [], foodsLoaded };
+        const data: LocalData = { state, queue: [], foodsLoaded, bootstrapEtag:receivedEtag };
         await saveLocal(user, data);
         if (alive.current) { ref.current = data; setLocal(data); }
       } else {
@@ -219,10 +218,9 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
           if (state!.revision < current.state.revision || state===current.state) return current;
           const foods = state!.foods ?? (current.state.foods ?? []);
           const trainingSummaries = state!.trainingSummaries ?? (current.state.trainingSummaries ?? []);
-          return { ...current, state: { ...state!, foods, trainingSummaries, workoutWarning: trainingWarning(current.state,state!,trainingLiveAccount.current) }, foodsLoaded };
+          return { ...current, state: { ...state!, foods, trainingSummaries, workoutWarning: trainingWarning(current.state,state!,trainingLiveAccount.current) }, foodsLoaded, bootstrapEtag:receivedEtag };
         });
       }
-      if(receivedEtag&&ref.current?.state.revision===state.revision)bootstrapEtag.current=receivedEtag;
       if(alive.current&&!ref.current?.queue.some(op=>op.retryAt)&&!ref.current?.photoDrafts?.length&&!ref.current?.bodyDrafts?.length)setError('');
     } catch (ex) {
       if (classifySyncFailure(ex) === 'session-expired') expireSession();
@@ -264,7 +262,7 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
         beginSync(ref.current.queue[0].kind);
         setBusy(true);
       }
-      const sent = await runOutboxDrainLoop({
+      const { sent: queueSent, stale } = await runOutboxDrainLoop({
         user,
         isAlive: () => alive.current,
         isSessionExpired: () => sessionExpired.current,
@@ -279,8 +277,9 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
         },
         onSessionExpired: expireSession,
         onRejectedNotice: message => showNotice(message)
-      }) || nativeAcked;
-      if (alive.current && hadQueue && sent) await refresh();
+      });
+      const sent = queueSent || nativeAcked;
+      if (alive.current && hadQueue && (stale || nativeAcked)) await refresh();
       if (alive.current && sent) setError('');
     } catch (ex) {
       if (alive.current) setError(ex instanceof Error ? ex.message : 'Sync is waiting for a connection.');
@@ -406,7 +405,6 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
     sharedDiaryCoordinator.setUser(user);
     // Validators are account-scoped. Drop them before loading another account so a
     // same-number revision can never reuse a previous account's 304 response.
-    bootstrapEtag.current = undefined;
     foodsEtag.current = undefined;
     revisionsEtag.current = undefined;
     lastPeerRefresh.current = 0;

@@ -72,7 +72,7 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
           <ul className="chart-legend" aria-label="Intake chart key">
             {hasIntake&&<li><span className="legend-swatch swatch-intake" aria-hidden="true"/>Logged intake</li>}
             {hasMaintenance&&<li><span className="legend-line swatch-maintenance" aria-hidden="true"/>Maintenance</li>}
-            {rows.some(row=>row.intake==null)&&<li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Nothing logged</li>}
+            {rows.some(row=>row.intake==null)&&<li><span className="legend-swatch swatch-missing" aria-hidden="true"/>No food</li>}
           </ul>
         </div>:<div className="chart-block">
           <p className="sr-only">Logged intake minus estimated maintenance. Above zero you ate more than you burned; below zero, less.{grouped?' Faded bars cover only days with a known balance.':''}</p>
@@ -86,7 +86,7 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
         </div>}
       </div>:view==='balance'&&hasIntake
         ?<EmptyState plot="bars" title="No balance yet" description="It needs one finished day and a maintenance estimate."/>
-        :<EmptyState plot="bars" title="Nothing logged in this period" description="Food you log shows here."/>}
+        :<EmptyState plot="bars" title="No food in this period" description="Food you log shows here."/>}
     </>}
   </section>;
 }

@@ -143,9 +143,9 @@ test('a second edit opened before this device\'s own first edit was acknowledged
   await expect(calories).toHaveValue('320');
 
   // The first edit is acknowledged, and the server's own copy of the row arrives, while the second dialog is open.
-  const refreshed=page.waitForResponse('**/api/bootstrap');
+  const acknowledged=nextSave(page,'entry');
   release();
-  await refreshed;
+  await acknowledged;
   const first=await savedRecord(context,'entry',id);
   expect(first).toMatchObject({calories:320});
   await edit('340');

@@ -23,7 +23,7 @@ public sealed class NormalUseLogicTests
         Assert.Equal(restored,await sync.Apply(replacement,default));
         var row=await db.Weights.SingleAsync();Assert.Equal(id,row.Id);Assert.False(row.Deleted);Assert.Equal(81,row.Kg);
         await sync.Apply(Op("weight",id,restored,new{date=date.AddDays(-1),kg=82}),default);
-        var replay=await SyncWriteResults.Read(db,replacement,restored,default);
+        var replay=await sync.Write(replacement,default);
         Assert.Equal(id,Assert.Single(replay.Weights!).Id);Assert.Equal(date,replay.Weights![0].Date);
         Assert.Equal(restored,replay.Weights[0].Revision);
     }

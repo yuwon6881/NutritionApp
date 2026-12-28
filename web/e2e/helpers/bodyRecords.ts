@@ -21,16 +21,8 @@ export const bodyRecords=[
   record('body-oldest','2026-07-20',1,['front','side','back'],{neckCm:38.2,waistCm:87.2,hipsCm:99,bodyFatPercent:22.3},82.6)
 ];
 
-export const bodyFatEstimate={
-  estimatePercent:17.5,lowPercent:15.5,highPercent:19.5,confidence:'medium',
-  explanation:'Upper abdominal outline is visible with some softness at the lower abdomen.',
-  cues:['Faint upper abs','Some flank fat'],formulaPercent:16.4,
-  inputsUsed:{photos:3,heightCm:170,sex:'female',age:30,scaleKg:78.4,trendKg:null,measurementKeys:['neckCm','waistCm']}
-};
-
-export async function mockBodyRecords(page:Page,estimate:object|null=bodyFatEstimate){
+export async function mockBodyRecords(page:Page){
   const pageBody=JSON.stringify({accountId:'account',revision:1,configured:true,usedBytes:1,maxBytes:2,records:bodyRecords,nextCursor:null,hasMore:false});
   await page.route(/\/api\/body-records(\?.*)?$/,route=>route.request().method()==='GET'?route.fulfill({contentType:'application/json',body:pageBody}):route.continue());
   await page.route(/\/api\/photos\/[^/]+\/content/,route=>route.fulfill({path:'public/icon-512.png',contentType:'image/png'}));
-  if(estimate)await page.route('**/api/body-records/body-fat-estimate',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(estimate)}));
 }

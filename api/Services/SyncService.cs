@@ -18,21 +18,29 @@ public record CoachingSettingsInput(int? CheckInWeekday = null, string? WeightUn
 }
 public sealed partial class SyncService(AppDb db,StorageService? storage=null,ExpenditureTrajectoryService? trajectory=null,GoogleHealthWeightSyncService? weightSync=null,GoogleHealthNutritionSyncService? nutritionSync=null)
 {
-    public async Task<long> Apply(Mutation op, CancellationToken ct)
+    public async Task<long> Apply(Mutation op, CancellationToken ct) => (await Write(op, ct)).Revision;
+
+    /// <summary>
+    /// Applies a mutation once and returns the canonical rows its device should show. A replay returns the rows saved
+    /// with the first answer, without the validator: later writes may have moved the account on.
+    /// </summary>
+    public async Task<SyncWriteResult> Write(Mutation op, CancellationToken ct)
     {
-        if(op.Kind=="weight_move")return await ApplyWeightMove(op,ct);
+        if(op.Kind=="weight_move")return await WriteWeightMove(op,ct);
         var uid = db.CurrentUser ?? throw new DomainException("Sign in again.", 401);
         Validation.Require(op.Id != Guid.Empty && op.RecordId != Guid.Empty, "Mutation identity is required.");
         var hash = AuthService.Hash(Json.Write(op));
         await using var gate = await MutationLock.Acquire(db, uid, ct);
         var receipt = await db.Receipts.SingleOrDefaultAsync(x => x.Id == op.Id, ct);
-        if (receipt != null) { Validation.Require(receipt.Hash == hash, "Idempotency key reused for different data.", 409); return receipt.Revision; }
-        var user = await db.Users.SingleAsync(u => u.Id == uid, ct);
+        if (receipt != null) { Validation.Require(receipt.Hash == hash, "Idempotency key reused for different data.", 409); return await SyncWriteResults.Replay(db, op, receipt, ct); }
+        var account = await BootstrapAccount.Read(db, db.Users, ct);
+        var user = account.User;
         // A dated record is read before the write replaces it: a move or a delete has to rebuild the
         // trajectory from the earliest date it touches, which the incoming payload alone cannot name.
         DateOnly? storedDate=null,mutatedDate=null;
         Weight? previousWeight=null;
         DiaryEntry? previousEntry=null;
+        DayStatus? savedDay=null;
         if(op.Kind is "entry" or "weight" or "day")
         {
             if(op.Kind=="weight")
@@ -46,7 +54,10 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                 storedDate=previousEntry?.Date;
             }
             else
-                storedDate=await db.Days.Where(d=>d.Id==op.RecordId).Select(d=>(DateOnly?)d.Date).SingleOrDefaultAsync(ct);
+            {
+                savedDay=await db.Days.SingleOrDefaultAsync(d=>d.Id==op.RecordId,ct);
+                storedDate=savedDay?.Date;
+            }
             if(op.Data.ValueKind==JsonValueKind.Object&&op.Data.TryGetProperty("date",out var dateValue)&&dateValue.ValueKind==JsonValueKind.String)
                 mutatedDate=dateValue.Deserialize<DateOnly>();
         }
@@ -127,10 +138,11 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                     Validation.Require(e.Unit is "g" or "serving", "Invalid unit.");
                     Validation.Require(Measures.IsValid(e.Measure), "Invalid measure.");
                     Validation.EntryPortion(e);
-                }, ct); break;
+                }); break;
             case "food":
                 if(!op.Delete&&storage!=null) await storage.AllowOptional(ct);
-                if(!op.Delete&&!await db.Foods.AnyAsync(f=>f.Id==op.RecordId,ct)) Validation.Require(await db.Foods.CountAsync(f=>!f.Deleted,ct)<1000,"The saved-food library limit is 1,000 records. Edit an existing food or log directly.",409);
+                var savedFood=await db.Foods.SingleOrDefaultAsync(f=>f.Id==op.RecordId,ct);
+                if(!op.Delete&&savedFood==null) Validation.Require(await db.Foods.CountAsync(f=>!f.Deleted,ct)<1000,"The saved-food library limit is 1,000 records. Edit an existing food or log directly.",409);
                 await Upsert<Food>(op, revision, f =>
                 {
                     Validation.Nutrients(f); Validation.Number(f.ServingGrams, .1, 100000, "Serving weight");
@@ -141,7 +153,7 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                     if (f.CookedYieldGrams is {} yield) Validation.Number(yield, 1, 100000, "Cooked yield");
                     using var recipe = JsonDocument.Parse(f.IngredientsJson);
                     Validation.Require(recipe.RootElement.ValueKind == JsonValueKind.Array, "Recipe ingredients must be a list.");
-                }, ct, async f =>
+                }, async f =>
                 {
                     if (string.IsNullOrWhiteSpace(f.Barcode)) return;
                     var duplicate = await db.Foods.AnyAsync(existing => !existing.Deleted && existing.Barcode == f.Barcode && existing.Id != op.RecordId, ct);
@@ -156,9 +168,8 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                     // Anything the user writes is theirs, including an edit of an imported weigh-in.
                     w.Source = WeightSources.Manual;
                     w.ExternalId = previousWeight?.ExternalId;
-                }, ct); break;
+                }); break;
             case "day":
-                var savedDay=await db.Days.SingleOrDefaultAsync(d=>d.Id==op.RecordId,ct);
                 if(await ResolveStaleDayDecision(op,savedDay,revision,ct) is {} resolved)
                 {
                     keptSavedDay=resolved.Kept;
@@ -172,7 +183,7 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                     Validation.Require(savedDay==null || savedDay.Date==d.Date,"A day decision cannot be moved to another date.",409);
                     Validation.Require(d.Date < ProfileClock.Today(user.ProfileJson) || d.Status == "incomplete","Today is still open for logging.");
                     Validation.Require(d.Status is "complete" or "incomplete" or "fasting" or "not_logged","Unknown day status.");
-                },ct,async d=>
+                },async d=>
                 {
                     if(d.Status is not ("fasting" or "not_logged"))return;
                     var hasEntries=await db.Entries.AnyAsync(e=>e.Date==d.Date&&!e.Deleted&&(d.Status=="not_logged"||e.Calories>0),ct);
@@ -206,15 +217,20 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
             await weightSync.QueueMutationAsync(previousWeightForSync,op,revision,ct);
         if(op.Kind=="entry"&&nutritionSync!=null)
             await nutritionSync.QueueMutationAsync(previousEntry,op,revision,ct);
-        if (op.Kind is "profile" or "entry" or "weight" or "day")
+        var movesTrajectory = op.Kind is "profile" or "entry" or "weight" or "day";
+        if (movesTrajectory) user.TrajectoryRevision = revision;
+        var result = new SyncWriteResult(revision);
+        if (op.Kind is "weight" or "day")
         {
-            user.TrajectoryRevision = revision;
-            if (trajectory != null) await trajectory.RebuildFromUnderLock(trajectoryFrom ?? ProfileClock.Today(user.ProfileJson), revision, ct, op.Kind == "profile");
+            await db.SaveChangesAsync(ct);
+            result = await SyncWriteResults.Capture(db, op, revision, ct);
         }
-        await db.SaveChangesAsync(ct);
-        var canonical=op.Kind is "weight" or "day"?Json.Write(await SyncWriteResults.Capture(db,op,revision,ct)):null;
-        db.Receipts.Add(new MutationReceipt { Id = op.Id, UserId = uid, Hash = hash, Revision = revision,CanonicalJson=canonical });
-        await db.SaveChangesAsync(ct); await gate.Commit(ct); return revision;
+        if (movesTrajectory && trajectory != null)
+            await trajectory.RebuildFromUnderLock(trajectoryFrom ?? ProfileClock.Today(user.ProfileJson), revision, ct, op.Kind == "profile");
+        db.Receipts.Add(SyncWriteResults.Receipt(op, uid, hash, result));
+        await db.SaveChangesAsync(ct); await gate.Commit(ct);
+        if (op.Kind == "entry") result = result with { Entries = [db.Entries.Local.Single(entry => entry.Id == op.RecordId)] };
+        return result with { BootstrapEtag = account.Validator };
     }
 
     /// <summary>
@@ -258,10 +274,10 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
         return (saved,true);
     }
 
-    private async Task Upsert<T>(Mutation op, long revision, Action<T> validate, CancellationToken ct, Func<T, Task>? validateStored = null) where T : OwnedRecord, new()
+    /// The caller has already read the record under this lock, so one that is not tracked does not exist.
+    private async Task Upsert<T>(Mutation op, long revision, Action<T> validate, Func<T, Task>? validateStored = null) where T : OwnedRecord, new()
     {
-        var existing = db.Set<T>().Local.FirstOrDefault(x => x.Id == op.RecordId)
-            ?? await db.Set<T>().SingleOrDefaultAsync(x => x.Id == op.RecordId, ct);
+        var existing = db.Set<T>().Local.FirstOrDefault(x => x.Id == op.RecordId);
         Validation.Require((existing?.Revision ?? 0) == op.ExpectedRevision, "This record changed on another device. Review the conflict.", 409);
         Validation.Require(!op.Delete || existing != null, "Record no longer exists.", 409);
         if (op.Delete)

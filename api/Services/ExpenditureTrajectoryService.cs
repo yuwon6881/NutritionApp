@@ -8,76 +8,67 @@ public sealed class ExpenditureTrajectoryService(AppDb db)
 {
     public const int BackfillDays = 90;
 
-    public async Task<IReadOnlyList<DailyExpenditureEstimate>> EnsureThroughToday(CancellationToken ct)
+    /// <paramref name="account"/> is the row a caller has just read, so it is not read twice.
+    public async Task<IReadOnlyList<DailyExpenditureEstimate>> EnsureThroughToday(CancellationToken ct, AppUser? account = null)
     {
         // The common path is a read of the already complete 90-day window. Avoid
         // taking the account mutation lock (and its connection) for that case;
         // only a missing/stale window needs a serialized rebuild.
-        var complete = await TryReadComplete(ct);
-        if (complete is not null) return complete;
+        account ??= await db.Users.AsNoTracking().SingleAsync(item => item.Id == db.CurrentUser, ct);
+        if (string.IsNullOrWhiteSpace(account.ProfileJson)) return [];
+        var today = Today(Json.Read<Profile>(account.ProfileJson));
+        var start = today.AddDays(-(BackfillDays - 1));
+        var window = await ReadWindow(start, today, ct);
+        if (RebuildStart(window, start, today, SourceRevision(account)) is null) return window;
         await using var gate = await MutationLock.Acquire(db, db.CurrentUser, ct);
         var snapshots = await EnsureThroughTodayUnderLock(ct);
         await gate.Commit(ct);
         return snapshots;
     }
 
-    private async Task<IReadOnlyList<DailyExpenditureEstimate>?> TryReadComplete(CancellationToken ct)
-    {
-        var user = await db.Users.AsNoTracking().SingleAsync(item => item.Id == db.CurrentUser, ct);
-        if (string.IsNullOrWhiteSpace(user.ProfileJson)) return [];
-        var profile = Json.Read<Profile>(user.ProfileJson);
-        var today = Today(profile);
-        var start = today.AddDays(-(BackfillDays - 1));
-        var sourceRevision = SourceRevision(user);
-        var existing = await ReadWindow(start, today, ct);
-        var expected = Enumerable.Range(0, BackfillDays).Select(offset => start.AddDays(offset)).ToArray();
-        var complete = existing.Count >= BackfillDays
-            && existing.First().Date <= start
-            && existing.Last().Date >= today
-            && expected.All(existing.Select(item => item.Date).ToHashSet().Contains)
-            && existing.Where(item => item.Date >= start && item.Date <= today)
-                .All(item => item.SourceRevision == sourceRevision && item.AlgorithmVersion == ExpenditureTrajectory.AlgorithmVersion);
-        return complete ? Retained(existing, start) : null;
-    }
-
     internal async Task<IReadOnlyList<DailyExpenditureEstimate>> EnsureThroughTodayUnderLock(CancellationToken ct)
     {
-        var user = await db.Users.SingleAsync(item => item.Id == db.CurrentUser, ct);
+        var user = await Account(ct);
         if (string.IsNullOrWhiteSpace(user.ProfileJson)) return [];
-        var profile = Json.Read<Profile>(user.ProfileJson);
-        var today = Today(profile);
+        var today = Today(Json.Read<Profile>(user.ProfileJson));
         var start = today.AddDays(-(BackfillDays - 1));
         var sourceRevision = SourceRevision(user);
-        var existing = await ReadWindow(start, today, ct);
-        var expected = Enumerable.Range(0, BackfillDays).Select(offset => start.AddDays(offset)).ToArray();
-        var complete = existing.Count >= BackfillDays
-            && existing.First().Date <= start
-            && existing.Last().Date >= today
-            && expected.All(existing.Select(item => item.Date).ToHashSet().Contains)
-            && existing.Where(item => item.Date >= start && item.Date <= today)
-                .All(item => item.SourceRevision == sourceRevision && item.AlgorithmVersion == ExpenditureTrajectory.AlgorithmVersion);
-        if (!complete)
-        {
-            await RebuildFromUnderLock(start, sourceRevision, ct);
-            await db.SaveChangesAsync(ct);
-        }
-        var retained = await db.ExpenditureEstimates.AsNoTracking().Where(item => item.Date >= start && item.Date <= today)
-            .OrderBy(item => item.Date).ToListAsync(ct);
-        var preceding = await db.ExpenditureEstimates.AsNoTracking().Where(item => item.Date < start)
-            .OrderByDescending(item => item.Date).FirstOrDefaultAsync(ct);
-        if (preceding is not null) retained.Insert(0, preceding);
-        return retained;
+        var window = await ReadWindow(start, today, ct);
+        if (RebuildStart(window, start, today, sourceRevision) is not { } from) return window;
+        await RebuildFromUnderLock(from, sourceRevision, ct);
+        await db.SaveChangesAsync(ct);
+        return await ReadWindow(start, today, ct);
     }
 
-    private async Task<List<DailyExpenditureEstimate>> ReadWindow(DateOnly start, DateOnly end, CancellationToken ct)
+    /// <summary>
+    /// The day a rebuild has to start from, or null when the window is complete. Every rebuild ends on the
+    /// current day, in the transaction that advances the revision, so the newest snapshot alone shows whether
+    /// the latest change is included; earlier days keep the revision they were computed at.
+    /// </summary>
+    private static DateOnly? RebuildStart(IReadOnlyList<DailyExpenditureEstimate> rows, DateOnly start, DateOnly today, long sourceRevision)
     {
-        var rows = await db.ExpenditureEstimates.AsNoTracking().Where(item => item.Date >= start && item.Date <= end)
-            .OrderBy(item => item.Date).ToListAsync(ct);
-        var seed = await db.ExpenditureEstimates.AsNoTracking().Where(item => item.Date < start)
-            .OrderByDescending(item => item.Date).FirstOrDefaultAsync(ct);
-        if (seed is not null) rows.Insert(0,seed);
-        return rows;
+        var window = rows.Where(row => row.Date >= start).ToList();
+        if (window.Count == 0) return start;
+        var newest = window[^1];
+        var unbroken = window[0].Date == start
+            && window.Count == newest.Date.DayNumber - start.DayNumber + 1
+            && window.All(row => row.AlgorithmVersion == ExpenditureTrajectory.AlgorithmVersion);
+        if (!unbroken || newest.SourceRevision != sourceRevision) return start;
+        // A new day adds to the window. Only the newest snapshot was computed while its day was still open.
+        return newest.Date < today ? newest.Date : null;
     }
+
+    /// The window in date order, led by the one snapshot before it when there is one.
+    private Task<List<DailyExpenditureEstimate>> ReadWindow(DateOnly start, DateOnly end, CancellationToken ct)
+        => db.ExpenditureEstimates.AsNoTracking()
+            .Where(item => item.Date <= end && item.Date >= (db.ExpenditureEstimates
+                .Where(earlier => earlier.Date < start).Max(earlier => (DateOnly?)earlier.Date) ?? start))
+            .OrderBy(item => item.Date).ToListAsync(ct);
+
+    /// The caller's own tracked row when it has one: a lookup by key would return that same instance.
+    private async Task<AppUser> Account(CancellationToken ct)
+        => db.Users.Local.FirstOrDefault(item => item.Id == db.CurrentUser)
+            ?? await db.Users.SingleAsync(item => item.Id == db.CurrentUser, ct);
 
     public async Task RebuildFrom(DateOnly from, long sourceRevision, CancellationToken ct)
     {
@@ -93,7 +84,7 @@ public sealed class ExpenditureTrajectoryService(AppDb db)
         // the caller has only staged. Flush them inside the caller's lock transaction first, or the
         // rebuild is stamped with the new revision while missing the change that caused it.
         await db.SaveChangesAsync(ct);
-        var user = await db.Users.SingleAsync(item => item.Id == db.CurrentUser, ct);
+        var user = await Account(ct);
         if (string.IsNullOrWhiteSpace(user.ProfileJson)) return;
         var profile = Json.Read<Profile>(user.ProfileJson);
         var today = Today(profile);
@@ -101,10 +92,19 @@ public sealed class ExpenditureTrajectoryService(AppDb db)
         // window rather than replaying every year since that date.
         var floor = today.AddDays(-(BackfillDays - 1));
         var start = from > today ? today : from < floor ? floor : from;
-        var preceding = await db.ExpenditureEstimates.AsNoTracking()
+        var before = await db.ExpenditureEstimates.AsNoTracking()
             .Where(item => item.Date < start && item.AlgorithmVersion == ExpenditureTrajectory.AlgorithmVersion)
-            .OrderByDescending(item => item.Date)
-            .FirstOrDefaultAsync(ct);
+            .OrderByDescending(item => item.Date).Take(2)
+            .Select(item => new { Snapshot = item, Newest = !db.ExpenditureEstimates.Any(later => later.Date >= start) })
+            .ToListAsync(ct);
+        var preceding = before.FirstOrDefault()?.Snapshot;
+        // The first change of a new day can arrive before anything has read the window: continue from the
+        // newest snapshot, computed while its day was still open, so that day is settled and none is skipped.
+        if (!profileChanged && before.Count == 2 && before[0].Newest && before[0].Snapshot.Date >= floor)
+        {
+            start = before[0].Snapshot.Date;
+            preceding = before[1].Snapshot;
+        }
         // A snapshot computed before the current profile carries the pre-correction expenditure; seeding
         // from it would quietly revert a correction, so such a rebuild starts the way a correction does.
         var resetSeed = profileChanged || preceding?.SourceRevision < user.ProfileRevision;
@@ -128,10 +128,7 @@ public sealed class ExpenditureTrajectoryService(AppDb db)
 
         foreach (var tracked in db.ChangeTracker.Entries<DailyExpenditureEstimate>().ToList())
             tracked.State = EntityState.Detached;
-        // Window days before the rebuild start saw none of the change, so they stay valid; restamp them
-        // so the window reads as complete instead of forcing a full rebuild on the next read.
-        await db.ExpenditureEstimates.Where(item => item.Date >= floor && item.Date < start)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.SourceRevision, sourceRevision), ct);
+        // Window days before the rebuild start saw none of the change, so they stay as they are.
         await db.ExpenditureEstimates.Where(item => item.Date >= start).ExecuteDeleteAsync(ct);
         for (var date = start; date <= today; date = date.AddDays(1))
         {
@@ -140,10 +137,11 @@ public sealed class ExpenditureTrajectoryService(AppDb db)
                 var planJson = historicalPlans[planCursor++].ProfileJson;
                 activePlanProfile = string.IsNullOrWhiteSpace(planJson) ? null : Json.Read<Profile>(planJson);
             }
-            var point = ExpenditureTrajectory.Calculate(profile, date, days, weights, previous);
+            var evidence = ExpenditureTrajectory.Read(date, days, weights, previous);
+            var point = ExpenditureTrajectory.Calculate(profile, evidence);
             if (date < today && activePlanProfile is { } historical && SameEquationInputs(historical, profile))
             {
-                var historicalGuidance = ExpenditureTrajectory.Calculate(historical, date, days, weights, previous);
+                var historicalGuidance = ExpenditureTrajectory.Calculate(historical, evidence);
                 point = point with
                 {
                     SuggestedCalories = historicalGuidance.SuggestedCalories,
@@ -237,14 +235,6 @@ public sealed class ExpenditureTrajectoryService(AppDb db)
 
     private static long SourceRevision(AppUser user)
         => user.TrajectoryRevision != 0 ? user.TrajectoryRevision : user.ProfileRevision;
-
-    private static List<DailyExpenditureEstimate> Retained(IReadOnlyList<DailyExpenditureEstimate> rows, DateOnly start)
-    {
-        var result = rows.Where(row => row.Date >= start).OrderBy(row => row.Date).ToList();
-        var preceding = rows.Where(row => row.Date < start).OrderByDescending(row => row.Date).FirstOrDefault();
-        if (preceding is not null) result.Insert(0, preceding);
-        return result;
-    }
 
     private static DateOnly Today(Profile profile)
         => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow,

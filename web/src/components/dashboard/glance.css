@@ -78,7 +78,7 @@
 .glance-measures strong small { letter-spacing: 0; line-height: 1; }
 .glance .glance-change { color: var(--ink-strong); font-weight: 650; }
 .glance-change > span { color: var(--muted-foreground); font-weight: 500; }
-/* Nothing measured yet: a dash over each name whose figure is still to come, beside the words or, on a phone, in
+/* No measurements: a dash over each name whose figure is still to come, beside the words or, on a phone, in
    the columns the figures will take. */
 .glance > .is-unmeasured { grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; }
 .is-unmeasured .glance-name { grid-column: 1 / -1; }

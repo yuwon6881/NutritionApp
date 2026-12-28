@@ -251,7 +251,8 @@ internal static class Statistics
 {
     public static double Median(IReadOnlyList<double> values)
     {
-        var sorted = values.OrderBy(value => value).ToArray();
+        var sorted = values.ToArray();
+        Array.Sort(sorted);
         if (sorted.Length == 0) return 0;
         return sorted.Length % 2 == 1
             ? sorted[sorted.Length / 2]

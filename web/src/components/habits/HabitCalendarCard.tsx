@@ -29,7 +29,7 @@ export interface HabitCalendarCardProps {
 }
 
 function summaryText(summary:CalendarSummary){
-  if(summary.known===0)return 'Nothing logged yet';
+  if(summary.known===0)return undefined;
   return `${summary.logged} of ${summary.known} days logged`;
 }
 

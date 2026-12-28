@@ -39,7 +39,7 @@ export function buildWidgetSummaryPayload(state: AppState, date = today(state.pr
 
   const targets = targetsForDate(planForDate(state, date), date);
   const caloriesText = `${displayEnergy(calories, energyUnit)} ${unitName}`;
-  let caloriesSubtext = entries.length > 0 ? 'Logged today' : 'Nothing logged yet';
+  let caloriesSubtext = 'Logged today';
   if (targets.calories != null && targets.calories > 0) {
     const remaining = targets.calories - calories;
     const absText = displayEnergy(Math.abs(remaining), energyUnit);

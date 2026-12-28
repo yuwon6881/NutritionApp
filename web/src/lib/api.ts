@@ -53,8 +53,8 @@ async function responseError(path:string,response:Response):Promise<never>{
   throw new ApiError(message,429,retryAfterMs,retryAt);
 }
 
-// AI work (scan processing, body-fat estimates) outlives the ordinary request budget.
-const requestTimeoutMs=(path:string)=>path==='/scans?inline=true'||path.includes('/process')||path.endsWith('/body-fat-estimate')?120000
+// AI work (scan processing) outlives the ordinary request budget.
+const requestTimeoutMs=(path:string)=>path==='/scans?inline=true'||path.includes('/process')?120000
   :path==='/integrations/google-health/sync'?15000:20000;
 
 export interface ApiFetchOptions {

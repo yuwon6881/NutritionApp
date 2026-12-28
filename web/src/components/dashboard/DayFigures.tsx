@@ -3,18 +3,20 @@ import {displayEnergy} from '../../lib/units';
 
 /**
  * The figures behind the ring: the day's target, and beside it whichever of logged and left the ring does not
- * show. A figure the ring already carries is not repeated. The ring speaks them all, so these are for the eye.
+ * show. A figure the ring already carries is not repeated, so before the first food one figure stands alone.
+ * The ring speaks them all, so these are for the eye.
  */
-export function DayFigures({total,target,energyUnit,view,logged}:{total:number;target:number|null;energyUnit:EnergyUnit;view:TodayNutritionView;logged:boolean}){
+export function DayFigures({total,target,energyUnit,view}:{total:number;target:number|null;energyUnit:EnergyUnit;view:TodayNutritionView}){
   if(target==null||target<=0)return null;
+  const logged={name:'Logged',value:displayEnergy(total,energyUnit)};
   const goal={name:'Target',value:displayEnergy(target,energyUnit)};
   const left={name:total>target?'Over':'Left',value:displayEnergy(Math.abs(target-total),energyUnit)};
+  const empty=logged.value==='0';
   const stats=view==='remaining'
-    // With nothing logged the ring reads the target itself.
-    ?logged?[{name:'Logged',value:displayEnergy(total,energyUnit)},goal]:[]
-    :left.value===goal.value?[goal]:[left,goal];
+    // On an empty day the ring reads the target itself.
+    ?empty?[logged]:[logged,goal]
+    :empty?[goal]:[left,goal];
   return <dl className="day-figures" aria-hidden="true">
     {stats.map(({name,value})=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
-    {!stats.length&&<div className="day-figures-note">Nothing logged yet</div>}
   </dl>;
 }

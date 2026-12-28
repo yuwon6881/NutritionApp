@@ -12,7 +12,8 @@ export interface RetiredFoodBatch {
 export async function writeLocalSnapshot(
   db: IDBDatabase, user: string, data: LocalData, previous?: LocalData, retired?: RetiredFoodBatch
 ): Promise<void> {
-  const accountChanged = !previous || data.state !== previous.state || data.progress !== previous.progress || data.foodsLoaded !== previous.foodsLoaded;
+  const accountChanged = !previous || data.state !== previous.state || data.progress !== previous.progress || data.foodsLoaded !== previous.foodsLoaded ||
+    data.bootstrapEtag !== previous.bootstrapEtag;
   const retainedChanged = !previous || data.queue !== previous.queue || data.conflicts !== previous.conflicts;
   const draftsChanged = !previous || data.photoDrafts !== previous.photoDrafts || data.bodyDrafts !== previous.bodyDrafts;
   const foodsChanged = data.foodsLoaded !== false && (!previous || previous.foodsLoaded === false ||
@@ -39,7 +40,7 @@ export async function writeLocalSnapshot(
         const store=tx.objectStore('accounts');const request=store.get(user);
         request.onsuccess=()=>guard(()=>{
           if((request.result?.state?.revision??0)>data.state.revision)return;
-          store.put({state:{...data.state,foods:[]},progress:data.progress,foodsLoaded:data.foodsLoaded},user);
+          store.put({state:{...data.state,foods:[]},progress:data.progress,foodsLoaded:data.foodsLoaded,bootstrapEtag:data.bootstrapEtag},user);
         });
       }
       if (retainedChanged) {

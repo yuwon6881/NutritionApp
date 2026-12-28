@@ -2,7 +2,7 @@ import type {BodyMeasurementKey,BodyRecord,PhysiqueAngle} from '../../types';
 import {number,readableDate} from '../../lib/format';
 import {displayWeight,weightLabel} from '../../lib/units';
 import {signedChange} from '../../lib/bodyHighlights';
-import {allMeasurementKeys,angleLabel,angles,bodyFatMethods,circumferenceUnitFor,fromCentimetres,measurementGroups,measurementLabel,photoContentUrl,type CircumferenceUnit} from '../../lib/bodyMeasurements';
+import {allMeasurementKeys,angleLabel,angles,circumferenceUnitFor,fromCentimetres,measurementGroups,measurementLabel,photoContentUrl,type CircumferenceUnit} from '../../lib/bodyMeasurements';
 import {SegmentedControl} from '../ui/SegmentedControl';
 import {PhotoFrame} from './PhotoFrame';
 import {RecordNavigator} from './RecordNavigator';
@@ -37,7 +37,6 @@ export function BodyRecordViewer({records,index,angle,weightUnit,onAngle,onOlder
   const newer=index>0?onNewer:undefined;
   const pending=record.photos.find(item=>item.angle===angle)?.status==='pending';
   const difference=(key:BodyMeasurementKey)=>{
-    if(key==='bodyFatPercent'&&(record.bodyFatMethod??null)!==(previous?.bodyFatMethod??null))return null;
     const current=record.measurements[key];const older=previous?.measurements[key];
     return current==null||older==null?null:current-older;
   };
@@ -61,8 +60,7 @@ export function BodyRecordViewer({records,index,angle,weightUnit,onAngle,onOlder
           const displayed=keys.filter(key=>record.measurements[key]!=null);
           return displayed.length>0&&<div className="body-measurement-group" key={group}><h4>{group}</h4>{displayed.map(key=><MeasurementLine key={key} label={measurementLabel(key)} value={record.measurements[key]} difference={difference(key)} unit={unit}/>)}</div>;
         })}
-        {record.measurements.bodyFatPercent!=null&&<div className="body-measurement-group"><h4>Composition</h4><MeasurementLine label="Body fat" value={record.measurements.bodyFatPercent} difference={difference('bodyFatPercent')} suffix="%" bodyFat/>
-          {record.bodyFatMethod&&<p className="source">{bodyFatMethods[record.bodyFatMethod]}</p>}</div>}
+        {record.measurements.bodyFatPercent!=null&&<div className="body-measurement-group"><h4>Composition</h4><MeasurementLine label="Body fat" value={record.measurements.bodyFatPercent} difference={difference('bodyFatPercent')} suffix="%" bodyFat/></div>}
         {(context?.scaleKg!=null||context?.trendKg!=null)&&<div className="body-weight-context"><h4>Weight</h4>
           <dl className="body-weight-readings">
             <WeightReading label="Scale" kg={context?.scaleKg??null} date={context?.scaleDate??null} recordDate={record.date} weightUnit={weightUnit}/>

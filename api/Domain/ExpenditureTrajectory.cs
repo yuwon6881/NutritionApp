@@ -12,9 +12,22 @@ public sealed record TrajectoryPoint(
     string EffectiveGoal,
     double GoalRatePercent);
 
+/// What the diary and the weigh-ins up to one day show. It is the same whichever goal the day is then read for.
+public sealed record DayEvidence(DateOnly Date, ExpenditureEstimate Estimate, IReadOnlyList<WeightPoint> Trend);
+
 public static class ExpenditureTrajectory
 {
     public const string AlgorithmVersion = "v13-plan-scoped-guidance";
+
+    public static DayEvidence Read(
+        DateOnly date,
+        IReadOnlyList<NutritionDay> days,
+        IReadOnlyList<WeightPoint> weights,
+        double previousExpenditure)
+    {
+        var available = weights.Where(weight => weight.Date <= date).ToArray();
+        return new(date, Expenditure.EstimateDaily(days, available, previousExpenditure, date), WeightSignal.CleanTrend(available, date));
+    }
 
     public static TrajectoryPoint Calculate(
         Profile profile,
@@ -22,12 +35,14 @@ public static class ExpenditureTrajectory
         IReadOnlyList<NutritionDay> days,
         IReadOnlyList<WeightPoint> weights,
         double previousExpenditure)
+        => Calculate(profile, Read(date, days, weights, previousExpenditure));
+
+    public static TrajectoryPoint Calculate(Profile profile, DayEvidence evidence)
     {
-        var availableWeights = weights.Where(weight => weight.Date <= date).ToArray();
-        var estimate = Expenditure.EstimateDaily(days, availableWeights, previousExpenditure, date);
-        var trendWeight = WeightSignal.CleanTrend(availableWeights, date).LastOrDefault()?.Kg ?? profile.WeightKg;
+        var (date, estimate, trend) = evidence;
+        var trendWeight = trend.LastOrDefault()?.Kg ?? profile.WeightKg;
         var maintenanceTrend = profile.Goal == "maintain" && profile.TargetWeightKg.HasValue
-            ? MaintenanceGoal.RecentTrend(WeightSignal.CleanTrend(availableWeights, date), date)
+            ? MaintenanceGoal.RecentTrend(trend, date)
             : null;
         var rate = profile.Goal == "maintain" ? MaintenanceGoal.Rate(profile, maintenanceTrend)
             : Coach.EffectiveGoalRate(profile, profile.Goal);

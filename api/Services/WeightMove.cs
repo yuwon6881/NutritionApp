@@ -9,14 +9,14 @@ public sealed record WeightMoveInput(DateOnly Date,double Kg,string? Context=nul
 
 public sealed partial class SyncService
 {
-    private async Task<long> ApplyWeightMove(Mutation op,CancellationToken ct)
+    private async Task<SyncWriteResult> WriteWeightMove(Mutation op,CancellationToken ct)
     {
         var uid=db.CurrentUser??throw new DomainException("Sign in again.",401);
         Validation.Require(op.Id!=Guid.Empty&&op.RecordId!=Guid.Empty&&!op.Delete,"A weight move identity is required.");
         var hash=AuthService.Hash(Json.Write(op));
         await using var gate=await MutationLock.Acquire(db,uid,ct);
         var receipt=await db.Receipts.SingleOrDefaultAsync(r=>r.Id==op.Id,ct);
-        if(receipt!=null){Validation.Require(receipt.Hash==hash,"Idempotency key reused for different data.",409);return receipt.Revision;}
+        if(receipt!=null){Validation.Require(receipt.Hash==hash,"Idempotency key reused for different data.",409);return await SyncWriteResults.Replay(db,op,receipt,ct);}
         var user=await db.Users.SingleAsync(u=>u.Id==uid,ct);
         var input=op.Data.Deserialize<WeightMoveInput>(Json.Options)??throw new DomainException("Weight move is required.");
         Date(input.Date,user.ProfileJson);
@@ -43,11 +43,11 @@ public sealed partial class SyncService
                 new Mutation(op.Id,"weight",target.Id,previousDestination?.Revision??op.ExpectedRevision,JsonSerializer.SerializeToElement(target,Json.Options)),revision,ct);
         }
         user.TrajectoryRevision=revision;
-        if(trajectory!=null)await trajectory.RebuildFromUnderLock(input.Date<previousSource.Date?input.Date:previousSource.Date,revision,ct);
         await db.SaveChangesAsync(ct);
-        var canonical=Json.Write(await SyncWriteResults.Capture(db,op,revision,ct));
-        db.Receipts.Add(new MutationReceipt{Id=op.Id,UserId=uid,Hash=hash,Revision=revision,CanonicalJson=canonical});
-        await db.SaveChangesAsync(ct);await gate.Commit(ct);return revision;
+        var result=await SyncWriteResults.Capture(db,op,revision,ct);
+        if(trajectory!=null)await trajectory.RebuildFromUnderLock(input.Date<previousSource.Date?input.Date:previousSource.Date,revision,ct);
+        db.Receipts.Add(SyncWriteResults.Receipt(op,uid,hash,result));
+        await db.SaveChangesAsync(ct);await gate.Commit(ct);return result;
     }
     private static Weight Snapshot(Weight value)=>new(){Id=value.Id,UserId=value.UserId,Date=value.Date,Kg=value.Kg,
         Context=value.Context,Source=value.Source,ExternalId=value.ExternalId,Revision=value.Revision,Deleted=value.Deleted};

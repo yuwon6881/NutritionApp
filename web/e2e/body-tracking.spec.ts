@@ -85,46 +85,19 @@ test('oldest record opens a comparison with a distinct newer record',async({page
   await expect(page.getByText('Change from Jul 20, 2026 to Sep 26, 2026.',{exact:true})).toBeVisible();
 });
 
-test('AI body-fat estimate needs three photos and fills the field only when used',async({page})=>{
-  await page.goto('/body');
-  await page.getByRole('button',{name:'Add body record',exact:true}).click();
-  const add=page.getByRole('dialog',{name:'Add body record'});
-  await expect(add.getByRole('button',{name:'Estimate body fat',exact:true})).toBeDisabled();
-  await expect(add.getByText('Add front, side, and back photos to estimate.',{exact:true})).toBeVisible();
-  await page.keyboard.press('Escape');
-
-  await page.getByRole('button',{name:'Open history',exact:true}).click();
-  await page.getByRole('button',{name:'Edit',exact:true}).first().click();
-  const dialog=page.getByRole('dialog',{name:'Edit body record'});
-  const estimate=dialog.getByRole('button',{name:'Estimate body fat',exact:true});
-  await expect(estimate).toBeEnabled();
-  const request=page.waitForRequest('**/api/body-records/body-fat-estimate');
-  await estimate.click();
-  const body=(await request).postDataJSON();
-  expect(body.photos).toEqual([{angle:'front',photoId:'body-newest-front'},{angle:'side',photoId:'body-newest-side'},{angle:'back',photoId:'body-newest-back'}]);
-  expect(body.measurements).toEqual({neckCm:37.5,waistCm:81,hipsCm:96});
-  await expect(dialog.getByRole('heading',{name:'AI estimate: 17.5%'})).toBeFocused();
-  await expect(dialog.getByText('Likely 15.5–19.5% · Medium confidence',{exact:true})).toBeVisible();
-  await expect(dialog.getByLabel('Body fat (%)',{exact:true})).toHaveValue('18.5');
-  await dialog.getByRole('button',{name:'Use 17.5%',exact:true}).click();
-  await expect(dialog.getByLabel('Body fat (%)',{exact:true})).toHaveValue('17.5');
-  await expect(dialog.getByRole('button',{name:'Choose body fat method'})).toHaveText('AI photo estimate');
-  await dialog.getByRole('button',{name:'Choose body fat method'}).click();
-  await page.getByRole('option',{name:'DEXA',exact:true}).click();
-  await expect(dialog.getByRole('button',{name:'Choose body fat method'})).toHaveText('DEXA');
-  await dialog.getByLabel('Waist (cm)',{exact:true}).fill('80');
-  await expect(dialog.getByText(/Based on earlier data/)).toBeVisible();
-});
-
-test('AI body-fat estimate errors stay beside the action and keep manual entry available',async({page})=>{
-  await page.route('**/api/body-records/body-fat-estimate',route=>route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({message:'The photos could not be assessed. Use clear, well-lit front, side, and back photos.'})}));
+test('body fat is one number the person types',async({page})=>{
   await openNewestRecord(page);
   await page.getByRole('button',{name:'Edit record',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Edit body record'});
-  await dialog.getByRole('button',{name:'Estimate body fat',exact:true}).click();
-  await expect(dialog.getByRole('alert')).toContainText('The photos could not be assessed.');
-  await dialog.getByLabel('Body fat (%)',{exact:true}).fill('19');
-  await expect(dialog.getByLabel('Body fat (%)',{exact:true})).toHaveValue('19');
+  const field=dialog.getByLabel('Body fat (%)',{exact:true});
+  await expect(field).toHaveValue('18.5');
+  await expect(dialog.getByRole('button',{name:/method|estimate/i})).toHaveCount(0);
+  await field.fill('19');
+  const saved=page.waitForRequest(request=>request.method()==='POST'&&/\/api\/body-records\/[^/]+$/.test(new URL(request.url()).pathname));
+  await dialog.getByRole('button',{name:'Save body record',exact:true}).click();
+  const {data}=(await saved).postDataJSON();
+  expect(data.measurements).toEqual({bodyFatPercent:19});
+  expect(data).not.toHaveProperty('bodyFatMethod');
 });
 
 test('changing only a weight-snapshot omission requires dirty dismissal confirmation',async({page})=>{

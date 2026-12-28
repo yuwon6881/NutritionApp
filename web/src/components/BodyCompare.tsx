@@ -9,7 +9,7 @@ import {SkeletonBlock,SkeletonRegion} from './ui/Skeleton';
 import {displayWeight,signedWeight,weightLabel} from '../lib/units';
 import {signedChange} from '../lib/bodyHighlights';
 import {number,readableDate} from '../lib/format';
-import {angleLabel,angles,bodyFatMethods,circumferenceUnitFor,measurementGroups,measurementLabel,photoContentUrl} from '../lib/bodyMeasurements';
+import {angleLabel,angles,circumferenceUnitFor,measurementGroups,measurementLabel,photoContentUrl} from '../lib/bodyMeasurements';
 import {CompareOverlay} from './CompareOverlay';
 import {CompareRecordPicker} from './body/CompareRecordPicker';
 import {windowTier} from '../lib/breakpoints';
@@ -84,8 +84,7 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
 
   const scaleDiff=presentRecord.weightContext.scaleKg!=null&&pastRecord.weightContext.scaleKg!=null?presentRecord.weightContext.scaleKg-pastRecord.weightContext.scaleKg:null;
   const trendDiff=presentRecord.weightContext.trendKg!=null&&pastRecord.weightContext.trendKg!=null?presentRecord.weightContext.trendKg-pastRecord.weightContext.trendKg:null;
-  const sameMethod=(presentRecord.bodyFatMethod??null)===(pastRecord.bodyFatMethod??null);
-  const bfDiff=sameMethod&&presentRecord.measurements.bodyFatPercent!=null&&pastRecord.measurements.bodyFatPercent!=null?presentRecord.measurements.bodyFatPercent-pastRecord.measurements.bodyFatPercent:null;
+  const bfDiff=presentRecord.measurements.bodyFatPercent!=null&&pastRecord.measurements.bodyFatPercent!=null?presentRecord.measurements.bodyFatPercent-pastRecord.measurements.bodyFatPercent:null;
 
   const formatLength=(cm:number|null)=>cm==null?'—':number(unit==='in'?cm/2.54:cm,1)+' '+unit;
   const formatDelta=(key:BodyMeasurementKey)=>{
@@ -95,9 +94,7 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
   };
   const formatBodyFat=(record:BodyRecord)=>{
     const percent=record.measurements.bodyFatPercent;
-    if(percent==null)return '—';
-    const method=record.bodyFatMethod;
-    return number(percent,1)+'%'+(method?' · '+bodyFatMethods[method]:'');
+    return percent==null?'—':number(percent,1)+'%';
   };
   const weight=(kg:number|null)=>kg!=null?displayWeight(kg,weightUnit,1)+' '+weightLabel(weightUnit):'—';
 

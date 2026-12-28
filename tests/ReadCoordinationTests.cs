@@ -11,18 +11,35 @@ public sealed class ReadCoordinationTests
     {
         var user = new AppUser {Id=Guid.NewGuid(),Revision=1};
         var day = new DateOnly(2026,9,28);
-        var tag = ReadValidators.Bootstrap(user,day,0,0,false,false);
-        Assert.NotEqual(tag,ReadValidators.Bootstrap(user,day.AddDays(1),0,0,false,false));
-        Assert.NotEqual(tag,ReadValidators.Bootstrap(user,day,1,0,false,false));
-        Assert.NotEqual(tag,ReadValidators.Bootstrap(user,day,0,1,false,false));
+        var tag = ReadValidators.Bootstrap(user,day,false,false);
+        Assert.Equal(tag,ReadValidators.Bootstrap(user,day,false,false));
+        Assert.NotEqual(tag,ReadValidators.Bootstrap(user,day.AddDays(1),false,false));
+        Assert.NotEqual(tag,ReadValidators.Bootstrap(user,day,true,false));
+        Assert.NotEqual(ReadValidators.Bootstrap(user,day,true,false),ReadValidators.Bootstrap(user,day,true,true));
+        Assert.NotEqual(tag,ReadValidators.Bootstrap(new AppUser {Id=user.Id,Revision=1,DisplayName="Renamed"},day,false,false));
         user.FoodRevision++;
-        Assert.NotEqual(tag,ReadValidators.Bootstrap(user,day,0,0,false,false));
+        Assert.NotEqual(tag,ReadValidators.Bootstrap(user,day,false,false));
         var progress = ReadValidators.Progress(user,"month",day);
         Assert.StartsWith("\"progress:v3:",progress);
         Assert.NotEqual(progress,ReadValidators.Progress(user,"year",day));
         Assert.NotEqual(progress,ReadValidators.Progress(user,"month",day.AddDays(1)));
         user.Id = Guid.NewGuid();
         Assert.NotEqual(progress,ReadValidators.Progress(user,"month",day));
+    }
+
+    [Fact]
+    public void A_validator_weakened_by_a_compressing_proxy_still_matches()
+    {
+        var tag = ReadValidators.Bootstrap(new AppUser {Id=Guid.NewGuid()},new DateOnly(2026,9,28),false,false);
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        Assert.False(ReadValidators.Matches(http.Request,tag));
+        foreach(var sent in new[] {tag,"W/"+tag,"\"other\", W/"+tag})
+        {
+            http.Request.Headers.IfNoneMatch = sent;
+            Assert.True(ReadValidators.Matches(http.Request,tag));
+        }
+        http.Request.Headers.IfNoneMatch = "\"other\"";
+        Assert.False(ReadValidators.Matches(http.Request,tag));
     }
 
     [Fact]

@@ -25,7 +25,6 @@ import {Today} from './components/Today';
 import {OpeningDiary} from './components/OpeningDiary';
 import {useOnlineStatus} from './components/ui/useOnlineStatus';
 import {DetailPage,isDetail,preloadDetails,type Detail} from './components/dashboard/DetailPage';
-import {FoodDiary} from './components/FoodDiary';
 import {ConflictReview} from './components/dashboard/ConflictReview';
 import {useAutomaticMissedDays} from './useAutomaticMissedDays';
 import {MotionScene,SelectionIndicator} from './components/ui/Motion';
@@ -52,11 +51,12 @@ import {unitsFor} from './lib/units';
 
 const PWA_SHARE_READY='nutrition-pwa-share-ready';
 
-// Dashboard and Food Log stay in the first bundle; the other views load on first visit and are precached for offline use.
+// The Dashboard is in the first bundle; the other views are fetched while it is idle and precached for offline use.
 const WeightEntryDialog=lazy(()=>import('./components/WeightEntryDialog').then(module=>({default:module.WeightEntryDialog})));
 const CopyDayDialog=lazy(()=>import('./components/CopyDayDialog').then(module=>({default:module.CopyDayDialog})));
 const FoodScanInbox=lazyCard({name:'FoodScanInbox',load:()=>import('./components/FoodScanInbox').then(module=>module.FoodScanInbox)});
 const IncomingPhoto=lazy(()=>import('./components/IncomingPhoto').then(module=>({default:module.IncomingPhoto})));
+const FoodDiary=lazyCard({name:'FoodDiary',title:'Food Log',outline:<PageSkeleton page="food" label="Opening Food Log…"/>,load:()=>import('./components/FoodDiary').then(module=>module.FoodDiary)});
 const Coach=lazyCard({name:'Coach',title:'Coach',outline:<PageSkeleton page="coach" label="Opening Coach…"/>,load:()=>import('./components/Coach').then(module=>module.Coach)});
 const BodyPhotos=lazyCard({name:'PhysiquePhotos',title:'Body',outline:<PageSkeleton page="detail" label="Opening Body…"/>,load:()=>import('./components/PhysiquePhotos').then(module=>module.PhysiquePhotos)});
 const Settings=lazy(()=>import('./components/Settings').then(module=>({default:module.Settings})));
@@ -94,7 +94,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   if(foodOpen)foodMounted.current=true;
   useEffect(()=>{
     if(!store.state)return;
-    const warm=()=>{preloadDetails();BodyPhotos.preload();Coach.preload();void loadLogFood().catch(()=>{});void warmAiAssistant().catch(()=>{});};
+    const warm=()=>{FoodDiary.preload();preloadDetails();BodyPhotos.preload();Coach.preload();void loadLogFood().catch(()=>{});void warmAiAssistant().catch(()=>{});};
     if(typeof window.requestIdleCallback==='function'){const id=window.requestIdleCallback(warm,{timeout:4000});return()=>window.cancelIdleCallback(id);}
     const timer=window.setTimeout(warm,2000);
     return()=>window.clearTimeout(timer);

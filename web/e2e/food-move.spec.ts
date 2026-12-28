@@ -294,8 +294,12 @@ test('an app left open past local midnight opens the Food Log on the new day',as
   }});
   expect(logged.ok(),await logged.text()).toBeTruthy();
   await page.clock.install();
+  const foodLog=page.waitForResponse(response=>/\/FoodDiary[-.]/.test(response.url()));
   await page.goto('/');
   await expect(page.getByRole('button',{name:/^Last 7 days: /})).toBeVisible();
+  // On a first visit the offline copy may still be downloading, so the Food Log's code has to be in before the connection goes.
+  await foodLog;
+  await page.waitForLoadState('networkidle');
   await context.setOffline(true);
   await page.clock.fastForward(24*60*60*1000);
   // The store advances its calendar date on a ten-second tick; navigation must use that live day, not the one the app opened on.

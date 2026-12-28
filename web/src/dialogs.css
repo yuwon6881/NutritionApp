@@ -54,8 +54,7 @@
 .modal-actions > .button.destructive:first-child:not(:last-child) { margin-inline-end: auto; }
 /* With the on-screen keyboard up the row returns to the flow, so it never covers the focused field. */
 html[data-keyboard='open'] .modal-actions { position: static; }
-/* Rows of buttons that belong to a card or a page, not to the dialog's edge. */
-.modal-actions.body-fat-estimate-actions { position: static; margin: 4px 0 0; padding: 0; border: 0; background: transparent; }
+/* A row of buttons that belongs to a page, not to a dialog's edge. */
 .body-history-panel .modal-actions { position: static; margin: 24px 0 0; padding: 16px 0 0; border-top-color: var(--border); background: transparent; }
 
 /* Confirmations: mark, question, two answers. The answer that destroys is the filled one. */

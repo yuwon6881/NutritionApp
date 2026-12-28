@@ -66,7 +66,7 @@ public sealed class ExportServiceTests : IAsyncLifetime
         Assert.Contains("barcode",foodsCsv,StringComparison.Ordinal);
         Assert.Contains("9551234567890",foodsCsv,StringComparison.Ordinal);
         var readme=await Read(archive,"README.txt");
-        Assert.Contains("csvSchemaVersion=7",readme,StringComparison.Ordinal);
+        Assert.Contains("csvSchemaVersion=8",readme,StringComparison.Ordinal);
         var bodyCsv=await Read(archive,"body-records.csv");
         Assert.Contains("waist_cm",bodyCsv,StringComparison.Ordinal);
         Assert.Contains("82",bodyCsv,StringComparison.Ordinal);

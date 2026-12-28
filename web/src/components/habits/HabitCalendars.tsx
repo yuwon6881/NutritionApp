@@ -10,8 +10,8 @@ const FOOD_LABELS:Record<FoodCalendarStatus,string>={
   logged:'Food logged',
   fasting:'Fasting day',
   not_logged:'Marked as not logging',
-  open:'Today, nothing logged yet',
-  missing:'Nothing logged',
+  open:'Today',
+  missing:'No food',
   before:'Before your first log',
   unknown:'Not stored on this device',
   future:'Upcoming',
@@ -29,7 +29,7 @@ const FOOD_LEGEND:HabitLegendItem[]=[
   {status:'logged',label:'Logged'},
   {status:'fasting',label:'Fasting'},
   {status:'not_logged',label:'Not logging'},
-  {status:'missing',label:'Nothing logged'},
+  {status:'missing',label:'No food'},
   {status:'unknown',label:'Not on this device'},
 ];
 

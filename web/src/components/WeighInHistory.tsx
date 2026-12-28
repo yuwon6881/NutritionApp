@@ -93,7 +93,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
         {hasHidden?<Button variant="secondary" aria-expanded={showAll} disabled={history.loading} onClick={showMore}><span>Show more</span><ChevronDown size={15} className="disclosure-chevron disclosure-chevron-static" aria-hidden="true"/></Button>
           :<Button variant="secondary" aria-expanded={showAll} onClick={()=>setShowAll(false)}><span>Show fewer</span><ChevronDown size={15} className="disclosure-chevron disclosure-chevron-static is-open" aria-hidden="true"/></Button>}
       </div>}</>
-      :<EmptyState title={summary.weight.previous?'No weigh-ins in this period':'Nothing here yet'} description={summary.weight.previous?'Pick a longer period or add one.':'Your weigh-ins are listed here.'} action={onLogWeight&&<Button variant="secondary" onClick={event=>onLogWeight(event.currentTarget)}>Add weigh-in</Button>}/>}
+      :<EmptyState title={summary.weight.previous?'No weigh-ins in this period':'No weigh-ins'} description={summary.weight.previous?'Pick a longer period or add one.':'Your weigh-ins are listed here.'} action={onLogWeight&&<Button variant="secondary" onClick={event=>onLogWeight(event.currentTarget)}>Add weigh-in</Button>}/>}
     </section>
     <ActionSheet isOpen={menuOpen} onClose={()=>setMenuOpen(false)} restoreFocus={menuTarget?.trigger} title="Weigh-in" subtitle={menuTarget?[readoutDate(menuTarget.weight.date),weightContextLabel(menuTarget.weight.context)].filter(Boolean).join(' · '):undefined} options={menuOptions}/>
   </>;

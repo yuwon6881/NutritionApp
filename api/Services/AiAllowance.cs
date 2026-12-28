@@ -3,8 +3,7 @@ using Nutrition.Api.Data;
 
 namespace Nutrition.Api.Services;
 
-/// One AI allowance for every paid provider call: records request and token accounting
-/// shared by food scans and body-fat estimates.
+/// Records request and token accounting for paid food estimates.
 public static class AiAllowance
 {
     /// Counts one request against today's usage. The caller must hold the global MutationLock.
@@ -14,16 +13,6 @@ public static class AiAllowance
         var usage=await db.Usage.SingleOrDefaultAsync(u=>u.Date==day,ct)??new AiUsage {UserId=db.CurrentUser!.Value,Date=day};
         if(db.Entry(usage).State==EntityState.Detached)db.Usage.Add(usage);
         usage.Requests++;
-        return day;
-    }
-
-    /// Reserves and commits one request in its own transaction.
-    public static async Task<DateOnly> Reserve(AppDb db,CancellationToken ct)
-    {
-        await using var gate=await MutationLock.Acquire(db,null,ct);
-        var day=await ReserveUnderLock(db,ct);
-        await db.SaveChangesAsync(ct);
-        await gate.Commit(ct);
         return day;
     }
 

@@ -13,12 +13,14 @@ internal static class GoalHistoryRead
         AppDb db, IReadOnlyList<AcceptedPlan> orderedPlans, CancellationToken ct)
     {
         if (orderedPlans.Count == 0) return [];
+        return Build(orderedPlans, await db.PhaseDecisions.AsNoTracking().ToListAsync(ct));
+    }
 
-        var completed = await db.PhaseDecisions.AsNoTracking()
-            .Where(decision => !decision.Deleted && decision.Decision == "completed")
+    public static IReadOnlyList<GoalHistorySnapshot> Build(IReadOnlyList<AcceptedPlan> orderedPlans, IEnumerable<PhaseDecision> decisions)
+    {
+        var completed = decisions.Where(decision => !decision.Deleted && decision.Decision == "completed")
             .GroupBy(decision => decision.ProfileRevision)
-            .Select(group => new { Revision = group.Key, Date = group.Min(decision => decision.Date) })
-            .ToDictionaryAsync(decision => decision.Revision, decision => (DateOnly?)decision.Date, ct);
+            .ToDictionary(group => group.Key, group => (DateOnly?)group.Min(decision => decision.Date));
 
         return orderedPlans.Where(plan => !plan.Deleted).Select(plan =>
         {

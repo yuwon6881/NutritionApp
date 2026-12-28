@@ -107,11 +107,7 @@ public sealed class DeploymentContractTests
         Assert.Equal(Nutrition.Api.Services.PhotoService.MaxPhotosPerSet, angles.Length);
         var set = new Nutrition.Api.Services.PhotoSetInput(Guid.NewGuid(), new DateOnly(2026, 11, 18),
             angles.Select(angle => new Nutrition.Api.Services.PhotoPart(Guid.NewGuid(), angle, image)).ToList(), Guid.NewGuid(), long.MaxValue);
-        var estimate = new Nutrition.Api.Services.BodyFatEstimateInput(new DateOnly(2026, 11, 18),
-            angles.Select(angle => new Nutrition.Api.Services.BodyFatEstimatePhoto(angle, null, image)).ToList(),
-            new Dictionary<string, double?> { ["waist"] = 80.5, ["hips"] = 95.25, ["chest"] = 101, ["neck"] = 38 });
-        foreach (var request in new object[] { set, estimate })
-            Assert.True(System.Text.Encoding.UTF8.GetByteCount(Nutrition.Api.Services.Json.Write(request)) <= Nutrition.Api.Services.PhotoService.MaxRequestBodyBytes);
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(Nutrition.Api.Services.Json.Write(set)) <= Nutrition.Api.Services.PhotoService.MaxRequestBodyBytes);
         Assert.Contains("MaxRequestBodySize=PhotoService.MaxRequestBodyBytes", File.ReadAllText(Path.Combine(RepositoryRoot(), "api", "Program.cs")));
     }
 

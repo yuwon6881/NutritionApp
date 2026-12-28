@@ -22,13 +22,13 @@ function unit(key:WeekNutrient,energyUnit:EnergyUnit){
 /** What the figures cannot say about the chosen day: why they are missing, or why calories have no target yet. */
 function dayNote(day:WeekDay,checkInDue:boolean,current:string){
   if(day.status==='unknown')return 'Not on this device';
-  if(day.status==='missing')return 'Nothing logged';
+  if(day.status==='missing')return 'No food';
   return checkInDue&&day.date>=current?'Calorie target after check-in':'';
 }
 
 function dayStatusText(day:WeekDay){
   if(day.status==='unknown')return 'not stored on this device';
-  if(day.status==='missing')return 'nothing logged';
+  if(day.status==='missing')return 'no food';
   return '';
 }
 

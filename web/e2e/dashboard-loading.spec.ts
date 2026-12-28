@@ -10,7 +10,7 @@ const daysAgo=(offset:number)=>{const day=new Date(`${todayInTestZone()}T12:00:0
 const steps={status:'connected',connectedAt:'2026-01-01T00:00:00Z',lastSyncedAt:'2026-01-01T00:00:00Z',freshness:'fresh',
   days:Array.from({length:30},(_,index)=>({date:daysAgo(29-index),count:6000+index*100}))};
 const measured={records:[0,14].map((age,index)=>({id:`00000000-0000-4000-8000-00000000000${index+1}`,revision:1,deleted:false,date:daysAgo(age),
-  measurements:{bodyFatPercent:18+index,waistCm:80+index,hipsCm:95+index},bodyFatMethod:'tape',photos:[],weightContext:null})),nextCursor:null,hasMore:false};
+  measurements:{bodyFatPercent:18+index,waistCm:80+index,hipsCm:95+index},photos:[],weightContext:null})),nextCursor:null,hasMore:false};
 
 test.beforeAll(async({request})=>{
   session=await seedMobileUser(request,'dashboard-loading',[{name:'Chicken bowl',time:'12:30',calories:640,protein:46,carbs:68,fat:18}]);
@@ -44,7 +44,7 @@ for(const width of [390,1440])test(`the tiles keep their size while their figure
   await expect(activity.locator('.glance-bars > [data-status="waiting"]')).toHaveCount(7);
   await expect(page.getByRole('button',{name:'Trend weight: loading. Open details',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Body measurements and photos: loading. Open details',exact:true})).toBeVisible();
-  await expect(page.locator('.glance')).not.toContainText(/Not connected|Not available|Nothing measured/);
+  await expect(page.locator('.glance')).not.toContainText(/Not connected|Not available|No measurements/);
   const waiting=await heights(page);
   release();
   await expect(page.getByRole('button',{name:/^Steps today: [\d,]+\. Open details$/})).toBeVisible();
@@ -89,7 +89,7 @@ test('nothing yet, and nothing reachable, are said apart from loading',async({pa
   }))();
   await page.goto('/');
   await expect(page.getByRole('button',{name:'Steps today: no steps yet. Open details',exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Body measurements and photos: nothing measured yet. Open details',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Body measurements and photos: no measurements. Open details',exact:true})).toBeVisible();
   await page.unrouteAll();
   (await hold(page,{steps:route=>route.abort('connectionfailed'),body:route=>route.abort('connectionfailed')}))();
   await page.goto('/');

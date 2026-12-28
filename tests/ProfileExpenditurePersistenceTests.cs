@@ -86,7 +86,7 @@ public sealed class ProfileExpenditurePersistenceTests
     }
 
     [Fact]
-    public async Task A_partial_rebuild_leaves_the_whole_window_on_the_current_revision()
+    public async Task A_partial_rebuild_leaves_a_window_that_needs_no_further_rebuild()
     {
         await using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
@@ -108,9 +108,12 @@ public sealed class ProfileExpenditurePersistenceTests
             JsonSerializer.SerializeToElement(new { date = today.AddDays(-1), name = "Rice", calories = 500, quantity = 1, unit = "serving" }, Json.Options)), default);
 
         // Read straight from the table: EnsureThroughToday would hide a stale window by rebuilding it.
-        var rows = await db.ExpenditureEstimates.AsNoTracking().ToListAsync();
+        var rows = await db.ExpenditureEstimates.AsNoTracking().OrderBy(row => row.Date).ToListAsync();
         Assert.Equal(ExpenditureTrajectoryService.BackfillDays, rows.Count);
-        Assert.All(rows, row => Assert.Equal(revision, row.SourceRevision));
+        Assert.All(rows.Where(row => row.Date >= today.AddDays(-1)), row => Assert.Equal(revision, row.SourceRevision));
+        var stamps = rows.Select(row => row.SourceRevision).ToArray();
+        await trajectory.EnsureThroughToday(default);
+        Assert.Equal(stamps, await db.ExpenditureEstimates.AsNoTracking().OrderBy(row => row.Date).Select(row => row.SourceRevision).ToArrayAsync());
     }
 
     [Fact]

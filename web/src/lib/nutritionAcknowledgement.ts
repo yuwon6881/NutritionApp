@@ -2,12 +2,15 @@ import type {LocalData,Mutation,SyncAcknowledgement,AppState} from '../types';
 import {acknowledgeState} from './acknowledgeState';
 import {rebaseAfterOwnWrite} from './projection';
 import {projectProgressWeightSummary} from './progress';
+import {settlesLocally} from './settledWrite';
 
 function canonicalState(state:AppState,canonical:SyncAcknowledgement|undefined,previous:AppState):AppState{
   // Compare with confirmed state before the optimistic acknowledgement stamps its revision.
   const next={...state};
   const days=canonical?.days?.filter(saved=>!previous.days.some(row=>row.date===saved.date&&row.revision>saved.revision));
   const weights=canonical?.weights?.filter(saved=>!previous.weights.some(row=>(row.id===saved.id||row.date===saved.date)&&row.revision>saved.revision));
+  const entries=new Map(canonical?.entries?.filter(saved=>!previous.entries.some(row=>row.id===saved.id&&row.revision>saved.revision)).map(saved=>[saved.id,saved]));
+  if(entries.size)next.entries=state.entries.map(row=>entries.get(row.id)??row);
   if(days)next.days=[...state.days.filter(row=>!days.some(saved=>saved.date===row.date)),...days];
   if(weights)next.weights=[...state.weights.filter(row=>!weights.some(saved=>saved.id===row.id||saved.date===row.date)),...weights];
   return next;
@@ -46,5 +49,7 @@ export function acknowledgeLocalWrite(current:LocalData,op:Mutation,revision:num
       return [period,{...summary,weight:weight??summary.weight,awaitingSynchronization:true}];
     }))
     : current.progress;
-  return {...current,state,queue,history,progress,foodsLoaded:op.kind==='food'?true:current.foodsLoaded};
+  // Without a validator the next refresh reads the account in full.
+  const bootstrapEtag=canonical&&current.bootstrapEtag&&settlesLocally(current.state,op,canonical)?canonical.bootstrapEtag!:undefined;
+  return {...current,state,queue,history,progress,bootstrapEtag,foodsLoaded:op.kind==='food'?true:current.foodsLoaded};
 }

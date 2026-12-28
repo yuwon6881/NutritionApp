@@ -57,7 +57,9 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     await page.setViewportSize({width,height:900});
 
     await page.route('**/api/bootstrap',async route=>{
-      const response=await route.fetch();
+      const headers={...route.request().headers()};
+      delete headers['if-none-match'];
+      const response=await route.fetch({headers});
       await route.fulfill({response,json:{...await response.json(),workoutConnected:true}});
     });
     const stepDays=Array.from({length:30},(_,i)=>({date:daysAgo(29-i),count:5200+i*180}));

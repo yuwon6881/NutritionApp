@@ -61,7 +61,7 @@ test('the weight band follows the accepted maintenance target',async({page,conte
 });
 
 test('a past gallery photo displays the same record’s measurements',async({page})=>{
-  await mockBodyRecords(page,null);
+  await mockBodyRecords(page);
   const records=bodyRecords.filter(record=>record.photos.length).map((record,index)=>index===2?{...record,measurements:{}}:record);
   await page.route(/\/api\/body-records\?.*photosOnly=true/,route=>route.fulfill({json:{records,nextCursor:null,hasMore:false}}));
   const sampleImage=process.env.NUTRITION_PREVIEW_PHOTO;

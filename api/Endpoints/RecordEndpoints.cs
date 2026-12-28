@@ -65,7 +65,7 @@ public static class RecordEndpoints
             var google = user.Google ?? 0;
             var localDay = ProfileClock.Today(user.ProfileJson);
             var etag = $"\"revisions:{user.Id:N}:{user.Revision}:{user.ProfileRevision}:{user.CoachingSettingsRevision}:{user.TrajectoryRevision}:{user.FoodRevision}:{user.DiaryRevision}:{user.BodyRevision}:{training}:{google}:{localDay:yyyy-MM-dd}\"";
-            if (http.Request.Headers.IfNoneMatch == etag)
+            if (ReadValidators.Matches(http.Request, etag))
             {
                 http.Response.Headers.ETag = etag;
                 return Results.StatusCode(StatusCodes.Status304NotModified);
@@ -105,7 +105,7 @@ public static class RecordEndpoints
             // Diary reads depend on diary mutations and the local day. Profile,
             // food, or training changes do not invalidate an unchanged historical range.
             var etag = $"\"diary:{user.Id:N}:{user.DiaryRevision}:{startDate:yyyy-MM-dd}:{endDate:yyyy-MM-dd}:{today:yyyy-MM-dd}\"";
-            if (http.Request.Headers.IfNoneMatch == etag)
+            if (ReadValidators.Matches(http.Request, etag))
             {
                 http.Response.Headers.ETag = etag;
                 return Results.StatusCode(StatusCodes.Status304NotModified);
@@ -128,7 +128,7 @@ public static class RecordEndpoints
         {
             var user = await db.Users.SingleAsync(u => u.Id == db.CurrentUser, ct);
             var etag = $"\"foods:{user.Id:N}:{user.FoodRevision}\"";
-            if (http.Request.Headers.IfNoneMatch == etag)
+            if (ReadValidators.Matches(http.Request, etag))
             {
                 http.Response.Headers.ETag = etag;
                 return Results.StatusCode(StatusCodes.Status304NotModified);
@@ -216,10 +216,10 @@ public static class RecordEndpoints
             var normalized=ProgressSummaryService.NormalizePeriod(period,requireKnown:true);
             var day=ProfileClock.Today(user.ProfileJson);
             if (PersonalApiTokenEndpoints.HasPersonalBearer(http.Request))
-                return Results.Ok(PublicProgress(await progress.Get(normalized,ct)));
+                return Results.Ok(PublicProgress(await progress.Get(normalized,ct,user)));
             var etag=ReadValidators.Progress(user,normalized,day);
-            if(http.Request.Headers.IfNoneMatch==etag){http.Response.Headers.ETag=etag;return Results.StatusCode(304);}
-            var summary=await progress.Get(normalized,ct);
+            if(ReadValidators.Matches(http.Request,etag)){http.Response.Headers.ETag=etag;return Results.StatusCode(304);}
+            var summary=await progress.Get(normalized,ct,user);
             var finalRevision=await db.Users.AsNoTracking().Where(u=>u.Id==user.Id).Select(u=>u.Revision).SingleAsync(ct);
             if(summary.Revision==user.Revision&&finalRevision==user.Revision)http.Response.Headers.ETag=etag;
             return Results.Ok(summary);
@@ -236,13 +236,13 @@ public static class RecordEndpoints
         }).RequireRateLimiting("progress").AllowPersonalToken();
         app.MapPost("/api/sync",async(Mutation mutation,SyncService sync,AppDb db,IServiceScopeFactory scopes,ILogger<SyncService> logger,HttpContext http,CancellationToken ct)=>
         {
-            var revision=await sync.Apply(mutation,ct);
+            var result=await sync.Write(mutation,ct);
             // The committed change owns durable work; capable clients dispatch a coalesced pass.
             if(mutation.Kind is "weight" or "weight_move" or "entry") await IntegrationDispatch.AfterCommit(http,
                 () => mutation.Kind is "weight" or "weight_move" ? db.GoogleHealthWeightSyncWork.AsNoTracking().AnyAsync(work => GoogleHealthSyncLeases.Claimable.Contains(work.ProcessingState), ct)
                     : db.GoogleHealthNutritionSyncWork.AsNoTracking().AnyAsync(work => GoogleHealthSyncLeases.Claimable.Contains(work.ProcessingState), ct),
                 () => GoogleHealthOutboundSync.FlushForActiveUserAsync(scopes,db.CurrentUser,logger,ct));
-            return Results.Ok(await SyncWriteResults.Read(db,mutation,revision,ct));
+            return Results.Ok(result);
         });
         app.MapGet("/api/coach/preview",async(CoachingService coach,CancellationToken ct)=>await coach.Preview(ct)).RequireRateLimiting("coaching");
         app.MapPost("/api/coach/accept",async(AcceptInput input,CoachingService coach,CancellationToken ct)=>await coach.Accept(input.Id,input.Revision,ct));
@@ -281,12 +281,14 @@ public static class RecordEndpoints
         // answers an unchanged browser read with no Workout call; an older cache falls through to
         // WorkoutSummaryService for revalidation.
         var force = http.Request.Query["force"] == "true";
-        var ifNoneMatch = http.Request.Headers.IfNoneMatch.ToString();
-        if (!force && ifNoneMatch.Length > 0 && cached?.LastSuccessAt >= DateTime.UtcNow.AddMinutes(-15)
-            && ifNoneMatch == await TrainingEtag(db, user.Id, cached.Revision, start, end, ct))
+        if (!force && http.Request.Headers.IfNoneMatch.Count > 0 && cached?.LastSuccessAt >= DateTime.UtcNow.AddMinutes(-15))
         {
-            http.Response.Headers.ETag = ifNoneMatch;
-            return Results.StatusCode(StatusCodes.Status304NotModified);
+            var etag = await TrainingEtag(db, user.Id, cached.Revision, start, end, ct);
+            if (ReadValidators.Matches(http.Request, etag))
+            {
+                http.Response.Headers.ETag = etag;
+                return Results.StatusCode(StatusCodes.Status304NotModified);
+            }
         }
         var trainingSummary = await training.Get(start, end, profile?.TimeZone, ct, WorkoutSummaryService.RefreshDeadline, cacheOnly: cacheOnly == true);
         var workoutConnected = await training.IsConnected(ct);

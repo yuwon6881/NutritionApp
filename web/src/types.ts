@@ -60,13 +60,12 @@ export type PhysiquePhotoDraft={id:string;angle:PhysiqueAngle;imageBase64:string
 export type PhysiqueDraft={id:string;versionId?:string;date:string;photos:PhysiquePhotoDraft[];error?:string;retryAt?:number};
 export type PhysiquePhoto={id:string;setId:string;date:string;angle:PhysiqueAngle;bytes:number;status:string;generation?:string|null};
 export type BodyMeasurementKey='neckCm'|'shouldersCm'|'chestCm'|'waistCm'|'hipsCm'|'leftBicepsCm'|'rightBicepsCm'|'leftForearmCm'|'rightForearmCm'|'leftThighCm'|'rightThighCm'|'leftCalfCm'|'rightCalfCm'|'bodyFatPercent';
-export type BodyFatMethod='scale'|'calipers'|'dexa'|'tape'|'photo_estimate'|'other';
 export type BodyMeasurements=Record<BodyMeasurementKey,number|null>;
 export type BodyWeightContext={scaleKg:number|null;scaleDate:string|null;trendKg:number|null;trendDate:string|null;capturedAt:string|null;calculationVersion:string|null;provenance:string};
 export type BodyPhotoIntent=PhysiquePhotoDraft;
-export type BodyRecord={id:string;date:string;creationOrder:number;revision:number;deleted:boolean;created:string;updated:string;measurements:BodyMeasurements;bodyFatMethod?:BodyFatMethod|null;weightContext:BodyWeightContext;photos:PhysiquePhoto[]};
+export type BodyRecord={id:string;date:string;creationOrder:number;revision:number;deleted:boolean;created:string;updated:string;measurements:BodyMeasurements;weightContext:BodyWeightContext;photos:PhysiquePhoto[]};
 export type BodyPage={accountId:string;revision:number;configured:boolean;usedBytes:number;maxBytes:number;records:BodyRecord[];nextCursor:string|null;hasMore:boolean};
-export type BodyDraft={id:string;date:string;measurements:Partial<Record<BodyMeasurementKey,number|null>>;photos:BodyPhotoIntent[];bodyFatMethod?:BodyFatMethod|'';action?:'save'|'delete';removePhotoIds?:string[];photoSet?:boolean;deletePhotoIds?:string[];deleteMutationIds?:Record<string,string>;mutationId:string;photoMutationId?:string;weightContext?:BodyWeightContext;omitScale?:boolean;omitTrend?:boolean;expectedRevision:number;serverRevision?:number;error?:string;retryAt?:number;steps?:BodyDraftStep[]};
+export type BodyDraft={id:string;date:string;measurements:Partial<Record<BodyMeasurementKey,number|null>>;photos:BodyPhotoIntent[];action?:'save'|'delete';removePhotoIds?:string[];photoSet?:boolean;deletePhotoIds?:string[];deleteMutationIds?:Record<string,string>;mutationId:string;photoMutationId?:string;weightContext?:BodyWeightContext;omitScale?:boolean;omitTrend?:boolean;expectedRevision:number;serverRevision?:number;error?:string;retryAt?:number;steps?:BodyDraftStep[]};
 export type BodyDraftStep={path:string;input:unknown;revision?:number};
 export type ProgressPeriod='week'|'month'|'six-months'|'year'|'all';
 export type ProgressGrouping={weight:'daily';energy:'daily'|'weekly'|'monthly'};
@@ -79,7 +78,9 @@ export type ProgressEnergyStatistics={balanceDays?:number;days:number;loggedDays
 export type ProgressEstimatePoint=Pick<TrajectoryPoint,'date'|'revision'|'expenditure'|'suggestedCalories'|'holdReason'>;
 export type ProgressEnergySummary={statistics:ProgressEnergyStatistics;series:ProgressEnergyBucket[];estimates?:ProgressEstimatePoint[]};
 export type ProgressSummary={period:ProgressPeriod;start:string;end:string;revision:number;grouping:ProgressGrouping;weight:ProgressWeightSummary;energy:ProgressEnergySummary;awaitingSynchronization?:boolean};
-export type LocalData={state:AppState;queue:Mutation[];conflicts?:MutationConflict[];foodsLoaded?:boolean;photoDrafts?:PhysiqueDraft[];bodyDrafts?:BodyDraft[];history?:Record<string,AppState>;progress?:Record<string,ProgressSummary>};
+export type LocalData={state:AppState;queue:Mutation[];conflicts?:MutationConflict[];foodsLoaded?:boolean;photoDrafts?:PhysiqueDraft[];bodyDrafts?:BodyDraft[];history?:Record<string,AppState>;progress?:Record<string,ProgressSummary>;
+  /** The server's validator for `state`, kept with it so a launch re-reads the diary only when something changed. */
+  bootstrapEtag?:string};
 export const blankNutrients:Nutrients={name:'',calories:0,protein:null,fat:null,carbs:null,fiber:null,source:'manual'};
 
-export type SyncAcknowledgement={revision:number;days?:Day[]|null;weights?:Weight[]|null};
+export type SyncAcknowledgement={revision:number;days?:Day[]|null;weights?:Weight[]|null;entries?:Entry[]|null;bootstrapEtag?:string|null};

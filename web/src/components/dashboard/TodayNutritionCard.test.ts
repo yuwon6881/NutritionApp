@@ -166,15 +166,17 @@ describe('Today: what is left, or what is logged',()=>{
 
   it('never repeats the ring’s figure under it',()=>{
     const stats=(total:number,view:'remaining'|'current',target:number|null=2100)=>renderToStaticMarkup(
-      createElement(DayFigures,{total,target,energyUnit:'kcal',view,logged:total>0})
+      createElement(DayFigures,{total,target,energyUnit:'kcal',view})
     );
     // Nothing logged: the ring reads the target itself, and calls it that.
-    expect(stats(0,'remaining')).toContain('Nothing logged yet');
+    expect(stats(0,'remaining')).toContain('<dt>Logged</dt><dd>0</dd>');
     expect(stats(0,'remaining')).not.toContain('2,100');
     expect(renderToStaticMarkup(createElement(EnergyRing,{total:0,target:2100,energyUnit:'kcal',intro:false,view:'remaining'}))).toContain('>kcal target</text>');
     expect(stats(0,'current')).not.toContain('Left');
     expect(stats(0,'current')).toContain('<dt>Target</dt><dd>2,100</dd>');
     expect(stats(2220,'current')).toContain('<dt>Over</dt><dd>120</dd>');
+    // Twice the target: as much over as the target itself, and both still stand.
+    expect(stats(4200,'current')).toContain('<dt>Over</dt><dd>2,100</dd>');
     // While a check-in decides the target there is nothing to compare with.
     expect(stats(900,'remaining',null)).toBe('');
   });

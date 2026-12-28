@@ -52,7 +52,7 @@ export function TodayNutritionCard({store,entries,savedDay,total,targets,energyU
             <ArrowLeftRight size={15} aria-hidden="true"/>
           </Button>
         </div>
-        <DayFigures total={total} target={targets.calories} energyUnit={energyUnit} view={view} logged={entries.length>0}/>
+        <DayFigures total={total} target={targets.calories} energyUnit={energyUnit} view={view}/>
       </div>}
     <TodayMacros entries={entries} savedDay={savedDay} targets={targets} view={view}/>
   </section>;
