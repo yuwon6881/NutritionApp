@@ -207,27 +207,28 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
       const metrics=await row.evaluate(el=>{
         const label=el.querySelector<HTMLElement>('.food-time-label')!;
         const main=el.querySelector<HTMLElement>('.food-time-label-main')!;
-        const summary=el.querySelector<HTMLElement>('.food-time-summary')!;
+        const title=el.querySelector<HTMLElement>('.food-time-card-title-text')!;
         const dot=getComputedStyle(label,'::after');
         const labelRect=label.getBoundingClientRect();
         const mainRect=main.getBoundingClientRect();
-        const sumRect=summary.getBoundingClientRect();
+        const titleRect=title.getBoundingClientRect();
+        const titleLine=parseFloat(getComputedStyle(title).lineHeight);
         const lineHeight=parseFloat(getComputedStyle(label).lineHeight);
         const dotCenterY=labelRect.top+parseFloat(dot.top)+parseFloat(dot.height)/2;
         return {
           mainHeight:mainRect.height,
           lineHeight,
           mainCenterY:mainRect.top+mainRect.height/2,
-          sumCenterY:sumRect.top+sumRect.height/2,
+          titleCenterY:titleRect.top+titleLine/2,
           dotCenterY,
         };
       });
       expect(metrics.mainHeight).toBeLessThanOrEqual(metrics.lineHeight*1.35);
-      // Beside the rail the time, its dot and the totals share a line; on a phone the time heads them.
+      // Beside the rail the time, its dot and the first food's name share a line; on a phone the time heads it.
       if(width>=640){
         expect(Math.abs(metrics.mainCenterY-metrics.dotCenterY)).toBeLessThanOrEqual(4);
-        expect(Math.abs(metrics.mainCenterY-metrics.sumCenterY)).toBeLessThanOrEqual(4);
-      }else expect(metrics.sumCenterY).toBeGreaterThan(metrics.mainCenterY+8);
+        expect(Math.abs(metrics.mainCenterY-metrics.titleCenterY)).toBeLessThanOrEqual(4);
+      }else expect(metrics.titleCenterY).toBeGreaterThan(metrics.mainCenterY+8);
     }
     const macroMetrics=await row1106.locator('.food-time-card').first().evaluate(card=>{
       const macros=card.querySelector<HTMLElement>('.food-macro-summary')!;

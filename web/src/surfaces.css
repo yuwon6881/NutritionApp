@@ -15,10 +15,10 @@
 
 
 /* Type: display weight headings with tight tracking, quiet sentence-case section labels. */
-h1,h2,h3{font-weight:700;letter-spacing:-.03em}
+h1,h2,h3{font-weight:var(--bold-row);letter-spacing:-.03em}
 h1{line-height:1.12}
-h2{font-weight:680;letter-spacing:-.022em}
-.page-heading h1{font-weight:760;letter-spacing:-.035em}
+h2{font-weight:var(--bold-row);letter-spacing:-.022em}
+.page-heading h1{font-weight:var(--bold-lead);letter-spacing:-.035em}
 .eyebrow{text-transform:none!important;letter-spacing:-.005em!important;font-size:var(--text-md)!important;font-weight:620!important;color:var(--muted-foreground)}
 
 /* Cards: flat, one hairline, no lift. Only layers that float over the page (dialogs, the dock, popovers) cast a shadow. */
@@ -26,7 +26,7 @@ h2{font-weight:680;letter-spacing:-.022em}
 
 /* Buttons: flat, on the one control radius. */
 .button{border-radius:var(--radius-control);font-weight:620}
-.button.primary{font-weight:680;letter-spacing:-.005em}
+.button.primary{font-weight:var(--bold-row);letter-spacing:-.005em}
 .button.secondary{background:var(--card);border-color:var(--border)}
 :root[data-theme=dark] .button.secondary{background:var(--raised);border-color:transparent}
 
@@ -77,7 +77,7 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 @media(forced-colors:active){.check-row input[role=switch]{appearance:auto;-webkit-appearance:auto}}
 
 /* Figures: large numbers with small units, side by side between hairlines, with no box of their own (ui/Figure.tsx). */
-.figure{color:var(--ink-strong);font-weight:740;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.figure{color:var(--ink-strong);font-weight:var(--bold-lead);letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .figure small{margin-left:3px;color:var(--muted-foreground);font-size:var(--text-sm);font-weight:520;letter-spacing:0}
 .figure.is-words{letter-spacing:-.02em}
 .figure-row{min-width:0;container-type:inline-size;border-top:1px solid var(--border)}
@@ -90,7 +90,7 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 .figure-row .figure{font-size:clamp(1.125rem,6.4cqi,1.5rem)}
 /* Goal progress: the bar runs from start to target, so its two ends carry those weights. */
 .goal-summary{margin:0;padding:0;border:0}
-.goal-percent{padding:0;border:0;background:none;color:var(--ink-strong);font-size:var(--text-xl);font-weight:740;letter-spacing:-.03em}
+.goal-percent{padding:0;border:0;background:none;color:var(--ink-strong);font-size:var(--text-xl);font-weight:var(--bold-lead);letter-spacing:-.03em}
 .goal-summary progress{display:block;width:100%;height:10px;margin:14px 0 8px}
 .goal-ends{display:flex;justify-content:space-between;gap:12px}
 .goal-ends{margin:0 0 14px;font-size:var(--text-sm)}
@@ -106,7 +106,7 @@ progress::-moz-progress-bar{border-radius:999px}
 /* Energy ring: a heavy stroke with round caps, the logged figure as the hero number. */
 .energy-ring .ring-track{stroke-width:11}
 .energy-ring .ring-fill,.energy-ring .ring-pending{stroke-width:11;stroke-linecap:round}
-.energy-ring .ring-value{font-weight:760;letter-spacing:-.03em}
+.energy-ring .ring-value{font-weight:var(--bold-lead);letter-spacing:-.03em}
 
 /* Side navigation: its own quiet surface beside the canvas, with the current page as a tinted row. */
 .sidebar{background:var(--card);border-right-color:var(--border)}

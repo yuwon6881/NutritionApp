@@ -152,7 +152,6 @@ export function FoodTimeline({
               </Button>}
             </div>
           )}
-          {group.entries.length>0&&<FoodTimeSummary entries={group.entries} energyUnit={energyUnit}/>}
           {group.entries.map(entry=>{
             const dragProps=bindDrag(entry);
             return <FoodTimeCard
@@ -172,6 +171,8 @@ export function FoodTimeline({
               dragProps={dragProps}
             />;
           })}
+          {/* One food is its own total, so only two or more are summed. */}
+          {group.entries.length>1&&<FoodTimeSummary entries={group.entries} energyUnit={energyUnit}/>}
         </div>
       </li>)}
     </ol>

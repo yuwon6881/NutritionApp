@@ -34,10 +34,10 @@
 .food-day-summary.panel { margin-bottom: 0; padding: 20px 24px; }
 .food-day-summary .section-heading { display: flex; flex-direction: row; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 0; }
 .food-day-title-group { min-width: 0; }
-.food-day-summary .section-heading h2 { margin: 0; font-size: var(--text-xl); font-weight: 700; line-height: 1.2; }
+.food-day-summary .section-heading h2 { margin: 0; font-size: var(--text-xl); font-weight: var(--bold-row); line-height: 1.2; }
 .food-day-summary .food-day-status-text { margin: 4px 0 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.3; }
 .food-day-energy { display: grid; justify-items: end; gap: 4px; text-align: right; }
-.food-day-energy .figure-inline { color: var(--ink-strong); font-size: var(--text-3xl); font-weight: 760; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
+.food-day-energy .figure-inline { color: var(--ink-strong); font-size: var(--text-3xl); font-weight: var(--bold-lead); letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
 .food-day-energy .unit { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 520; letter-spacing: 0; }
 .food-day-energy .food-day-target { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; line-height: 1.3; }
 .food-day-progress-bar { --bar: var(--energy); display: block; appearance: none; width: 100%; height: 10px; margin: 14px 0 16px; border: 0; border-radius: 999px; background: var(--track); overflow: hidden; }
@@ -49,15 +49,17 @@
 .food-day-nutrient.protein { --bar: var(--protein-fill); --ink: var(--protein); }
 .food-day-nutrient.carbs { --bar: var(--carbs-fill); --ink: var(--carbs); }
 .food-day-nutrient.fat { --bar: var(--fat-fill); --ink: var(--fat); }
-.food-day-nutrient dt { color: var(--ink); font-size: var(--text-sm); font-weight: 650; line-height: 1.3; }
+.food-day-nutrient dt { color: var(--ink); font-size: var(--text-sm); font-weight: 600; line-height: 1.3; }
 .food-day-nutrient dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; margin: 0; }
-.food-day-nutrient .food-day-value { color: var(--ink-strong); font-size: var(--text-lg); font-weight: 720; letter-spacing: -0.03em; white-space: nowrap; }
+.food-day-nutrient .food-day-value { color: var(--ink-strong); font-size: var(--text-lg); font-weight: var(--bold-row); letter-spacing: -0.03em; white-space: nowrap; }
 .food-day-nutrient .food-day-target { color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 500; white-space: nowrap; }
 .food-day-remaining { color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 500; line-height: 1.3; }
 .food-day-remaining.is-over { color: var(--energy); font-weight: 650; }
 .food-day-nutrient .food-day-progress-bar { height: 5px; margin: auto 0 0; translate: 0 4px; }
 @media (max-width: 639px) {
   .food-day-summary.panel { padding: 16px; }
+  .food-day-nutrient .food-day-value { font-size: var(--text-body); }
+  .food-day-progress-bar { height: 8px; }
   .food-day-summary .food-day-nutrients { gap: 14px; }
 }
 .food-day-status-text strong { color: var(--ink-strong); font-weight: 650; }

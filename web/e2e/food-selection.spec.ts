@@ -59,3 +59,19 @@ for(const width of [768,1280])test(`bulk selection at ${width}px keeps the check
   await expect(editor).toBeVisible();
   await expect(editor.getByLabel('Food name')).toHaveValue('Labelled packaged food');
 });
+
+for(const width of [320,390])test(`macros stand in one place on every food at ${width}px`,async({page,context})=>{
+  await context.addCookies(session.cookies);
+  await page.setViewportSize({width,height:800});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Food Log',exact:true}).first().click();
+  await expect(page.locator('.food-time-card')).toHaveCount(4);
+  const columns=()=>page.locator('.food-time-card').evaluateAll(cards=>cards.map(card=>
+    [...card.querySelectorAll('.food-macro')].map(macro=>Math.round(macro.getBoundingClientRect().x)).join(' ')));
+  // The seeded foods mix short and long portions, one and three digit grams, and three and four digit calories.
+  expect(new Set(await columns()).size).toBe(1);
+  // Larger browser text moves the macros under the portion, but on every food alike.
+  await page.addStyleTag({content:'html{font-size:200%!important}'});
+  await expect.poll(async()=>new Set(await columns()).size).toBe(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});

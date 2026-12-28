@@ -15,7 +15,7 @@
 .coach-step-progress-label .coach-step-heading {
   margin: 0;
   font-size: var(--text-body);
-  font-weight: 720;
+  font-weight: var(--bold-row);
   color: var(--ink-strong);
 }
 
@@ -57,7 +57,7 @@
 
 .weekly-day-chip .weekly-day-val {
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: var(--bold-row);
   color: var(--ink-strong);
   font-variant-numeric: tabular-nums;
 }
@@ -235,7 +235,7 @@
   background: var(--track);
   color: var(--foreground);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: var(--bold-row);
   font-variant-numeric: tabular-nums;
 }
 .coach-step-jumps > .button.coach-step-jump[aria-current="step"] {
@@ -268,7 +268,7 @@
 
 /* The target in the middle of its dial: the figure, its unit, and how far it is from today. */
 .target-weight-value { display: grid; justify-items: center; gap: 2px; white-space: nowrap; }
-.target-weight-value > strong { color: var(--ink-strong); font-size: var(--text-4xl); font-weight: 760; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.target-weight-value > strong { color: var(--ink-strong); font-size: var(--text-4xl); font-weight: var(--bold-lead); letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .target-weight-value > span { color: var(--muted-foreground); font-size: var(--text-md); font-weight: 550; }
 .target-delta-badge { margin-top: 6px; color: var(--primary-ink); font-size: var(--text-sm); font-weight: 650; }
 /* A rejected answer scrolls into view with its message above the pinned Back and Next. */

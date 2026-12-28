@@ -11,35 +11,7 @@
 /* Calmer timeline spacing */
 .food-timeline{margin:20px 0}
 
-/* Timeline cards. Phones: a one-line name with a short mass, then energy leading the macros.
-   Wider windows: the name and full portion on the left, energy centred in its own column. */
-.food-time-card-energy svg{color:var(--primary-ink)}
-.food-time-card-mass{display:none;font-size:var(--text-sm);font-weight:500;color:var(--muted-foreground);font-variant-numeric:tabular-nums;white-space:nowrap}
 .food-time-card-header{display:contents}
-.food-time-card .food-card-select-checkbox{grid-column:1;grid-row:1/span 2}
-@media(max-width:639px){
-  .food-time-card .food-card-select-checkbox{margin-right:8px}
-  .food-time-card-title{grid-column:2/4;grid-row:1;min-width:0}
-  .food-time-card-title-text{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;overflow-wrap:normal;font-size:var(--text-base);font-weight:600;color:var(--ink-strong)}
-  .food-time-card-mass{display:block;grid-column:4;grid-row:1;margin-left:10px;font-size:var(--text-sm)}
-  .food-time-card-details{grid-column:3/5;grid-row:2;min-width:0;margin-top:4px}
-  .food-time-card-portion{display:none}
-  .food-time-card-aside{grid-column:2;grid-row:2;align-self:start;margin:4px 10px 0 0}
-  .food-time-card-energy{display:inline-flex;align-items:center;gap:4px;font-size:var(--text-md);font-weight:600}
-  .food-time-card-energy small{font-size:var(--text-xs)}
-  /* The energy and macros share one line on ordinary phones; a very narrow screen wraps the macros rather than hiding a value. */
-  .food-time-card .food-macro-summary{gap:4px 9px;font-size:var(--text-sm)}
-  .food-time-card .food-macro-summary .food-macro:not(:last-child)::after{content:none}
-}
-@media(min-width:640px){
-  .food-time-card .food-card-select-checkbox{margin-right:12px}
-  .food-time-card-title{grid-column:2;grid-row:1}
-  .food-time-card-title-text{font-size:var(--text-base);font-weight:600}
-  .food-time-card-aside{grid-column:3;grid-row:1/span 2;margin-left:16px}
-  .food-time-card-energy{font-size:var(--text-body);font-weight:600}
-  .food-time-card-energy svg{display:none}
-  .food-time-card-details{grid-column:2;grid-row:2;font-size:var(--text-sm)}
-}
 
 /* Food Log day summary: targets and progress show at every width, as on the Dashboard. */
 .food-day-energy{display:grid;justify-items:end;gap:2px;text-align:right}
@@ -94,12 +66,11 @@
 .skeleton-chat{display:grid;gap:12px;padding:6px 0}
 .skeleton-chat-own{justify-self:end}
 /* Food Log day loading (FoodDaySkeleton): the real summary and timeline classes carry the geometry; these only size the placeholders. */
-.food-day-skeleton-time{margin-left:auto}
 .food-day-skeleton .food-time-label::after{background:var(--muted)}
 .food-day-skeleton .food-time-card.panel{display:flex;flex-direction:column;align-items:stretch}
-.food-day-skeleton .food-time-card .food-day-skeleton-header{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:28px}
-.food-day-skeleton .food-time-card .food-day-skeleton-details{display:grid;gap:8px;margin-top:8px}
-@media(min-width:640px){.food-day-skeleton .food-time-card .food-day-skeleton-details{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;min-height:20px;margin-top:0}.food-day-skeleton .food-time-card.panel{gap:2px;padding:14px 18px}.food-day-skeleton .food-time-card .food-day-skeleton-header{min-height:20px}}
+.food-day-skeleton .food-time-card>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.food-day-skeleton .food-day-skeleton-header{min-height:calc(var(--text-base)*1.3)}
+.food-day-skeleton .food-day-skeleton-details{min-height:calc(var(--text-sm)*1.4)}
 
 /* Chart readout: the selected date's values, set by touch, mouse, or arrow keys. */
 .chart-readout{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;min-height:var(--touch-target);margin:0 0 6px;padding:8px 0;border-block:1px solid var(--border);font-size:var(--text-md);font-variant-numeric:tabular-nums;color:var(--foreground)}

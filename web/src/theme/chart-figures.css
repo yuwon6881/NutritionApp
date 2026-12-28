@@ -8,7 +8,7 @@
 .energy-stats>div:first-child{margin-inline-end:auto}
 .energy-stats dt,.energy-stats small{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:500;line-height:1.4}
 .energy-stats dd{order:-1;margin:0;color:var(--ink-strong);font-size:var(--text-base);font-weight:650;letter-spacing:-.01em;line-height:1.4;white-space:nowrap}
-.energy-stats>div:first-child dd{font-size:var(--text-2xl);font-weight:740;letter-spacing:-.035em;line-height:1.25}
+.energy-stats>div:first-child dd{font-size:var(--text-2xl);font-weight:var(--bold-lead);letter-spacing:-.035em;line-height:1.25}
 .energy-stats .unit{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:500;letter-spacing:0}
 .energy-stats .is-surplus dd{color:var(--energy)}
 @media(max-width:639px){

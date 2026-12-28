@@ -8,7 +8,7 @@ import type {NutritionStore} from '../useNutritionStore';
 const entry=(id:string,name:string)=>({id,name,calories:100,protein:1,carbs:1,fat:1,grams:100,measure:'g',date:'2026-11-16',time:'08:00'}) as unknown as Entry;
 const entries=[entry('e1','Banana'),entry('e2','Oats')];
 
-function render(sendingRecordId:string|undefined,queuedIds:string[]){
+function render(sendingRecordId:string|undefined,queuedIds:string[],foods=entries){
   const store={
     state:{settings:{}},
     sendingRecordId,
@@ -16,7 +16,7 @@ function render(sendingRecordId:string|undefined,queuedIds:string[]){
     local:{queue:queuedIds.map(recordId=>({id:`op-${recordId}`,kind:'entry',recordId}))},
   } as unknown as NutritionStore;
   return renderToStaticMarkup(createElement(FoodTimeline,{
-    store,date:'2026-11-16',currentDate:'2026-11-16',entries,onEdit:()=>undefined,onMove:()=>undefined,
+    store,date:'2026-11-16',currentDate:'2026-11-16',entries:foods,onEdit:()=>undefined,onMove:()=>undefined,
   }));
 }
 
@@ -46,5 +46,14 @@ describe('FoodTimeline sync indicators',()=>{
 
   it('shows no indicator once the entry is acknowledged',()=>{
     expect(labels(render(undefined,[]))).toBe(0);
+  });
+});
+
+describe('FoodTimeline sitting totals',()=>{
+  it('closes a sitting with its total only when there is more than one food to add up',()=>{
+    const together=render(undefined,[]);
+    expect(together.split('Time group totals').length-1).toBe(1);
+    expect(together.indexOf('Oats')).toBeLessThan(together.indexOf('Time group totals'));
+    expect(render(undefined,[],entries.slice(0,1))).not.toContain('Time group totals');
   });
 });

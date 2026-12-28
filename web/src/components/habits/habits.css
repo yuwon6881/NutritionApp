@@ -12,7 +12,7 @@
 .habit-calendar-trigger:focus-visible{outline:2px solid var(--ring);outline-offset:-3px}
 .habit-calendar-trigger:focus-visible .habit-calendar-expand{opacity:1}
 .habit-calendar-heading{grid-area:head;display:flex;align-items:center;gap:8px}
-.habit-calendar-title{margin:0;font-size:var(--text-xl);font-weight:680;letter-spacing:-.025em;color:var(--ink-strong);line-height:1.2}
+.habit-calendar-title{margin:0;font-size:var(--text-xl);font-weight:var(--bold-row);letter-spacing:-.025em;color:var(--ink-strong);line-height:1.2}
 .habit-calendar-expand{color:var(--muted-foreground);opacity:.6;transition:opacity var(--motion-control) ease;flex-shrink:0}
 .habit-calendar-subtitle{grid-area:sub;margin:4px 0 0;font-size:var(--text-md);color:var(--muted-foreground);line-height:1.4}
 

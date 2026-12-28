@@ -3,7 +3,7 @@ import {Check,Clock,Flame,LoaderCircle} from 'lucide-react';
 import type {Entry} from '../types';
 import {FoodMacroSummary} from './FoodMacroSummary';
 import {displayEnergy,energyLabel,type EnergyUnit} from '../lib/units';
-import {displayMass,displayPortion} from '../lib/portions';
+import {FoodPortion} from './FoodPortion';
 
 export interface FoodTimeCardProps {
   entry:Entry;
@@ -75,10 +75,6 @@ export const FoodTimeCard=memo(function FoodTimeCard({
         <h3 className="food-time-card-title">
           <span className="food-time-card-title-text">{entry.name}</span>
         </h3>
-        {/* Phones show this one short measure and place the energy before the macros, so every
-            card keeps the same two-line shape; wider windows show the full portion instead and
-            give the energy its own column. The card grid places each piece per tier. */}
-        <span className="food-time-card-mass">{displayMass(entry)}</span>
         <div className="food-time-card-aside">
           {isPendingSync&&<span className="sync-label" role="status" aria-label="Pending sync" title={isSending?'Syncing':'Pending sync'} data-sending={isSending||undefined}>
             {/* Only an active send spins; work waiting offline or between retries shows a still clock. */}
@@ -91,8 +87,8 @@ export const FoodTimeCard=memo(function FoodTimeCard({
           </strong>
         </div>
       </div>
-      <div className="food-time-card-details">
-        <span className="food-time-card-portion">{displayPortion(entry)}</span>
+      <div className="food-time-card-details food-line-details">
+        <span className="food-time-card-portion"><FoodPortion basis={entry}/></span>
         <FoodMacroSummary protein={entry.protein} carbs={entry.carbs} fat={entry.fat}/>
       </div>
     </article>;

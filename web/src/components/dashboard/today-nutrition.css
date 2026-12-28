@@ -22,7 +22,7 @@
 .day-figures > div + div { border-inline-start: 1px solid var(--border); }
 .day-figures .skeleton-block { margin: 12px auto; }
 .day-figures dt { color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.4; }
-.day-figures dd { margin: 0; color: var(--ink-strong); font-size: var(--text-lg); font-weight: 700; letter-spacing: -.02em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.day-figures dd { margin: 0; color: var(--ink-strong); font-size: var(--text-lg); font-weight: var(--bold-row); letter-spacing: -.02em; line-height: 1.3; font-variant-numeric: tabular-nums; }
 
 /* The whole ring is the switch; its mark sits inside, under the figure. */
 .energy-flip {
@@ -67,7 +67,7 @@
 .macro.fat { --macro: var(--fat-fill); }
 .macro-name { color: var(--ink-strong); font-size: var(--text-md); font-weight: 620; }
 .macro-figure { display: flex; align-items: baseline; gap: 4px; min-height: 1.25rem; color: var(--ink-strong); line-height: 1.1; white-space: nowrap; }
-.macro-figure strong { font-size: var(--text-lg); font-weight: 720; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.macro-figure strong { font-size: var(--text-lg); font-weight: var(--bold-row); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .macro-figure small { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
 .macro.is-over .macro-figure small { color: var(--energy); font-weight: 640; }
 .macro.is-on .macro-figure small { color: var(--success); font-weight: 640; }

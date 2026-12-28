@@ -2,10 +2,10 @@ import {memo,useId,useRef,useState,type CSSProperties} from 'react';
 import {Sparkles,Trash2} from 'lucide-react';
 import type {BasketLine} from '../lib/foodBasket';
 import type {EnergyUnit} from '../types';
-import {displayPortion} from '../lib/portions';
 import {displayEnergy,energyLabel} from '../lib/units';
 import {Button} from './ui/Button';
 import {FoodMacroSummary} from './FoodMacroSummary';
+import {FoodPortion} from './FoodPortion';
 import {isExpandedWindow} from '../lib/breakpoints';
 import {useWindowTier} from './ui/useWindowTier';
 import {swipeOffset,settlesOpen} from '../lib/swipeReveal';
@@ -134,14 +134,17 @@ export const BatchFoodRow=memo(function BatchFoodRow({
         }}
       >
         <div className="batch-food-description">
-          <strong>{line.name}</strong>
-          <small>{displayPortion(line)}{line.source.startsWith('AI')&&<span className="batch-food-estimate"><Sparkles size={12} aria-hidden="true"/>AI estimate</span>}</small>
-          <FoodMacroSummary className="batch-food-macros" protein={line.protein} carbs={line.carbs} fat={line.fat}/>
+          <div className="batch-food-heading">
+            <strong>{line.name}</strong>
+            <span className="batch-food-energy">
+              {displayEnergy(line.calories,energyUnit)} <small>{energyLabel(energyUnit)}</small>
+            </span>
+          </div>
+          <div className="food-line-details">
+            <span><FoodPortion basis={line}/>{line.source.startsWith('AI')&&<span className="batch-food-estimate"><Sparkles size={12} aria-hidden="true"/>AI estimate</span>}</span>
+            <FoodMacroSummary protein={line.protein} carbs={line.carbs} fat={line.fat}/>
+          </div>
         </div>
-
-        <span className="batch-food-energy">
-          {displayEnergy(line.calories,energyUnit)} <small>{energyLabel(energyUnit)}</small>
-        </span>
 
         <div className="batch-food-desktop-actions">
           <Button size="sm" variant="tertiary" data-batch-actions={line.key} onClick={onEdit}>

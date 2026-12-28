@@ -1,6 +1,6 @@
 /* The unlogged-day question: a card in the page, never a dialog over it. */
 .missed-days{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 12px;align-items:start;margin-bottom:24px;padding:18px 20px 12px}
-.missed-days-head h2{margin:0;font-size:var(--text-body);font-weight:700;line-height:1.35;color:var(--ink-strong)}
+.missed-days-head h2{margin:0;font-size:var(--text-body);font-weight:var(--bold-row);line-height:1.35;color:var(--ink-strong)}
 .missed-days-head p{margin:2px 0 0;font-size:var(--text-sm);color:var(--muted-foreground)}
 .missed-days-later{margin:-10px -12px -10px 0;color:var(--muted-foreground)}
 .missed-days-error,.missed-days-buttons,.missed-days-remember.check-row{grid-column:1/-1}

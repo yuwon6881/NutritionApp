@@ -116,13 +116,17 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
       if(name==='Food Log'&&width<640){
         const firstMeal=page.locator('[data-time-row="08:00"]');
         const time=await firstMeal.locator('.food-time-label-main').boundingBox();
-        const summary=await firstMeal.locator('.food-time-summary').boundingBox();
+        const card=await firstMeal.locator('.food-time-card').boundingBox();
+        const macros=await page.locator('.food-time-card .food-macro-summary').evaluateAll(all=>all.map(el=>Math.round(el.getBoundingClientRect().x)));
         const labelMeta=await firstMeal.locator('.food-time-label').evaluate(el=>{
           return {lineHeight:parseFloat(getComputedStyle(el).lineHeight)};
         });
-        // On a phone the time heads its foods: the totals start under it, on the same edge.
-        expect(summary!.y).toBeGreaterThanOrEqual(time!.y+time!.height-1);
-        expect(Math.abs(summary!.x-time!.x)).toBeLessThanOrEqual(1);
+        // On a phone the time heads its foods: they start under it, on the same edge, with their macros in line.
+        expect(card!.y).toBeGreaterThanOrEqual(time!.y+time!.height-1);
+        expect(Math.abs(card!.x-time!.x)).toBeLessThanOrEqual(1);
+        expect(new Set(macros).size).toBe(1);
+        // One food needs no total under it.
+        await expect(firstMeal.locator('.food-time-summary')).toHaveCount(0);
         // Any time including two-digit hours like 12:30 PM stays on one line on phones.
         const secondMeal=page.locator('[data-time-row="12:30"] .food-time-label-main');
         const secondBox=await secondMeal.boundingBox();

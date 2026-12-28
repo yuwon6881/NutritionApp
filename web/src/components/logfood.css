@@ -187,7 +187,7 @@
 
 /* Quick add: the calorie figure is the form. */
 .food-modal .quick-add .quick-add-calories>label{display:block;text-align:center}
-.food-modal .quick-add .quick-add-calories input{height:auto;min-height:76px;padding:4px 0;border-width:0 0 1px;border-radius:0;background:transparent;color:var(--ink-strong);font-size:var(--text-5xl);font-weight:760;letter-spacing:-.045em;line-height:1.2;text-align:center}
+.food-modal .quick-add .quick-add-calories input{height:auto;min-height:76px;padding:4px 0;border-width:0 0 1px;border-radius:0;background:transparent;color:var(--ink-strong);font-size:var(--text-5xl);font-weight:var(--bold-lead);letter-spacing:-.045em;line-height:1.2;text-align:center}
 .food-modal .quick-add .quick-add-calories input:is(:focus,:focus-visible){border-color:var(--primary);background:transparent;outline:none;box-shadow:0 1px 0 var(--primary)}
 .food-modal .quick-add .quick-add-calories input::placeholder{color:var(--border)}
 .food-modal .quick-add .quick-add-calories>small{text-align:center}

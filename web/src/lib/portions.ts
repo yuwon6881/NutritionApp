@@ -124,6 +124,12 @@ function countedUnit(unit: string, count: number): string {
   return count !== 1 && REGULAR_PORTION_NOUNS.has(unit.toLowerCase()) ? pluralNoun(unit) : unit;
 }
 
+/** "serving (200 ml)" for a 200 ml portion says its size twice, since the amount eaten always follows. */
+function withoutOwnAmount(label: string, grams: number, measure: Measure): string {
+  const stated = label.match(/^(.*\S)\s*\((\d+(?:\.\d+)?)\s*(g|ml)\)$/i);
+  return stated && Number(stated[2]) === grams && stated[3].toLowerCase() === measure ? stated[1] : label;
+}
+
 export function displayPortion(basis: Partial<PortionBasis>): string {
   const hasQuantity = typeof basis.quantity === 'number' && Number.isFinite(basis.quantity);
   const qty = hasQuantity ? basis.quantity! : 0;
@@ -132,7 +138,7 @@ export function displayPortion(basis: Partial<PortionBasis>): string {
   if (basis.unit === 'g') return `${quantity} ${measure}`;
   if (basis.portionLabel && typeof basis.portionGrams === 'number' && Number.isFinite(basis.portionGrams) && basis.portionGrams > 0) {
     const totalGrams = displayNumber(basis.portionGrams * qty);
-    const label = basis.portionLabel.trim();
+    const label = withoutOwnAmount(basis.portionLabel.trim(), basis.portionGrams, measure);
     const match = label.match(/^(\d+(?:\.\d+)?)\s*(.*)$/);
     if (match) {
       const baseNum = Number(match[1]);

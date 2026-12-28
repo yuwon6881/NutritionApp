@@ -55,7 +55,7 @@
 .ai-capture:not(:has(.ai-capture-drop)) { padding: 24px 16px 20px; cursor: pointer; }
 .ai-capture-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--card); color: var(--primary-ink); }
 :root[data-theme=dark] .ai-capture-icon { background: var(--raised); color: var(--primary); }
-.ai-capture strong { margin-top: 16px; color: var(--ink-strong); font-size: var(--text-lg); font-weight: 700; letter-spacing: -.02em; }
+.ai-capture strong { margin-top: 16px; color: var(--ink-strong); font-size: var(--text-lg); font-weight: var(--bold-row); letter-spacing: -.02em; }
 .ai-capture p { max-width: 34ch; margin: 4px 0 0; font-size: var(--text-md); }
 .ai-capture .ai-form-hint { margin-top: 14px; color: var(--primary-ink); font-weight: 600; }
 .ai-capture-tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 360px; margin: 22px 0 0; padding: 0; list-style: none; }
@@ -65,7 +65,7 @@
 .ai-capture-drop:focus-visible { outline: 2px solid var(--ring); }
 .ai-capture-drop.dragging { border-color: var(--primary); background: var(--primary-tint); }
 .ai-capture-drop.disabled { cursor: progress; }
-.ai-capture-choose { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: 18px; padding: 0 20px; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font-size: var(--text-md); font-weight: 680; }
+.ai-capture-choose { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: 18px; padding: 0 20px; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font-size: var(--text-md); font-weight: var(--bold-row); }
 @media (hover: hover) and (pointer: fine) {
   .ai-capture-drop:not(.disabled):hover { border-color: var(--primary); }
 }
@@ -79,7 +79,7 @@
 .ai-progress li:not(:last-child)::before { content: ''; position: absolute; top: 28px; bottom: 2px; left: 12px; width: 2px; border-radius: 2px; background: var(--border); }
 .ai-progress li[data-state=done]:not(:last-child)::before { background: var(--primary); }
 .ai-progress li > span:last-child { padding-top: 2px; }
-.ai-progress strong { display: block; color: var(--ink-strong); font-size: var(--text-body); font-weight: 700; line-height: 1.35; }
+.ai-progress strong { display: block; color: var(--ink-strong); font-size: var(--text-body); font-weight: var(--bold-row); line-height: 1.35; }
 .ai-progress small { display: block; margin-top: 1px; font-size: var(--text-sm); }
 .ai-progress-mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--card); color: var(--muted-foreground); box-shadow: inset 0 0 0 1.5px var(--border); }
 li[data-state=done] > .ai-progress-mark { background: var(--primary); color: var(--on-primary); box-shadow: none; }
@@ -100,7 +100,7 @@ li[data-state=current] > .ai-progress-mark { background: var(--primary-tint); co
 .ai-result-thumb { position: relative; display: grid; flex: none; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: var(--primary-tint); color: var(--primary-ink); }
 .ai-result-thumb > img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .ai-result-tick { position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: 24px; height: 24px; border: 3px solid var(--card); border-radius: 50%; background: var(--primary); color: var(--on-primary); animation: resultTick var(--motion-layout) var(--motion-ease) 120ms backwards; }
-.ai-result strong { color: var(--ink-strong); font-size: var(--text-lg); font-weight: 740; letter-spacing: -.02em; }
+.ai-result strong { color: var(--ink-strong); font-size: var(--text-lg); font-weight: var(--bold-lead); letter-spacing: -.02em; }
 .ai-result p { margin: 1px 0 0; font-size: var(--text-md); }
 @keyframes resultTick { from { opacity: 0; transform: scale(.3); } 70% { transform: scale(1.12); } }
 

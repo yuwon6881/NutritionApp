@@ -1,5 +1,7 @@
 export const today=(zone='Asia/Kuala_Lumpur')=>new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 export const number=(v:number|null|undefined,digits=0)=>v==null?'—':v.toLocaleString('en-MY',{maximumFractionDigits:digits});
+/** Grams in a list of foods: whole, as in every total. A trace reads "<1", because 0 would say there is none. */
+export const macroGrams=(v:number|null|undefined)=>v!=null&&v>0&&v<.5?'<1':number(v);
 export function trend(points:{date:string;kg:number}[]){let previous:{date:string;kg:number}|undefined;return [...points].sort((a,b)=>a.date.localeCompare(b.date)).map(p=>{const elapsed=previous?(Date.parse(p.date)-Date.parse(previous.date))/86400000:0;const next={date:p.date,kg:previous?previous.kg+(1-Math.pow(.5,elapsed/7))*(p.kg-previous.kg):p.kg};previous=next;return next;});}
 
 /** A calendar date (YYYY-MM-DD) as "Monday, Sep 28". Dates carry no time, so format them in UTC. */

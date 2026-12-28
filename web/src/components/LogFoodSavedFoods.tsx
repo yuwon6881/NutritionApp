@@ -102,7 +102,7 @@ export function LogFoodSavedFoods({
       {usual.get(food.id)?.logged?<LastPortionSummary id={`saved-${food.id}-summary`} line={usual.get(food.id)!.line} energyUnit={energyUnit}/>:<div className="saved-food-meta" id={`saved-${food.id}-summary`}>
         <span className="saved-food-energy">{displayEnergy(food.calories,energyUnit)} {energyLabel(energyUnit)} / 100 {measureOf(food)}</span>
         {(food.protein!=null||food.carbs!=null||food.fat!=null)&&(
-          <FoodMacroSummary protein={food.protein} carbs={food.carbs} fat={food.fat} className="food-macro-summary-inline"/>
+          <FoodMacroSummary protein={food.protein} carbs={food.carbs} fat={food.fat}/>
         )}
       </div>}
     </div>

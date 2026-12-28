@@ -37,8 +37,9 @@ export function LastPortionSummary({id,line,energyUnit,source}:{id:string;line:B
       {source&&<span className="food-row-last-source">· {source}</span>}
     </p>
     <div className="food-row-last-figures">
-      <span className="food-row-last-energy" aria-hidden="true">{displayEnergy(line.calories,energyUnit)} {energyLabel(energyUnit)}</span>
+      {/* The macros come first, where every other row of the list has them. */}
       <FoodMacroSummary protein={line.protein} carbs={line.carbs} fat={line.fat}/>
+      <span className="food-row-last-energy" aria-hidden="true">{displayEnergy(line.calories,energyUnit)} {energyLabel(energyUnit)}</span>
     </div>
   </div>;
 }

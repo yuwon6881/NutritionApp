@@ -57,7 +57,14 @@ it('pluralises a serving or a familiar portion noun and never guesses at other l
   expect(displayPortion({quantity:2,unit:'serving',portionLabel:'Big Mac',portionGrams:215})).toBe('2 × Big Mac · 430 g');
   expect(displayPortion({quantity:2,unit:'serving',portionLabel:'1 leaf',portionGrams:5})).toBe('2 leaf · 10 g');
   expect(displayPortion({quantity:1,unit:'serving',portionLabel:'Big Mac',portionGrams:215})).toBe('1 Big Mac · 215 g');
-  expect(displayPortion({quantity:2,unit:'serving',portionLabel:'1 slice (30 g)',portionGrams:30})).toBe('2 slice (30 g) · 60 g');
+  expect(displayPortion({quantity:2,unit:'serving',portionLabel:'1 slice (30 g)',portionGrams:30})).toBe('2 slices · 60 g');
+});
+
+it('states a portion size once when the label repeats it, and keeps one that differs',()=>{
+  expect(displayPortion({measure:'ml',quantity:2.5,unit:'serving',portionLabel:'serving (200 ml)',portionGrams:200})).toBe('2.5 servings · 500 ml');
+  expect(displayPortion({quantity:1,unit:'serving',portionLabel:'1 bar (45 g)',portionGrams:45})).toBe('1 bar · 45 g');
+  expect(displayPortion({quantity:1,unit:'serving',portionLabel:'1 bar (45 g)',portionGrams:40})).toBe('1 bar (45 g) · 40 g');
+  expect(displayPortion({measure:'ml',quantity:1,unit:'serving',portionLabel:'can (330 g)',portionGrams:330})).toBe('1 can (330 g) · 330 ml');
 });
 
 it('displays only the mass when one is known, and the serving otherwise',()=>{

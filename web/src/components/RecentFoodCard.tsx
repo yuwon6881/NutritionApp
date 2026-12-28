@@ -4,6 +4,7 @@ import {displayPortion} from '../lib/portions';
 import {displayEnergy,energyLabel} from '../lib/units';
 import {Button} from './ui/Button';
 import {FoodMacroSummary} from './FoodMacroSummary';
+import {FoodPortion} from './FoodPortion';
 import {AddFoodButton} from './AddFoodButton';
 
 export const RecentFoodCard=memo(function RecentFoodCard({
@@ -30,16 +31,14 @@ export const RecentFoodCard=memo(function RecentFoodCard({
     aria-label={`${entry.name}, ${displayPortion(entry)}, ${displayEnergy(entry.calories,energyUnit)} ${energyLabel(energyUnit)}`}
     onClick={event=>onSelect(entry,event.currentTarget)}
   >
-    <div className="recent-food-info">
-      <strong className="recent-food-name" title={entry.name}>{entry.name}</strong>
-      <span className="recent-food-detail">
-        <span className="recent-food-portion">{displayPortion(entry)}</span>
-        {(entry.protein!=null||entry.carbs!=null||entry.fat!=null)&&<FoodMacroSummary protein={entry.protein} carbs={entry.carbs} fat={entry.fat} className="recent-food-macros"/>}
-      </span>
-    </div>
+    <strong className="recent-food-name" title={entry.name}>{entry.name}</strong>
     <strong className="recent-food-energy">
       {displayEnergy(entry.calories,energyUnit)} <small>{energyLabel(energyUnit)}</small>
     </strong>
+    <span className="food-line-details">
+      <span className="recent-food-portion"><FoodPortion basis={entry}/></span>
+      {(entry.protein!=null||entry.carbs!=null||entry.fat!=null)&&<FoodMacroSummary protein={entry.protein} carbs={entry.carbs} fat={entry.fat} className="recent-food-macros"/>}
+    </span>
   </Button>;
   return <div className="recent-food-row" style={index==null?undefined:{'--i':Math.min(index,8)} as CSSProperties}>
     {card}

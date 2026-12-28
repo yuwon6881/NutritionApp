@@ -10,6 +10,7 @@ import {useAsyncAction} from './ui/useAsyncAction';
 import {displayEnergy,energyLabel,inputAmount,unitsFor} from '../lib/units';
 import {number} from '../lib/format';
 import {measureOf,serializePortions} from '../lib/portions';
+import {FoodMacroSummary} from './FoodMacroSummary';
 
 export interface RecipeIngredient {
   food:FoodSearchResult;
@@ -31,6 +32,8 @@ export interface RecipeQuantity {
 
 export const emptyRecipeDraft=():RecipeDraft=>({name:'',yieldGrams:500,servings:4,items:[]});
 export const emptyRecipeQuantity=():RecipeQuantity=>({grams:100,selectedPortionLabel:'g',portionMultiplier:1});
+
+const portionOf=({food,grams}:RecipeIngredient,macro:'protein'|'carbs'|'fat')=>food[macro]==null?null:food[macro]*grams/100;
 
 function toIngredientFood(food:FoodSearchResult):FoodSearchResult {
   return {
@@ -232,12 +235,10 @@ export function RecipeEditor({
             return <li key={`${item.food.name}-${index}`} className="recipe-ingredient-row">
               <div className="recipe-ingredient-info">
                 <strong>{item.food.name}</strong>
-                <small>
-                  {displayEnergy(itemCalories,energyUnit)} {energyLabel(energyUnit)}
-                  {item.food.protein!=null&&` · P ${number(item.food.protein*item.grams/100,1)}g`}
-                  {item.food.carbs!=null&&` · C ${number(item.food.carbs*item.grams/100,1)}g`}
-                  {item.food.fat!=null&&` · F ${number(item.food.fat*item.grams/100,1)}g`}
-                </small>
+                <div className="food-line-details">
+                  <span>{displayEnergy(itemCalories,energyUnit)} {energyLabel(energyUnit)}</span>
+                  <FoodMacroSummary protein={portionOf(item,'protein')} carbs={portionOf(item,'carbs')} fat={portionOf(item,'fat')}/>
+                </div>
               </div>
               <div className="recipe-ingredient-actions">
                 <Field
@@ -263,9 +264,9 @@ export function RecipeEditor({
           <div><h3>Recipe nutrition preview</h3><p>Based on {draft.items.length} {draft.items.length===1?'ingredient':'ingredients'} · {draft.yieldGrams} g cooked yield</p></div>
         </div>
         <div className="recipe-nutrition-rows">
-          <div className="stat-card"><span className="eyebrow">Total batch</span><h2>{displayEnergy(totalCalories,energyUnit)} <small className="unit">{energyLabel(energyUnit)}</small></h2><p className="food-macro-summary" style={{margin:0}}><span className="food-macro protein"><b>P</b> {number(totalProtein,1)} g</span><span className="food-macro carbs"><b>C</b> {number(totalCarbs,1)} g</span><span className="food-macro fat"><b>F</b> {number(totalFat,1)} g</span></p></div>
-          <div className="stat-card"><span className="eyebrow">Per serving</span><h2>{displayEnergy(perServingCalories,energyUnit)} <small className="unit">{energyLabel(energyUnit)}</small></h2><p className="food-macro-summary" style={{margin:0}}><span className="food-macro protein"><b>P</b> {number(perServingProtein,1)} g</span><span className="food-macro carbs"><b>C</b> {number(perServingCarbs,1)} g</span><span className="food-macro fat"><b>F</b> {number(perServingFat,1)} g</span></p></div>
-          <div className="stat-card"><span className="eyebrow">Per 100 g cooked</span><h2>{displayEnergy(per100Calories,energyUnit)} <small className="unit">{energyLabel(energyUnit)}</small></h2><p className="food-macro-summary" style={{margin:0}}><span className="food-macro protein"><b>P</b> {number(per100Protein,1)} g</span><span className="food-macro carbs"><b>C</b> {number(per100Carbs,1)} g</span><span className="food-macro fat"><b>F</b> {number(per100Fat,1)} g</span></p></div>
+          <div className="stat-card"><span className="eyebrow">Total batch</span><h2>{displayEnergy(totalCalories,energyUnit)} <small className="unit">{energyLabel(energyUnit)}</small></h2><FoodMacroSummary protein={totalProtein} carbs={totalCarbs} fat={totalFat}/></div>
+          <div className="stat-card"><span className="eyebrow">Per serving</span><h2>{displayEnergy(perServingCalories,energyUnit)} <small className="unit">{energyLabel(energyUnit)}</small></h2><FoodMacroSummary protein={perServingProtein} carbs={perServingCarbs} fat={perServingFat}/></div>
+          <div className="stat-card"><span className="eyebrow">Per 100 g cooked</span><h2>{displayEnergy(per100Calories,energyUnit)} <small className="unit">{energyLabel(energyUnit)}</small></h2><FoodMacroSummary protein={per100Protein} carbs={per100Carbs} fat={per100Fat}/></div>
         </div>
       </div>}
 

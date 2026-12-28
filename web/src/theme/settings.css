@@ -29,7 +29,7 @@
 
 .setting-row-label {
   font-size: var(--text-base);
-  font-weight: 680;
+  font-weight: var(--bold-row);
   color: var(--ink-strong);
   letter-spacing: -0.01em;
 }

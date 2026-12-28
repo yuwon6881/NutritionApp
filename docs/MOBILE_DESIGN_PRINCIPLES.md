@@ -45,7 +45,7 @@ Add a platform feature only when it removes a step, prevents an error, or confir
 ## 5. Readable, not overwhelming
 
 - One number is the hero per card (energy, batch total, quick-add calories at 2.2 rem). Supporting values sit at 0.74–0.8 rem with tabular numerals.
-- Rows are cards with a single tap target, the name on line one, and portion/basis/source on line two. Macros appear as the compact `P · C · F` summary where the basis is known.
+- Rows are cards with a single tap target, the name on line one, and portion/basis/source on line two. Macros appear as the shared `P`, `C`, `F` columns where the basis is known, against the trailing edge of line two and in the same place on every row.
 - Unknown stays `—`; a provisional AI value stays labelled as an estimate. Polish never changes a value's meaning.
 
 ## 6. Verification for mobile work

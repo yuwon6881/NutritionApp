@@ -3,7 +3,7 @@
 .food-scan-inbox .card-feedback { position: relative; align-items: center; margin: 0; padding: 14px 16px; overflow: hidden; border-radius: var(--radius); animation: dialogRise var(--motion-layout) var(--motion-ease); }
 .food-scan-inbox .card-feedback-icon { width: 40px; height: 40px; flex-basis: 40px; border-radius: 13px; }
 .food-scan-inbox .card-feedback-copy { gap: 1px; }
-.food-scan-inbox .card-feedback strong { font-size: var(--text-base); font-weight: 700; }
+.food-scan-inbox .card-feedback strong { font-size: var(--text-base); font-weight: var(--bold-row); }
 .food-scan-inbox .card-feedback p { line-height: 1.45; }
 .food-scan-inbox .card-feedback :is(.card-feedback-content > .button, .card-feedback-actions > .button:last-child) { border-color: transparent; background: var(--primary-tint); color: var(--primary-ink); }
 /* Under way: a light along the card's lower edge, still under reduced motion. */

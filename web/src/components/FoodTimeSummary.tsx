@@ -1,16 +1,13 @@
 import type {Entry} from '../types';
-import {number} from '../lib/format';
 import {dayIntake} from '../lib/weekNutrition';
 import {displayEnergy,energyLabel,type EnergyUnit} from '../lib/units';
+import {FoodMacroSummary} from './FoodMacroSummary';
 
-const macros=[{key:'protein',short:'P',label:'Protein'},{key:'carbs',short:'C',label:'Carbs'},{key:'fat',short:'F',label:'Fat'}] as const;
-
+/** Closes a sitting of two foods or more with its sum, in the same columns as the foods above it. */
 export function FoodTimeSummary({entries,energyUnit}:{entries:Entry[];energyUnit:EnergyUnit}){
   const {intake}=dayIntake(entries,undefined);
   return <div className="food-time-summary" role="group" aria-label="Time group totals">
-    <strong>{displayEnergy(intake.calories??0,energyUnit)} <small>{energyLabel(energyUnit)}</small></strong>
-    {macros.map(({key,short,label})=><span key={key} className={`food-time-summary-macro ${key}`}>
-      <b aria-hidden="true">{short}</b><span className="sr-only">{label}</span> {number(intake[key],1)} g
-    </span>)}
+    <span className="food-time-summary-energy"><span>Total</span> <strong>{displayEnergy(intake.calories??0,energyUnit)} <small>{energyLabel(energyUnit)}</small></strong></span>
+    <FoodMacroSummary protein={intake.protein} carbs={intake.carbs} fat={intake.fat} label="Total macros"/>
   </div>;
 }

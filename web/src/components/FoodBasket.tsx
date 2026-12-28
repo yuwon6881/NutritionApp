@@ -1,7 +1,7 @@
 import {useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {ScanBarcode,Trash2} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
-import {number} from '../lib/format';
+import {macroGrams} from '../lib/format';
 import {mealTime} from '../lib/foodDiary';
 import {basketTotals,basketEntries,foodAmountError,MAX_BATCH_FOODS} from '../lib/foodBasket';
 import type {FoodBasketHook} from '../useFoodBasket';
@@ -102,9 +102,9 @@ export function FoodBasket({
       </div>
       <div className="live-calorie-meta">
         <span className="live-macros">
-          <span className="protein">Protein {number(totals.protein,1)} g</span>
-          <span className="carbs">Carbs {number(totals.carbs,1)} g</span>
-          <span className="fat">Fat {number(totals.fat,1)} g</span>
+          <span className="protein">Protein {macroGrams(totals.protein)} g</span>
+          <span className="carbs">Carbs {macroGrams(totals.carbs)} g</span>
+          <span className="fat">Fat {macroGrams(totals.fat)} g</span>
         </span>
       </div>
     </div>

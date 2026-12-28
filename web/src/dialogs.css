@@ -25,7 +25,7 @@
 .modal-header { position: relative; z-index: 4; display: flex; flex-shrink: 0; align-items: center; gap: 10px; padding: 18px var(--modal-pad-x) 12px; border-bottom: 1px solid transparent; transition: border-color var(--motion-control) ease; }
 .modal-surface[data-scrolled] > .modal-content > .modal-header { border-bottom-color: var(--border); }
 .modal-heading { flex: 1 1 auto; min-width: 0; }
-.modal-heading h2 { margin: 0; font-size: var(--text-xl); font-weight: 740; letter-spacing: -.03em; line-height: 1.25; overflow-wrap: anywhere; }
+.modal-heading h2 { margin: 0; font-size: var(--text-xl); font-weight: var(--bold-lead); letter-spacing: -.03em; line-height: 1.25; overflow-wrap: anywhere; }
 .modal-heading h2:focus { outline: none; }
 .modal-heading p { margin: 3px 0 0; font-size: var(--text-md); line-height: 1.45; }
 .modal-header-actions { display: flex; flex-shrink: 0; align-items: center; }
@@ -49,7 +49,7 @@
 .modal-body:has(.modal-actions) { padding-bottom: 0; }
 .modal-actions { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 20px calc(-1 * var(--modal-pad-x)) 0; padding: 14px var(--modal-pad-x) calc(20px + env(safe-area-inset-bottom)); border-top: 1px solid transparent; background: var(--card); transition: border-color var(--motion-control) ease; }
 .modal-surface[data-more] > .modal-content > .modal-body .modal-actions { border-top-color: var(--border); }
-.modal-actions > .button { min-height: 46px; padding-inline: 20px; font-weight: 680; white-space: nowrap; }
+.modal-actions > .button { min-height: 46px; padding-inline: 20px; font-weight: var(--bold-row); white-space: nowrap; }
 .modal-actions > .button.primary { min-width: 132px; }
 .modal-actions > .button.destructive:first-child:not(:last-child) { margin-inline-end: auto; }
 /* With the on-screen keyboard up the row returns to the flow, so it never covers the focused field. */
@@ -96,7 +96,7 @@ html[data-keyboard='open'] .modal-actions { position: static; }
 .action-sheet-item-icon { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--primary-tint); color: var(--primary-ink); }
 .action-sheet-item.destructive .action-sheet-item-icon { background: color-mix(in srgb, var(--destructive) 11%, var(--card)); color: var(--destructive); }
 .action-sheet-item-text { display: grid; flex: 1; gap: 1px; min-width: 0; }
-.action-sheet-item-text strong { color: inherit; font-size: var(--text-body); font-weight: 680; }
+.action-sheet-item-text strong { color: inherit; font-size: var(--text-body); font-weight: var(--bold-row); }
 .action-sheet-item:not(.destructive) .action-sheet-item-text strong { color: var(--ink-strong); }
 .action-sheet-item-text small { font-size: var(--text-sm); }
 .action-sheet-item-chevron { flex: none; margin-inline-start: auto; color: var(--muted-foreground); opacity: .7; }
@@ -104,7 +104,7 @@ html[data-keyboard='open'] .modal-actions { position: static; }
 /* Small figures and shortcuts that several dialogs share. */
 .modal-figures { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 12px; margin: 16px 0 0; padding: 14px 16px; border-radius: 16px; background: var(--muted); }
 .modal-figures dt { color: var(--muted-foreground); font-size: var(--text-sm); }
-.modal-figures dd { margin: 1px 0 0; color: var(--ink-strong); font-size: var(--text-lg); font-weight: 720; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.modal-figures dd { margin: 1px 0 0; color: var(--ink-strong); font-size: var(--text-lg); font-weight: var(--bold-row); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .shared-photo { height: 200px; margin: 0 0 18px; overflow: hidden; border-radius: 18px; background: var(--camera-surface); }
 .shared-photo > img { width: 100%; height: 100%; object-fit: cover; }
 .shared-photo ~ .source { margin: 14px 0 0; }

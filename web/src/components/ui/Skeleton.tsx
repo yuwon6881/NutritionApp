@@ -80,7 +80,7 @@ export function FoodDaySummarySkeleton({title}:{title?:string}){
         <SkeletonBlock width={150} height={13} className="food-day-skeleton-status"/>
       </div>
       <div className="food-day-energy">
-        <SkeletonBlock width={92} height={36}/>
+        <SkeletonBlock width={92} height={28}/>
         <SkeletonBlock width={104} height={13}/>
       </div>
     </div>
@@ -103,14 +103,14 @@ export function FoodDayTimelineSkeleton(){
     </div>
     <ol className="food-timeline">
       {TIMELINE_ROWS.map((row,index)=><li key={index} className="food-time-row">
-        <div className="food-time-label"><SkeletonBlock width={44} height={12} className="food-day-skeleton-time"/></div>
+        <div className="food-time-label"><SkeletonBlock width={44} height={12}/></div>
         <div className="food-time-cards">
           <div className="panel food-time-card">
             <div className="food-day-skeleton-header">
               <SkeletonBlock width={row.title} height={16}/>
               <SkeletonBlock width={row.energy} height={16}/>
             </div>
-            <div className="food-day-skeleton-details"><SkeletonBlock width="38%" height={12}/><SkeletonBlock width="62%" height={12} className="food-day-skeleton-macros"/></div>
+            <div className="food-day-skeleton-details"><SkeletonBlock width="30%" height={11}/><SkeletonBlock width={124} height={11}/></div>
           </div>
         </div>
       </li>)}
