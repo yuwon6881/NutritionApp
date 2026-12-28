@@ -9,6 +9,7 @@ import {
   showUndo,
   UndoToastHost,
 } from './UndoToast';
+import { ToastCard } from './ToastCard';
 
 describe('UndoToastHost', () => {
   beforeEach(() => {
@@ -52,6 +53,13 @@ describe('UndoToastHost', () => {
     expect(expectedCapped.endsWith('…')).toBe(true);
     expect(html).toContain(expectedCapped);
     expect(html).toContain(`title="${longMessage}"`);
+  });
+
+  it('wears the same card as a message inside a dialog', () => {
+    showUndo('Added HL MILK', vi.fn());
+    const page = renderToStaticMarkup(createElement(UndoToastHost));
+    const dialog = renderToStaticMarkup(createElement(ToastCard, { className: 'batch-added', message: 'Added HL MILK', onUndo: vi.fn(), onDismiss: vi.fn() }));
+    expect(page.replace('undo-toast', 'batch-added')).toBe(dialog);
   });
 
   it('dismisses entirely when dismissToast is called', () => {

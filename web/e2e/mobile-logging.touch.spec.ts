@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {seedMobileUser} from './helpers/seed';
+import {ADDED_NOTICE_MS} from '../src/lib/heldMutations';
 import {swipe} from './helpers/touch';
 
 // Fast logging keeps the batch review: a recent food reaches "Log" in one tap
@@ -68,6 +69,19 @@ test('the plus on a food adds it to the batch in one tap and Undo takes it back'
   await page.waitForTimeout(500);
   await add.click();
   await expect(added).toBeVisible();
+  // It wears the card of the page's own messages, leaves by itself, and does not come back with the batch.
+  const look=(selector:string)=>page.locator(selector).evaluate(element=>{
+    const {backgroundColor,color,borderTopColor,borderRadius,fontSize,boxShadow}=getComputedStyle(element);
+    return {backgroundColor,color,borderTopColor,borderRadius,fontSize,boxShadow};
+  });
+  const inDialog=await look('.batch-added');
+  await expect(added).toHaveCount(0,{timeout:ADDED_NOTICE_MS+3000});
+  await dialog.getByRole('button',{name:'View batch, 1 food',exact:true}).click();
+  await page.getByRole('button',{name:'Log 1 food',exact:true}).click();
+  await expect(page.locator('.undo-toast')).toContainText('Logged 1 food');
+  expect(await look('.undo-toast')).toEqual(inDialog);
+  await page.locator('.undo-toast').getByRole('button',{name:'Undo',exact:true}).click();
+  await expect(page.locator('.undo-toast')).toContainText('Undone.');
 });
 
 test('the batch review previews the day total with the batch drawn after logged food',async({page})=>{

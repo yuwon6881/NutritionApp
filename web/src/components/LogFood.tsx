@@ -32,6 +32,7 @@ import {useFoodStepFocus} from './useFoodStepFocus';
 import {useAddToBatch} from './useAddToBatch';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {showUndo} from './ui/UndoToast';
+import {ToastCard} from './ui/ToastCard';
 import {UNDO_WINDOW_MS} from '../lib/heldMutations';
 import {unitsFor} from '../lib/units';
 import {LogFoodSavedFoods,type SavedFilter} from './LogFoodSavedFoods';
@@ -442,7 +443,7 @@ export function LogFood({
     />}
     {!(tab==='ai'||pendingBarcode)&&error&&<CardFeedback title={tab==='barcode'?'Barcode lookup failed':'Food lookup failed'} message={error}/>}
     </MotionPanel>
-    {quickBatch.added&&<div className="batch-added" role="status"><span>Added {quickBatch.added.name}</span><Button variant="tertiary" size="sm" onClick={()=>void quickBatch.undo()}>Undo</Button></div>}
+    {quickBatch.added&&<ToastCard className="batch-added" message={`Added ${quickBatch.added.name}`} onUndo={()=>void quickBatch.undo()} onDismiss={quickBatch.dismiss}/>}
   </div>;
 
   const child=step==='batch'

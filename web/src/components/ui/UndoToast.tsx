@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
-import { Info, Undo2 } from 'lucide-react';
 import { UNDO_WINDOW_MS } from '../../lib/heldMutations';
 import {
   calculateSwipeOpacity,
@@ -8,8 +7,8 @@ import {
   formatToastMessage,
   MAX_TOAST_MESSAGE_LENGTH,
 } from '../../lib/toastSwipe';
-import { Button } from './Button';
 import { useReducedMotion } from './Motion';
+import { ToastCard } from './ToastCard';
 
 /**
  * One undo notice at a time, announced politely and placed above the bottom
@@ -27,6 +26,8 @@ interface UndoNotice {
   /** Called once if this notice is dismissed or replaced without undoing. */
   onRelease?: () => void;
 }
+
+const HELD_RECHECK_MS = 1000;
 
 let current: UndoNotice | null = null;
 let nextId = 1;
@@ -58,7 +59,7 @@ export function showUndo(
 }
 
 /** A brief non-blocking notice in the same slot, for outcomes that need no action. */
-export function showNotice(message: string, durationMs = 12000) {
+export function showNotice(message: string, durationMs = UNDO_WINDOW_MS) {
   publish({ id: nextId++, message, expiresAt: Date.now() + durationMs });
 }
 
@@ -66,7 +67,7 @@ export function showNotice(message: string, durationMs = 12000) {
  * A notice with one way to follow it up. It waits for an open Undo to finish: replacing that notice
  * would take away the only chance to undo.
  */
-export function showAction(message: string, action: { label: string; run: () => void }, durationMs = 12000) {
+export function showAction(message: string, action: { label: string; run: () => void }, durationMs = UNDO_WINDOW_MS) {
   if (current?.onUndo) {
     setTimeout(() => showAction(message, action, durationMs), Math.max(0, current.expiresAt - Date.now()) + 250);
     return;
@@ -82,25 +83,6 @@ export function dismissToast(release = true) {
 }
 
 export { MAX_TOAST_MESSAGE_LENGTH, formatToastMessage };
-
-function DismissIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
-  );
-}
 
 export function UndoToastHost() {
   const [notice, setNotice] = useState<UndoNotice | null>(current);
@@ -121,6 +103,17 @@ export function UndoToastHost() {
     dismissToast();
   }, []);
 
+  /** Runs once the time is up and no finger rests on the notice, so a touch at that moment only delays its end. */
+  const whenReleased = useCallback((run: () => void, delay: number) => {
+    let timer = 0;
+    const check = () => {
+      if (dragRef.current === null) run();
+      else timer = window.setTimeout(check, HELD_RECHECK_MS);
+    };
+    timer = window.setTimeout(check, delay);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     listeners.add(setNotice);
     const onDismiss = () => setResult('');
@@ -134,24 +127,17 @@ export function UndoToastHost() {
   useEffect(() => {
     if (!notice) return;
     setResult('');
-    const timer = window.setTimeout(() => {
-      if (current?.id === notice.id) {
-        if (dragRef.current !== null) return;
-        notice.onRelease = undefined;
-        publish(null);
-      }
+    return whenReleased(() => {
+      if (current?.id !== notice.id) return;
+      notice.onRelease = undefined;
+      publish(null);
     }, Math.max(0, notice.expiresAt - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+  }, [notice, whenReleased]);
 
   useEffect(() => {
     if (!result) return;
-    const timer = window.setTimeout(() => {
-      if (dragRef.current !== null) return;
-      setResult('');
-    }, 2500);
-    return () => window.clearTimeout(timer);
-  }, [result]);
+    return whenReleased(() => setResult(''), 2500);
+  }, [result, whenReleased]);
 
   useEffect(() => {
     const node = toastRef.current;
@@ -299,7 +285,6 @@ export function UndoToastHost() {
       if (reduced || typeof node.animate !== 'function') {
         node.style.removeProperty('transform');
         node.style.removeProperty('opacity');
-        scheduleFallbackExpire();
         return;
       }
       const anim = node.animate([
@@ -313,20 +298,8 @@ export function UndoToastHost() {
       anim.onfinish = () => {
         node.style.removeProperty('transform');
         node.style.removeProperty('opacity');
-        scheduleFallbackExpire();
       };
     }
-  };
-
-  const scheduleFallbackExpire = () => {
-    if (!notice) return;
-    const remaining = Math.max(1500, notice.expiresAt - Date.now());
-    window.setTimeout(() => {
-      if (current?.id === notice.id && dragRef.current === null) {
-        notice.onRelease = undefined;
-        publish(null);
-      }
-    }, remaining);
   };
 
   const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => {
@@ -342,46 +315,19 @@ export function UndoToastHost() {
 
   if (!notice && !result) return null;
 
-  const rawText = notice ? notice.message : result;
-  const displayText = formatToastMessage(rawText);
-
+  const action = notice?.action;
   return (
-    <div
+    <ToastCard
       ref={toastRef}
       className="undo-toast"
-      role="status"
-      aria-live="polite"
+      message={notice ? notice.message : result}
+      onUndo={notice?.onUndo && (() => void undo())}
+      action={action && { label: action.label, run: () => { dismiss(); action.run(); } }}
+      onDismiss={dismiss}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
-    >
-      <span className="undo-toast-icon" aria-hidden="true"><Info size={18}/></span>
-      <span
-        className="undo-toast-message"
-        title={rawText.length > MAX_TOAST_MESSAGE_LENGTH ? rawText : undefined}
-      >
-        {displayText}
-      </span>
-      {notice?.onUndo && (
-        <Button variant="secondary" size="sm" onClick={() => void undo()}>
-          <Undo2 size={16} aria-hidden="true"/>Undo
-        </Button>
-      )}
-      {notice?.action && (
-        <Button variant="secondary" size="sm" onClick={() => { const { run } = notice.action!; dismiss(); run(); }}>
-          {notice.action.label}
-        </Button>
-      )}
-      <Button
-        variant="tertiary"
-        size="icon"
-        aria-label="Dismiss notice"
-        className="undo-toast-dismiss"
-        onClick={dismiss}
-      >
-        <DismissIcon/>
-      </Button>
-    </div>
+    />
   );
 }

@@ -26,26 +26,29 @@
   html[data-keyboard='open'] .main-content{padding-bottom:16px}
 }
 
-/* Undo notice: thumb height, above the bottom navigation on compact and medium layouts. */
-.undo-toast{
-  position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:150;
-  display:flex;align-items:center;gap:12px;
-  width:min(460px,calc(100vw - 32px));min-height:var(--touch-target);
+/* Brief messages share one look, wherever they stand: thumb height, a quiet card, one way back. */
+.toast-card{
+  display:flex;align-items:center;gap:12px;min-height:var(--touch-target);
   padding:10px 12px;border:1px solid var(--border);border-radius:14px;
   background:var(--card);color:var(--foreground);box-shadow:var(--shadow);
   font-size:var(--text-md);line-height:1.5;
-  touch-action:pan-y;
-  user-select:none;-webkit-user-select:none;
 }
-.undo-toast-icon{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border-radius:10px;background:var(--primary-tint);color:var(--primary-ink)}
-.undo-toast-message{
+.toast-card-icon{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border-radius:10px;background:var(--primary-tint);color:var(--primary-ink)}
+.toast-card-message{
   flex:1;min-width:0;overflow-wrap:anywhere;
   display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;
 }
-.undo-toast>.button{flex-shrink:0;min-height:44px}
-.undo-toast-dismiss{color:var(--muted-foreground);border-radius:10px}
+.toast-card>.button{flex-shrink:0;min-height:44px}
+.toast-card-dismiss{color:var(--muted-foreground);border-radius:10px}
 @media (hover:hover) and (pointer:fine){
-  .undo-toast-dismiss:hover{color:var(--foreground);background:var(--muted)}
+  .toast-card-dismiss:hover{color:var(--foreground);background:var(--muted)}
+}
+/* The page's own message: above the bottom navigation on compact and medium layouts, and swiped away sideways. */
+.undo-toast{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:150;
+  width:min(460px,calc(100vw - 32px));
+  touch-action:pan-y;
+  user-select:none;-webkit-user-select:none;
 }
 @media (max-width:1023px){
   .undo-toast{bottom:calc(84px + env(safe-area-inset-bottom))}

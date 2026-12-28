@@ -111,26 +111,4 @@
 .dialog-toolbar.food-entry-shortcuts + .saved-filter-segments { margin-top: 8px; }
 .dialog-toolbar.food-entry-shortcuts > .button { width: auto; min-height: 44px; gap: 6px; padding-inline: 12px; color: var(--primary-ink); font-size: var(--text-md); font-weight: 600; }
 /* What "+" just added, with the way back. It stays above the end of the list while that scrolls. */
-.batch-added {
-  position: sticky;
-  z-index: 3;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 52px;
-  margin-top: 12px;
-  padding: 4px 6px 4px 16px;
-  border-radius: 16px;
-  background: var(--ink-strong);
-  color: var(--card);
-  font-size: var(--text-md);
-  font-weight: 600;
-  animation: logFoodRise var(--motion-panel) var(--motion-ease) both;
-}
-.batch-added > span { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
-.batch-added > .button { flex: none; min-height: 44px; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-@media (hover: hover) and (pointer: fine) {
-  .batch-added > .button:hover { background: color-mix(in srgb, var(--card) 16%, transparent); color: inherit; }
-}
+.batch-added { position: sticky; z-index: 3; bottom: 0; margin-top: 12px; animation: logFoodRise var(--motion-panel) var(--motion-ease) both; }

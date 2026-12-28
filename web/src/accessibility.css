@@ -23,7 +23,7 @@
   .day-energy-swatch.logged{background:Highlight}
   .bar-rect,.energy-intake,.energy-surplus{fill:Highlight}
   .energy-deficit{fill:CanvasText}
-  .undo-toast{border:2px solid CanvasText}
+  .toast-card{border:2px solid CanvasText}
   :focus-visible{outline:3px solid Highlight!important}
 }
 

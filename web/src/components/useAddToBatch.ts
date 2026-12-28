@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import type {FoodBasketHook} from '../useFoodBasket';
 import {foodAmountError,lineKey,MAX_BATCH_FOODS,type BasketLine} from '../lib/foodBasket';
-import {UNDO_WINDOW_MS} from '../lib/heldMutations';
+import {ADDED_NOTICE_MS} from '../lib/heldMutations';
 import {hapticTick} from '../lib/haptics';
 
 /**
@@ -12,7 +12,7 @@ export function useAddToBatch({basket,active,mealTime,onError}:{basket:FoodBaske
   const [last,setLast]=useState<{key:string;name:string}|null>(null);
   useEffect(()=>{
     if(!last)return;
-    const timer=window.setTimeout(()=>setLast(null),UNDO_WINDOW_MS);
+    const timer=window.setTimeout(()=>setLast(null),ADDED_NOTICE_MS);
     return()=>window.clearTimeout(timer);
   },[last]);
   useEffect(()=>{if(!active)setLast(null);},[active]);
@@ -40,5 +40,5 @@ export function useAddToBatch({basket,active,mealTime,onError}:{basket:FoodBaske
   };
   // Once the food has left the batch some other way there is nothing to take back.
   const added=last&&basket.lines.some(line=>line.key===last.key)?last:null;
-  return {add,undo,added};
+  return {add,undo,added,dismiss:()=>setLast(null)};
 }
