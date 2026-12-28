@@ -23,7 +23,7 @@
 .day-energy-preview .energy-ring { width: 88px; max-width: 32%; }
 .day-energy-preview .energy-ring .ring-value { font-size: 24px; }
 .day-energy-preview .energy-ring .ring-label { font-size: 16.5px; font-weight: 550; }
-.day-energy-preview .energy-ring .ring-over { fill: var(--energy); }
+.day-energy-preview .energy-ring .ring-over { fill: var(--ink-strong); }
 
 /* The batch and what it does to the day, on one panel. */
 .batch-summary { margin-bottom: 20px; padding: 18px; border-radius: 20px; background: var(--muted); }

@@ -14,9 +14,11 @@
 .energy-today .energy-ring { width: min(11.5rem, 60vw); height: auto; max-width: none; }
 .energy-today .ring-value { font-size: 20px; }
 .energy-today .ring-label { font-size: 9px; }
-.energy-today .ring-over { fill: var(--energy); }
+/* Past the target is a plain fact: in the theme's own colour it would read as "on target". */
+.energy-today .ring-over { fill: var(--ink-strong); }
 
-/* Under the ring: each figure over its name, a hairline between the two. The height is the same with one figure or none. */
+/* Under the ring where the macros stand beside it: each figure over its name, a hairline between the two. The
+   height is the same with one figure or none. */
 .day-figures { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; width: 100%; min-width: 11.5rem; min-height: 2.75rem; margin: 0; text-align: center; }
 .day-figures > div { display: flex; flex-direction: column-reverse; padding: 0 10px; }
 .day-figures > div + div { border-inline-start: 1px solid var(--border); }
@@ -69,7 +71,7 @@
 .macro-figure { display: flex; align-items: baseline; gap: 4px; min-height: 1.25rem; color: var(--ink-strong); line-height: 1.1; white-space: nowrap; }
 .macro-figure strong { font-size: var(--text-lg); font-weight: var(--bold-row); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .macro-figure small { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
-.macro.is-over .macro-figure small { color: var(--energy); font-weight: 640; }
+.macro.is-over .macro-figure small { color: var(--ink-strong); font-weight: 640; }
 .macro.is-on .macro-figure small { color: var(--success); font-weight: 640; }
 .macros[data-view=current] .macro .macro-figure small { color: var(--muted-foreground); font-weight: 500; }
 .macro-bar { position: relative; display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--track); }
@@ -79,20 +81,42 @@
 .macro-bar > .macro-bar-overflow { inset-inline-start: auto; width: calc(var(--overflow) * 100%); background: color-mix(in srgb, var(--macro) 55%, var(--ink-strong)); }
 
 @media (max-width: 899px) {
-  .panel.today-nutrition-card { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px 22px; }
+  .panel.today-nutrition-card { --day-gap: 20px; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px 22px; container: today / inline-size; }
+  .energy-today { justify-self: stretch; }
   /* Three short columns, so the whole day reads in one look. */
-  .macros { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .macros { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--day-gap); }
   .macro { grid-template: "name" auto "bar" auto "figure" auto "other" auto / minmax(0, 1fr); gap: 7px; }
   .macro-figure { flex-wrap: wrap; white-space: normal; }
   .macro-other { margin-top: -3px; }
 }
 @media (max-width: 639px) {
   .wide-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .panel.today-nutrition-card { gap: 18px; padding: 18px 20px 20px; }
+  .panel.today-nutrition-card { --day-gap: 14px; gap: 20px; padding: 20px; }
   .energy-today .energy-ring { width: min(10.75rem, 60vw); }
-  .macros { gap: 14px; }
   .macro-name { font-size: var(--text-sm); }
   .macro-bar { height: 6px; }
+}
+/* With the macros in columns, the ring and its figures stand on the same three: the ring over the first two and the
+   figures over the third, so nothing floats in the middle of the card. Text too large for that keeps the ring on a
+   line of its own (rem here grows with the reader's text). */
+@container today (min-width: 14rem) {
+  .energy-today:has(> .day-figures) { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; justify-items: start; column-gap: var(--day-gap); }
+  /* The drawing keeps 6.5 of its 120 units clear all round; the ring itself lines up with the bars under it. */
+  .energy-today:has(> .day-figures) > :is(.energy-dial, .energy-ring) { --ring-size: clamp(9.75rem, 64cqi, 12rem); grid-column: span 2; margin: calc(var(--ring-size) * -.054); }
+  .energy-today:has(> .day-figures) .energy-ring { width: var(--ring-size); }
+  .day-figures { grid-auto-flow: row; justify-self: stretch; gap: 14px; min-width: 0; text-align: start; }
+  .day-figures > div { padding: 0; }
+  .day-figures > div + div { padding-top: 14px; border-top: 1px solid var(--border); border-inline-start: 0; }
+  .day-figures dd { font-size: 1.25rem; }
+  .day-figures .skeleton-block { margin: 12px 0; }
+  .energy-prompt { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 18px; min-width: 0; text-align: start; }
+}
+/* Tablets: one column each, the ring over protein, then the two figures over carbs and fat. */
+@container today (min-width: 30rem) {
+  .energy-today:has(> .day-figures) > :is(.energy-dial, .energy-ring) { --ring-size: min(11.5rem, 36cqi); grid-column: auto; }
+  .day-figures { grid-column: span 2; grid-auto-flow: column; gap: var(--day-gap); }
+  .day-figures > div + div { padding-top: 0; border-top: 0; }
+  .day-figures dd { font-size: 1.5rem; }
 }
 
 /* Dashboard heading: the date under the page's name, the one action on the trailing edge. */

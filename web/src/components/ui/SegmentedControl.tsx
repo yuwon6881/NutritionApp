@@ -30,7 +30,7 @@ export function SegmentedControl<T extends string>({label,value,options,onChange
     else if(enabled[current])onChange(enabled[current].value);
   };
   return <SelectionIndicator id={id} active={value} className={`segmented-control${quiet?' is-quiet':''} ${className}`.trim()} dataLayout={layout} role="group" ariaLabel={label}
-    style={layout==='equal'?{gridTemplateColumns:`repeat(${options.length}, minmax(0, 1fr))`}:undefined}>
+    style={layout==='equal'?{gridTemplateColumns:`repeat(${options.length}, minmax(max-content, 1fr))`}:undefined}>
     {options.map(option=><Button key={option.value} id={`${prefix}-${option.value}`} data-selection-key={option.value} type="button" size={size}
       className={value===option.value?'segment-active':undefined}
       variant="secondary" aria-pressed={value===option.value}

@@ -100,9 +100,6 @@
   .photo-gallery-row-heading .physique-hub-actions>.button{width:auto;padding-inline:12px}
   .body-compare-heading{flex-direction:row;align-items:flex-end;justify-content:space-between}
   .body-compare-heading.page-heading>div{width:auto}
-  /* Each choice takes the room its own word needs, so the longest never touches the edge. */
-  .segmented-control.compare-mode-segments{grid-template-columns:auto auto auto!important}
-  :root[data-theme] .compare-mode-segments>.button[data-selection-key]{padding-inline:10px}
   .compare-photos-grid{grid-template-columns:1fr;gap:16px}
 
   /* The measurement table becomes one card-like row per measurement: label and change on the

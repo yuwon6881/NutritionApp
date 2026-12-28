@@ -30,10 +30,16 @@
 
 @media (max-width: 639px) {
   .settings-card.panel, .settings-nav-list { padding-inline: 16px; }
-  /* A short choice or a switch keeps to its label's line. */
-  .setting-row:has(> .setting-row-control > .segmented-control > :nth-last-child(-n+2 of .button):first-of-type) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .setting-row-control > .segmented-control { min-width: 0; }
-  .setting-row-control > .segmented-control:has(> .button:nth-of-type(2):last-of-type) { width: auto; }
+  /* Two choices beside a plain name share its line, all at one width so their edges run down the card; larger text
+     drops them under it. A row that explains itself gives its choices the whole line below, like its neighbours. */
+  .setting-row:has(> .setting-row-control > .segmented-control > .button:nth-of-type(2):last-of-type):not(:has(> .setting-row-text > .setting-row-description)) { display: flex; flex-wrap: wrap; align-items: center; }
+  .setting-row:has(> .setting-row-control > .segmented-control) > .setting-row-text { flex: 999 1 5rem; }
+  .setting-row:has(> .setting-row-control > .segmented-control) > .setting-row-control { flex: 1 1 10.75rem; }
+}
+/* Where the words step down a size, so does the width they need. */
+@media (max-width: 379px) {
+  .setting-row:has(> .setting-row-control > .segmented-control) > .setting-row-control { flex-basis: 10rem; }
 }
 @media (min-width: 1024px) {
   .settings-shell { grid-template-columns: 264px minmax(0, 1fr); align-items: start; }

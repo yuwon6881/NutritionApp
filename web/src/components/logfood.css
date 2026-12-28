@@ -178,7 +178,7 @@
 
 /* Batch review: the day as it would stand once the batch is logged. Logged food keeps the
    Dashboard ring colour; the batch is a lighter arc after it so the two read apart. */
-/* The preview ring is small, so its centre reads larger than the Dashboard ring's; going over the target retains the normal energy semantic colour. */
+/* The preview ring is small, so its centre reads larger than the Dashboard ring's; going over the target is said in plain ink, never in the theme's own colour. */
 .ring-pending{stroke:color-mix(in srgb,var(--energy) 40%,var(--track));stroke-linecap:round;transition:stroke-dasharray var(--motion-layout) var(--motion-ease),stroke-dashoffset var(--motion-layout) var(--motion-ease)}
 .food-search-spinner{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;color:var(--muted-foreground)}
 .food-search-spinner>svg{animation:spin 900ms linear infinite}

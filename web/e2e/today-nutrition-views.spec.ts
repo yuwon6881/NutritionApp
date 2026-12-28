@@ -90,6 +90,33 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
   });
 }
 
+for(const width of [320,373,768]){
+  test(`${width}: the ring and its figures stand on the macros' columns`,async({page,context})=>{
+    await context.addCookies(session.cookies);
+    await page.setViewportSize({width,height:900});
+    await page.goto('/');
+    const card=page.locator('.today-nutrition-card');
+    await expect(card.locator('.energy-ring .ring-value')).toHaveText('1,180');
+    const box=async(selector:string)=>(await card.locator(selector).boundingBox())!;
+    const [drawing,logged,target,protein,carbs,fat]=await Promise.all(['.energy-ring','.day-figures > div:first-child','.day-figures > div:last-child','.macro.protein','.macro.carbs','.macro.fat'].map(box));
+    // The drawing keeps 6.5 of its 120 units clear all round; the ring itself is what lines up.
+    const clear=drawing.width*6.5/120,ring={x:drawing.x+clear,y:drawing.y+clear,width:drawing.width-2*clear,height:drawing.height-2*clear};
+    const at=JSON.stringify({ring,logged,target,protein,carbs,fat});
+    expect(Math.abs(ring.x-protein.x),at).toBeLessThanOrEqual(1);
+    expect(ring.x+ring.width,at).toBeLessThan(logged.x);
+    expect(ring.y+ring.height,at).toBeLessThan(protein.y);
+    if(width<640){
+      for(const figure of [logged,target])expect(Math.abs(figure.x-fat.x),at).toBeLessThanOrEqual(1);
+      expect(target.y,at).toBeGreaterThanOrEqual(logged.y+logged.height-1);
+    }else{
+      expect(Math.abs(logged.x-carbs.x),at).toBeLessThanOrEqual(1);
+      expect(Math.abs(target.x-fat.x),at).toBeLessThanOrEqual(1);
+    }
+    for(const figure of [logged,target])expect(figure.y+figure.height/2,at).toBeLessThan(ring.y+ring.height);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  });
+}
+
 test('the Today card turns from the keyboard and keeps its place with reduced motion',async({browser})=>{
   const context=await browser.newContext({baseURL:origin,reducedMotion:'reduce',storageState:session});
   const page=await context.newPage();

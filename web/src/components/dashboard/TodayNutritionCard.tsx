@@ -13,8 +13,9 @@ import {useCardView} from './useCardView';
 type DayTargets={calories:number|null;protein:number|null;carbs:number|null;fat:number|null};
 
 /**
- * Today: calories in the ring, the figures behind them under it, and one bar per macro. What is left leads;
- * tapping the ring swaps it with what is logged, and the choice is saved to the account.
+ * Today: calories in the ring, the figures behind them beside it (under it where the macros take that side),
+ * and one bar per macro. What is left leads; tapping the ring swaps it with what is logged, and the choice is
+ * saved to the account.
  */
 export function TodayNutritionCard({store,entries,savedDay,total,targets,energyUnit,intro,goalDecision,checkIn,checkInReady,onOpenCheckIn,onOpenGoal}:{
   store:NutritionStore;

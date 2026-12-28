@@ -116,6 +116,35 @@ test('390: reminder fields stack and stay inside the page',async({page})=>{
   await debugScreenshot(page,{animations:'disabled',path:'artifacts/settings-controls/390-reminder.png'});
 });
 
+for(const width of [320,373]){
+  test(`${width}: setting switches keep room beside every word and line up down the card`,async({page})=>{
+    await page.setViewportSize({width,height:900});
+    await openSettings(page);
+    const switches=()=>page.locator('.setting-row .segmented-control').evaluateAll(controls=>controls.map(control=>{
+      const box=control.getBoundingClientRect(),row=control.closest('.setting-row')!.querySelector('.setting-row-label')!.getBoundingClientRect();
+      const words=[...control.querySelectorAll('button')].map(button=>{
+        const range=document.createRange();range.selectNodeContents(button);
+        return Math.round((button.getBoundingClientRect().width-range.getBoundingClientRect().width)/2*10)/10;
+      });
+      return {id:control.id,left:box.left,right:box.right,besideName:box.top<row.bottom,slides:control.hasAttribute('data-tight'),room:Math.min(...words)};
+    }));
+    const general=await switches();
+    expect(general.map(item=>item.id)).toEqual(['settings-theme','settings-weight-unit','settings-energy-unit','settings-height-unit']);
+    for(const item of general)expect(item,JSON.stringify(item)).toMatchObject({besideName:true,slides:false});
+    for(const edge of ['left','right'] as const)expect(Math.max(...general.map(item=>item[edge]))-Math.min(...general.map(item=>item[edge]))).toBeLessThanOrEqual(1);
+    await debugScreenshot(page,{animations:'disabled',path:`artifacts/settings-controls/${width}-general.png`});
+    await openSettingsSection(page,'Diary & coaching');
+    await expect(page.locator('#settings-weight-goal-metric')).toBeVisible();
+    const diary=await switches();
+    // Both rows explain themselves, so their choices take the whole line under the words.
+    for(const item of diary)expect(item,JSON.stringify(item)).toMatchObject({besideName:false,slides:false});
+    expect(Math.abs((diary[0].right-diary[0].left)-(diary[1].right-diary[1].left))).toBeLessThanOrEqual(1);
+    for(const item of [...general,...diary])expect(item.room,JSON.stringify(item)).toBeGreaterThanOrEqual(11.5);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+    await debugScreenshot(page,{animations:'disabled',path:`artifacts/settings-controls/${width}-coaching.png`});
+  });
+}
+
 test('1440: coaching setting controls share one width',async({page})=>{
   await page.setViewportSize({width:1440,height:1000});
   await openSettings(page,'Diary & coaching');
