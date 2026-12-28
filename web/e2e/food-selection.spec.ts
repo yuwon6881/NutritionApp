@@ -74,9 +74,10 @@ for(const width of [320,390])test(`macros stand in one place on every food at ${
   // A sitting's total stands on its time's own line, clear of "+", in the columns of the foods below it.
   expect(await columns('.food-time-summary')).toEqual([(await columns())[0]]);
   const sitting=page.locator('.food-time-row').filter({hasText:'Banana, raw'});
-  const [time,sum,add]=await Promise.all([sitting.locator('.food-time-label'),sitting.locator('.food-time-summary'),sitting.locator('.food-slot-add')].map(async part=>(await part.boundingBox())!));
-  expect(Math.abs(time.y+time.height/2-(sum.y+sum.height/2))).toBeLessThanOrEqual(3);
-  expect(time.x+time.width).toBeLessThanOrEqual(sum.x+1);
+  const [row,time,sum,energy,add]=await Promise.all(['.food-time-cards','.food-time-label-main','.food-time-summary','.food-time-summary-energy','.food-slot-add']
+    .map(async part=>(await sitting.locator(part).boundingBox())!));
+  expect(sum.y,`the total keeps the time's line in ${row.width}px: ${JSON.stringify({time,sum,energy})}`).toBeLessThan(time.y+time.height);
+  expect(time.x+time.width).toBeLessThanOrEqual(energy.x);
   expect(sum.x+sum.width).toBeLessThanOrEqual(add.x+4);
   // Larger browser text moves the macros under the portion, but on every food alike.
   await page.addStyleTag({content:'html{font-size:200%!important}'});

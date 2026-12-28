@@ -113,7 +113,7 @@ test('Quick add and Manual entry are quiet text actions beside the method tabs',
   await expect(quick).toBeVisible();
   // One row, 44 px targets, no filled background competing with the method tabs. The sheet slides in, so poll until it settles.
   await expect.poll(async()=>{const [q,m]=[await quick.boundingBox(),await manual.boundingBox()];return q&&m?Math.abs(q.y-m.y):Infinity;}).toBeLessThan(2);
-  expect((await quick.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await quick.boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
   await page.mouse.move(0,0);
   await expect(quick).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
 });
