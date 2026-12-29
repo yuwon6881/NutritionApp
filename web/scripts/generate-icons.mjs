@@ -13,20 +13,22 @@ try {
   sharp = require(workspaceRoot);
 }
 
-// The mark is one continuous rounded stroke on the 192 grid: up the left stem, down an eased trend
-// curve, and up the right stem, so the N also reads as a falling trend line. Keep MARK_PATH and
-// MARK_STROKE in step with components/ui/Brand.tsx. Every web and Android icon is written from here.
-const MARK_PATH = 'M62 130V62C100 62 92 130 130 130V62';
-const MARK_STROKE = 24;
-const TILE = '#000000';
-const INK = '#ffffff';
-// The mark spans 54% of a web or iOS tile (its raw extent is 48%), the same optical size as the
-// sibling apps' icons (Financial, Workout, Calendar), so the four sit evenly on a home screen. The
-// Android adaptive vectors below are already sized to match the launcher.
-const TILE_SCALE = 1.13;
+// The mark is a salad bowl: the bowl, half a tomato and a leaf whose vein is cut out of it, so the
+// background shows through and the mark also works in one colour. It is drawn on the 192 grid at the
+// size it has on a web or iOS tile. Keep MARK_PATH in step with components/ui/Brand.tsx. Every web and
+// Android icon is written from here.
+const MARK_PATH = 'M44.1 98.63H144.91A50.41 47.85 0 0 1 116.72 141.52V147.33H72.29V141.52A50.41 47.85 0 0 1 44.1 98.63ZM52.64 93.16A21.87 21.87 0 0 1 96.38 93.16ZM101.85 93.16C93.65 67.02 107.32 45.66 139.79 37.97C146.62 64.46 140.64 83.25 124.41 93.16L114.74 93.16L131.86 56.13L127.21 53.98L109.09 93.16Z';
+// Midnight Lime's card black and lime.
+const TILE = '#141417';
+const INK = '#B5F04A';
+// Adaptive launcher foreground: 108 dp on the 192 grid, of which a launcher shows the middle 72 dp.
+// The safe zone is a 66 dp circle (radius 58.7 here); the mark's farthest edge sits at 48.
+const LAUNCHER_SCALE = 0.655;
+// Status-bar icons fill about 20 dp of their 24 dp canvas.
+const STATUS_SCALE = 1.4;
 
-const markAt = scale =>
-  `<g transform="translate(96 96) scale(${scale}) translate(-96 -96)"><path d="${MARK_PATH}" fill="none" stroke="${INK}" stroke-width="${MARK_STROKE}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const markAt = (scale, ink = INK) =>
+  `<g transform="translate(96 96) scale(${scale}) translate(-96 -96)"><path d="${MARK_PATH}" fill="${ink}"/></g>`;
 const canvas = (body, size = 1024) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="${size}" height="${size}">${body}</svg>`;
 
 // Square tiles are masked by the platform (maskable PWA, iOS, Android adaptive); "any" icons carry their own corners.
@@ -34,12 +36,12 @@ const square = `<rect width="192" height="192" fill="${TILE}"/>`;
 const rounded = `<rect width="192" height="192" rx="43" fill="${TILE}"/>`;
 const circle = `<circle cx="96" cy="96" r="96" fill="${TILE}"/>`;
 
-const anyIcon = canvas(rounded + markAt(TILE_SCALE));
+const anyIcon = canvas(rounded + markAt(1));
 // The maskable safe zone is a centred circle of radius 76.8; the mark's farthest edge sits at 73.
-const maskableIcon = canvas(square + markAt(TILE_SCALE));
-const legacyRound = canvas(circle + markAt(TILE_SCALE * 0.92));
+const maskableIcon = canvas(square + markAt(1));
+const legacyRound = canvas(circle + markAt(0.92));
 // Android notification badges use only the alpha channel, so the badge is the bare mark.
-const badge = canvas(markAt(1.7));
+const badge = canvas(markAt(STATUS_SCALE, '#ffffff'));
 
 const jobs = [
   [anyIcon, 192, 'public/icon-192.png'],
@@ -56,15 +58,15 @@ for (const [density, size] of [['mdpi', 48], ['hdpi', 72], ['xhdpi', 96], ['xxhd
 }
 
 for (const [source, size, out] of jobs) {
-  // The artwork is greyscale, so a palette PNG is lossless to the eye and keeps the PWA precache small.
+  // The artwork has two flat colours, so a palette PNG is lossless to the eye and keeps the PWA precache small.
   await sharp(Buffer.from(source)).resize(size, size).png({ palette: true, compressionLevel: 9, effort: 10 }).toFile(out);
   console.log(`wrote ${out} (${size}x${size})`);
 }
 
-writeFileSync('public/icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">${rounded}${markAt(TILE_SCALE)}</svg>\n`);
+writeFileSync('public/icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">${rounded}${markAt(1)}</svg>\n`);
 console.log('wrote public/icon.svg');
 
-const vector = (dp, scale) => `<vector xmlns:android="http://schemas.android.com/apk/res/android"
+const vector = (dp, scale, colour) => `<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="${dp}dp"
     android:height="${dp}dp"
     android:viewportWidth="192"
@@ -75,17 +77,13 @@ const vector = (dp, scale) => `<vector xmlns:android="http://schemas.android.com
         android:scaleX="${scale}"
         android:scaleY="${scale}">
         <path
-            android:pathData="${MARK_PATH}"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="${MARK_STROKE}"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
+            android:fillColor="${colour}"
+            android:pathData="${MARK_PATH}" />
     </group>
 </vector>
 `;
-// Adaptive launcher, splash, and themed-icon foreground: 108 dp on the 192 grid. The launcher safe
-// zone is a 66 dp circle (radius 58.7 here); at 0.74 the mark's farthest edge sits at 44.5.
-writeFileSync(`${res}/drawable/nutrition_launcher_foreground.xml`, vector(108, 0.74));
-// Status-bar notification icon: the bare mark inside the 20 dp live area of a 24 dp canvas.
-writeFileSync(`${res}/drawable/ic_stat_nutrition_notification.xml`, vector(24, 1.74));
+// Adaptive launcher, splash, and themed-icon foreground. A themed icon takes only the shape and tints it.
+writeFileSync(`${res}/drawable/nutrition_launcher_foreground.xml`, vector(108, LAUNCHER_SCALE, `#FF${INK.slice(1)}`));
+// Status-bar notification icon: the bare mark, white on a transparent field as Android expects.
+writeFileSync(`${res}/drawable/ic_stat_nutrition_notification.xml`, vector(24, STATUS_SCALE, '#FFFFFFFF'));
 console.log('wrote Android launcher and notification vectors');

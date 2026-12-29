@@ -6,13 +6,10 @@
     <group
         android:pivotX="96"
         android:pivotY="96"
-        android:scaleX="1.74"
-        android:scaleY="1.74">
+        android:scaleX="1.4"
+        android:scaleY="1.4">
         <path
-            android:pathData="M62 130V62C100 62 92 130 130 130V62"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="24"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M44.1 98.63H144.91A50.41 47.85 0 0 1 116.72 141.52V147.33H72.29V141.52A50.41 47.85 0 0 1 44.1 98.63ZM52.64 93.16A21.87 21.87 0 0 1 96.38 93.16ZM101.85 93.16C93.65 67.02 107.32 45.66 139.79 37.97C146.62 64.46 140.64 83.25 124.41 93.16L114.74 93.16L131.86 56.13L127.21 53.98L109.09 93.16Z" />
     </group>
 </vector>
