@@ -129,7 +129,7 @@ describe('account-local Nutrition data removal',()=>{
       drafts:new Map([[accountA,{bodyDrafts:['a']}],[accountB,{bodyDrafts:['b']}]]),
       food_drafts:new Map([[`${accountA}:2026-09-22`,{lines:['a']}],[`${accountB}:2026-09-22`,{lines:['b']}]]),
       food_scans:new Map([[`${accountA}:2026-09-22`,{id:'a'}],[`${accountB}:2026-09-22`,{id:'b'}]]),
-      meta:new Map([[`migrated_v2:${accountA}`,true],[`migrated_v2:${accountB}`,true]]),
+      meta:new Map<string,unknown>([[`migrated_v2:${accountA}`,true],[`migrated_v2:${accountB}`,true],[`body:${accountA}`,{records:[]}],[`body:${accountB}`,{records:[]}]]),
       push_revocations:new Map([['revocation-a',{userId:accountA,fcmToken:'token-a'}]]),
       push_devices:new Map([[`${accountA}:device-a`,{userId:accountA,fcmToken:'token-a'}]])
     });
@@ -145,6 +145,7 @@ describe('account-local Nutrition data removal',()=>{
       expect(keys.some(key=>typeof key==='string'&&key.startsWith(accountAKey))).toBe(false);
       expect(keys.some(key=>typeof key==='string'&&key.startsWith(accountBKey))).toBe(true);
     }
+    expect([...fake.stores.get('meta')!.keys()]).toEqual([`migrated_v2:${accountB}`,`body:${accountB}`]);
     expect(fake.stores.get('push_revocations')?.has('revocation-a')).toBe(true);
     expect(fake.stores.get('push_devices')?.has(`${accountA}:device-a`)).toBe(true);
   });

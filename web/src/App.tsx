@@ -327,7 +327,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   ] as const;
 
   // Background sync indicators update independently of the live page's data.
-  const pageContent=useMemo(()=>!needsProfile&&page==='today'?<Today store={store} onCoach={()=>navigate('coach')} onOpen={requestPage} onLogFood={trigger=>openFood(activeDate,undefined,'search',trigger)}/>:!needsProfile&&isDetail(page)?<DetailPage detail={page} store={store} onBack={leaveDetail} onSettings={()=>navigate('settings','connections')} onLogWeight={trigger=>openWeight(activeDate,undefined,trigger)}/>:!needsProfile&&page==='body'?<BodyPhotos store={store} onExit={leaveDetail}/>:!needsProfile&&page==='food'?<FoodDiary store={store} date={foodDate} setDate={setFoodDate} onLog={time=>openFood(foodDate,undefined,false,null,time)} onEdit={entry=>openFood(entry.date,entry)} onCopyDay={openCopy}/>:needsProfile||page==='coach'?<Coach store={store} onboarding={needsProfile}/>:<Settings store={store} section={settingsSection} onSection={setSettingsSection} onLogout={onLogout}/>,[needsProfile,page,settingsSection,store.state,store.local,store.error,store.busy,store.trainingLoading,store.trainingResolved,store.trainingError,store.calendarDate,foodDate,activeDate,onLogout]);
+  const pageContent=useMemo(()=>!needsProfile&&page==='today'?<Today store={store} onCoach={()=>navigate('coach')} onOpen={requestPage} onLogFood={trigger=>openFood(activeDate,undefined,'search',trigger)}/>:!needsProfile&&isDetail(page)?<DetailPage detail={page} store={store} onBack={leaveDetail} onSettings={()=>navigate('settings','connections')} onLogWeight={trigger=>openWeight(activeDate,undefined,trigger)}/>:!needsProfile&&page==='body'?<BodyPhotos store={store} onExit={leaveDetail}/>:!needsProfile&&page==='food'?<FoodDiary store={store} date={foodDate} setDate={setFoodDate} onLog={time=>openFood(foodDate,undefined,false,null,time)} onEdit={entry=>openFood(entry.date,entry)} onCopyDay={openCopy}/>:needsProfile||page==='coach'?<Coach store={store} onboarding={needsProfile}/>:<Settings store={store} section={settingsSection} onSection={setSettingsSection} onLogout={onLogout}/>,[needsProfile,page,settingsSection,store.state,store.local,store.error,store.busy,page==='activity'&&store.trainingLoading,store.trainingResolved,store.trainingError,store.calendarDate,foodDate,activeDate,onLogout]);
 
   const [accountHead,accountTail]=splitAtSign(store.state?.displayName??'');
 
@@ -465,7 +465,7 @@ export default function App({onUsable}:{onUsable?:()=>void}={}){
     return watchTheme(!!user);
   },[user]);
 
-  const logout=async()=>{
+  const logout=useCallback(async()=>{// One per account: a new one would redraw the open page.
     resetGoogleHealthState();
     clearAccountHydration();
     if(user){
@@ -488,7 +488,7 @@ export default function App({onUsable}:{onUsable?:()=>void}={}){
     localStorage.removeItem('nutrition-account');
     setUser(null);
     try{await api('/auth/logout',{},undefined,user?{headers:{'X-Nutrition-Account':user}}:undefined);}catch{/* Explicit signed-out marker prevents an offline logout from reopening via an old cookie. */}
-  };
+  },[user]);
   if(user===undefined)return <StartupScreen/>;
   return <>
     {localDatabaseError&&<CardFeedback title="Local storage unavailable" message={localDatabaseError}/>}

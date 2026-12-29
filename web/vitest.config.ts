@@ -15,7 +15,8 @@ const drivesModuleState = [
   'src/lib/launchRequests.test.ts',
   'src/lib/localDataRemoval.test.ts',
   'src/lib/localMigration.test.ts',
-  'src/lib/localRecovery.test.ts'
+  'src/lib/localRecovery.test.ts',
+  'src/lib/savedBodyPage.test.ts'
 ];
 
 const root = import.meta.dirname;

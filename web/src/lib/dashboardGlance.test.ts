@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {GoalProgress,ProgressWeightPoint} from '../types';
-import {goalGlance,goalLine,sparkline,trendLine,weekBars,wholePercent} from './dashboardGlance';
+import {goalGlance,goalLine,sparkline,stepBars,trendLine,weekBars,wholePercent} from './dashboardGlance';
 import {defaultUnits} from './units';
 import type {WeekDay} from './weekNutrition';
 
@@ -26,6 +26,18 @@ describe('the week as seven columns',()=>{
   });
   it('draws nothing out of scale when the week holds neither food nor targets',()=>{
     expect(weekBars([day('2026-11-02',null,null,'unknown')])).toEqual([{date:'2026-11-02',status:'unknown',height:0,target:null}]);
+  });
+});
+
+describe('steps as seven columns',()=>{
+  it('draws the average as the line across the days, on their scale',()=>{
+    const bars=stepBars([{date:'2026-11-02',count:4000},{date:'2026-11-03',count:null},{date:'2026-11-04',count:8000}],6000);
+    expect(bars.map(bar=>bar.height)).toEqual([.5,0,1]);
+    expect(bars.map(bar=>bar.status)).toEqual(['known','missing','known']);
+    expect(bars.map(bar=>bar.target)).toEqual([.75,.75,.75]);
+  });
+  it('has no line while there is no average to draw',()=>{
+    expect(stepBars([{date:'2026-11-04',count:0}],null)).toEqual([{date:'2026-11-04',status:'known',height:0,target:null}]);
   });
 });
 

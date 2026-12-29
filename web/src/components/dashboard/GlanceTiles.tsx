@@ -2,7 +2,7 @@ import {useEffect,type CSSProperties,type ReactNode} from 'react';
 import {ChevronRight} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {AppState,EnergyUnit,GoalProgress,ProgressPeriod} from '../../types';
-import {goalGlance,goalLine,trendLine,weekBars,wholePercent} from '../../lib/dashboardGlance';
+import {goalGlance,goalLine,stepBars,trendLine,weekBars,wholePercent} from '../../lib/dashboardGlance';
 import {number,shortDate} from '../../lib/format';
 import {calculateKnownDayAverage,getTodayStepCount,useGoogleHealth} from '../../lib/googleHealth';
 import {weekdayIndex} from '../../lib/loggingCalendar';
@@ -95,7 +95,7 @@ function WeightTile({store,current,progress,onOpen}:{store:NutritionStore;curren
   return <Tile kind="weight" name={name} {...shown} onOpen={onOpen}
     label={value==null?`Weight: ${shown.figure.toLowerCase()}`:`${name}: ${kg} ${unit}${moved?`, ${moved} over ${progressPeriodLabel(summary!.period).toLowerCase()}`:''}`}>
     {line.length>0?<Sparkline points={line}/>:<span className="sparkline is-empty"><LineOutline/></span>}
-    {scale&&trend!=null&&<span className="glance-foot"><small>Scale {displayWeight(scale.scaleKg,units.weight,1)} {unit}</small><small>{scale.date===current?'Today':shortDate(scale.date)}</small></span>}
+    {scale&&trend!=null&&<span className="glance-foot"><small>Scale {displayWeight(scale.scaleKg,units.weight,1)} {unit}</small><small data-today={scale.date===current||undefined}>{scale.date===current?'Today':shortDate(scale.date)}</small></span>}
   </Tile>;
 }
 
@@ -106,9 +106,8 @@ function StepsTile({store,current,onOpen}:{store:NutritionStore;current:string;o
   const waiting=!linked&&loading;
   const days=dates.map(date=>({date,count:getTodayStepCount(health.days,date)}));
   const known=days.flatMap(day=>day.count==null?[]:[day.count]);
-  const top=Math.max(1,...known);
-  const columns=waiting?waitingColumns(dates):days.map(({date,count})=>({date,status:count==null?'missing':'known',height:(count??0)/top}));
   const average=calculateKnownDayAverage(days,current);
+  const columns=waiting?waitingColumns(dates):stepBars(days,average);
   const count=days.at(-1)!.count;
   const attention=linked&&(health.status==='reconnect_required'||Boolean(health.warningMessage)||health.freshness==='stale');
   // Without steps the page behind the tile is still where activity is connected.

@@ -12,6 +12,7 @@
   transition: border-color var(--motion-control) ease, background-color var(--motion-control) ease;
 }
 .glance > .panel:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.glance > button.panel:active { background: var(--muted); }
 .glance svg { flex: none; color: var(--muted-foreground); }
 .glance small { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; line-height: 1.35; font-variant-numeric: tabular-nums; }
 
@@ -94,6 +95,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .glance > .panel:hover { border-color: color-mix(in srgb, var(--control-border) 60%, transparent); }
+  /* A row in the shared card has no outline of its own to darken. */
+  @media (max-width: 899px) { .glance > .glance-tile:not(.glance-goal):hover { border-color: var(--border); background: var(--muted); } }
 }
 /* Too narrow for the goal beside today: it takes a row of its own, laid out across. */
 @media (max-width: 1199px) {
@@ -105,11 +108,21 @@
   .goal-facts { border-block: 0; }
 }
 @media (max-width: 899px) {
-  /* A short list: the words on the left, the picture on the right. */
-  .glance > .glance-tile, .glance > .glance-body:not(.glance-workouts + *) { grid-column: 1 / -1; padding: 18px 22px; }
+  /* The goal keeps a card of its own; the measures under it share one, as rows with a hairline between them. */
+  .glance > .panel.glance-goal { margin-bottom: var(--card-gap); }
+  .glance > .glance-tile:not(.glance-goal) { position: relative; border-block-width: 0; border-radius: 0; }
+  .glance > .glance-tile.glance-week { border-top-width: 1px; border-radius: var(--radius) var(--radius) 0 0; }
+  .glance > .glance-tile.glance-body { border-bottom-width: 1px; border-radius: 0 0 var(--radius) var(--radius); }
+  .glance > .glance-tile:not(.glance-goal) + .glance-tile::before { content: ''; position: absolute; inset: 0 22px auto; height: 1px; background: var(--border); }
+  .glance > .glance-tile:not(.glance-goal):focus-visible { outline-offset: -4px; }
+  .glance > .glance-tile, .glance > .glance-body:not(.glance-workouts + *) { grid-column: 1 / -1; padding: 16px 22px; }
+  /* Every row says the same way that it opens. */
+  .glance-name { gap: 4px; }
+  .glance-name > svg { margin-inline-start: 0; }
+  .glance-name > :is(small, .glance-dot) { margin-inline-start: 4px; }
+  /* The words on the left, the picture on the right. */
   .glance > :is(.glance-week, .glance-weight, .glance-activity, .glance-workouts) { grid-template-columns: minmax(0, 1fr) minmax(0, 42%); align-items: center; gap: 2px 20px; }
   :is(.glance-week, .glance-weight, .glance-activity, .glance-workouts) :is(.glance-name, .glance-figure, .glance-note) { grid-column: 1; }
-  :is(.glance-week, .glance-weight, .glance-activity, .glance-workouts) .glance-name > svg { display: none; }
   .glance-tile > .glance-plot { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
   .glance-bars { --gap: 6px; }
   .glance-column, .sparkline { height: 44px; }
@@ -118,8 +131,9 @@
   .glance-workouts .workout-segments { width: 100%; }
 }
 @media (max-width: 639px) {
-  .glance > .glance-tile, .glance > .glance-body:not(.glance-workouts + *) { padding: 16px 20px; }
-  .glance > .glance-goal { gap: 10px; }
+  .glance > .glance-tile, .glance > .glance-body:not(.glance-workouts + *) { padding: 14px 20px; }
+  .glance > .glance-tile:not(.glance-goal) + .glance-tile::before { inset-inline: 20px; }
+  .glance > .glance-goal { gap: 10px; padding-block: 16px; }
   .goal-facts > span { padding: 8px 0; }
   .glance-measures { gap: 8px 12px; }
   .glance > .is-unmeasured { grid-template-columns: minmax(0, 1fr); }
@@ -127,6 +141,12 @@
   .glance-unmeasured { grid-area: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin-top: 12px; }
   .glance-unmeasured small { gap: 8px; }
   .glance-change > span { display: none; }
+}
+/* The narrowest phones: a figure stays on one line with its unit, and a weigh-in names its day only when that is not today. */
+@media (max-width: 359px) {
+  .glance > :is(.glance-week, .glance-weight, .glance-activity, .glance-workouts) { grid-template-columns: minmax(0, 1fr) minmax(0, 36%); column-gap: 14px; }
+  .glance-bars { --gap: 5px; }
+  .glance-foot > [data-today] { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) { .glance-bars [data-status=waiting] i { animation: skeleton-breath 1.8s ease-in-out infinite; } }
 @media (prefers-reduced-motion: reduce) { .glance-bars i { transition: none; } }

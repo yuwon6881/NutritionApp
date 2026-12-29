@@ -4,9 +4,11 @@
 .dashboard-cards{--card-gap:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--card-gap)}
 .dashboard-cards .panel{margin:0}
 @media(max-width:639px){.dashboard-cards{--card-gap:14px}}
-/* The first look is one grid: today with the goal beside it, three measures, then workouts and body. */
+/* The first look is one grid: today with the goal beside it, three measures, then workouts and body. Below 900px
+   the measures are one list, in a card of their own. */
 .dashboard-home{grid-template-columns:repeat(12,minmax(0,1fr))}
 .dashboard-home>.glance{display:contents}
+@media(max-width:899px){.dashboard-home>.glance{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr)}}
 .dashboard-home .dashboard-today{grid-column:1/-1;min-width:0}
 @media(min-width:1200px){.dashboard-home:has(.glance-goal) .dashboard-today{grid-column:span 8}}
 

@@ -70,6 +70,9 @@ export async function countAccountLocalWork(user: string): Promise<AccountLocalW
   };
 }
 
+/** Where the newest Body records are kept in `meta`. */
+export const bodyPageKey = (account: string) => `body:${account}`;
+
 export async function clearUserCache(user: string): Promise<void> {
   const account = user.trim();
   if (!account) throw new Error('A signed-in account is required to remove local Nutrition data.');
@@ -88,6 +91,7 @@ export async function clearUserCache(user: string): Promise<void> {
     transaction.objectStore('mutations').delete(account);
     transaction.objectStore('drafts').delete(account);
     transaction.objectStore('meta').delete(`migrated_v2:${account}`);
+    transaction.objectStore('meta').delete(bodyPageKey(account));
     deleteAccountRecords(transaction, 'food_drafts', account);
     deleteAccountRecords(transaction, 'food_scans', account);
   } catch (error) {

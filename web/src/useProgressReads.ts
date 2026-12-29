@@ -2,6 +2,7 @@ import {useCallback,useRef,type RefObject} from 'react';
 import type {LocalData,ProgressSummary} from './types';
 import {apiWithMeta} from './lib/api';
 import {progressDataKey} from './lib/progressFreshness';
+import {sameAnswer} from './lib/sameAnswer';
 
 /** Coalesce period reads and retry a response superseded by an acknowledged mutation. */
 export function useProgressReads(ref:RefObject<LocalData|undefined>,alive:RefObject<boolean>,readController:RefObject<AbortController>,commit:(change:(data:LocalData)=>LocalData)=>Promise<void>){
@@ -25,7 +26,7 @@ export function useProgressReads(ref:RefObject<LocalData|undefined>,alive:RefObj
       await commit(current => {
         if(dataKey!==progressDataKey(current.state))return current;
         const previous = current.progress?.[period];
-        if (previous && summary.revision < previous.revision) return current;
+        if (previous && (summary.revision < previous.revision || sameAnswer(previous, summary))) return current;
         const progress={...current.progress,[period]:summary};
         return {...current,progress};
       });

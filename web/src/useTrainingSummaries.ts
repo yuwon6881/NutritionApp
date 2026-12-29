@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { LocalData, TrainingSummary } from './types';
+import type { LocalData } from './types';
 import { apiWithMeta, ApiError } from './lib/api';
+import { withTraining, type TrainingAnswer } from './lib/trainingFreshness';
 
 type Ref<T> = { current: T };
 export function useTrainingSummaries(user: string, ref: Ref<LocalData | undefined>, alive: Ref<boolean>,
@@ -27,21 +28,20 @@ export function useTrainingSummaries(user: string, ref: Ref<LocalData | undefine
     const signal = readController.current.signal;
     const task = (async () => {
       try {
-        type SummaryResponse = { summaries: TrainingSummary[]; workoutConnected?: boolean; workoutWarning?: string | null; lastSuccessAt?: string | null };
-        if (trainingCacheAccount.current !== user) {
+        // The server's stored answer is for a device that has none of its own; any other goes straight to the live one.
+        if (trainingCacheAccount.current !== user && !ref.current?.state.trainingSyncedAt) {
           try {
-            const cached = await apiWithMeta<SummaryResponse>('/training/summary?cacheOnly=true', { signal });
-            if (cached.data && alive.current && ref.current?.state.id === user) await commit(current => ({ ...current, state: { ...current.state,
-              trainingSummaries: cached.data!.summaries, trainingSyncedAt: cached.data!.lastSuccessAt, workoutConnected: cached.data!.workoutConnected, workoutWarning: cached.data!.workoutWarning } }));
+            const cached = await apiWithMeta<TrainingAnswer>('/training/summary?cacheOnly=true', { signal });
+            if (cached.data && alive.current && ref.current?.state.id === user) await commit(current => withTraining(current, cached.data!));
           } catch (error) {
             if (error instanceof ApiError && [401, 403].includes(error.status)) throw error;
             // The optional snapshot must not prevent the authoritative live read.
           }
-          trainingCacheAccount.current = user;
         }
+        trainingCacheAccount.current = user;
         if (signal.aborted || !alive.current || ref.current?.state.id !== user) return;
         const url = force ? '/training/summary?force=true' : '/training/summary';
-        const res = await apiWithMeta<SummaryResponse>(url, {
+        const res = await apiWithMeta<TrainingAnswer>(url, {
           signal,
           headers: trainingEtag.current ? { 'If-None-Match': trainingEtag.current } : undefined
         });
@@ -50,7 +50,7 @@ export function useTrainingSummaries(user: string, ref: Ref<LocalData | undefine
         if (res.etag) trainingEtag.current = res.etag;
         lastPeerRefresh.current = Date.now();
         if (res.data && alive.current) {
-          await commit(current => ({ ...current, state: { ...current.state, trainingSummaries: res.data!.summaries, trainingSyncedAt: res.data!.lastSuccessAt, workoutConnected: res.data!.workoutConnected, workoutWarning: res.data!.workoutWarning } }));
+          await commit(current => withTraining(current, res.data!));
         }
       } catch (ex) {
         if (alive.current) {

@@ -20,7 +20,7 @@
 
 /* Each figure over its name, a hairline between the two: beside the ring, or under it once the reader's text is too
    large for that. The height is the same with one figure or none. */
-.day-figures { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; width: 100%; min-width: 11.5rem; min-height: 2.75rem; margin: 0; text-align: center; }
+.day-figures { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; width: 100%; min-width: min(11.5rem, 100%); min-height: 2.75rem; margin: 0; text-align: center; }
 .day-figures > div { display: flex; flex-direction: column-reverse; padding: 0 10px; }
 .day-figures > div + div { border-inline-start: 1px solid var(--border); }
 .day-figures .skeleton-block { margin: 12px auto; }
@@ -96,7 +96,7 @@
   .energy-today { justify-self: stretch; }
   .energy-today .energy-ring { width: min(11.5rem, 60vw); }
   /* Three short columns, so the whole day reads in one look. */
-  .macros { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--day-gap); }
+  .macros { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: var(--day-gap); }
   .macro { grid-template: "name" auto "bar" auto "figure" auto "other" auto / minmax(0, 1fr); gap: 7px; }
   .macro-figure { flex-wrap: wrap; white-space: normal; }
   .macro-other { margin-top: -3px; }
@@ -135,4 +135,10 @@
 .dashboard-heading { align-items: center; min-height: 48px; }
 .page-heading .dashboard-date { margin: 4px 0 0; color: var(--muted-foreground); font-size: var(--text-md); }
 /* Phones have Add in the dock, under the thumb. */
-@media (max-width: 639px) { .dashboard-heading > .dashboard-add-action.button { display: none; } }
+@media (max-width: 639px) {
+  .dashboard-heading > .dashboard-add-action.button { display: none; }
+  /* The date ends the title's own line, and drops under it once the reader's text is too large for both. */
+  .page-heading.dashboard-heading { min-height: 0; }
+  .dashboard-heading > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+  .page-heading .dashboard-date { margin: 0; }
+}

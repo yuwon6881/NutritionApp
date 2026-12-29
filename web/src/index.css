@@ -1193,6 +1193,8 @@ html,body{min-height:100dvh;-webkit-text-size-adjust:100%;overscroll-behavior-x:
 @keyframes dashboardBar{from{transform:scaleX(0)}}
 .dashboard-intro .panel{animation:dashboardRise 560ms var(--motion-ease) backwards}
 .dashboard-intro>:nth-child(2) .panel{animation-delay:160ms}
+/* Below 900px the tiles rise as one list, so no gap opens between its rows. */
+@media(max-width:899px){.dashboard-intro .glance>.panel{animation:none}.dashboard-intro>.glance{animation:dashboardRise 560ms var(--motion-ease) 160ms backwards}}
 .dashboard-intro .macro-bar-fill{animation:dashboardBar 900ms var(--motion-ease) 240ms backwards}
 .energy-ring-intro .ring-fill{transition:none}
 

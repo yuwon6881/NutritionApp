@@ -28,6 +28,12 @@ export function weekBars(week:readonly WeekDay[]):GlanceBar[]{
   }));
 }
 
+/** A week of steps on one scale, with the daily average as the line across it. A day without a count keeps no height. */
+export function stepBars(days:readonly {date:string;count:number|null}[],average:number|null):GlanceBar[]{
+  const top=Math.max(1,...days.map(day=>day.count??0));
+  return days.map(({date,count})=>({date,status:count==null?'missing':'known',height:(count??0)/top,target:average?average/top:null}));
+}
+
 /** The least the line spans, so a weight that barely moved looks steady. */
 const MIN_SPAN_KG=1;
 

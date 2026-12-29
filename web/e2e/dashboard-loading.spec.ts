@@ -83,6 +83,14 @@ for(const width of [390,1440])test(`${path} at ${width}: what arrives takes the 
 
 test('nothing yet, and nothing reachable, are said apart from loading',async({page})=>{
   await page.setViewportSize({width:1440,height:900});
+  // First what is out of reach: this device holds nothing yet that could stand in.
+  (await hold(page,{steps:route=>route.abort('connectionfailed'),body:route=>route.abort('connectionfailed')}))();
+  await page.goto('/');
+  await expect(page.getByRole('button',{name:'Activity: not available. Open details',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Body measurements and photos: not available. Open details',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:DETAIL_PAGES.Activity.tile}).click();
+  await expect(page.locator('.steps-card')).toContainText('Steps could not load');
+  await page.unrouteAll();
   (await hold(page,{
     steps:route=>route.fulfill({json:{...steps,days:[]}}),
     body:route=>route.fulfill({json:{records:[],nextCursor:null,hasMore:false}}),
@@ -90,13 +98,24 @@ test('nothing yet, and nothing reachable, are said apart from loading',async({pa
   await page.goto('/');
   await expect(page.getByRole('button',{name:'Steps today: no steps yet. Open details',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Body measurements and photos: no measurements. Open details',exact:true})).toBeVisible();
-  await page.unrouteAll();
-  (await hold(page,{steps:route=>route.abort('connectionfailed'),body:route=>route.abort('connectionfailed')}))();
+});
+
+test('the last Body figures stand on the tile from the next opening on, also when they cannot be read again',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  (await hold(page))();
   await page.goto('/');
-  await expect(page.getByRole('button',{name:'Activity: not available. Open details',exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Body measurements and photos: not available. Open details',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:DETAIL_PAGES.Activity.tile}).click();
-  await expect(page.locator('.steps-card')).toContainText('Steps could not load');
+  const change=page.locator('.glance-body .glance-change').first();
+  await expect(change).toContainText('−1');
+  await page.waitForLoadState('networkidle');
+  await page.unrouteAll();
+  // Held for good: only what the device kept can fill the tile.
+  const release=await hold(page,{body:route=>route.abort('connectionfailed')});
+  await page.reload();
+  await expect(change).toContainText('−1');
+  release();
+  await page.waitForLoadState('networkidle');
+  await expect(change).toContainText('−1');
+  await expect(page.locator('.glance-body')).not.toContainText('Not available');
 });
 
 test('a tile opens straight onto its cards once their code is in',async({page})=>{

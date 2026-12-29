@@ -56,7 +56,7 @@ for(const [width,theme] of [[320,'light'],[390,'dark'],[768,'light'],[900,'dark'
     });
     expect(bars).toEqual([accent]);
 
-    // From 900 px the tiles share a row and a height; below it they are one list.
+    // From 900 px the tiles share a row and a height; below it they are the rows of one card.
     const boxes=await page.locator(':is(.glance-week,.glance-weight,.glance-activity)').evaluateAll(tiles=>tiles.map(element=>{const {x,y,height}=element.getBoundingClientRect();return {x,y,height};}));
     expect(boxes).toHaveLength(3);
     for(const box of boxes.slice(1)){
@@ -65,11 +65,26 @@ for(const [width,theme] of [[320,'light'],[390,'dark'],[768,'light'],[900,'dark'
         expect(Math.abs(box.height-boxes[0].height)).toBeLessThanOrEqual(1);
       }else expect(Math.abs(box.x-boxes[0].x)).toBeLessThanOrEqual(1);
     }
+    if(width<900){
+      const rows=await page.locator('.glance > .panel:not(.glance-goal)').evaluateAll(all=>all.map(element=>{const {top,bottom}=element.getBoundingClientRect();return {top,bottom};}));
+      for(const [index,row] of rows.slice(1).entries())expect(Math.abs(row.top-rows[index].bottom)).toBeLessThanOrEqual(1);
+    }
     await expect(tile(page,'Energy').locator('.glance-bars > span')).toHaveCount(7);
+    // The average named beside the steps is the line across them.
+    await expect(tile(page,'Activity').locator('.glance-bars b')).toHaveCount(7);
     await expect(tile(page,'Weight').locator('.sparkline polyline')).toBeVisible();
     await debugScreenshot(page,{path:testInfo.outputPath(`glance-${theme}-${width}.png`),fullPage:true,animations:'disabled'});
   });
 }
+
+test('on the narrowest phone every figure stays on one line with its unit',async({page})=>{
+  await page.setViewportSize({width:320,height:844});
+  await page.goto('/');
+  await expect(tile(page,'Weight').locator('.glance-figure')).toHaveText(/^80\.\d kg$/);
+  await expect(tile(page,'Activity').locator('.glance-figure')).toHaveText('9,000');
+  const heights=await page.locator(':is(.glance-week,.glance-weight,.glance-activity) .glance-figure').evaluateAll(all=>all.map(element=>element.getBoundingClientRect().height));
+  expect(Math.max(...heights)-Math.min(...heights)).toBeLessThanOrEqual(1);
+});
 
 test('enlarged text stays inside every tile',async({page})=>{
   await page.setViewportSize({width:390,height:844});
@@ -85,6 +100,21 @@ test('enlarged text stays inside every tile',async({page})=>{
   }));
   expect(outside).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+for(const size of ['150%','200%'])test(`with text at ${size} the day stays inside its card, its three bars on one line`,async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  await expect(page.locator('.energy-ring .ring-value')).toHaveText('1,860');
+  await page.evaluate(value=>{document.documentElement.style.fontSize=value;},size);
+  const {card,figures,bars}=await page.evaluate(()=>{
+    const box=(element:Element)=>{const {left,right,top}=element.getBoundingClientRect();return {left,right,top};};
+    return {card:box(document.querySelector('.today-nutrition-card')!),figures:box(document.querySelector('.day-figures')!),bars:[...document.querySelectorAll('.today-nutrition-card .macro-bar')].map(bar=>box(bar).top)};
+  });
+  expect(figures.left).toBeGreaterThanOrEqual(card.left);
+  expect(figures.right).toBeLessThanOrEqual(card.right);
+  expect(bars).toHaveLength(3);
+  expect(Math.max(...bars)-Math.min(...bars)).toBeLessThanOrEqual(1);
 });
 
 test('each tile opens its page from the keyboard, and Back returns to the Dashboard',async({page})=>{

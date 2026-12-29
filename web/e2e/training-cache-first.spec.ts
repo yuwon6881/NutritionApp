@@ -52,6 +52,12 @@ test('dated cached workouts remain usable while the live peer refresh waits', as
     await page.emulateMedia({colorScheme:'dark'});
     await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
     await debugScreenshot(page.locator('.activity-cards'),{path:info.outputPath('activity-workouts-dark.png')});
+    // From now on this device has an answer of its own, so the next opening asks only for the live one.
+    await page.reload();
+    await expect(card).toContainText('Fresh training');
+    await expect.poll(() => requests).toEqual([true, false, false]);
+    await expect(card).not.toContainText('Refreshing');
+    expect(requests).toEqual([true, false, false]);
   } finally { release(); }
 });
 

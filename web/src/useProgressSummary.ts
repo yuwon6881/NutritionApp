@@ -8,18 +8,20 @@ export function useProgressSummary(store:NutritionStore,period:ProgressPeriod,en
   const [error,setError]=useState('');
   const cached=store.local?.progress?.[period];
   const [retained,setRetained]=useState<ProgressSummary|undefined>(cached);
-  useEffect(()=>{
-    if(cached)setRetained(cached);
-  },[cached]);
+  // Kept while rendering, so a new answer draws the page once.
+  if(cached&&cached!==retained)setRetained(cached);
   const activeSummary=cached??retained;
   const isFetching=!cached&&enabled;
   const [loading,setLoading]=useState(isFetching);
   const refreshProgress=store.refreshProgress;
   const request=useRef(0);
+  // With this period's figures on screen, a check for newer ones is silent.
+  const shown=useRef(false);
+  useEffect(()=>{shown.current=Boolean(cached)&&!error;},[cached,error]);
   const load=useCallback(async()=>{
     if(!enabled)return;
     const sequence=++request.current;
-    setLoading(true);
+    if(!shown.current)setLoading(true);
     try{await refreshProgress(period);if(sequence===request.current)setError('');}
     catch(ex){if(sequence===request.current)setError((ex as Error).message);}
     finally{if(sequence===request.current)setLoading(false);}
