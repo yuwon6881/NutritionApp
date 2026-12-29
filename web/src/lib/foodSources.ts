@@ -8,6 +8,9 @@ export const isFatSecretSource=(source:string)=>source===FATSECRET_SOURCE||sourc
 /** A saved food reads "Saved food" whatever estimate it began as; the AI origin only matters while reviewing the estimate. */
 export const displaySource=(source:string)=>/^saved food\s*\/\s*ai\b/i.test(source)?'Saved food':source;
 
+/** Where an entry's figures came from, in plain words, for the food's own editor. */
+export const sourceNote=(source:string)=>source==='manual'?'Entered by hand':`Source: ${displaySource(source)}`;
+
 /** A source's name alone, for a list row. The licence and record number stay in the food's review. */
 export function shortSource(source:string){
   const name=displaySource(source).split(' / ')[0].trim();

@@ -1,8 +1,8 @@
 import type {GoalProgress,UnitPreferences,WeightUnit} from '../types';
-import {readableDate} from './format';
+import {nearDate} from './format';
 import {goalLabel} from './goalHistory';
 import {displayWeight,weightLabel} from './units';
-import {weeklyPaceMass} from './coachPlanHelpers';
+import {plainPercent,weeklyPaceMass,weeklyPaceText} from './coachPlanHelpers';
 
 export type EnergyGap={kcal:number;direction:'below'|'above'|'at'};
 
@@ -23,12 +23,11 @@ export function proteinPerKg(proteinGrams:number|null|undefined,weightKg:number|
   return Math.round(proteinGrams/weightKg*10)/10;
 }
 
-/** The weekly rate in plain words, e.g. "0.5% of body weight per week (about 0.3 kg)". */
+/** The weekly rate in plain words, the weight first, e.g. "0.3 kg a week · 0.5% of body weight". */
 export function paceSentence(percent:number,weightKg:number|null|undefined,unit:WeightUnit):string{
-  const rate=`${Number(Math.abs(percent).toFixed(3))}% of body weight per week`;
-  const massKg=weeklyPaceMass(percent,weightKg);
-  if(massKg==null||massKg<=0)return rate;
-  return `${rate} (about ${displayWeight(massKg,unit,1)} ${weightLabel(unit)})`;
+  const share=`${plainPercent(Math.abs(percent))} of body weight`;
+  const pace=weeklyPaceText(weeklyPaceMass(percent,weightKg),unit);
+  return pace?`${pace} · ${share}`:`${share} a week`;
 }
 
 /** One sentence naming what the plan is working toward, from the merged goal progress. */
@@ -39,13 +38,13 @@ export function planHeadline(progress:GoalProgress|null,goal:string,units:UnitPr
   if(progress.mode==='weight'&&progress.remaining!=null&&progress.remaining>0){
     const verb=(progress.goal??goal)==='gain'?'Gain':'Lose';
     const left=`${verb} ${displayWeight(progress.remaining,units.weight,1)} ${weightLabel(units.weight)}`;
-    if(progress.optimisticFinish)return `${left} · Best-case finish ${readableDate(progress.optimisticFinish)}`;
-    return progress.estimatedFinish?`${left} by ${readableDate(progress.estimatedFinish)}`:left;
+    if(progress.optimisticFinish)return `${left} · Best-case finish ${nearDate(progress.optimisticFinish)}`;
+    return progress.estimatedFinish?`${left} by ${nearDate(progress.estimatedFinish)}`:left;
   }
   if(progress.durationReached)return `${name} phase finished`;
   const holding=progress.goal==='maintain'&&progress.targetWeight!=null
     ?`Maintain ${displayWeight(progress.targetWeight,units.weight,1)} ${weightLabel(units.weight)}`:name;
-  if(progress.mode==='duration'&&progress.phaseEnd)return `${holding} until ${readableDate(progress.phaseEnd)}`;
+  if(progress.mode==='duration'&&progress.phaseEnd)return `${holding} until ${nearDate(progress.phaseEnd)}`;
   if(progress.goal==='maintain')return holding;
   return name;
 }

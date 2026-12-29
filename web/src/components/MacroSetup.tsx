@@ -87,15 +87,15 @@ export function MacroSetup({
               <div className="macro-preset-stats">
                 <span className="macro-stat protein">
                   <span className="macro-swatch protein" aria-hidden="true"/>
-                  <span>Protein</span> <strong>{targetSplit.protein}%</strong> <small>{targetGrams.protein}g</small>
+                  <span>Protein</span> <strong>{targetSplit.protein}%</strong> <small>{targetGrams.protein} g</small>
                 </span>
                 <span className="macro-stat carbs">
                   <span className="macro-swatch carbs" aria-hidden="true"/>
-                  <span>Carbs</span> <strong>{targetSplit.carbs}%</strong> <small>{targetGrams.carbs}g</small>
+                  <span>Carbs</span> <strong>{targetSplit.carbs}%</strong> <small>{targetGrams.carbs} g</small>
                 </span>
                 <span className="macro-stat fat">
                   <span className="macro-swatch fat" aria-hidden="true"/>
-                  <span>Fat</span> <strong>{targetSplit.fat}%</strong> <small>{targetGrams.fat}g</small>
+                  <span>Fat</span> <strong>{targetSplit.fat}%</strong> <small>{targetGrams.fat} g</small>
                 </span>
               </div>
             </Button>

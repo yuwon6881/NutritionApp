@@ -162,7 +162,7 @@ async function transitionFrames(page:Page,name:string){
     const stage=document.querySelector('.coach-step-stage')!;
     const observer=new MutationObserver(()=>{
       observer.disconnect();
-      const animations=stage.getAnimations();
+      const animations=stage.getAnimations({subtree:true}).filter(a=>(a.effect as KeyframeEffect).target===stage.querySelector('.step-content')&&!(a instanceof CSSTransition));
       const transforms=animations.flatMap(a=>(a.effect as KeyframeEffect).getKeyframes()).map(k=>String(k.transform));
       for(const animation of animations){animation.pause();animation.currentTime=Number(animation.effect!.getTiming().duration)/2;}
       resolve(transforms);
@@ -218,13 +218,17 @@ test('directional navigation, interrupted exits, focus, layouts and reduced moti
   // Capture keyframes before the short animations finish; positive is forward, negative back.
   expect(await transitionFrames(page,'Next: Activity')).toContain('translateX(24px)');
   await expect(page.locator('[data-step-heading]')).toHaveText('Activity');
+  // Only the step's own fields travel: the step row and heading above them hold still, one step marked at a time.
+  expect(await page.locator('.coach-step-stage').evaluate(stage=>stage.getAnimations().length)).toBe(0);
+  await expect(page.locator('.coach-step-heading')).toHaveCSS('opacity','1');
+  await expect(page.locator('.coach-step-jump[aria-current="step"]')).toHaveText('2Activity');
   await debugScreenshot(page,{path:'artifacts/coach-forward-midpoint.png',fullPage:true,animations:'allow'});
-  await page.locator('.coach-step-stage').evaluate(node=>node.getAnimations().forEach(a=>a.finish()));
+  await page.locator('.coach-step-stage').evaluate(node=>node.getAnimations({subtree:true}).forEach(a=>a.finish()));
   await settled(page);
   expect(await transitionFrames(page,'Back')).toContain('translateX(-24px)');
   await expect(page.locator('[data-step-heading]')).toHaveText('Body');
   await debugScreenshot(page,{path:'artifacts/coach-back-midpoint.png',fullPage:true,animations:'allow'});
-  await page.locator('.coach-step-stage').evaluate(node=>node.getAnimations().forEach(a=>a.finish()));
+  await page.locator('.coach-step-stage').evaluate(node=>node.getAnimations({subtree:true}).forEach(a=>a.finish()));
   await settled(page);
   await expect(page.getByLabel('Starting weight (kg)')).toHaveValue('82.5');
   await expect(page.locator('[data-step-heading]')).toBeFocused();

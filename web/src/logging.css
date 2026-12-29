@@ -51,6 +51,9 @@
 /* A plot keeps the real chart's axis column, date row and label strip, so the drawing lands where its outline was. */
 .skeleton-plot{display:grid;grid-template-columns:52px minmax(0,1fr);padding-bottom:30px}
 .skeleton-rows{display:grid;align-content:space-between}
+.block-rows{height:var(--rows-compact)}
+@media(min-width:640px){.block-rows{height:var(--rows-medium)}}
+@media(min-width:1024px){.block-rows{height:var(--rows-expanded)}}
 .skeleton-plot-nav{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:44px}
 .skeleton-plot-axis{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;padding-inline-end:8px}
 .skeleton-chart{display:flex;align-items:flex-end;justify-content:space-around;gap:8px;min-width:0;border-bottom:1px solid var(--border)}

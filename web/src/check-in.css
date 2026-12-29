@@ -83,23 +83,6 @@
 
 /* Coherent target figures layout */
 
-/* Review step summary */
-.macro-review-summary{margin-top:14px;container-type:inline-size}
-.summary-metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
-@container(max-width:515px){.summary-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.summary-metric-tile{padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--muted) 55%,var(--card));border:1px solid var(--border);display:flex;flex-direction:column;gap:3px}
-.summary-metric-label{font-size:var(--text-xs);font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-foreground)}
-.summary-metric-val{font-size:var(--text-xl);font-weight:var(--bold-row);color:var(--ink-strong);font-variant-numeric:tabular-nums}
-.summary-metric-val.highlight{color:var(--primary-ink)}
-.summary-metric-sub{font-size:var(--text-sm);color:var(--muted-foreground)}
-
-.macro-review-chip{padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card)}
-.weekly-chips-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:10px}
-.weekly-day-chip{padding:10px 8px;border-radius:12px;border:1px solid var(--border);background:var(--card);text-align:center}
-.weekly-day-chip .weekly-day-name{font-size:var(--text-xs);font-weight:600;color:var(--muted-foreground)}
-.weekly-day-chip .weekly-day-val{font-size:var(--text-md);font-weight:var(--bold-row);color:var(--ink-strong);font-variant-numeric:tabular-nums}
 @media(max-width:639px){
   .proposal-card{padding:18px 16px;border-radius:18px}
-  .weekly-chips-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .weekly-chips-grid>*:last-child:nth-child(odd){grid-column:1/-1}
 }

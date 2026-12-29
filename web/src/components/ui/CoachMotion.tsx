@@ -1,7 +1,11 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
-import {useReducedMotion} from './Motion';
+import {motionTiming,useReducedMotion} from './Motion';
 
-/** Commit the next live form immediately; animation never gates its controls or focus. */
+/**
+ * Commit the next live form immediately; animation never gates its controls or focus. Only the step's own
+ * content slides in, from the side it lies on, while the card eases to its height: the step row and heading
+ * above it hold still, so the row's marker is the one thing that travels.
+ */
 export function useCoachSteps<T extends string>(initial:T,order:readonly T[],scene:string){
   const reduceMotion=useReducedMotion();
   const [step,setStep]=useState(initial);
@@ -9,12 +13,17 @@ export function useCoachSteps<T extends string>(initial:T,order:readonly T[],sce
   const desired=useRef(initial);
   const current=useRef(initial);
   const direction=useRef(1);
-  const animation=useRef<Animation|undefined>(undefined);
+  const animations=useRef<Animation[]>([]);
+  /** How tall the content being left is, so the next one starts from there. */
+  const height=useRef(0);
   const navigated=useRef(false);
+  const content=()=>stage.current?.querySelector<HTMLElement>('.step-content')??null;
+  const cancel=()=>{for(const animation of animations.current)animation.cancel();animations.current=[];};
   const go=(next:T)=>{
+    height.current=content()?.offsetHeight??0;
     if(next===desired.current){
       if(next===current.current)return;
-      animation.current?.cancel();
+      cancel();
       navigated.current=true;
       current.current=next;
       setStep(next);
@@ -22,19 +31,19 @@ export function useCoachSteps<T extends string>(initial:T,order:readonly T[],sce
     }
     desired.current=next;
     direction.current=Math.sign(order.indexOf(next)-order.indexOf(current.current));
-    animation.current?.cancel();
+    cancel();
     if(next===current.current)return;
     navigated.current=true;
     current.current=next;
     setStep(next);
   };
   useLayoutEffect(()=>{
-    animation.current?.cancel();
+    cancel();
     if(!navigated.current||!stage.current)return;
     const focusHeading=()=>{
       const heading=stage.current?.querySelector<HTMLElement>('[data-step-heading]');
       heading?.focus({preventScroll:true});
-      if(heading&&heading.getBoundingClientRect().top<0)heading.scrollIntoView({block:'nearest'});
+      if(heading&&heading.getBoundingClientRect().top<0)stage.current?.scrollIntoView({block:'start'});
     };
     focusHeading();
     // Media-query changes can land in the same frame as a programmatic step
@@ -43,16 +52,25 @@ export function useCoachSteps<T extends string>(initial:T,order:readonly T[],sce
     const focusFrame=window.requestAnimationFrame(()=>{
       if(!stage.current?.contains(document.activeElement))focusHeading();
     });
-    if(!reduceMotion)animation.current=stage.current.animate([{opacity:0,transform:`translateX(${direction.current*24}px)`},{opacity:1,transform:'translateX(0)'}],{duration:direction.current<0?140:180,easing:'cubic-bezier(.2,.8,.2,1)'});
+    const from=height.current,entering=content();
+    height.current=0;
+    // Opening the plan at a step is the tab's own entrance; only a move between steps is animated here.
+    if(!reduceMotion&&from&&entering){
+      const timing=motionTiming('--motion-panel',240);
+      animations.current=[
+        entering.animate([{opacity:0,transform:`translateX(${direction.current*24}px)`},{opacity:1,transform:'translateX(0)'}],{...timing,fill:'none'}),
+        entering.animate([{height:`${from}px`,overflowY:'clip'},{height:`${entering.offsetHeight}px`,overflowY:'clip'}],{...timing,fill:'none'})
+      ];
+    }
     return()=>window.cancelAnimationFrame(focusFrame);
   },[step,scene,reduceMotion]);
   useEffect(()=>{
     if(reduceMotion){
-      animation.current?.cancel();
+      cancel();
       if(desired.current!==current.current){navigated.current=true;current.current=desired.current;setStep(desired.current);}
     }
   },[reduceMotion]);
-  useEffect(()=>()=>{animation.current?.cancel();},[]);
+  useEffect(()=>cancel,[]);
   return {step,go,stage};
 }
 

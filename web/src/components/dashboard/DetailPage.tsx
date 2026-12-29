@@ -19,13 +19,13 @@ export const isDetail=(page:string):page is Detail=>page==='energy'||page==='wei
 const WeekNutritionCard=lazyCard({
   name:'WeekNutritionCard',
   title:'Last 7 days',
-  outline:<BlockCardSkeleton title="Last 7 days" className="week-nutrition" height={176}/>,
+  outline:<BlockCardSkeleton title="Last 7 days" className="week-nutrition" height={[201,236,135]}/>,
   load:()=>import('./WeekNutritionCard').then(module=>module.WeekNutritionCard),
 });
 const HabitCalendar=lazyCard({
   name:'HabitCalendars',
   title:'Calendar',
-  outline:({kind})=><BlockCardSkeleton title={kind==='food'?'Food logging':'Weigh-ins'} className="habit-calendar" height={24}/>,
+  outline:({kind})=><BlockCardSkeleton title={kind==='food'?'Food logging':'Weigh-ins'} className="habit-calendar" height={[15,20,16]}/>,
   load:()=>import('../habits/HabitCalendars').then(module=>module.HabitCalendar),
 });
 const WeightProgressCard=lazyCard({

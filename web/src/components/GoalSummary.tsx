@@ -1,6 +1,7 @@
 import type {GoalProgress,UnitPreferences,WeightGoalMetric} from '../types';
-import {inThisYear,number,readableDate,shortDate} from '../lib/format';
+import {nearDate,number} from '../lib/format';
 import {defaultUnits,displayWeight,signedWeight,weightLabel} from '../lib/units';
+import {goalWeight} from '../lib/goalProgress';
 import {maintenanceStanding,standingLabel} from '../lib/maintenanceGoal';
 import {FigureRow,type FigureItem} from './ui/Figure';
 import {RangeTrack} from './ui/RangeTrack';
@@ -13,16 +14,13 @@ import {RangeTrack} from './ui/RangeTrack';
 export function GoalSummary({progress,units=defaultUnits,weightGoalMetric='scale',phaseStart,note}:{progress:GoalProgress;units?:UnitPreferences;weightGoalMetric?:WeightGoalMetric;phaseStart?:string|null;note?:string|null}){
   const weight=progress.mode==='weight';
   const unit=weightLabel(units.weight);
-  const currentWeight=weightGoalMetric==='trend'
-    ?(progress.trendWeight??progress.scaleWeight??progress.startWeight)
-    :(progress.scaleWeight??progress.startWeight);
+  const currentWeight=goalWeight(progress,weightGoalMetric)??progress.startWeight;
   const startWeight=progress.startWeight;
   const targetWeight=progress.targetWeight;
   const maintainsWeight=progress.goal==='maintain'&&targetWeight!=null;
   // Time through the phase says nothing about how well a weight is held; the headline has its end date.
   const timed=!maintainsWeight&&progress.mode==='duration'&&progress.phaseEnd!=null;
   const standing=maintainsWeight?maintenanceStanding(targetWeight,progress.trendWeight):null;
-  const day=(date:string)=>inThisYear(date)?shortDate(date):readableDate(date);
   const isFarther=weight&&startWeight!=null&&targetWeight!=null&&currentWeight!=null&&((targetWeight-startWeight)*(currentWeight-startWeight)<0);
   const movement=isFarther&&startWeight!=null?currentWeight-startWeight:null;
   const movementFormatted=movement!=null?displayWeight(movement,units.weight,1):null;
@@ -37,7 +35,7 @@ export function GoalSummary({progress,units=defaultUnits,weightGoalMetric='scale
     ...(progress.weeklyChange!=null?[kg(progress.weeklyChange,'Per week')]:[]),
   ];
   const ends=weight?[['Start',`${displayWeight(startWeight,units.weight,1)} ${unit}`],['Target',`${displayWeight(targetWeight,units.weight,1)} ${unit}`]]
-    :timed?[phaseStart?['Started',day(phaseStart)]:null,['Ends',day(progress.phaseEnd!)]]:null;
+    :timed?[phaseStart?['Started',nearDate(phaseStart)]:null,['Ends',nearDate(progress.phaseEnd!)]]:null;
   const percent=progress.percent!=null&&<strong className="goal-percent">{number(progress.percent,1)}%{awayText?` · ${awayText}`:''}</strong>;
   return <div className={`goal-summary${progress.complete?' goal-reached':''}`}>
     {standing&&<div className="goal-range">

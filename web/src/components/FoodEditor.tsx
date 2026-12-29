@@ -15,7 +15,7 @@ import {number} from '../lib/format';
 import {amountText,type TypedAmount} from '../lib/typedAmounts';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {foodAmountError} from '../lib/foodBasket';
-import {isFatSecretSource} from '../lib/foodSources';
+import {isFatSecretSource,sourceNote} from '../lib/foodSources';
 
 export type FoodDraft=Nutrients&{
   quantity:number;
@@ -287,7 +287,7 @@ export function FoodEditor({
         <Button type="button" variant="secondary" onClick={()=>setPortionDrafts(current=>[...current,{label:'',grams:''}])}><Plus size={16}/>Add portion</Button>
         {portionError&&<p className="error" role="alert">{portionError}</p>}
       </fieldset>}
-      {!isProviderFood&&!isFatSecretSource(draft.source)&&<p className="source">Source: {draft.source}</p>}
+      {!isProviderFood&&!isFatSecretSource(draft.source)&&<p className="source">{sourceNote(draft.source)}</p>}
       {error&&<p role="alert" className="error">{error}</p>}
       <div className="modal-actions">
         <Button variant="primary" disabled={busyPending} type="submit">{submitLabel}</Button>

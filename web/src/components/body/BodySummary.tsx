@@ -4,7 +4,8 @@ import type {BodyRecord} from '../../types';
 import {angleLabel,angles,allMeasurementKeys} from '../../lib/bodyMeasurements';
 import {latestFigures,type LatestFigure} from '../../lib/bodyHighlights';
 import {sparkline} from '../../lib/dashboardGlance';
-import {inThisYear,readableDate,shortDate} from '../../lib/format';
+import {nearDate,shortDate} from '../../lib/format';
+import {FactLine} from '../ui/FactLine';
 import {Button} from '../ui/Button';
 import {CardFeedback} from '../ui/CardFeedback';
 import {EmptyState} from '../ui/EmptyState';
@@ -17,7 +18,6 @@ const LEADING=3;
 /** The least a line spans, in the figure's own unit, so a steady measurement looks steady. */
 const MIN_SPAN=1;
 /** A date with its year only when that is not this one. */
-const plainDate=(date:string)=>inThisYear(date)?shortDate(date):readableDate(date);
 const plural=(count:number,noun:string)=>`${count} ${noun}${count===1?'':'s'}`;
 
 type CardState={records:BodyRecord[];loaded:boolean;error:string;onRetry:()=>void};
@@ -36,7 +36,7 @@ function LeadingFigure({figure}:{figure:LatestFigure}){
   return <div className="body-figure">
     <dt>{label}</dt>
     <dd><strong>{value}{unit==='%'&&'%'}</strong>{unit!=='%'&&<> <span className="unit">{unit}</span></>}</dd>
-    <dd className="body-figure-change">{change&&since?<>{change} <span>since {shortDate(since).replace(' ','\u00a0')}</span></>:<span>{plainDate(figure.date)}</span>}</dd>
+    <dd className="body-figure-change">{change&&since?<>{change} <span>since {shortDate(since).replace(' ','\u00a0')}</span></>:<span>{nearDate(figure.date)}</span>}</dd>
     <dd className="body-figure-line"><Sparkline points={sparkline(readings,MIN_SPAN)}/></dd>
   </div>;
 }
@@ -57,7 +57,7 @@ export function MeasurementsCard({records,loaded,error,onRetry,weightUnit,onAdd,
   const add=(variant:'primary'|'tertiary')=><Button variant={variant} className={variant==='tertiary'?'dashboard-inline-action':undefined} aria-label="Add body record" onClick={event=>onAdd(event.currentTarget)}><Plus size={16} aria-hidden="true"/>Add record</Button>;
   const count=records[0]?allMeasurementKeys.filter(key=>records[0].measurements[key]!=null).length:0;
   return <Card name="measurements" title="Measurements" busy={!loaded&&!error} action={!empty&&add('tertiary')} foot={!empty&&<>
-    <p>{!loaded?!error&&<SkeletonLine width={150}/>:`Latest ${plainDate(records[0].date)} · ${plural(count,'measurement')}`}</p>
+    <p>{!loaded?!error&&<SkeletonLine width={150}/>:<FactLine text={`Latest ${nearDate(records[0].date)} · ${plural(count,'measurement')}`}/>}</p>
     <Button variant="secondary" aria-label="Open history" onClick={onHistory}>History<ChevronRight size={16} aria-hidden="true"/></Button>
   </>}>
     {empty?<EmptyState plot="line" title="No measurements yet" description="Each new record shows what changed." action={add('primary')}/>
@@ -89,7 +89,7 @@ export function PhotosCard({records:sets,loaded,error,onRetry,hasMore,onAdd,onGa
           <p className="body-photos-latest" aria-hidden="true"><SkeletonLine width={132}/></p>
           <ul className="body-views" aria-hidden="true">{angles.map(angle=><li key={angle}><span className="body-view-mark"/>{angleLabel(angle)}<small><SkeletonLine width={52}/></small></li>)}</ul></>
       :latest&&<>
-        <p className="body-photos-latest">Latest set <strong>{plainDate(latest.date)}</strong></p>
+        <p className="body-photos-latest">Latest set <strong>{nearDate(latest.date)}</strong></p>
         <ul className="body-views">{angles.map(angle=>{
           const known=views.includes(angle);
           return <li key={angle} data-known={known||undefined}>

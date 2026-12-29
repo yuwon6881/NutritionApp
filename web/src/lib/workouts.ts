@@ -1,5 +1,5 @@
 import type {TrainingSummary} from '../types';
-import {readableDate} from './format';
+import {nearDate} from './format';
 import {shiftIsoDate} from './loggingCalendar';
 
 const UP_NEXT_LIMIT=3;
@@ -59,6 +59,6 @@ export function syncedLabel(syncedAt:string|null|undefined,timeZone:string,today
   const stamp=syncedAt?new Date(syncedAt):null;
   if(!stamp||!Number.isFinite(stamp.getTime()))return null;
   const day=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(stamp);
-  const name=day===today?'today':day===shiftIsoDate(today,-1)?'yesterday':readableDate(day);
+  const name=day===today?'today':day===shiftIsoDate(today,-1)?'yesterday':nearDate(day);
   return `${name} at ${stamp.toLocaleTimeString(undefined,{timeZone,hour:'numeric',minute:'2-digit'})}`;
 }

@@ -187,12 +187,19 @@ export function SelectionIndicator({active,className='',dataLayout,style,id,role
     const container=root.current;
     const indicator=marker.current;
     if(!container||!indicator)return;
+    // A row that slides fades only on a side with more to see, so its first and last choices stand clear at the ends.
+    const markEdges=()=>{
+      const beyond=container.scrollWidth-container.clientWidth;
+      container.toggleAttribute('data-more-before',beyond>1&&container.scrollLeft>2);
+      container.toggleAttribute('data-more-after',beyond>1&&container.scrollLeft<beyond-2);
+    };
     // Only a new choice glides (and a glide under way follows a resize). Opening, resizing and growing
     // text put the marker in place at once.
     const measure=(glide:boolean)=>{
       // Labels that no longer fit side by side turn an even row into one that slides.
       container.removeAttribute('data-tight');
       if(dataLayout&&(container.scrollWidth>container.clientWidth+1||[...container.children].some(child=>child.scrollWidth>child.clientWidth+1)))container.dataset.tight='';
+      markEdges();
       const selected=[...container.querySelectorAll<HTMLElement>('[data-selection-key]')]
         .find(element=>element.dataset.selectionKey===active);
       indicator.hidden=!selected;
@@ -218,7 +225,8 @@ export function SelectionIndicator({active,className='',dataLayout,style,id,role
     const observer=new ResizeObserver(schedule);
     observer.observe(container);
     window.addEventListener('resize',schedule);
-    return()=>{if(frame!==undefined)cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',schedule);};
+    container.addEventListener('scroll',markEdges,{passive:true});
+    return()=>{if(frame!==undefined)cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',schedule);container.removeEventListener('scroll',markEdges);};
   },[active,reduced,dataLayout]);
 
   return <div ref={root} id={id} role={role} aria-label={ariaLabel} className={`selection-indicator ${className}`.trim()} data-layout={dataLayout} data-motion-reduced={reduced||undefined} style={style}>

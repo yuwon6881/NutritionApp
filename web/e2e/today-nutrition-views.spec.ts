@@ -55,8 +55,12 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     const other=card.locator('.macro.protein .macro-other');
     await expect(protein).toHaveText(/^89\s*g left$/);
     await expect(other).toHaveText('41 / 130 g');
-    const stats=card.locator('.day-figures > div');
-    await expect(stats).toHaveText(['Logged1,320','Target2,500']);
+    // A narrow card has the day's figures beside the ring; a wide one reads them on a line inside it.
+    const beside=width<900,stats=card.locator('.day-figures > div'),note=card.locator('.energy-ring .ring-note');
+    await expect(stats.first()).toBeVisible({visible:beside});
+    await expect(note).toBeVisible({visible:!beside});
+    if(beside)await expect(stats).toHaveText(['Logged1,320','Target2,500']);
+    else await expect(note).toHaveText('1,320 / 2,500');
     await expect(card.getByRole('img',{name:'1,180 kcal left, 1,320 of 2,500 kcal logged'})).toBeVisible();
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 
@@ -71,7 +75,8 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect(caption).toHaveText('kcal logged');
     await expect(protein).toHaveText(/^41\s*\/ 130 g$/);
     await expect(other).toHaveText('89 g left');
-    await expect(stats).toHaveText(['Left1,180','Target2,500']);
+    if(beside)await expect(stats).toHaveText(['Left1,180','Target2,500']);
+    else await expect(note).toHaveText('of 2,500');
     // Turning the card moves nothing around it.
     const turned=(await card.boundingBox())!;
     expect(Math.abs(turned.height-place.height)).toBeLessThanOrEqual(1);
@@ -116,6 +121,23 @@ for(const width of [320,373,768]){
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   });
 }
+
+test('1440: the ring holds its figure, name, note and switch apart, and stands level with the macros',async({page,context})=>{
+  await context.addCookies(session.cookies);
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  const card=page.locator('.today-nutrition-card');
+  await expect(card.locator('.energy-ring .ring-value')).toHaveText('1,180');
+  const box=async(selector:string)=>(await card.locator(selector).boundingBox())!;
+  const [ring,value,label,note,swap,macros]=await Promise.all(['.energy-ring','.ring-value','.ring-label','.ring-note','.energy-flip svg:not(.energy-ring)','.macros'].map(box));
+  const at=JSON.stringify({ring,value,label,note,swap,macros});
+  const lines=[value,label,note,swap];
+  // Text boxes include their own leading, so neighbours may touch by a hair but never sit on each other.
+  for(let i=1;i<lines.length;i++)expect(lines[i].y+3,at).toBeGreaterThanOrEqual(lines[i-1].y+lines[i-1].height-3);
+  const inside=ring.width*(120-2*16)/120;
+  for(const line of [value,note])expect(line.width,at).toBeLessThan(inside);
+  expect(Math.abs(ring.y+ring.height/2-macros.y-macros.height/2),at).toBeLessThanOrEqual(6);
+});
 
 test('the Today card turns from the keyboard and keeps its place with reduced motion',async({browser})=>{
   const context=await browser.newContext({baseURL:origin,reducedMotion:'reduce',storageState:session});

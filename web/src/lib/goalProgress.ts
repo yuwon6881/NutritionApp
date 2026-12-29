@@ -18,6 +18,11 @@ function robustSlope(points:{date:string;kg:number}[]):number{
   return slopes.length%2===1?slopes[mid]:(slopes[mid-1]+slopes[mid])/2;
 }
 
+/** The weight a goal is measured by now: the latest weigh-in, or the trend when the account follows that. Either stands in for the other; null with neither. */
+export function goalWeight({trendWeight,scaleWeight}:Pick<GoalProgress,'trendWeight'|'scaleWeight'>,metric:WeightGoalMetric):number|null{
+  return (metric==='trend'?trendWeight??scaleWeight:scaleWeight??trendWeight)??null;
+}
+
 /**
  * Display mirror of the server GoalPolicy. It surfaces reached milestones on a device that
  * recorded the weigh-in, computes dynamic goal percentage and optimistic finish date based on

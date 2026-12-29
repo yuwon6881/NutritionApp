@@ -2,6 +2,7 @@ import type {ProfileDraft} from '../types';
 import {ageOn} from './age';
 import {activityFields} from './activityLevels';
 import {macroKeys,normalise,splitFromGrams,type MacroSplit} from './macros';
+import {plainPercent} from './coachPlanHelpers';
 import {allocateWeeklyCalories} from './dailyTargets';
 import {maintenanceRate} from './maintenanceGoal';
 
@@ -71,20 +72,20 @@ export function getPaceStatus(
       return {
         label: 'Aggressive',
         tone: 'aggressive',
-        hint: `Aggressive pace (${absRate.toFixed(3)}% / week): Higher risk of muscle loss and fatigue.`,
+        hint: `${plainPercent(absRate)} a week raises the risk of muscle loss and fatigue.`,
       };
     }
     if (absRate < 0.5) {
       return {
         label: 'Gentle',
         tone: 'gentle',
-        hint: 'Gentle pace (<0.5% / week): Slower fat loss, but easiest adherence, minimal hunger, and highest training energy retention.',
+        hint: 'Below 0.5% a week: slower fat loss, but the easiest to keep to, with the least hunger and the most energy for training.',
       };
     }
     return {
       label: 'Recommended',
       tone: 'recommended',
-      hint: 'Recommended sustainable pace (0.5–1.0% / week): Optimal balance of steady fat loss and lean muscle mass preservation.',
+      hint: 'Steady fat loss while keeping muscle.',
     };
   }
 
@@ -94,27 +95,27 @@ export function getPaceStatus(
       return {
         label: 'Aggressive',
         tone: 'aggressive',
-        hint: 'Fast gain (above 0.5% / week): Faster weight gain, but more of it is likely to be fat rather than muscle.',
+        hint: 'Above 0.5% a week: faster weight gain, but more of it is likely to be fat than muscle.',
       };
     }
     if (absRate < 0.10) {
       return {
         label: 'Minimal',
         tone: 'gentle',
-        hint: 'Minimal surplus (below 0.10% / week): Very little fat gain, but weight and muscle may barely change.',
+        hint: 'Below 0.1% a week: very little fat gain, but weight and muscle may barely change.',
       };
     }
     if (absRate < 0.25 - 1e-9) {
       return {
         label: 'Conservative',
         tone: 'gentle',
-        hint: 'Conservative lean bulk (0.10–0.25% / week): Suits experienced lifters who gain muscle slowly; keeps fat gain low.',
+        hint: '0.1–0.25% a week: suits experienced lifters, who gain muscle slowly, and keeps fat gain low.',
       };
     }
     return {
       label: 'Recommended',
       tone: 'recommended',
-      hint: 'Recommended lean bulk (0.25–0.5% / week): Enough surplus to support muscle gain from training while limiting fat gain. Newer lifters can use the upper end.',
+      hint: 'Enough to build muscle from training while limiting fat gain. Newer lifters can use the upper end.',
     };
   }
 

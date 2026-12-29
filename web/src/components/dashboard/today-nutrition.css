@@ -11,14 +11,15 @@
 .energy-today { display: grid; justify-items: center; justify-self: center; gap: 14px; }
 .energy-dial { position: relative; display: grid; }
 /* In rem, so the figure inside grows with large text. */
-.energy-today .energy-ring { width: min(11.5rem, 60vw); height: auto; max-width: none; }
+.energy-today .energy-ring { width: 13.5rem; height: auto; max-width: none; }
 .energy-today .ring-value { font-size: 20px; }
 .energy-today .ring-label { font-size: 9px; }
+.energy-today .ring-note { display: none; fill: var(--muted-foreground); font-size: 7.25px; font-weight: 500; font-variant-numeric: tabular-nums; }
 /* Past the target is a plain fact: in the theme's own colour it would read as "on target". */
 .energy-today .ring-over { fill: var(--ink-strong); }
 
-/* Under the ring where the macros stand beside it: each figure over its name, a hairline between the two. The
-   height is the same with one figure or none. */
+/* Each figure over its name, a hairline between the two: beside the ring, or under it once the reader's text is too
+   large for that. The height is the same with one figure or none. */
 .day-figures { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; width: 100%; min-width: 11.5rem; min-height: 2.75rem; margin: 0; text-align: center; }
 .day-figures > div { display: flex; flex-direction: column-reverse; padding: 0 10px; }
 .day-figures > div + div { border-inline-start: 1px solid var(--border); }
@@ -80,9 +81,20 @@
 /* Past the target the bar is full, and its deeper end is the share beyond it. */
 .macro-bar > .macro-bar-overflow { inset-inline-start: auto; width: calc(var(--overflow) * 100%); background: color-mix(in srgb, var(--macro) 55%, var(--ink-strong)); }
 
+/* With the macros beside it the ring stands alone, large enough to hold those figures as a third line; the first
+   two rise to make room. */
+@media (min-width: 900px) {
+  .day-figures { display: none; }
+  .energy-today .ring-note { display: block; }
+  .energy-today .ring-value { font-size: 17px; transform: translateY(-8px); }
+  .energy-today .ring-label { font-size: 7.75px; transform: translateY(-12px); }
+  .energy-today .ring-note { transform: translateY(-12.5px); }
+  .energy-flip { padding-bottom: 20%; }
+}
 @media (max-width: 899px) {
   .panel.today-nutrition-card { --day-gap: 20px; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px 22px; container: today / inline-size; }
   .energy-today { justify-self: stretch; }
+  .energy-today .energy-ring { width: min(11.5rem, 60vw); }
   /* Three short columns, so the whole day reads in one look. */
   .macros { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--day-gap); }
   .macro { grid-template: "name" auto "bar" auto "figure" auto "other" auto / minmax(0, 1fr); gap: 7px; }

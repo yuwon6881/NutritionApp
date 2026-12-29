@@ -7,6 +7,7 @@ import {Lock, Unlock, Check} from 'lucide-react';
 import type {EnergyUnit} from '../types';
 import {displayEnergy, energyLabel, inputEnergy, parseEnergy} from '../lib/units';
 import {Slider} from './ui/Slider';
+import {DayTargets} from './coach/DayTargets';
 
 const labels = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 type DistributionMode = 'even' | 'weekend' | 'custom';
@@ -116,14 +117,7 @@ export function WeeklyProgramSetup({
   const maxSlider = Math.min(target, Math.round(Math.max(3500, averageDaily * 2.5)));
 
   return (
-    <section className="weekly-program" aria-labelledby="weekly-program-title">
-      <div className="section-heading">
-        <div>
-          <h3 id="weekly-program-title">Weekly calorie distribution</h3>
-          <p>Choose whether to distribute calories evenly, allocate more to weekends, or customize each day.</p>
-        </div>
-      </div>
-
+    <section className="weekly-program" aria-label="Weekly calorie distribution">
       <SegmentedControl<DistributionMode>
         id="weekly-distribution-mode"
         className="weekly-distribution-mode"
@@ -143,7 +137,7 @@ export function WeeklyProgramSetup({
           <span>Weekly budget</span>
           <strong>{displayEnergy(target, energyUnit)} {energyLabel(energyUnit)}</strong>
         </div>
-        <div className="weekly-total-status">
+        {(mode === 'custom' || !valid) && <div className="weekly-total-status">
           {valid ? (
             <span className="weekly-valid-badge">
               <Check size={14} aria-hidden="true" /> Exact budget
@@ -154,46 +148,15 @@ export function WeeklyProgramSetup({
               {remaining < 0 ? ' over' : ''}
             </span>
           )}
-        </div>
+        </div>}
       </div>
 
-      {mode === 'even' && (
-        <div className="weekly-coach-default-card">
-          <p className="weekly-coach-default-desc">
-            Your weekly budget of <strong>{displayEnergy(target, energyUnit)} {energyLabel(energyUnit)}</strong> is distributed evenly across all seven days.
-          </p>
-          <div className="weekly-preview-grid">
-            {labels.map((label, index) => (
-              <div key={label} className="weekly-preview-pill">
-                <span className="weekly-preview-day">{label.slice(0, 3)}</span>
-                <strong className="weekly-preview-val">{displayEnergy(equal[index], energyUnit)}</strong>
-                <small>{energyLabel(energyUnit)}</small>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {mode === 'even' && <DayTargets values={equal} average={averageDaily} energyUnit={energyUnit}/>}
 
-      {mode === 'weekend' && (
-        <div className="weekly-coach-default-card">
-          <p className="weekly-coach-default-desc">
-            Your weekly budget of <strong>{displayEnergy(target, energyUnit)} {energyLabel(energyUnit)}</strong> is weighted so weekdays have a lower target, reserving more calories for Saturday and Sunday.
-          </p>
-          <div className="weekly-preview-grid">
-            {labels.map((label, index) => {
-              const isWeekendDay = index >= 5;
-              return (
-                <div key={label} className={`weekly-preview-pill ${isWeekendDay ? 'is-weekend' : ''}`}>
-                  <span className="weekly-preview-day">{label.slice(0, 3)}</span>
-                  <strong className="weekly-preview-val">{displayEnergy(weekend[index], energyUnit)}</strong>
-                  <small>{energyLabel(energyUnit)}</small>
-                  {isWeekendDay && <span className="weekly-preview-badge">+50% boost</span>}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {mode === 'weekend' && <>
+        <p className="weekly-weekend-note">Saturday and Sunday each get 50% more than a weekday.</p>
+        <DayTargets values={weekend} average={averageDaily} energyUnit={energyUnit}/>
+      </>}
 
       {mode === 'custom' && (
         <>

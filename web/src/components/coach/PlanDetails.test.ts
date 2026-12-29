@@ -20,6 +20,10 @@ describe('PlanDetails',()=>{
     expect(actions(render({goal:'maintain'}))).toEqual(['Edit goal','Edit macros','Edit body']);
   });
 
+  it('breaks a line between two facts, never inside one',()=>{
+    expect(render()).toContain('<span class="fact">0.4 kg a week ·</span> <span class="fact">0.5% of body weight</span>');
+  });
+
   it('states the target weight and an even week in words',()=>{
     const html=render({},[2000,2000,2000,2000,2000,2000,2000]);
     expect(html).toContain('to 70 kg');

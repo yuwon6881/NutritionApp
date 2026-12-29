@@ -46,8 +46,8 @@ export function DashboardSkeleton({label,heading=true}:{label:string;heading?:bo
         <div className="panel glance-tile glance-goal">
           <span className="glance-name">Goal</span>
           <span className="glance-figure"><SkeletonLine width={110} height={18}/></span>
-          <span className="goal-track"><span className="glance-track"/></span>
-          <span className="goal-facts-row"><SkeletonBlock width="60%" height={32}/></span>
+          <span className="goal-facts">{[88,104].map(width=><span key={width}><small><SkeletonLine width={width}/></small><strong><SkeletonLine width={56}/></strong></span>)}</span>
+          <span className="goal-track"><span className="glance-track"/><span className="glance-foot"><small><SkeletonLine width={64} height={9}/></small><small><SkeletonLine width={56} height={9}/></small></span></span>
         </div>
         {GLANCE_TILES.map(([kind,name])=><div key={kind} className={`panel glance-tile glance-${kind}`}>
           <span className="glance-name">{name}</span>

@@ -38,16 +38,14 @@ export function weeklyPaceMass(
   return (Math.abs(percent) / 100) * weightKg;
 }
 
-/** Formats the mass equivalent in user's units, e.g. ' (≈0.5 kg/wk)'. */
-export function formatWeeklyPaceEquivalent(
-  percent: number | null | undefined,
-  weightKg: number | null | undefined,
-  unit: WeightUnit
-): string {
-  const massKg = weeklyPaceMass(percent, weightKg);
+/** A weekly change in the user's units, e.g. '0.5 kg a week'; empty when it is unknown or nothing. */
+export function weeklyPaceText(massKg: number | null | undefined, unit: WeightUnit): string {
   if (massKg == null || massKg <= 0) return '';
-  return ` (≈${displayWeight(massKg, unit, 1)} ${weightLabel(unit)}/wk)`;
+  return `${displayWeight(massKg, unit, 1)} ${weightLabel(unit)} a week`;
 }
+
+/** A percentage without padding zeros, to three decimals at most: 0.25%, 0.351%. */
+export const plainPercent = (percent: number): string => `${Number(percent.toFixed(3))}%`;
 
 /**
  * One plain sentence comparing the new daily calories with the accepted plan's, e.g.

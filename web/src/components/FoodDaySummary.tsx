@@ -46,6 +46,7 @@ export function FoodDaySummary({
   savingDecision = false,
   onStatusChange,
   checkInDue = false,
+  startsAtZero = false,
   date,
   currentDate,
 }:{
@@ -63,17 +64,20 @@ export function FoodDaySummary({
   savingDecision?:boolean;
   onStatusChange?:(value:UnloggedDayDecision)=>void;
   checkInDue?:boolean;
+  /** Today, with every entry on the device: nothing logged yet is a known zero, as on the Dashboard. */
+  startsAtZero?:boolean;
   date?:string;
   currentDate?:string;
 }){
-  const energyKnown=count>0||fasting;
   const calorieTarget=targets.calories;
   const isCurrentOrFuture=date&&currentDate?date>=currentDate:!isPastDay;
   const targetPending=checkInDue&&isCurrentOrFuture;
   const {intake}=dayIntake(entries,day);
   const fiber=dayFiber(entries,day);
   const empty=!entries.length;
-  const macros=MACROS.map(({key,label})=>({key,label,value:intake[key]??(empty&&fasting?0:null),target:targets[key]}));
+  const knownZero=empty&&(fasting||startsAtZero);
+  const energyKnown=count>0||knownZero;
+  const macros=MACROS.map(({key,label})=>({key,label,value:intake[key]??(knownZero?0:null),target:targets[key]}));
   return <section className="panel food-day-summary">
     <div className="section-heading">
       <div className="food-day-title-group">
@@ -96,7 +100,7 @@ export function FoodDaySummary({
     </div>}
     {calorieTarget!=null&&!targetPending&&<progress className="food-day-progress-bar" aria-label="Calories logged against target" value={energyKnown?total:0} max={Math.max(calorieTarget,1)}/>}
     <dl className="food-day-nutrients">{macros.map(({key,label,value,target})=>{
-      const remaining=macroRemainingText(value,target);
+      const remaining=empty?null:macroRemainingText(value,target);
       const over=value!=null&&target!=null&&value-target>=0.5;
       return <div key={key} className={`food-day-nutrient ${key}`}>
         <dt>{label}</dt>

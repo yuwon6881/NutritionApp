@@ -15,6 +15,12 @@
   border-bottom: 0;
 }
 
+/* A setting and the fields that go with it are one group: a line above the group, none inside it. */
+.settings-card .setting-row + .setting-row-group { border-top: 0; }
+.settings-card .setting-row-group > .setting-row { padding-bottom: 12px; border-bottom: 0; }
+.notification-schedule-fields { row-gap: 14px; }
+.notification-schedule-fields > * { margin-bottom: 0; }
+
 /* A notice that is a card's only content sits flat in the card instead of a box inside a box. Notices that
    follow a setting row keep their shared surface and spacing. */
 .settings-card > .card-feedback:only-child,
@@ -38,6 +44,7 @@
   font-size: var(--text-sm);
   color: var(--muted-foreground);
   line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .settings-check-in-date { margin-inline-start: 4px; }

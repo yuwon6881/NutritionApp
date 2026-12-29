@@ -41,13 +41,13 @@ async function verifyReviewLayout(page:Page, schedule:string) {
           const value=(await chip.locator('.weekly-day-val').boundingBox())!;
           const bounds=(await chip.boundingBox())!;
           const badge=chip.locator('.weekly-chip-badge');
+          // Every day's calories end on one edge; a higher day says by how much just before them.
           expect(value.x).toBeGreaterThan(day.x+day.width);
+          expect(Math.abs(bounds.x+bounds.width-value.x-value.width)).toBeLessThan(1);
           if (await badge.count()) {
             const boost=(await badge.boundingBox())!;
-            expect(boost.x).toBeGreaterThanOrEqual(value.x+value.width+7);
-            expect(bounds.x+bounds.width-boost.x-boost.width).toBeCloseTo(15,0);
-          } else {
-            expect(bounds.x+bounds.width-value.x-value.width).toBeCloseTo(15,0);
+            expect(boost.x).toBeGreaterThan(day.x+day.width);
+            expect(value.x-boost.x-boost.width).toBeGreaterThanOrEqual(7);
           }
         }
       }
@@ -191,7 +191,7 @@ test.describe('Coach unit selection', () => {
 
     // Advance through pace to Step 5: Macros
     await page.getByRole('button', {name: /^Next: Pace/}).click();
-    const paceSlider=page.getByRole('slider', {name: 'Rate (% bodyweight per week)' });
+    const paceSlider=page.getByRole('slider', {name: 'Rate (% of body weight a week)' });
     await expect(paceSlider).toBeVisible();
     await page.getByRole('button', {name: /^Next: Macros/}).click();
 

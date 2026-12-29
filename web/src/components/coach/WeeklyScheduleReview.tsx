@@ -1,14 +1,12 @@
 import type {EnergyUnit} from '../../types';
 import {equalDistribution, normaliseDistribution, weekendDistribution} from '../../lib/dailyTargets';
-import {displayEnergy, energyLabel} from '../../lib/units';
+import {DayTargets} from './DayTargets';
 
 interface WeeklyScheduleReviewProps {
   weeklyValues: number[];
   shares?: number[] | null;
   energyUnit: EnergyUnit;
 }
-
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export function getWeeklyScheduleSubtitle(values: number[], shares?: number[] | null): string {
   // Shares may be stored on any scale; compare them as percentages of the week, like the schedule step.
@@ -39,27 +37,10 @@ export function WeeklyScheduleReview({
   return (
     <div className="weekly-review-summary">
       <div className="weekly-summary-head">
-        <strong>Daily calorie schedule</strong>
+        <h4>Daily calories</h4>
         <span className="weekly-summary-sub">{subtitle}</span>
       </div>
-      <div className="weekly-chips-grid" role="list" aria-label="Daily calorie targets">
-        {weeklyValues.map((value, index) => {
-          const dayName = DAY_NAMES[index] ?? `Day ${index + 1}`;
-          const diff = value - avg;
-          const isBoosted = diff > 0;
-          return (
-            <div key={index} role="listitem" className={`weekly-day-chip ${isBoosted ? 'is-boosted' : ''}`}>
-              <span className="weekly-day-name">{dayName}</span>
-              <strong className="weekly-day-val">{displayEnergy(value, energyUnit)}<span className="sr-only"> {energyLabel(energyUnit)}</span></strong>
-              {isBoosted && (
-                <span className="weekly-chip-badge">
-                  +{displayEnergy(diff, energyUnit)}<span className="sr-only"> {energyLabel(energyUnit)}</span>
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <DayTargets values={weeklyValues} average={avg} energyUnit={energyUnit}/>
     </div>
   );
 }

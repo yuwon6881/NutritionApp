@@ -14,6 +14,12 @@ test('displaySource drops the AI origin from a saved food',()=>{
     expect(displaySource('Open Food Facts / ODbL')).toBe('Open Food Facts / ODbL');
 });
 
+import {sourceNote} from './foodSources';
+test('sourceNote says in words that an entry was typed in, and names any other source',()=>{
+    expect(sourceNote('manual')).toBe('Entered by hand');
+    expect(sourceNote('Saved food / AI label estimate')).toBe('Source: Saved food');
+});
+
 import {shortSource} from './foodSources';
 test('shortSource keeps the name of the source and drops its licence, code and data set',()=>{
     expect(shortSource('Open Food Facts / ODbL / 12345678')).toBe('Open Food Facts');

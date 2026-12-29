@@ -74,13 +74,13 @@ test('private app: create profile, accept targets, log food and weight, retain o
   await expect(page.getByRole('button',{name:'Accept this plan'})).toBeEnabled({timeout:30000});
   await expect(page.locator('.target-macro-meta')).toHaveText(previewShares.map(share=>new RegExp(`^${share.trim()}`)));
   const proposalGrams=await page.locator('.target-macros-figures strong').allTextContents();
-  expect(proposalGrams.map(value=>value.replace(/\s/g,''))).toEqual(previewGrams);
+  expect(proposalGrams).toEqual(previewGrams);
   for(const name of ['Dashboard','Food Log','Settings','Ask AI','Add entry']){
     for(const button of await page.getByRole('button',{name,exact:true}).all())await expect(button).toBeDisabled();
   }
   await page.getByRole('button',{name:'Back to edit',exact:true}).click();
   await expect(page.locator('[data-step-heading]')).toHaveText('Review');
-  await expect(page.locator('.macro-chip-meta')).toHaveText(previewGrams.map(value=>new RegExp(`^${value.replace('g',' g')} `)));
+  await expect(page.locator('.macro-chip-meta')).toHaveText(previewGrams.map(value=>new RegExp(`^${value} `)));
   await page.reload();
   await expect(page.getByRole('heading',{name:'Set up profile',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Dashboard',exact:true})).toBeDisabled();
@@ -267,13 +267,13 @@ test('phase pace and target-weight goals preserve learned maintenance',async({pa
   await page.getByRole('button',{name:/^Next: Details/}).click();
   await page.getByRole('slider',{name:'Target weight (kg)'}).press('ArrowLeft');
   await page.getByRole('button',{name:/^Next: Pace/}).click();
-  await page.getByRole('slider',{name:'Rate (% bodyweight per week)'}).press('End');
+  await page.getByRole('slider',{name:'Rate (% of body weight a week)'}).press('End');
   // Page Down jumps 0.05%; arrows move the fine 0.001% step (about 1 kcal a day).
-  for(let i=0;i<5;i++)await page.getByRole('slider',{name:'Rate (% bodyweight per week)'}).press('PageDown');
-  await expect(page.getByRole('slider',{name:'Rate (% bodyweight per week)'})).toHaveAttribute('aria-valuenow','-0.35');
-  await page.getByRole('slider',{name:'Rate (% bodyweight per week)'}).press('ArrowLeft');
-  await expect(page.getByRole('slider',{name:'Rate (% bodyweight per week)'})).toHaveAttribute('aria-valuenow','-0.351');
-  await page.getByRole('slider',{name:'Rate (% bodyweight per week)'}).press('ArrowRight');
+  for(let i=0;i<5;i++)await page.getByRole('slider',{name:'Rate (% of body weight a week)'}).press('PageDown');
+  await expect(page.getByRole('slider',{name:'Rate (% of body weight a week)'})).toHaveAttribute('aria-valuenow','-0.35');
+  await page.getByRole('slider',{name:'Rate (% of body weight a week)'}).press('ArrowLeft');
+  await expect(page.getByRole('slider',{name:'Rate (% of body weight a week)'})).toHaveAttribute('aria-valuenow','-0.351');
+  await page.getByRole('slider',{name:'Rate (% of body weight a week)'}).press('ArrowRight');
   await page.getByRole('button',{name:/^Next: Macros/}).click();
   await page.getByRole('button',{name:'High protein',exact:true}).click();
   await page.getByRole('button',{name:/^Next: Distribution/}).click();

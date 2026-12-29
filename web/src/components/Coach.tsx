@@ -21,7 +21,7 @@ import {TargetFigures} from './coach/TargetFigures';
 import {CoachGoalCard} from './coach/CoachGoalCard';
 import {PlanDetails} from './coach/PlanDetails';
 import {CoachStepJumps} from './coach/CoachStepJumps';
-import {defaultStartingWeightKg,formatWeeklyPaceEquivalent,calorieChangeLine} from '../lib/coachPlanHelpers';
+import {defaultStartingWeightKg,calorieChangeLine,plainPercent} from '../lib/coachPlanHelpers';
 import {allocateWeeklyCalories,normaliseDistribution} from '../lib/dailyTargets';
 import {CoachLayout,CoachWait,useCoachSteps} from './ui/CoachMotion';
 import {useCoachProposal} from '../useCoachProposal';
@@ -374,13 +374,13 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       if(nextStep&&canNavigateTo(nextStep))setStep(nextStep);
     }}}>
       <CoachLayout><div ref={stage} className="coach-step-stage" data-step={step}>
+      {!isInitialSetup&&<CoachStepJumps steps={steps} current={currentStepDef.id} onJump={id=>{const target=id as StepKey;if(canNavigateTo(target))setStep(target);}}/>}
       <div className="coach-step-progress" role="group" aria-label={`Plan progress: step ${activeStepIndex+1} of ${steps.length}, ${currentStepDef.label}`}>
-        <div className="coach-step-progress-label"><span>Step {activeStepIndex+1} of {steps.length}</span><h3 tabIndex={-1} data-step-heading className="coach-step-heading">{currentStepDef.label}</h3></div>
+        <div className="coach-step-progress-label"><h3 tabIndex={-1} data-step-heading className="coach-step-heading">{currentStepDef.label}</h3><span>Step {activeStepIndex+1} of {steps.length}</span></div>
         <div className="coach-step-progress-track" role="progressbar" aria-label="Plan completion" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={activeStepIndex+1}>
           <span style={{transform:`scaleX(${(activeStepIndex+1)/steps.length})`}}/>
         </div>
       </div>
-      {!isInitialSetup&&<CoachStepJumps steps={steps} current={currentStepDef.id} onJump={id=>{const target=id as StepKey;if(canNavigateTo(target))setStep(target);}}/>}
       {step==='body'&&<div className="step-content">
         <div className="form-grid">
           <DatePicker id="coach-date-of-birth" name="dateOfBirth" validate={()=>derivedAge!=null&&(derivedAge<18||derivedAge>120)?'Coaching is available to adults aged 18 to 120.':undefined} label="Date of birth" required min="1900-01-01" max={current} value={profile.dateOfBirth??''} onChange={v=>set('dateOfBirth',v)} hint={derivedAge!=null?`${derivedAge} years old`:undefined} hintPlacement="label"/>
@@ -559,7 +559,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       </div>}
 
       {step==='distribution'&&<div className="step-content">
-        <p className="step-description">Keep the same weekly calorie budget while choosing how it lands across the week.</p>
+        <p className="step-description">Share the weekly budget evenly, put more on weekends, or set each day yourself.</p>
         <WeeklyProgramSetup
           key={startedOver}
           budget={live.weeklyCalories}
@@ -580,14 +580,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       </div>}
 
       {step==='review'&&<div className="step-content">
-        <p className="step-description">Review your choices before saving this profile and calculating targets.</p>
-        <section className="macro-review-summary" aria-labelledby="macro-review-title">
-          <div className="macro-review-header">
-            <div>
-              <h3 id="macro-review-title">Plan summary</h3>
-            </div>
-            <span className="macro-review-pattern-pill">{presetLabel(selectedPresetId)} macro pattern</span>
-          </div>
+        <p className="step-description">{isInitialSetup?'Check your choices, then create your estimate.':'Saving works out new targets. Your current plan stays until you accept them.'}</p>
+        <section className="macro-review-summary" aria-label="Plan summary">
           {calorieChange&&<p className="coach-review-calorie-diff">{calorieChange}</p>}
           <div className="summary-metrics-grid">
             <div className="summary-metric-tile">
@@ -595,7 +589,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
               <strong className="summary-metric-val">{goalLabel(profile.goal||'maintain')}</strong>
               {profile.goal==='maintain'&&<span className="summary-metric-sub">{displayWeight(maintenanceWeight,units.weight,1)} {weightLabel(units.weight)} target</span>}
               {profile.goalRatePercent && profile.goal !== 'maintain' ? (
-                <span className="summary-metric-sub">{profile.goalRatePercent > 0 ? '+' : ''}{profile.goalRatePercent}% / week</span>
+                <span className="summary-metric-sub">{profile.goalRatePercent > 0 ? '+' : ''}{plainPercent(profile.goalRatePercent)} a week</span>
               ) : null}
             </div>
             <div className="summary-metric-tile">
@@ -614,20 +608,21 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
               ) : null}
             </div>
             <div className="summary-metric-tile">
-              <span className="summary-metric-label">{unevenWeek?'Weekly daily average':'Daily target'}</span>
-              <strong className="summary-metric-val highlight">{displayEnergy(live.target, units.energy)}</strong>
-              <span className="summary-metric-sub">{energyLabel(units.energy)} / day</span>
+              <span className="summary-metric-label">{unevenWeek?'Daily average':'Daily target'}</span>
+              <strong className="summary-metric-val">{displayEnergy(live.target, units.energy)}</strong>
+              <span className="summary-metric-sub">{energyLabel(units.energy)} a day</span>
             </div>
             <div className="summary-metric-tile">
               <span className="summary-metric-label">Weekly budget</span>
               <strong className="summary-metric-val">{displayEnergy(live.weeklyCalories, units.energy)}</strong>
-              <span className="summary-metric-sub">{energyLabel(units.energy)} / week</span>
+              <span className="summary-metric-sub">{energyLabel(units.energy)} a week</span>
             </div>
           </div>
 
           <div className="macro-summary-section">
             <div className="macro-summary-section-head">
-              <span className="macro-summary-title">{unevenWeek?'Average daily macros':'Macro distribution'}</span>
+              <h4>{unevenWeek?'Average daily macros':'Daily macros'}</h4>
+              <span className="weekly-summary-sub">{presetLabel(selectedPresetId)}</span>
             </div>
             <div className="macro-summary-bar" aria-hidden="true">
               <div className="macro-bar-segment protein" style={{width: `${split.protein}%`}} />
@@ -644,7 +639,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
                       <span className="macro-chip-name">{macroLabels[key]}</span>
                     </div>
                     <strong className="macro-chip-pct">{split[key]}%</strong>
-                    <span className="macro-chip-meta">{reviewGrams[key]} g <small>({displayEnergy(kcal, units.energy)} {energyLabel(units.energy)})</small></span>
+                    <span className="macro-chip-meta">{reviewGrams[key]} g · {displayEnergy(kcal, units.energy)} {energyLabel(units.energy)}</span>
                   </div>
                 );
               })}

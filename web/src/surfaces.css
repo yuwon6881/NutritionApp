@@ -16,6 +16,10 @@
 
 /* Type: display weight headings with tight tracking, quiet sentence-case section labels. */
 h1,h2,h3{font-weight:var(--bold-row);letter-spacing:-.03em}
+/* Text that takes two lines shares them out: a heading evenly, a paragraph without a lone last word. */
+h1,h2,h3{text-wrap:balance}
+p{text-wrap:pretty}
+.fact{display:inline-block;max-width:100%}
 h1{line-height:1.12}
 h2{font-weight:var(--bold-row);letter-spacing:-.022em}
 .page-heading h1{font-weight:var(--bold-lead);letter-spacing:-.035em}
@@ -58,8 +62,10 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 .segmented-control.is-quiet .selection-indicator-marker{border-radius:0;background:var(--well);box-shadow:none;clip-path:inset(7px 0 round 15px)}
 :root[data-theme] .segmented-control.is-quiet>.button[data-selection-key]{flex:0 0 auto;padding-inline:12px;font-size:var(--text-sm);font-weight:600}
 :root[data-theme] .segmented-control.is-quiet>.button[data-selection-key].segment-active{color:var(--ink-strong)}
-/* When a phone or enlarged text leaves a label no room, the choices keep whole labels and slide, faded where there is more. */
-.segmented-control[data-tight]{display:flex!important;padding-inline-end:20px;overflow-x:auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 24px),transparent)}
+/* When a phone or enlarged text leaves a label no room, the choices keep whole labels and slide, faded only on a side that holds more. */
+.segmented-control[data-tight]{--fade-before:0px;--fade-after:0px;display:flex!important;overflow-x:auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fade-before),#000 calc(100% - var(--fade-after)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fade-before),#000 calc(100% - var(--fade-after)),transparent)}
+.segmented-control[data-more-before]{--fade-before:24px}
+.segmented-control[data-more-after]{--fade-after:24px}
 :root[data-theme] .segmented-control[data-tight]>.button[data-selection-key]{flex:1 0 auto}
 /* The narrowest phones take the words a step smaller, never the room around them. */
 @media(max-width:379px){:root[data-theme] .segmented-control[data-layout=equal]>.button[data-selection-key]{font-size:var(--text-sm)}}
@@ -144,8 +150,8 @@ progress::-moz-progress-bar{border-radius:999px}
 
 /* Labels read in sentence case, like the references ("Avg protein", "Under target"). Only weekday
    and month initials stay in capitals. Some feature sheets force capitals with !important. */
-.eyebrow,.stat-card .eyebrow,.check-in-calorie-label,.summary-metric-label,.body-measurement-group h4,.body-weight-context h4,.custom-time-section-label,.macro-preset-badge,.ai-chat-review-tag,.circular-slider-bound .bound-tag,.compare-table thead th,.compare-table-group-header th{text-transform:none!important;letter-spacing:-.005em!important}
-.check-in-calorie-label,.summary-metric-label{font-size:var(--text-sm)!important;font-weight:600}
+.eyebrow,.stat-card .eyebrow,.check-in-calorie-label,.body-measurement-group h4,.body-weight-context h4,.custom-time-section-label,.macro-preset-badge,.ai-chat-review-tag,.circular-slider-bound .bound-tag,.compare-table thead th,.compare-table-group-header th{text-transform:none!important;letter-spacing:-.005em!important}
+.check-in-calorie-label{font-size:var(--text-sm)!important;font-weight:600}
 
 
 @media(min-width:1024px){

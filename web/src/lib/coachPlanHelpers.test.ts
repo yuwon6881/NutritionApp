@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {allDaysEqual,calorieChangeLine,defaultStartingWeightKg,weeklyPaceMass,formatWeeklyPaceEquivalent} from './coachPlanHelpers';
+import {allDaysEqual,calorieChangeLine,defaultStartingWeightKg,weeklyPaceMass,plainPercent, weeklyPaceText} from './coachPlanHelpers';
 import {displayWeight} from './units';
 
 describe('defaultStartingWeightKg', () => {
@@ -65,20 +65,24 @@ describe('weeklyPaceMass', () => {
   });
 });
 
-describe('formatWeeklyPaceEquivalent', () => {
-  it('formats pace in kg with one decimal', () => {
-    // 0.6% of 80 kg = 0.48 kg -> rounded to 0.5 kg
-    expect(formatWeeklyPaceEquivalent(0.6, 80, 'kg')).toBe(' (≈0.5 kg/wk)');
+describe('weeklyPaceText', () => {
+  it('states a weekly change in the chosen unit to one decimal', () => {
+    expect(weeklyPaceText(0.48, 'kg')).toBe('0.5 kg a week');
+    // 0.48 kg * 2.20462 = 1.058 lb
+    expect(weeklyPaceText(0.48, 'lb')).toBe('1.1 lb a week');
   });
 
-  it('formats pace in lb with one decimal', () => {
-    // 0.6% of 80 kg = 0.48 kg -> in lb: 0.48 * 2.20462 = 1.058 lb -> 1.1 lb
-    expect(formatWeeklyPaceEquivalent(0.6, 80, 'lb')).toBe(' (≈1.1 lb/wk)');
+  it('is empty when the change is unknown or nothing', () => {
+    expect(weeklyPaceText(null, 'kg')).toBe('');
+    expect(weeklyPaceText(0, 'kg')).toBe('');
   });
+});
 
-  it('returns empty string when weight is missing', () => {
-    expect(formatWeeklyPaceEquivalent(0.6, null, 'kg')).toBe('');
-    expect(formatWeeklyPaceEquivalent(0.6, 0, 'kg')).toBe('');
+describe('plainPercent', () => {
+  it('keeps up to three decimals and drops padding zeros', () => {
+    expect(plainPercent(0.25)).toBe('0.25%');
+    expect(plainPercent(0.3512)).toBe('0.351%');
+    expect(plainPercent(1)).toBe('1%');
   });
 });
 

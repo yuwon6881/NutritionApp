@@ -16,7 +16,7 @@
 .bar-chart-plot .bar-axis-label.is-selected{fill:var(--ink-strong);font-weight:600}
 /* A faint wash rather than a solid block, so gridlines and the zero line read through it in both themes. */
 .bar-slot-selected{fill:color-mix(in srgb,var(--foreground) 7%,transparent);pointer-events:none}
-.bar-missing{fill:var(--border)}
+.bar-missing{fill:var(--control-border)}
 .maintenance-line{fill:none;stroke:var(--ink-strong);stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round;opacity:.75;transition:stroke var(--motion-control) ease,opacity var(--motion-control) ease}
 .average-line{stroke:var(--ink-strong);stroke-width:1.5;stroke-dasharray:5 4;opacity:.55;animation:chartTrendReveal var(--motion-layout) var(--motion-ease) both;transition:stroke var(--motion-control) ease,opacity var(--motion-control) ease,y1 var(--motion-layout) var(--motion-ease),y2 var(--motion-layout) var(--motion-ease)}
 
@@ -30,7 +30,7 @@
 .legend-line{display:inline-block;width:16px;height:0;border-top:2px solid;flex-shrink:0}
 .swatch-intake,.swatch-steps{background:var(--energy)}
 .swatch-steps-partial{background:var(--energy);opacity:.45}
-.swatch-missing{background:var(--border)}
+.swatch-missing{background:var(--control-border)}
 .swatch-maintenance,.swatch-average{border-top-style:dashed;border-color:var(--ink-strong)}
 .swatch-surplus{background:var(--energy)}
 .swatch-deficit{background:var(--muted-foreground)}

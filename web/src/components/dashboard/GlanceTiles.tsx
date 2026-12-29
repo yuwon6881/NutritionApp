@@ -143,23 +143,24 @@ function WorkoutsTile({store,current,onOpen}:{store:NutritionStore;current:strin
   </Tile>;
 }
 
-/** The goal with its bar, both ends, its pace and its finish. The plan behind it is on Coach. */
+/** The goal: what is left, what has changed and the pace as rows, then the bar between both ends. The plan behind it is on Coach. */
 function GoalTile({progress,store,current,onOpen}:{progress:GoalProgress;store:NutritionStore;current:string;onOpen:()=>void}){
   const units=unitsFor(store.state!.settings);
   const {text}=goalLine(progress,units);
   const {goalRatePercent,phaseStart}=store.state!.profile??{};
+  const metric=store.state!.settings?.weightGoalMetric??'scale';
   const weight=progress.trendWeight??progress.scaleWeight??progress.startWeight;
-  const {figure,unit,percent,ends,range,facts}=goalGlance(progress,units,{current,phaseStart,
+  const {figure,unit,percent,ends,range,facts}=goalGlance(progress,units,{current,phaseStart,metric,
     weeklyPaceKg:goalRatePercent&&weight!=null?weight*goalRatePercent/100:null});
   return <Button presentation="plain" className="panel glance-tile glance-goal" aria-label={`${text}${percent==null?'':`, ${wholePercent(percent)} done`}. Open Coach`} onClick={onOpen}>
     <span className="glance-name">Goal<ChevronRight size={16} aria-hidden="true"/></span>
     <span className={unit?'glance-figure':'glance-figure glance-words'}><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}{percent!=null&&<small className="goal-share">{wholePercent(percent)}</small>}{range&&<small className="goal-share">{range.label}</small>}</span>
+    {facts.length>0&&<span className="goal-facts" aria-hidden="true">{facts.map(({label,value})=><span key={label}><small>{label}</small><strong>{value}</strong></span>)}</span>}
     {range&&<RangeTrack {...range}/>}
     {percent!=null&&<span className="goal-track" aria-hidden="true">
       <span className="glance-track"><i style={share('--share',percent/100)}/></span>
       {ends&&<span className="glance-foot"><small>{ends[0]}</small><small>{ends[1]}</small></span>}
     </span>}
-    {facts.length>0&&<span className="goal-facts-row" aria-hidden="true">{facts.map(({label,value})=><span key={label}><small>{label}</small><strong>{value}</strong></span>)}</span>}
   </Button>;
 }
 

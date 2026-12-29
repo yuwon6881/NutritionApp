@@ -3,7 +3,7 @@ import {EmptyState} from './ui/EmptyState';
 import type {CoachingSettings,GoalHistorySnapshot,Plan} from '../types';
 import {buildGoalHistory,currentEndKg,goalLabel,type GoalHistoryEntry} from '../lib/goalHistory';
 import {displayWeight,signedWeight,unitsFor,weightLabel} from '../lib/units';
-import {mediumDate} from '../lib/format';
+import {nearDate} from '../lib/format';
 
 const statusText=(entry:GoalHistoryEntry)=>entry.status==='completed'?'Completed':entry.status==='changed'?'Changed':'In progress';
 const goalIcon=(goal:string)=>goal==='lose'?TrendingDown:goal==='gain'?TrendingUp:Equal;
@@ -23,7 +23,7 @@ export function GoalHistoryPanel({plans,history,settings,latestKg}:{plans:readon
         const endKg=currentEndKg(entry,latestKg);
         const change=signedWeight((entry.startKg!=null&&endKg!=null)?endKg-entry.startKg:null,unit);
         const GoalIcon=goalIcon(entry.goal);
-        const endDate=isCurrent?'Present':(entry.endDate?mediumDate(entry.endDate):'—');
+        const endDate=isCurrent?'Present':(entry.endDate?nearDate(entry.endDate):'—');
         return <article key={`${entry.startDate}-${entry.goal}-${index}`} className={`goal-history-card ${isCurrent?'goal-history-card-active':''}`}>
           <div className="goal-history-card-header">
             <div className="goal-history-heading">
@@ -37,7 +37,7 @@ export function GoalHistoryPanel({plans,history,settings,latestKg}:{plans:readon
           </div>
           <div className="goal-history-dates">
             <Calendar size={13} aria-hidden="true"/>
-            <time dateTime={entry.startDate}>{mediumDate(entry.startDate)}</time>
+            <time dateTime={entry.startDate}>{nearDate(entry.startDate)}</time>
             <span className="goal-history-date-sep" aria-hidden="true">→</span>
             <time dateTime={entry.endDate??undefined}>{endDate}</time>
           </div>

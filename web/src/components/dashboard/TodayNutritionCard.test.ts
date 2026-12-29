@@ -4,7 +4,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import type {AppState,Entry} from '../../types';
 import type {NutritionStore} from '../../useNutritionStore';
 import {EnergyRing} from '../EnergyRing';
-import {DayFigures} from './DayFigures';
+import {DayFigures,ringNote} from './DayFigures';
 import {TodayMacros} from './TodayMacros';
 import {TodayNutritionCard} from './TodayNutritionCard';
 
@@ -162,6 +162,16 @@ describe('Today: what is left, or what is logged',()=>{
     expect(currentHtml).toContain('aria-label="Show what is left"');
     expect(currentHtml).toContain('<dt>Left</dt><dd>1,089</dd>');
     expect(currentHtml).toContain('<dt>Target</dt><dd>2,409</dd>');
+  });
+
+  it('reads the same figures as one line inside the ring',()=>{
+    expect(ringNote(1320,2409,'kcal','remaining')).toBe('1,320 / 2,409');
+    expect(ringNote(1320,2409,'kcal','current')).toBe('of 2,409');
+    // Nothing logged: the ring reads the target itself, so the line does not repeat it.
+    expect(ringNote(0,2409,'kcal','remaining')).toBe('0 logged');
+    expect(ringNote(900,null,'kcal','remaining')).toBeNull();
+    expect(renderToStaticMarkup(createElement(EnergyRing,{total:1320,target:2409,energyUnit:'kcal',intro:false,view:'remaining',note:'1,320 / 2,409'})))
+      .toMatch(/<text class="ring-note"[^>]*>1,320 \/ 2,409<\/text>/);
   });
 
   it('never repeats the ring’s figure under it',()=>{

@@ -49,6 +49,14 @@ test('the narrowest supported phone keeps menus, card bars and the plan editor i
   expect(Math.abs((heading.y+heading.height/2)-(targets.y+targets.height/2))).toBeLessThan(8);
   expect(targets.width).toBeLessThan(width*.5);
 
+  // The step row slides, and fades only on a side that holds more steps.
+  const steps=page.locator('.coach-step-jumps');
+  await expect(steps).not.toHaveAttribute('data-more-before');
+  await expect(steps).toHaveAttribute('data-more-after');
+  await steps.evaluate(row=>row.scrollTo({left:row.scrollWidth,behavior:'instant'}));
+  await expect(steps).toHaveAttribute('data-more-before');
+  await expect(steps).not.toHaveAttribute('data-more-after');
+
   // Progress is informational; the forward action moves through the plan.
   await expect(page.locator('.coach-step-progress').getByRole('button')).toHaveCount(0);
   await page.getByRole('button',{name:/^Next: Activity/}).click();

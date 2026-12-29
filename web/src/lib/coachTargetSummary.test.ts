@@ -36,27 +36,26 @@ describe('proteinPerKg', () => {
 });
 
 describe('paceSentence', () => {
-  it('spells out the weekly rate with its mass equivalent', () => {
-    expect(paceSentence(-0.5, 66.3, 'kg')).toBe('0.5% of body weight per week (about 0.3 kg)');
+  it('leads with the weight a week, then its share of body weight', () => {
+    expect(paceSentence(-0.5, 66.3, 'kg')).toBe('0.3 kg a week · 0.5% of body weight');
   });
 
   it('uses the chosen weight unit', () => {
-    expect(paceSentence(0.25, 80, 'lb')).toBe('0.25% of body weight per week (about 0.4 lb)');
+    expect(paceSentence(0.25, 80, 'lb')).toBe('0.4 lb a week · 0.25% of body weight');
   });
 
   it('omits the mass when the weight is unknown', () => {
-    expect(paceSentence(-0.5, null, 'kg')).toBe('0.5% of body weight per week');
+    expect(paceSentence(-0.5, null, 'kg')).toBe('0.5% of body weight a week');
   });
 });
 
 describe('planHeadline', () => {
-  const weightGoal:GoalProgress={mode:'weight',goal:'lose',percent:6,complete:false,estimatedFinish:'2027-01-19',phaseEnd:null,trendWeight:66.3,startWeight:66.3,targetWeight:62.5,remaining:3.8,weeklyChange:null,explanation:''};
+  const weightGoal:GoalProgress={mode:'weight',goal:'lose',percent:6,complete:false,estimatedFinish:'2099-01-19',phaseEnd:null,trendWeight:66.3,startWeight:66.3,targetWeight:62.5,remaining:3.8,weeklyChange:null,explanation:''};
   const units={weight:'kg' as const,energy:'kcal' as const,height:'cm' as const};
 
-  it('states the amount left and the estimated finish for a weight goal', () => {
-    const text=planHeadline(weightGoal,'lose',units);
-    expect(text).toMatch(/^Lose 3\.8 kg by /);
-    expect(text).toContain('2027');
+  it('states the amount left and the estimated finish for a weight goal, with the year only when it is another one', () => {
+    expect(planHeadline(weightGoal,'lose',units)).toBe('Lose 3.8 kg by Jan 19, 2099');
+    expect(planHeadline({...weightGoal,estimatedFinish:`${new Date().getFullYear()}-06-19`},'lose',units)).toBe('Lose 3.8 kg by Jun 19');
   });
 
   it('labels the earlier live projection as a best-case finish', () => {

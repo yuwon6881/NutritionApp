@@ -1,3 +1,4 @@
+import type {CSSProperties} from 'react';
 import {LineOutline,SkeletonBlock,SkeletonLine} from './Skeleton';
 
 const indexes=(count:number)=>Array.from({length:count},(_,index)=>index);
@@ -59,11 +60,13 @@ export function ChartCardSkeleton({title,figures=3,long=false,cells=0,kind='bars
 
 const ROW_WIDTHS=['64%','42%','56%','36%'];
 
-/** A card that is a title and a few lines of what it holds, at the height it will have. */
-export function BlockCardSkeleton({title,className='',height}:{title:string;className?:string;height:number}){
+/** A card that is a title and a few lines of what it holds, at the height it will have (one per width tier where that differs). */
+export function BlockCardSkeleton({title,className='',height}:{title:string;className?:string;height:number|readonly [compact:number,medium:number,expanded:number]}){
+  const [compact,medium,expanded]=typeof height==='number'?[height,height,height]:height;
+  const size={'--rows-compact':`${compact}px`,'--rows-medium':`${medium}px`,'--rows-expanded':`${expanded}px`} as CSSProperties;
   return <section className={`panel dashboard-wide-card ${className}`.trim()} aria-busy="true" aria-label={title}>
     <h3 className="dashboard-card-title">{title}</h3>
-    <div className="skeleton-rows" style={{height}} aria-hidden="true">{indexes(Math.max(1,Math.round(height/44))).map(index=><SkeletonBlock key={index} width={ROW_WIDTHS[index%4]}/>)}</div>
+    <div className="skeleton-rows block-rows" style={size} aria-hidden="true">{indexes(Math.max(1,Math.round(compact/44))).map(index=><SkeletonBlock key={index} width={ROW_WIDTHS[index%4]}/>)}</div>
   </section>;
 }
 

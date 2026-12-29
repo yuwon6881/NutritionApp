@@ -102,6 +102,11 @@ describe('the goal as a card',()=>{
       figure:'13',unit:'days left',percent:60,ends:['Started Jan 8','Ends Mar 5'],
       facts:[{label:'Since start',value:'+1.1 kg'},{label:'Planned pace',value:'+0.2 kg a week'}],
     });
+    // The change follows the weight the account measures its goal by, as on the Coach page, and stays out without one.
+    const both={...phase,scaleWeight:82},at={current:`${year}-02-20`};
+    expect(goalGlance(both,defaultUnits,{...at,metric:'scale'}).facts).toEqual([{label:'Since start',value:'+2 kg'}]);
+    expect(goalGlance(both,defaultUnits,{...at,metric:'trend'}).facts).toEqual([{label:'Since start',value:'+1.1 kg'}]);
+    expect(goalGlance({...phase,trendWeight:null},defaultUnits,at).facts).toEqual([]);
     expect(goalGlance({...phase,startWeight:null},defaultUnits,{current:`${year}-03-04`})).toMatchObject({figure:'1',unit:'day left',facts:[]});
     expect(goalGlance({...phase,durationReached:true},defaultUnits,now)).toMatchObject({figure:'Goal reached',unit:'',percent:100});
   });

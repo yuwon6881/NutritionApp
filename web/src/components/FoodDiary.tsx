@@ -233,6 +233,7 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
         decision={status==='fasting'||status==='not_logged'?status:undefined}
         savingDecision={savingDecision}
         checkInDue={isCheckInDue}
+        startsAtZero={date===current&&status!=='not_logged'&&!currentUncached}
         date={date}
         currentDate={current}
         onStatusChange={history.error?undefined:value=>{

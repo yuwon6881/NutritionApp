@@ -5,6 +5,7 @@ import {goalLabel} from '../../lib/goalHistory';
 import {paceSentence} from '../../lib/coachTargetSummary';
 import {allDaysEqual} from '../../lib/coachPlanHelpers';
 import {Button} from '../ui/Button';
+import {FactLine} from '../ui/FactLine';
 import {getWeeklyScheduleSubtitle} from './WeeklyScheduleReview';
 
 export type PlanQuickStep='body'|'goal'|'pace'|'macros'|'distribution';
@@ -42,7 +43,7 @@ export function PlanDetails({profile,weightKg,macroLabel,age,units,dailyCalories
     {rows.map(({step,label,value})=><div key={step} className="plan-row">
       <dt>{label}</dt>
       <dd>
-        {value}
+        <span className="plan-row-value"><FactLine text={value}/></span>
         <Button presentation="plain" className="plan-row-edit" disabled={disabled} aria-label={`Edit ${label.toLowerCase()}`} onClick={()=>onEditStep(step)}/>
         <ChevronRight size={18} className="plan-row-chevron" aria-hidden="true"/>
       </dd>

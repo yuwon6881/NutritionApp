@@ -29,7 +29,7 @@ export function BodyTile({store,onOpen}:{store:NutritionStore;onOpen:()=>void}){
       :figures.map(({key,label,value,unit,change,since})=><span key={key}>
         <strong>{value}{unit==='%'?'%':<small> {unit}</small>}</strong>
         <small>{label}</small>
-        <small className="glance-change">{change??'\u00a0'}{change&&since&&<span> since {shortDate(since)}</span>}</small>
+        <small className="glance-change">{change??'\u00a0'}{change&&since&&<>{' '}<span>since {shortDate(since)}</span></>}</small>
       </span>)}</span>
     :<>
       <span className="glance-figure glance-words"><strong>{missing}</strong></span>

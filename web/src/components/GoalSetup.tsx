@@ -1,5 +1,5 @@
 import type {ProfileDraft,UnitPreferences,Weight,WeightGoalMetric} from '../types';
-import {today} from '../lib/format';
+import {nearDate,today} from '../lib/format';
 import {calculateLivePace,getPaceStatus,profileAge} from '../lib/coachCalc';
 import {Field,SelectField} from './ui/Field';
 import {CardFeedback} from './ui/CardFeedback';
@@ -10,7 +10,7 @@ import {displayEnergy,displayWeight,energyLabel,inputWeight,parseWeight,weightLa
 import {maintenanceBandKg} from '../lib/maintenanceGoal';
 import {goalLabel} from './Coach';
 import {goalWeightBounds,phaseEndDate,resolveGoalStartWeight} from '../lib/goalPhase';
-import {formatWeeklyPaceEquivalent} from '../lib/coachPlanHelpers';
+import {plainPercent,weeklyPaceMass,weeklyPaceText} from '../lib/coachPlanHelpers';
 import {CurrentBadge} from './coach/CurrentBadge';
 
 export function GoalSelection({
@@ -76,10 +76,6 @@ export function GoalPhaseSetup({
     <span>{weightLabel(units.weight)}</span>
     <small className="target-delta-badge">{value<startWeight?`${displayWeight(startWeight-value,units.weight,1)} ${weightLabel(units.weight)} to lose`:value>startWeight?`${displayWeight(value-startWeight,units.weight,1)} ${weightLabel(units.weight)} to gain`:'Current weight'}</small>
   </div>;
-  const durationValueDisplay=(value:number)=><div className="slider-value-group">
-    <span className="slider-current-badge"><CoachNumber>{value}</CoachNumber> weeks</span>
-    <span className="slider-equivalent">Ends {phaseEndDate(current,value)}</span>
-  </div>;
 
   return <div className="goal-phase-setup">
     {blockedReason?<CardFeedback tone="info" message={blockedReason}/>:(
@@ -117,11 +113,10 @@ export function GoalPhaseSetup({
           step={1}
           value={Math.min(Math.max(durationWeeks,1),104)}
           formatValue={value=>`${value} ${value===1?'week':'weeks'}`}
-          valueDisplay={durationValueDisplay(Math.min(Math.max(durationWeeks,1),104))}
           centerValue={<div className="target-weight-value">
             <strong><CoachNumber>{Math.min(Math.max(durationWeeks,1),104)}</CoachNumber></strong>
             <span>{Math.min(Math.max(durationWeeks,1),104)===1?'week':'weeks'}</span>
-            <small className="target-delta-badge">Ends {phaseEndDate(current,Math.min(Math.max(durationWeeks,1),104))}</small>
+            <small className="target-delta-badge">Ends {nearDate(phaseEndDate(current,Math.min(Math.max(durationWeeks,1),104)))}</small>
           </div>}
           minLabel="Min"
           maxLabel="Max"
@@ -165,6 +160,7 @@ export function GoalPaceSetup({
   const rate=profile.goalRatePercent??(loss?-0.5:profile.goal==='gain'?0.15:0);
   const current=today(profile.timeZone);
   const live=calculateLivePace(profile,undefined,acceptedExpenditure,current);
+  const pace=weeklyPaceText(weeklyPaceMass(rate,profile.weightKg),units.weight);
   const bmi=profile.heightCm>0?profile.weightKg/Math.pow(profile.heightCm/100,2):null;
   const blockedReason=profileAge(profile,current)<18||profile.pregnancyOrBreastfeeding||profile.medicalNutrition
     ?'Automated targets are unavailable for this profile. You can still keep a food and weight diary.'
@@ -188,13 +184,13 @@ export function GoalPaceSetup({
       <div className="live-calorie-header">
         <span className="live-calorie-tag">Estimated target</span>
         <div className="live-calorie-value">
-        <strong><CoachNumber>{displayEnergy(live.target,units.energy)}</CoachNumber></strong> <span className="unit">{energyLabel(units.energy)} / day</span>
+        <strong><CoachNumber>{displayEnergy(live.target,units.energy)}</CoachNumber></strong> <span className="unit">{energyLabel(units.energy)} a day</span>
         </div>
       </div>
       <div className="live-calorie-meta">
         <span>Maintenance ~{displayEnergy(live.expenditure,units.energy)} {energyLabel(units.energy)}</span>
         {paced&&<span className="live-delta">
-          {live.change<0?'−':'+'}{displayEnergy(Math.abs(live.change),units.energy)} {energyLabel(units.energy)} · {Math.abs(rate).toFixed(3)}% BW/wk{formatWeeklyPaceEquivalent(rate,profile.weightKg,units.weight)}
+          {live.change<0?'−':'+'}{displayEnergy(Math.abs(live.change),units.energy)} {energyLabel(units.energy)} a day{pace&&` · ${rate<0?'−':'+'}${pace}`}
         </span>}
       </div>
     </div>}
@@ -202,22 +198,21 @@ export function GoalPaceSetup({
     {paced&&<Slider
       id="goal-rate"
       name="goalRatePercent"
-      label="Rate (% bodyweight per week)"
+      label="Rate (% of body weight a week)"
       min={loss?-1.5:0.05}
       max={loss?-0.1:0.75}
       // 0.001% of bodyweight is about 1 kcal a day at common body weights.
       step={0.001}
       pageStep={0.05}
       value={rate}
-      formatValue={v => `${v > 0 ? '+' : ''}${v.toFixed(3)}% / week`}
-      ariaLabel="Rate (% bodyweight per week)"
+      formatValue={v => `${v > 0 ? '+' : ''}${plainPercent(v)} a week`}
       onChange={v=>set('goalRatePercent',v)}
       recommendedRange={loss?[-1.0,-0.5]:[0.25,0.5]}
-      recommendedLabel={loss?'0.5–1.0% / week':'0.25–0.5% / week'}
+      recommendedLabel={loss?'0.5–1% a week':'0.25–0.5% a week'}
       valueDisplay={paceStatus&&(
         <div className="slider-value-group">
           <span className={`slider-pace-badge ${paceStatus.tone}`}>{paceStatus.label}</span>
-          <span className="slider-current-badge">{rate>0?'+':''}{rate.toFixed(3)}% / week</span>
+          <span className="slider-current-badge">{rate>0?'+':''}{plainPercent(rate)} a week</span>
         </div>
       )}
       hint={paceStatus?.hint}

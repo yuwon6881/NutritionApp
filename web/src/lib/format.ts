@@ -24,6 +24,8 @@ export const weekdayShort=dateFormat({weekday:'short'});
 export const mediumDate=dateFormat({month:'short',day:'numeric',year:'numeric'});
 /** A calendar date (YYYY-MM-DD) as "Sep 28, 2026"; any other text (an explanation) passes through. */
 export const readableDate=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)?mediumDate(value):value;
+/** "Sep 28" this year and "Sep 28, 2027" in any other: a date inside a sentence or beside its name. Other text passes through. */
+export const nearDate=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&inThisYear(value)?shortDate(value):readableDate(value);
 /** "Sep 2026": a monthly bucket. */
 export const monthYear=dateFormat({month:'short',year:'numeric'});
 /** "Sep": the month on a date badge. */

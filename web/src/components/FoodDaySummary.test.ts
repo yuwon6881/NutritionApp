@@ -78,6 +78,19 @@ describe('FoodDaySummary', () => {
     expect(html).toContain('/ 65 g');
   });
 
+  it('reads zero before the first food of today, and stays unknown when entries may be missing', () => {
+    const empty = {
+      title: 'Wednesday, Oct 28', statusText: 'Still logging', entries: [], day: undefined, count: 0, fasting: false, total: 0,
+      targets: baseTargets, energyUnit: 'kcal' as const, date: '2026-10-28', currentDate: '2026-10-28',
+    };
+    const known = renderToStaticMarkup(createElement(FoodDaySummary, { ...empty, startsAtZero: true }));
+    expect(known).toContain('>0 <span class="unit">kcal</span>');
+    expect(known).toContain('of 2,000');
+    expect(known).not.toContain('—');
+    expect(known).not.toContain('left');
+    expect(renderToStaticMarkup(createElement(FoodDaySummary, empty))).toContain('— <span class="unit">kcal</span>');
+  });
+
   it('keeps normal calorie targets on past days even when check-in is due', () => {
     const html = renderToStaticMarkup(createElement(FoodDaySummary, {
       title: 'Tuesday, Oct 27',

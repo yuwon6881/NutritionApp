@@ -10,10 +10,12 @@ const circumference=301.59;
  * On the first Dashboard of a launch the ring draws in while the centre figure counts toward its
  * value; the accessible name always carries the true numbers.
  *
+ * `note` adds a small line under the caption: what the figure is measured against.
+ *
  * With `pending`, food that is about to be logged draws as a lighter arc after
  * the logged arc, and the centre reads what would be left or over afterwards.
  */
-export function EnergyRing({total,target,energyUnit,intro,pending,view='current'}:{total:number;target:number|null|undefined;energyUnit:EnergyUnit;intro:boolean;pending?:number;view?:TodayNutritionView}){
+export function EnergyRing({total,target,energyUnit,intro,pending,view='current',note}:{total:number;target:number|null|undefined;energyUnit:EnergyUnit;intro:boolean;pending?:number;view?:TodayNutritionView;note?:string|null}){
   const progress=useIntroProgress(intro);
   const ratio=target?Math.min(total/target,1):0;
   const after=total+(pending??0);
@@ -52,5 +54,6 @@ export function EnergyRing({total,target,energyUnit,intro,pending,view='current'
     {fillLength>0&&<circle className="ring-fill" cx="60" cy="60" r="48" strokeDasharray={`${fillLength} ${circumference}`} transform="rotate(-90 60 60)"/>}
     <text className={over?'ring-value ring-over':'ring-value'} x="60" y="58" textAnchor="middle">{centre.value}</text>
     <text className={over?'ring-label ring-over':'ring-label'} x="60" y="76" textAnchor="middle">{centre.caption}</text>
+    {note&&<text className="ring-note" x="60" y="88" textAnchor="middle">{note}</text>}
   </svg>;
 }
