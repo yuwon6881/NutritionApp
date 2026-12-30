@@ -159,6 +159,8 @@ test.describe('Coach unit selection', () => {
     // Verify the circular target-weight slider is present and supports mouse hold-and-drag
     const slider = page.getByRole('slider', {name: 'Target weight (kg)' });
     await expect(slider).toBeVisible();
+    // The step slides in and grows to its height, so a press before it settles can miss the dial.
+    await page.locator('.step-content').evaluate(step => Promise.all(step.getAnimations().map(animation => animation.finished.catch(() => undefined))).then(() => undefined));
     const initialRate = await slider.getAttribute('aria-valuenow');
     const box = await slider.boundingBox();
     expect(box).toBeTruthy();
