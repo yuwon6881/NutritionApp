@@ -11,7 +11,7 @@ describe('NutritionApp ErrorBoundary', () => {
     expect(html).toContain('Normal content');
   });
 
-  it('renders enhanced reload view with branding and actions when failed state is active', () => {
+  it('says the diary is safe and offers both ways on when failed state is active', () => {
     const boundary = new ErrorBoundary({ children: createElement('div', null, 'Normal content') });
     boundary.state = { failed: true, reloading: false };
 
@@ -19,7 +19,7 @@ describe('NutritionApp ErrorBoundary', () => {
     const html = renderToStaticMarkup(rendered as import('react').ReactElement);
 
     expect(html).toContain('role="alert"');
-    expect(html).toContain('NUTRITION');
+
     expect(html).toContain('This view needs a reload');
     expect(html).toContain('Your diary is saved. Reload to continue.');
     expect(html).toContain('Reload Nutrition');

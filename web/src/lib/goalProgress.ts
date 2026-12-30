@@ -1,4 +1,5 @@
 import type {GoalProgress,PhaseDecision,Profile,WeightGoalMetric} from '../types';
+import {goalStanding} from './goalDecision';
 import {cleanTrend,countedWeighIns,type SignalPoint} from './weightSignal';
 
 const days=(from:string,to:string)=>Math.round((Date.parse(to)-Date.parse(from))/86400000);
@@ -160,7 +161,7 @@ function base(
 }
 
 /** The accepted plan remains authoritative for completion; live data only raises reached flags. */
-export function mergeGoalProgress(accepted:GoalProgress|undefined,live:GoalProgress|null,decision?:PhaseDecision):GoalProgress|null{
+export function mergeGoalProgress(accepted:GoalProgress|undefined,live:GoalProgress|null,decision?:PhaseDecision,metric:WeightGoalMetric='scale'):GoalProgress|null{
   if(!live){
     if(!accepted)return null;
     return decision?.decision==='completed'?{...accepted,complete:true}:accepted;
@@ -168,7 +169,8 @@ export function mergeGoalProgress(accepted:GoalProgress|undefined,live:GoalProgr
   if(!accepted||accepted.mode!==live.mode){
     return {...live,complete:decision?.decision==='completed'};
   }
-  const newlyReached=!accepted.complete&&(live.durationReached||live.scaleReached||live.trendReached);
+  // A scale reading alone leaves a goal that is judged by the trend under way, with its own distance left.
+  const newlyReached=!accepted.complete&&goalStanding(live,metric)==='reached';
   const complete=accepted.complete||decision?.decision==='completed';
   return {
     ...accepted,

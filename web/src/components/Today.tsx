@@ -3,10 +3,9 @@ import {Plus} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {CoachResult} from '../types';
 import {longDate,today} from '../lib/format';
-import {liveGoalProgress,mergeGoalProgress} from '../lib/goalProgress';
+import {currentGoal} from '../lib/currentGoal';
 import {planForDate,targetsForDate} from '../lib/dailyTargets';
-import {GoalReachedBanner} from './GoalReachedBanner';
-import {goalNeedsDecision} from '../lib/goalDecision';
+
 const GoalReachedDialog=lazy(()=>import('./GoalReachedDialog').then(module=>({default:module.GoalReachedDialog})));
 import {openCheckIn} from '../lib/checkIn';
 import {CheckInDialog} from './CheckInDialog';
@@ -45,17 +44,15 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
   const entries=state.entries.filter(e=>!e.deleted&&e.date===date);
   const savedDay=state.days.find(d=>d.date===date&&!d.deleted);
   const total=entries.reduce((s,e)=>s+e.calories,0);
-  const accepted=state.plans.find(p=>!p.deleted);
-  const latestPlan:CoachResult|undefined=accepted?JSON.parse(accepted.resultJson):undefined;
+
   const targets=targetsForDate(planForDate(state,date),date);
-  const phaseDecision=state.phaseDecisions?.find(decision=>decision.profileRevision===state.profileRevision&&!decision.deleted);
-  const liveProgress=useMemo(()=>liveGoalProgress(state.profile,[...(state.weightTrendSeed??[]),...state.weights.filter(w=>!w.deleted)],date,phaseDecision,state.settings?.weightGoalMetric??'scale'),[state.profile,state.weightTrendSeed,state.weights,date,phaseDecision,state.settings?.weightGoalMetric]);
-  const goalProgress=mergeGoalProgress(latestPlan?.goalProgress,liveProgress,phaseDecision);
+  // A reached goal waits for the person's decision before any check-in; the Goal card asks for it.
+  const {progress:goalProgress,metric,standing,decision:phaseDecision}=useMemo(()=>currentGoal(state,date),[state,date]);
+  const goalDecision=loaded&&standing==='reached';
   const online=useOnlineStatus();
   // A due check-in takes the ring's place: the target may change, so remaining calories stay hidden.
   const checkIn=openCheckIn(state,date);
-  // A reached goal waits for the user's decision; its ring replaces the calorie ring until then.
-  const goalDecision=loaded&&goalNeedsDecision(goalProgress,state.settings?.weightGoalMetric??'scale');
+
   const [goalOpen,setGoalOpen]=useState(false);
   const [goalRestore,setGoalRestore]=useState<HTMLElement|null>(null);
   return <>
@@ -68,7 +65,7 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
       {loaded&&onLogFood&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-add-action" aria-label="Log food from Dashboard" onClick={event=>onLogFood(event.currentTarget)}><Plus size={16} aria-hidden="true"/><span>Add food</span></Button>}
     </header>
     <HistoryNotice store={store} history={weightProgress}/>
-    <GoalReachedBanner progress={goalProgress} store={store} onChooseGoal={onCoach} action="Open coach"/>
+
     {!loaded?online
       // Online, today is simply still arriving (a cold start or a waking server): show its shape, not an offline notice.
       ?<DashboardSkeleton heading={false} label="Loading today…"/>
@@ -89,17 +86,17 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
             energyUnit={energyUnit}
             intro={intro}
             updating={store.checkingServer}
-            goalDecision={goalDecision}
             checkIn={checkIn.schedule}
             checkInReady={checkIn.ready}
             onOpenCheckIn={trigger=>{setCheckInRestore(trigger);setCheckInOpen(true);}}
-            onOpenGoal={trigger=>{setGoalRestore(trigger);setGoalOpen(true);}}
           />
         </section>
-        <GlanceTiles store={store} current={date} energyUnit={energyUnit} checkInDue={checkIn.ready} weight={weightProgress} goal={goalProgress} onOpen={onOpen}/>
+        <GlanceTiles store={store} current={date} energyUnit={energyUnit} checkInDue={checkIn.ready} weight={weightProgress} onOpen={onOpen}
+          goal={goalProgress&&{progress:goalProgress,metric,endedOn:standing==='complete'?phaseDecision?.date:null,
+            onNext:standing==='complete'?onCoach:goalDecision?trigger=>{setGoalRestore(trigger);setGoalOpen(true);}:undefined}}/>
       </div>
     </>}
-    {goalOpen&&goalDecision&&<Suspense fallback={null}><GoalReachedDialog open progress={goalProgress} store={store} onClose={()=>{setGoalOpen(false);goalRestore?.focus();}} onChooseGoal={onCoach}/></Suspense>}
+    {goalOpen&&goalDecision&&<Suspense fallback={null}><GoalReachedDialog open progress={goalProgress} metric={metric} store={store} onClose={()=>{setGoalOpen(false);goalRestore?.focus();}} onChooseGoal={onCoach}/></Suspense>}
     <CheckInDialog open={checkInOpen} store={store} restoreFocus={checkInRestore} onClose={()=>setCheckInOpen(false)}/>
   </>;
 }

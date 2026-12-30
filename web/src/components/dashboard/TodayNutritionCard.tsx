@@ -9,7 +9,6 @@ import {useEasedFigures} from '../ui/useEasedFigures';
 import {useLingering} from '../ui/useLingering';
 import {WorkingLine} from '../ui/WorkingLine';
 import {DayFigures} from './DayFigures';
-import {GoalReachedOrb} from '../GoalReachedOrb';
 import {TodayMacros} from './TodayMacros';
 import {useCardView} from './useCardView';
 
@@ -19,7 +18,7 @@ type DayTargets={calories:number|null;protein:number|null;carbs:number|null;fat:
  * Today: one calorie figure in the ring, the figures behind it beside the ring, and one bar per macro. What is
  * left leads; tapping the ring swaps it with what is logged, and the choice is saved to the account.
  */
-export function TodayNutritionCard({store,entries,savedDay,total,targets,energyUnit,intro,updating=false,goalDecision,checkIn,checkInReady,onOpenCheckIn,onOpenGoal}:{
+export function TodayNutritionCard({store,entries,savedDay,total,targets,energyUnit,intro,updating=false,checkIn,checkInReady,onOpenCheckIn}:{
   store:NutritionStore;
   entries:Entry[];
   savedDay:Day|undefined;
@@ -29,11 +28,11 @@ export function TodayNutritionCard({store,entries,savedDay,total,targets,energyU
   intro:boolean;
   /** The figures are a saved copy the server is still checking. */
   updating?:boolean;
-  goalDecision:boolean;
+
   checkIn:CheckInSchedule|undefined;
   checkInReady:boolean;
   onOpenCheckIn:(trigger:HTMLElement)=>void;
-  onOpenGoal:(trigger:HTMLElement)=>void;
+
 }){
   const [view,setView]=useCardView<TodayNutritionView>(store,'todayNutritionView','remaining');
   const drawn=useEasedFigures({total,target:targets.calories});
@@ -41,12 +40,7 @@ export function TodayNutritionCard({store,entries,savedDay,total,targets,energyU
   const flip=view==='remaining'?'Show what is logged':'Show what is left';
   return <section className="panel today-nutrition-card" aria-label="Today nutrition" data-view={view}>
     {(updating||leaving)&&<span className="today-updating" data-leaving={leaving||undefined}><WorkingLine/></span>}
-    {goalDecision
-      ?<div className="energy-prompt">
-        <GoalReachedOrb onClick={onOpenGoal}/>
-        <div className="energy-prompt-copy"><h3>Goal reached</h3><p>Choose what comes next</p></div>
-      </div>
-      :checkInReady&&checkIn
+    {checkInReady&&checkIn
       ?<div className="energy-prompt">
         <CheckInButton schedule={checkIn} label="Review this week" onClick={onOpenCheckIn}/>
         <div className="energy-prompt-copy"><h3>Weekly check-in</h3><p>Ready to review</p></div>

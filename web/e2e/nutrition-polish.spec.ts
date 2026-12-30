@@ -20,7 +20,7 @@ for(const [width,theme] of [[390,'light'],[768,'dark'],[1440,'dark']] as const){
     await expect(calendar.locator('[aria-current="date"]')).toHaveAccessibleName(/today/);
     expect((await calendar.locator('[aria-current="date"]').boundingBox())!.height).toBeCloseTo(78,1);
     await expect(page.getByRole('button',{name:'Previous food day'})).toHaveCount(0);
-    await expect(page.locator('.diary-empty-state')).toContainText('No food entries for this day.');
+    await expect(page.locator('.diary-empty-state')).toContainText('No food logged');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     if(width>=640){
       const before=await calendar.evaluate(element=>element.scrollLeft);

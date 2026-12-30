@@ -74,7 +74,7 @@ test('maintenance shows the range everywhere and a check-in says why it leaves m
 
 test('a finished maintenance phase asks for the next goal',async({page})=>{
   await openWithHistory(page,{profile:{weightKg:80,goal:'maintain',maintenance:2600,goalRatePercent:0,energyAdjustmentPercent:0,targetWeightKg:80,phaseMode:'duration',durationWeeks:4,phaseStart:daysAgo(30)},calories:2600,kg:()=>80});
-  await page.getByRole('button',{name:'Goal complete',exact:true}).click();
+  await page.getByRole('button',{name:'Choose next goal',exact:true}).click();
   await page.getByRole('button',{name:'Complete goal',exact:true}).click();
   await expect(page.locator('[data-step-heading]')).toHaveText('Goal');
   await expect(page.getByRole('radio',{name:/^Maintenance/})).toBeChecked();

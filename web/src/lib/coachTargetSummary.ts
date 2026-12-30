@@ -1,5 +1,6 @@
-import type {GoalProgress,UnitPreferences,WeightUnit} from '../types';
+import type {GoalProgress,UnitPreferences,WeightGoalMetric,WeightUnit} from '../types';
 import {nearDate} from './format';
+import {goalOutcome} from './goalDecision';
 import {goalLabel} from './goalHistory';
 import {displayWeight,weightLabel} from './units';
 import {plainPercent,weeklyPaceMass,weeklyPaceText} from './coachPlanHelpers';
@@ -31,17 +32,18 @@ export function paceSentence(percent:number,weightKg:number|null|undefined,unit:
 }
 
 /** One sentence naming what the plan is working toward, from the merged goal progress. */
-export function planHeadline(progress:GoalProgress|null,goal:string,units:UnitPreferences):string{
+export function planHeadline(progress:GoalProgress|null,goal:string,units:UnitPreferences,metric:WeightGoalMetric='scale'):string{
   const name=goalLabel(goal||'maintain');
   if(!progress)return name;
-  if(progress.complete||progress.scaleReached||progress.trendReached)return 'Goal reached';
+  const outcome=goalOutcome({...progress,goal:progress.goal??goal},metric);
+  if(outcome)return outcome;
   if(progress.mode==='weight'&&progress.remaining!=null&&progress.remaining>0){
     const verb=(progress.goal??goal)==='gain'?'Gain':'Lose';
     const left=`${verb} ${displayWeight(progress.remaining,units.weight,1)} ${weightLabel(units.weight)}`;
     if(progress.optimisticFinish)return `${left} · Best-case finish ${nearDate(progress.optimisticFinish)}`;
     return progress.estimatedFinish?`${left} by ${nearDate(progress.estimatedFinish)}`:left;
   }
-  if(progress.durationReached)return `${name} phase finished`;
+
   const holding=progress.goal==='maintain'&&progress.targetWeight!=null
     ?`Maintain ${displayWeight(progress.targetWeight,units.weight,1)} ${weightLabel(units.weight)}`:name;
   if(progress.mode==='duration'&&progress.phaseEnd)return `${holding} until ${nearDate(progress.phaseEnd)}`;

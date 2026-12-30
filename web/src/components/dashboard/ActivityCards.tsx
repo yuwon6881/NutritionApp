@@ -53,7 +53,7 @@ export function ActivityCards({store,onSettings}:{store:NutritionStore;onSetting
   if(!healthConnected&&!workoutConnected&&!loading&&!failed)return <div className="activity-cards"><section className="panel dashboard-wide-card activity-cards-empty">
     <EmptyState title="No activity connected"
       description="Steps come from Google Health and workouts from Workout. Neither changes your targets."
-      action={onSettings&&<Button variant="primary" onClick={onSettings}>Open connected apps</Button>}/>
+      action={onSettings&&<Button variant="secondary" onClick={onSettings}>Open connected apps</Button>}/>
   </section></div>;
   const steps=<StepsCard key="steps" store={store} health={health} loading={healthLoading} failed={failed} onRetry={()=>void refresh(true)} onSettings={onSettings}/>;
   const workouts=<div key="workouts" ref={workoutsRef} className="activity-workouts">

@@ -315,23 +315,28 @@ test('phase pace and target-weight goals preserve learned maintenance',async({pa
   await saveWeight(shift(latest.end,-3),80.8);await saveWeight(shift(latest.end,-2),80.8);await saveWeight(latest.end,74.8);
   await markNotLogging(shift(latest.end,-3));await markNotLogging(shift(latest.end,-2));
   await page.reload();await resolveMissingDays(page);await page.getByRole('button',{name:'Dashboard',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Goal complete',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Choose next goal',exact:true})).toBeVisible();
+  // A finished goal is told by its own card; today's calories stay in the ring.
+  await expect(page.locator('.today-nutrition-card .energy-ring')).toBeVisible();
   await page.getByRole('button',{name:'Coach',exact:true}).click();
   await page.getByRole('button',{name:'History',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Goal history',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Targets',exact:true}).click();
   await page.getByRole('button',{name:'Dashboard',exact:true}).click();
-  await page.getByRole('button',{name:'Goal complete',exact:true}).click();
-  await expect(page.getByRole('dialog',{name:'Goal achieved'})).toBeVisible();
+  await page.getByRole('button',{name:'Choose next goal',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'Goal reached'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Complete goal',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Wait for trend weight',exact:true}).click();
-  await page.getByRole('dialog',{name:'Wait for trend weight'}).getByRole('button',{name:'Wait for trend weight',exact:true}).click();
-  await expect(page.getByText('Waiting for trend weight',{exact:false})).toBeVisible();
+  await page.getByRole('button',{name:'Wait for trend',exact:true}).click();
+  await page.getByRole('dialog',{name:'Wait for trend weight'}).getByRole('button',{name:'Wait for trend',exact:true}).click();
+  // Waiting, the goal counts on by the trend, which the card names, and asks for nothing.
+  const waiting=page.getByRole('button',{name:/ kg to goal, \d+% done\. Open Coach$/});
+  await expect(waiting).toContainText('Trend weight');
+  await expect(page.getByRole('button',{name:'Choose next goal',exact:true})).toHaveCount(0);
   latest=await (await context.request.get('/api/state')).json();
   await saveWeight(shift(latest.end,-3),74.8);await saveWeight(shift(latest.end,-2),74.8);await saveWeight(latest.end,74.8);
   await page.reload();await resolveMissingDays(page);await page.getByRole('button',{name:'Dashboard',exact:true}).click();
-  await page.getByRole('button',{name:'Goal complete',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Complete goal',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Wait for trend weight',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Choose next goal',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Complete goal',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Wait for trend',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Complete goal',exact:true}).click();
   // Completing opens the next plan with a maintenance weight ready for confirmation.
   const maintenanceWeight=page.getByRole('spinbutton',{name:/What weight do you want to maintain/});

@@ -20,7 +20,7 @@ export function CheckInButton({schedule,label,onClick,disabled=false}:{schedule:
     </svg>
     <Button
       className="check-in-orb-button"
-      variant={actionable?'primary':'secondary'}
+      variant="secondary"
       size="md"
       disabled={!actionable}
       aria-label={accessibleName}

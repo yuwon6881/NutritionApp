@@ -115,6 +115,16 @@ for(const size of ['150%','200%'])test(`with text at ${size} the day stays insid
   expect(figures.right).toBeLessThanOrEqual(card.right);
   expect(bars).toHaveLength(3);
   expect(Math.max(...bars)-Math.min(...bars)).toBeLessThanOrEqual(1);
+  // Nor do the names over the bars run into each other, on the narrowest phone either.
+  for(const width of [390,320]){
+    await page.setViewportSize({width,height:844});
+    const spill=await page.locator('.today-nutrition-card .macro-name').evaluateAll(names=>names.map(name=>{
+      const text=document.createRange();text.selectNodeContents(name);
+      return text.getBoundingClientRect().right-name.closest('.macro')!.getBoundingClientRect().right;
+    }));
+    expect(spill).toHaveLength(3);
+    expect(Math.max(...spill)).toBeLessThanOrEqual(0);
+  }
 });
 
 test('each tile opens its page from the keyboard, and Back returns to the Dashboard',async({page})=>{

@@ -1,4 +1,5 @@
 import type {AppState,CoachResult} from '../types';
+import {currentGoal} from './currentGoal';
 
 const shift=(date:string,days:number)=>new Date(Date.parse(date)+days*86400000).toISOString().slice(0,10);
 
@@ -60,22 +61,28 @@ export function checkInDue(state:Pick<AppState,'plans'|'profileRevision'|'checkI
 
 export {weekStart as mondayWeekStart};
 
+/** A goal that is over comes before any check-in: first the person's decision, then the plan that follows it. */
+function goalComesFirst(state:AppState,current:string){
+  const {standing,decision}=currentGoal(state,current);
+  if(standing==='reached')return true;
+  const accepted=state.plans.find(plan=>!plan.deleted);
+  return decision?.decision==='completed'&&state.profile?.goal!=='maintain'&&!!accepted&&(JSON.parse(accepted.resultJson) as CoachResult).phaseComplete!==true;
+}
+
 /** A due check-in may change today's and later targets, so those dates show none until it is answered. */
-export function targetAwaitsCheckIn(state:Pick<AppState,'plans'|'profileRevision'|'checkIns'|'settings'>,date:string,current:string){
-  return date>=current&&checkInDue(state,current);
+export function targetAwaitsCheckIn(state:AppState,date:string,current:string){
+  return date>=current&&checkInDue(state,current)&&!goalComesFirst(state,current);
 }
 
 /**
  * The check-in as the Dashboard and the pages behind it treat it. While one is `ready` the calorie target may
  * change, so it stays hidden until the check-in is accepted or declined, which recomputes the schedule. A
- * finished goal that waits for its successor comes first.
+ * finished goal comes first, and the target in force stays in view meanwhile.
  */
 export function openCheckIn(state:AppState,current:string):{schedule?:CheckInSchedule;ready:boolean}{
   const accepted=state.plans.find(plan=>!plan.deleted);
   if(!state.profile||!accepted)return {ready:false};
   const schedule=checkInSchedule(state,current);
-  const decision=state.phaseDecisions?.find(item=>item.profileRevision===state.profileRevision&&!item.deleted);
-  const choosingNextGoal=decision?.decision==='completed'&&state.profile.goal!=='maintain'&&(JSON.parse(accepted.resultJson) as CoachResult).phaseComplete!==true;
   const loaded=current>=state.start&&current<=state.end;
-  return {schedule,ready:schedule.due&&loaded&&!choosingNextGoal};
+  return {schedule,ready:schedule.due&&loaded&&!goalComesFirst(state,current)};
 }

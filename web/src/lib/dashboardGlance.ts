@@ -1,5 +1,6 @@
 import type {GoalProgress,ProgressWeightPoint,UnitPreferences,WeightGoalMetric} from '../types';
-import {nearDate,number} from './format';
+import {nearDate,number,plural} from './format';
+import {goalOutcome} from './goalDecision';
 import {goalWeight} from './goalProgress';
 import {maintenanceStanding,standingLabel} from './maintenanceGoal';
 import {interpolateWeightTrend} from './progress';
@@ -55,14 +56,12 @@ export function trendLine(series:readonly ProgressWeightPoint[]):{x:number;y:num
   return sparkline(interpolateWeightTrend(series).flatMap(point=>point.trendKg==null?[]:[{date:point.date,value:point.trendKg}]),MIN_SPAN_KG);
 }
 
-const isReached=(progress:GoalProgress)=>progress.complete||progress.durationReached||progress.scaleReached||progress.trendReached;
-
 /** The goal in one line: how much is left or when it ends, and how far along it is when that is known. */
-export function goalLine(progress:GoalProgress,units:UnitPreferences):{text:string;percent:number|null}{
+export function goalLine(progress:GoalProgress,units:UnitPreferences,metric:WeightGoalMetric='scale'):{text:string;percent:number|null}{
   const kg=(value:number|null|undefined)=>`${displayWeight(value,units.weight,1)} ${weightLabel(units.weight)}`;
   const percent=progress.percent??null;
-  if(progress.complete)return {text:'Goal complete',percent:100};
-  if(isReached(progress))return {text:'Goal reached',percent:100};
+  const outcome=goalOutcome(progress,metric);
+  if(outcome)return {text:outcome,percent:100};
   if(progress.mode==='weight')return {text:progress.remaining==null?`Goal ${kg(progress.targetWeight)}`:`${kg(progress.remaining)} to goal`,percent};
   // Holding a weight is about staying in range, so the time through the phase is not its progress.
   if(progress.goal==='maintain'&&progress.targetWeight!=null){
@@ -91,25 +90,38 @@ export type GoalGlance={
 
 const daysBetween=(from:string,to:string)=>Math.max(0,Math.round((Date.parse(to)-Date.parse(from))/86400000));
 
-/** The goal as a small card: the same standing as `goalLine`, with its pace, finish and ends. */
-export function goalGlance(progress:GoalProgress,units:UnitPreferences,{current,phaseStart,weeklyPaceKg,metric='scale'}:{current:string;phaseStart?:string|null;weeklyPaceKg?:number|null;metric?:WeightGoalMetric}):GoalGlance{
+/** A phase's length in the unit a person would say it in. */
+const lengthText=(days:number)=>days<14?plural(days,'day'):plural(Math.round(days/7),'week');
+
+/**
+ * The goal as a small card: the same standing as `goalLine`, with its pace, finish and ends. One that is over tells
+ * what came of it instead: the change since the start, and how long it took.
+ */
+export function goalGlance(progress:GoalProgress,units:UnitPreferences,{current,phaseStart,endedOn,weeklyPaceKg,metric='scale'}:{current:string;phaseStart?:string|null;endedOn?:string|null;weeklyPaceKg?:number|null;metric?:WeightGoalMetric}):GoalGlance{
   const unit=weightLabel(units.weight);
   const kg=(value:number|null|undefined)=>`${displayWeight(value,units.weight,1)} ${unit}`;
-  const {text,percent}=goalLine(progress,units);
+  const {text,percent}=goalLine(progress,units,metric);
+  const now=goalWeight(progress,metric);
+  const sinceStart=now!=null&&progress.startWeight!=null?[{label:'Since start',value:`${signedWeight(now-progress.startWeight,units.weight)} ${unit}`}]:[];
+  if(goalOutcome(progress,metric)){
+    const until=(progress.mode==='duration'?progress.phaseEnd:null)??endedOn??progress.reachedOn??current;
+    const length=phaseStart?daysBetween(phaseStart,until):0;
+    return {figure:text,unit:'',percent:null,ends:null,facts:[...sinceStart,...(length>0?[{label:'Length',value:lengthText(length)}]:[])]};
+  }
   const facts=[
+    // The scale is there already, so the weight that still has to follow it is named.
+    ...(metric==='trend'&&progress.scaleReached&&progress.trendWeight!=null?[{label:'Trend weight',value:kg(progress.trendWeight)}]:[]),
     ...(progress.weeklyChange!=null?[{label:'Per week',value:`${signedWeight(progress.weeklyChange,units.weight)} ${unit}`}]:[]),
   ];
-  const reached=isReached(progress);
   if(progress.mode==='weight'){
     const ends=progress.startWeight!=null&&progress.targetWeight!=null?[`Start ${kg(progress.startWeight)}`,`Target ${kg(progress.targetWeight)}`] as const:null;
-    if(reached)return {figure:text,unit:'',percent,ends,facts};
     const finish=progress.optimisticFinish??progress.estimatedFinish;
     return {
       figure:displayWeight(progress.remaining??progress.targetWeight,units.weight,1),unit:progress.remaining==null?`${unit} goal`:`${unit} to go`,percent,ends,
       facts:[...facts,...(finish?[{label:progress.optimisticFinish?'Best-case finish':'Finish',value:nearDate(finish)}]:[])],
     };
   }
-  if(!reached&&progress.goal==='maintain'&&progress.targetWeight!=null){
+  if(progress.goal==='maintain'&&progress.targetWeight!=null){
     const standing=maintenanceStanding(progress.targetWeight,progress.trendWeight);
     return {
       figure:displayWeight(progress.targetWeight,units.weight,1),unit:`${unit} to hold`,percent:null,ends:null,
@@ -118,14 +130,13 @@ export function goalGlance(progress:GoalProgress,units:UnitPreferences,{current,
         ...(progress.phaseEnd?[{label:'Phase ends',value:nearDate(progress.phaseEnd)}]:[])],
     };
   }
-  if(!reached&&progress.phaseEnd){
+  if(progress.phaseEnd){
     const left=daysBetween(current,progress.phaseEnd);
-    const now=goalWeight(progress,metric);
     return {
       figure:number(left,0),unit:left===1?'day left':'days left',percent,
       ends:phaseStart?[`Started ${nearDate(phaseStart)}`,`Ends ${nearDate(progress.phaseEnd)}`]:['',`Ends ${nearDate(progress.phaseEnd)}`],
       facts:[
-        ...(now!=null&&progress.startWeight!=null?[{label:'Since start',value:`${signedWeight(now-progress.startWeight,units.weight)} ${unit}`}]:[]),
+        ...sinceStart,
         ...(weeklyPaceKg?[{label:'Planned pace',value:`${signedWeight(weeklyPaceKg,units.weight)} ${unit} a week`}]:[]),
         ...facts],
     };

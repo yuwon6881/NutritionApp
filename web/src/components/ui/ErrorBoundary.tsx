@@ -37,8 +37,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
       <main className="auth-page" role="alert">
         <div className="auth-shell">
           <section className="panel auth-card reload-recovery" aria-labelledby="reload-heading">
-            <span className="recovery-error-icon" aria-hidden="true">!</span>
-            <p className="eyebrow">NUTRITION</p>
+
             <h1 id="reload-heading">This view needs a reload</h1>
             <p>Your diary is saved. Reload to continue.</p>
             <div className="recovery-actions">

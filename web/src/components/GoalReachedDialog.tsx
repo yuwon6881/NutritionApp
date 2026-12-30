@@ -1,31 +1,20 @@
 import {useRef,useState} from 'react';
 import {Flag} from 'lucide-react';
-import type {GoalProgress} from '../types';
+import type {GoalProgress,WeightGoalMetric} from '../types';
 import type {NutritionStore} from '../useNutritionStore';
 import {api} from '../lib/api';
+import {goalOutcome} from '../lib/goalDecision';
 import {displayWeight,unitsFor,weightLabel} from '../lib/units';
 import {Button} from './ui/Button';
+import {Checkbox} from './ui/Checkbox';
 import {Modal} from './ui/Modal';
 import {useAsyncAction} from './ui/useAsyncAction';
 
-
-/** True while a reached goal still waits for the user's explicit completion decision. */
-export function goalNeedsDecision(progress:GoalProgress|null|undefined,metric:'scale'|'trend'){
-  if(!progress||progress.complete)return false;
-  const trendReached=progress.trendReached===true;
-  const scaleReached=progress.scaleReached===true;
-  const awaiting=(progress.awaitingTrend===true||(metric==='trend'&&scaleReached))&&!trendReached;
-  if(awaiting)return false;
-  return progress.durationReached===true||(metric==='trend'?trendReached:(scaleReached||trendReached));
-}
-
-/**
- * Opened from the Dashboard's goal-complete ring. It says the goal is achieved, records the
- * explicit decision, then hands over to Coach to choose the next plan.
- */
-export function GoalReachedDialog({open,progress,store,onClose,onChooseGoal}:{
+/** Opened from the Dashboard's Goal card. It records the explicit decision, then hands over to Coach to choose the next plan. */
+export function GoalReachedDialog({open,progress,metric,store,onClose,onChooseGoal}:{
   open:boolean;
   progress:GoalProgress|null|undefined;
+  metric:WeightGoalMetric;
   store:NutritionStore;
   onClose:()=>void;
   onChooseGoal:()=>void;
@@ -64,22 +53,22 @@ export function GoalReachedDialog({open,progress,store,onClose,onChooseGoal}:{
     void decide('await-trend');
   };
 
-  return <Modal open={open} onClose={trendStep?()=>setTrendStep(false):onClose} width="sm" mark={<Flag size={21}/>} tone={trendStep?'primary':'success'} title={trendStep?'Wait for trend weight':'Goal achieved'}>
-    <div className="goal-trend-modal-content">
+  return <Modal open={open} onClose={trendStep?()=>setTrendStep(false):onClose} width="sm" mark={<Flag size={21}/>} tone={trendStep?'primary':'success'} title={trendStep?'Wait for trend weight':goalOutcome(progress,metric)??'Goal reached'}>
+    <div>
       {trendStep
-        ?<p>Keep this phase active until your trend weight reaches the target.</p>
-        :<p>Complete this goal to choose your next plan in Coach.</p>}
+        ?<p>This phase goes on until your trend weight gets there too.</p>
+        :<p>Your targets stay until you accept a new plan.</p>}
       {progress.mode!=='duration'&&<dl className="modal-figures">
         <div><dt>Scale</dt><dd>{shown(progress.scaleWeight)}</dd></div>
         <div><dt>Trend</dt><dd>{shown(progress.trendWeight)}</dd></div>
         <div><dt>Target</dt><dd>{shown(progress.targetWeight)}</dd></div>
       </dl>}
-      {trendStep&&<label className="check-row"><input type="checkbox" checked={rememberChoice} onChange={event=>setRememberChoice(event.target.checked)}/><span>Remember my choice (use trend weight for future weight goals)</span></label>}
+      {trendStep&&<Checkbox checked={rememberChoice} onChange={setRememberChoice}><span>Use trend weight for future goals too</span></Checkbox>}
       {error&&<p className="error" role="alert">{error}</p>}
       <div className="modal-actions">
         {trendStep
-          ?<><Button variant="secondary" disabled={pending} onClick={()=>setTrendStep(false)}>Back</Button><Button variant="primary" disabled={pending} onClick={waitForTrend}>Wait for trend weight</Button></>
-          :<>{scaleOnly&&<Button variant="secondary" disabled={pending} onClick={()=>setTrendStep(true)}>Wait for trend weight</Button>}<Button variant="primary" disabled={pending} onClick={()=>void decide('completed')}>Complete goal</Button></>}
+          ?<><Button variant="secondary" disabled={pending} onClick={()=>setTrendStep(false)}>Back</Button><Button variant="primary" disabled={pending} onClick={waitForTrend}>Wait for trend</Button></>
+          :<>{scaleOnly&&<Button variant="secondary" disabled={pending} onClick={()=>setTrendStep(true)}>Wait for trend</Button>}<Button variant="primary" disabled={pending} onClick={()=>void decide('completed')}>Complete goal</Button></>}
       </div>
     </div>
   </Modal>;

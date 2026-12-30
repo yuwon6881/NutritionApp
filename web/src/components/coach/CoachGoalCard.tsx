@@ -1,8 +1,9 @@
 import {useMemo} from 'react';
 import {Sliders} from 'lucide-react';
 import type {AppState,CoachResult,UnitPreferences} from '../../types';
-import {liveGoalProgress,mergeGoalProgress} from '../../lib/goalProgress';
+import {currentGoal} from '../../lib/currentGoal';
 import {planHeadline} from '../../lib/coachTargetSummary';
+
 import {correctionNote} from '../../lib/maintenanceGoal';
 import {Button} from '../ui/Button';
 import {GoalSummary} from '../GoalSummary';
@@ -16,15 +17,9 @@ export function CoachGoalCard({state,units,acceptedPlan,current,disabled,onEdit}
   disabled:boolean;
   onEdit:()=>void;
 }){
-  const phaseDecision=state.phaseDecisions?.find(decision=>decision.profileRevision===state.profileRevision&&!decision.deleted);
-  const metric=state.settings?.weightGoalMetric??'scale';
-  const live=useMemo(
-    ()=>liveGoalProgress(state.profile,[...(state.weightTrendSeed??[]),...state.weights.filter(weight=>!weight.deleted)],current,phaseDecision,metric),
-    [state.profile,state.weightTrendSeed,state.weights,current,phaseDecision,metric]
-  );
-  const progress=mergeGoalProgress(acceptedPlan?.goalProgress,live,phaseDecision);
+  const {progress,metric}=useMemo(()=>currentGoal(state,current),[state,current]);
   const note=progress&&!progress.complete&&state.profile?.goal==='maintain'?correctionNote(state.profile,progress.trendWeight,acceptedPlan):null;
-  const [headline,finish]=planHeadline(progress,state.profile?.goal??'',units).split(' · ');
+  const [headline,finish]=planHeadline(progress,state.profile?.goal??'',units,metric).split(' · ');
   return <section className="panel coach-goal-card" aria-labelledby="coach-plan-title">
     <div className="section-heading">
       <div>

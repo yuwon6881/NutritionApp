@@ -8,9 +8,9 @@
   font: inherit;
   color: var(--foreground);
   text-align: start;
-  cursor: pointer;
   transition: border-color var(--motion-control) ease, background-color var(--motion-control) ease;
 }
+.glance > button.panel { cursor: pointer; }
 .glance > .panel:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .glance > button.panel:active { background: var(--muted); }
 .glance svg { flex: none; color: var(--muted-foreground); }
@@ -61,6 +61,10 @@
 .glance-goal .glance-name { margin: 0; }
 .glance-goal .glance-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; }
 .glance-figure .goal-share { margin-inline-start: auto; color: var(--ink-strong); font-size: var(--text-md); font-weight: 650; }
+/* Over: what came of it, and the way to the next goal where the bar stood. */
+.is-over .glance-figure { flex-wrap: nowrap; justify-content: space-between; margin: 0; }
+.is-over .goal-facts { border-bottom: 0; }
+.glance .goal-check { align-self: center; color: var(--success); }
 .goal-track { display: block; }
 .glance-goal .range-track { padding-top: 4px; }
 .glance-track { display: block; height: 6px; overflow: hidden; border-radius: 999px; background: var(--track); }
@@ -86,8 +90,7 @@
 .glance-measures strong small { letter-spacing: 0; line-height: 1; }
 .glance .glance-change { color: var(--ink-strong); font-weight: 650; }
 .glance-change > span { display: inline-block; color: var(--muted-foreground); font-weight: 500; }
-/* No measurements: a dash over each name whose figure is still to come, beside the words or, on a phone, in
-   the columns the figures will take. */
+/* No measurements: a dash over each name whose figure is still to come, beside the words where there is room. */
 .glance > .is-unmeasured { grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; }
 .is-unmeasured .glance-name { grid-column: 1 / -1; }
 .glance-unmeasured { grid-area: 2 / 2 / span 2; display: flex; align-items: end; gap: 32px; }
@@ -95,7 +98,7 @@
 .glance-unmeasured small::before { content: ''; width: 28px; height: 3px; border-radius: 999px; background: var(--track); }
 
 @media (hover: hover) and (pointer: fine) {
-  .glance > .panel:hover { border-color: color-mix(in srgb, var(--control-border) 60%, transparent); }
+  .glance > button.panel:hover { border-color: color-mix(in srgb, var(--control-border) 60%, transparent); }
   /* A row in the shared card has no outline of its own to darken. */
   @media (max-width: 899px) { .glance > .glance-tile:not(.glance-goal):hover { border-color: var(--border); background: var(--muted); } }
 }
@@ -107,6 +110,13 @@
   .glance > .glance-goal { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.5fr); align-items: center; column-gap: 32px; }
   .glance-goal .glance-name { grid-column: 1 / -1; }
   .goal-facts { border-block: 0; }
+}
+/* Half a tablet, or a phone, has no room beside the words: the names stand under them, in the columns the figures will take. */
+@media (max-width: 639px), (min-width: 900px) and (max-width: 1199px) {
+  .glance > .is-unmeasured { grid-template-columns: minmax(0, 1fr); }
+  .is-unmeasured .glance-note { display: none; }
+  .glance-unmeasured { grid-area: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin-top: 12px; }
+  .glance-unmeasured small { gap: 8px; }
 }
 @media (max-width: 899px) {
   /* The goal keeps a card of its own; the measures under it share one, as rows with a hairline between them. */
@@ -137,10 +147,6 @@
   .glance > .glance-goal { gap: 10px; padding-block: 16px; }
   .goal-facts > span { padding: 8px 0; }
   .glance-measures { gap: 8px 12px; }
-  .glance > .is-unmeasured { grid-template-columns: minmax(0, 1fr); }
-  .is-unmeasured .glance-note { display: none; }
-  .glance-unmeasured { grid-area: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin-top: 12px; }
-  .glance-unmeasured small { gap: 8px; }
   .glance-change > span { display: none; }
 }
 /* The narrowest phones: a figure stays on one line with its unit, and a weigh-in names its day only when that is not today. */
@@ -149,5 +155,10 @@
   .glance-bars { --gap: 5px; }
   .glance-foot > [data-today] { display: none; }
 }
-@media (prefers-reduced-motion: no-preference) { .glance-bars [data-status=waiting] i { animation: skeleton-breath 1.8s ease-in-out infinite; } }
+@media (prefers-reduced-motion: no-preference) {
+  .glance-bars [data-status=waiting] i { animation: skeleton-breath 1.8s ease-in-out infinite; }
+  /* The tick is drawn once, after the card has come in. */
+  .goal-check > path { stroke-dasharray: 10; animation: goalCheckDraw var(--motion-layout) var(--motion-ease) 260ms backwards; }
+}
+@keyframes goalCheckDraw { from { stroke-dashoffset: 10; } }
 @media (prefers-reduced-motion: reduce) { .glance-bars i { transition: none; } }

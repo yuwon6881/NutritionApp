@@ -171,11 +171,9 @@ describe('Dashboard preferences persistence', () => {
         targets: { calories: 2409, protein: 133, carbs: 289, fat: 80 },
         energyUnit: 'kcal',
         intro: false,
-        goalDecision: false,
         checkIn: undefined,
         checkInReady: false,
         onOpenCheckIn: () => {},
-        onOpenGoal: () => {},
       })
     );
 

@@ -1,7 +1,7 @@
 import {useEffect,type CSSProperties,type ReactNode} from 'react';
-import {ChevronRight} from 'lucide-react';
+import {ChevronRight,CircleCheck} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
-import type {AppState,EnergyUnit,GoalProgress,ProgressPeriod} from '../../types';
+import type {AppState,EnergyUnit,GoalProgress,ProgressPeriod,WeightGoalMetric} from '../../types';
 import {goalGlance,goalLine,stepBars,trendLine,weekBars,wholePercent} from '../../lib/dashboardGlance';
 import {number,shortDate} from '../../lib/format';
 import {calculateKnownDayAverage,getTodayStepCount,useGoogleHealth} from '../../lib/googleHealth';
@@ -146,20 +146,39 @@ function WorkoutsTile({store,current,onOpen}:{store:NutritionStore;current:strin
   </Tile>;
 }
 
-/** The goal: what is left, what has changed and the pace as rows, then the bar between both ends. The plan behind it is on Coach. */
-function GoalTile({progress,store,current,onOpen}:{progress:GoalProgress;store:NutritionStore;current:string;onOpen:()=>void}){
+export type DashboardGoal={
+  progress:GoalProgress;
+  /** The weight this goal is judged by. */
+  metric:WeightGoalMetric;
+  /** The day it was completed, once it was. */
+  endedOn?:string|null;
+  /** There once the goal is over: the way to the next one. */
+  onNext?:(trigger:HTMLElement)=>void;
+};
+
+/**
+ * The goal: what is left, what has changed and the pace as rows, then the bar between both ends. The plan behind it is
+ * on Coach. Once it is over the card tells what came of it, and the next goal takes the bar's place.
+ */
+function GoalTile({goal:{progress,metric,endedOn,onNext},store,current,onOpen}:{goal:DashboardGoal;store:NutritionStore;current:string;onOpen:()=>void}){
   const units=unitsFor(store.state!.settings);
-  const {text}=goalLine(progress,units);
+  const {text}=goalLine(progress,units,metric);
   const {goalRatePercent,phaseStart}=store.state!.profile??{};
-  const metric=store.state!.settings?.weightGoalMetric??'scale';
   const weight=progress.trendWeight??progress.scaleWeight??progress.startWeight;
-  const {figure,unit,percent,ends,range,facts}=goalGlance(progress,units,{current,phaseStart,metric,
+  const {figure,unit,percent,ends,range,facts}=goalGlance(progress,units,{current,phaseStart,endedOn,metric,
     weeklyPaceKg:goalRatePercent&&weight!=null?weight*goalRatePercent/100:null});
   const figureText=useFadeOnChange<HTMLSpanElement>(`${figure} ${unit??''} ${percent??''}`);
+  const rows=facts.map(({label,value})=><span key={label}><small>{label}</small><strong>{value}</strong></span>);
+  if(onNext)return <section className="panel glance-tile glance-goal is-over" aria-labelledby="dashboard-goal-over">
+    <span className="glance-name">Goal</span>
+    <h3 id="dashboard-goal-over" className="glance-figure glance-words"><strong>{figure}</strong><CircleCheck className="goal-check" size={22} aria-hidden="true"/></h3>
+    {rows.length>0&&<span className="goal-facts">{rows}</span>}
+    <Button variant="secondary" fullWidth onClick={event=>onNext(event.currentTarget)}>Choose next goal</Button>
+  </section>;
   return <Button presentation="plain" className="panel glance-tile glance-goal" aria-label={`${text}${percent==null?'':`, ${wholePercent(percent)} done`}. Open Coach`} onClick={onOpen}>
     <span className="glance-name">Goal<ChevronRight size={16} aria-hidden="true"/></span>
     <span ref={figureText} className={unit?'glance-figure':'glance-figure glance-words'}><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}{percent!=null&&<small className="goal-share">{wholePercent(percent)}</small>}{range&&<small className="goal-share">{range.label}</small>}</span>
-    {facts.length>0&&<span className="goal-facts" aria-hidden="true">{facts.map(({label,value})=><span key={label}><small>{label}</small><strong>{value}</strong></span>)}</span>}
+    {rows.length>0&&<span className="goal-facts" aria-hidden="true">{rows}</span>}
     {range&&<RangeTrack {...range}/>}
     {percent!=null&&<span className="goal-track" aria-hidden="true">
       <span className="glance-track"><i style={share('--share',percent/100)}/></span>
@@ -169,13 +188,13 @@ function GoalTile({progress,store,current,onOpen}:{progress:GoalProgress;store:N
 }
 
 /** Everything on the Dashboard besides today: one figure each, how it compares, and a way to the rest. */
-export function GlanceTiles({store,current,energyUnit,checkInDue,weight,goal,onOpen}:{store:NutritionStore;current:string;energyUnit:EnergyUnit;checkInDue:boolean;weight:WeightProgress;goal:GoalProgress|null;onOpen:(page:Detail|'body'|'coach')=>void}){
+export function GlanceTiles({store,current,energyUnit,checkInDue,weight,goal,onOpen}:{store:NutritionStore;current:string;energyUnit:EnergyUnit;checkInDue:boolean;weight:WeightProgress;goal:DashboardGoal|null;onOpen:(page:Detail|'body'|'coach')=>void}){
   const state=store.state!;
   // Known from the diary itself, so the row is there from the first frame.
   const workouts=Boolean(state.workoutConnected||state.trainingSummaries?.length);
   return <section className="glance" aria-labelledby="dashboard-glance-title">
     <h2 id="dashboard-glance-title" className="sr-only">At a glance</h2>
-    {goal&&<GoalTile progress={goal} store={store} current={current} onOpen={()=>onOpen('coach')}/>}
+    {goal&&<GoalTile goal={goal} store={store} current={current} onOpen={()=>onOpen('coach')}/>}
     <WeekTile state={state} current={current} energyUnit={energyUnit} checkInDue={checkInDue} onOpen={()=>onOpen('energy')}/>
     <WeightTile store={store} current={current} progress={weight} onOpen={()=>onOpen('weight')}/>
     <StepsTile store={store} current={current} onOpen={()=>onOpen('activity')}/>

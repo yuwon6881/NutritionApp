@@ -4,7 +4,7 @@ import type {BodyRecord} from '../../types';
 import {angleLabel,angles,allMeasurementKeys} from '../../lib/bodyMeasurements';
 import {latestFigures,type LatestFigure} from '../../lib/bodyHighlights';
 import {sparkline} from '../../lib/dashboardGlance';
-import {nearDate,shortDate} from '../../lib/format';
+import {nearDate,shortDate,plural} from '../../lib/format';
 import {FactLine} from '../ui/FactLine';
 import {Button} from '../ui/Button';
 import {CardFeedback} from '../ui/CardFeedback';
@@ -18,7 +18,6 @@ const LEADING=3;
 /** The least a line spans, in the figure's own unit, so a steady measurement looks steady. */
 const MIN_SPAN=1;
 /** A date with its year only when that is not this one. */
-const plural=(count:number,noun:string)=>`${count} ${noun}${count===1?'':'s'}`;
 
 type CardState={records:BodyRecord[];loaded:boolean;error:string;onRetry:()=>void};
 
@@ -58,14 +57,14 @@ export function MeasurementsCard({records,loaded,error,onRetry,weightUnit,onAdd,
   const spans=(figure:LatestFigure,from:string|null)=>figure.date===records[0].date&&figure.since===from;
   const since=leading[0]?.since&&leading.every(figure=>figure.change&&spans(figure,leading[0].since))?leading[0].since:null;
   const empty=loaded&&!records.length;
-  const add=(variant:'primary'|'tertiary')=><Button variant={variant} className={variant==='tertiary'?'dashboard-inline-action':undefined} aria-label="Add body record" onClick={event=>onAdd(event.currentTarget)}><Plus size={16} aria-hidden="true"/>Add record</Button>;
+  const add=(variant:'secondary'|'tertiary')=><Button variant={variant} className={variant==='tertiary'?'dashboard-inline-action':undefined} aria-label="Add body record" onClick={event=>onAdd(event.currentTarget)}><Plus size={16} aria-hidden="true"/>Add record</Button>;
   const count=records[0]?allMeasurementKeys.filter(key=>records[0].measurements[key]!=null).length:0;
   return <Card name="measurements" title="Measurements" busy={!loaded&&!error} action={!empty&&add('tertiary')} foot={!empty&&<>
     <p>{!loaded?!error&&<SkeletonLine width={150}/>:since?<><span className="sr-only">Change from </span>{shortDate(since)}<ArrowRight size={14} aria-hidden="true"/><span className="sr-only"> to </span>{nearDate(records[0].date)}</>
       :<FactLine text={`Latest ${nearDate(records[0].date)} · ${plural(count,'measurement')}`}/>}</p>
     <Button variant="secondary" aria-label="Open history" onClick={onHistory}>History<ChevronRight size={16} aria-hidden="true"/></Button>
   </>}>
-    {empty?<EmptyState plot="line" title="No measurements yet" description="Each new record shows what changed." action={add('primary')}/>
+    {empty?<EmptyState plot="line" title="No measurements yet" description="Each new record shows what changed." action={add('secondary')}/>
       :!loaded?error?<CardFeedback title="Records could not load" message={error} action={{label:'Try again',onClick:onRetry}}/>
         :<><p className="sr-only" role="status">Checking your records…</p><FigureOutlines/></>
       :figures.length>0&&<>
@@ -88,12 +87,12 @@ export function PhotosCard({records:sets,loaded,error,onRetry,hasMore,onAdd,onGa
   const empty=loaded&&!sets.length;
   const latest=sets[0];
   const views=latest?angles.filter(angle=>latest.photos.some(photo=>photo.angle===angle&&photo.status==='complete')):[];
-  const add=(variant:'primary'|'tertiary')=><Button variant={variant} className={variant==='tertiary'?'dashboard-inline-action':undefined} aria-label="Add photo set" onClick={event=>onAdd(event.currentTarget)}><Plus size={16} aria-hidden="true"/>Add photo</Button>;
+  const add=(variant:'secondary'|'tertiary')=><Button variant={variant} className={variant==='tertiary'?'dashboard-inline-action':undefined} aria-label="Add photo set" onClick={event=>onAdd(event.currentTarget)}><Plus size={16} aria-hidden="true"/>Add photo</Button>;
   return <Card name="photos" title="Photos" busy={!loaded&&!error} action={!empty&&add('tertiary')} foot={!empty&&<>
     <p>{!loaded?!error&&<SkeletonLine width={120}/>:`${sets.length}${hasMore?'+':''} ${sets.length===1&&!hasMore?'set':'sets'} on file`}</p>
     <Button variant="secondary" aria-label="Open gallery" onClick={onGallery}>Gallery<ChevronRight size={16} aria-hidden="true"/></Button>
   </>}>
-    {empty?<EmptyState title="No photos yet" description="Photos stay private to you." action={add('primary')}/>
+    {empty?<EmptyState title="No photos yet" description="Photos stay private to you." action={add('secondary')}/>
       :!loaded?error?<CardFeedback title="Photos could not load" message={error} action={{label:'Try again',onClick:onRetry}}/>
         :<><p className="sr-only" role="status">Checking your photos…</p>
           <p className="body-photos-latest" aria-hidden="true"><SkeletonLine width={132}/></p>

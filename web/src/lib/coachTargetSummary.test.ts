@@ -72,6 +72,11 @@ describe('planHeadline', () => {
 
   it('announces a reached goal', () => {
     expect(planHeadline({...weightGoal,complete:true,remaining:0},'lose',units)).toBe('Goal reached');
+    expect(planHeadline({...weightGoal,scaleReached:true},'lose',units)).toBe('Goal reached');
+  });
+
+  it('keeps counting down while the goal is judged by a trend that is not there yet', () => {
+    expect(planHeadline({...weightGoal,scaleReached:true,remaining:1.7,estimatedFinish:null},'lose',units,'trend')).toBe('Lose 1.7 kg');
   });
 
   it('names a timed phase by its end date',() => {
@@ -84,7 +89,7 @@ describe('planHeadline', () => {
     expect(planHeadline(hold,'maintain',units)).toBe('Maintain 75 kg');
     expect(planHeadline({...hold,mode:'duration',phaseEnd:'2026-12-20'},'maintain',units)).toMatch(/^Maintain 75 kg until /);
     expect(planHeadline({...hold,targetWeight:null},'maintain',units)).toBe('Maintenance');
-    expect(planHeadline({...hold,mode:'duration',goal:'gain',targetWeight:null,phaseEnd:'2026-12-20',durationReached:true},'gain',units)).toBe('Bulking phase finished');
+    expect(planHeadline({...hold,mode:'duration',goal:'gain',targetWeight:null,phaseEnd:'2026-12-20',durationReached:true},'gain',units)).toBe('Bulking finished');
   });
 
   it('falls back to the goal name without progress',() => {

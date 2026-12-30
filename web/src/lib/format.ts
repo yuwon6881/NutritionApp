@@ -42,3 +42,6 @@ export function initials(name:string){
   const words=name.trim().split(/[\s._-]+/).filter(Boolean);
   return (words.length>1?words[0][0]+words[1][0]:name.trim().slice(0,2)).toUpperCase()||'?';
 }
+
+/** A count with its noun: "1 day", "4 weeks". */
+export const plural=(count:number,noun:string)=>`${count} ${noun}${count===1?'':'s'}`;

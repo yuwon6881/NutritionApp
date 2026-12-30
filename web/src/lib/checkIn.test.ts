@@ -69,24 +69,34 @@ it('ordinary preference revisions do not postpone a due check-in',()=>{
   expect(checkInSchedule(saved,'2026-09-21').due).toBe(true);
 });
 
+const app=(extra:Partial<AppState>={})=>({
+  ...state(),profile:{goal:'cut'},weights:[],start:'2026-08-01',end:'2026-09-30',phaseDecisions:[],...extra
+}) as unknown as AppState;
+
 describe('targets awaiting a check-in',()=>{
   it('hides today and later targets while a check-in is due, but never past ones',()=>{
-    expect(targetAwaitsCheckIn(state(),'2026-09-14','2026-09-14')).toBe(true);
-    expect(targetAwaitsCheckIn(state(),'2026-09-15','2026-09-14')).toBe(true);
-    expect(targetAwaitsCheckIn(state(),'2026-09-13','2026-09-14')).toBe(false);
-    expect(targetAwaitsCheckIn(state(),'2026-09-07','2026-09-07')).toBe(false);
+    expect(targetAwaitsCheckIn(app(),'2026-09-14','2026-09-14')).toBe(true);
+    expect(targetAwaitsCheckIn(app(),'2026-09-15','2026-09-14')).toBe(true);
+    expect(targetAwaitsCheckIn(app(),'2026-09-13','2026-09-14')).toBe(false);
+    expect(targetAwaitsCheckIn(app(),'2026-09-07','2026-09-07')).toBe(false);
   });
 });
 
 describe('the check-in the Dashboard offers',()=>{
-  const app=(extra:Partial<AppState>={})=>({
-    ...state(),profile:{goal:'cut'},start:'2026-08-01',end:'2026-09-30',phaseDecisions:[],...extra
-  }) as unknown as AppState;
   it('is ready on its day, once there is a plan to review',()=>{
     expect(openCheckIn(app(),'2026-09-07')).toMatchObject({ready:false,schedule:{due:false}});
     expect(openCheckIn(app(),'2026-09-14')).toMatchObject({ready:true,schedule:{due:true}});
     expect(openCheckIn(app({plans:[]}),'2026-09-14')).toEqual({ready:false});
     expect(openCheckIn(app({profile:null}),'2026-09-14')).toEqual({ready:false});
+  });
+  it('lets a finished phase be decided first, and keeps the target in force on every page meanwhile',()=>{
+    const profile={goal:'gain',phaseMode:'duration',phaseStart:'2026-08-10',durationWeeks:4,weightKg:80};
+    const finished=app({profile:profile as unknown as AppState['profile']});
+    expect(openCheckIn(finished,'2026-09-14')).toMatchObject({ready:false,schedule:{due:true}});
+    expect(targetAwaitsCheckIn(finished,'2026-09-14','2026-09-14')).toBe(false);
+    const running=app({profile:{...profile,durationWeeks:12} as unknown as AppState['profile']});
+    expect(openCheckIn(running,'2026-09-14').ready).toBe(true);
+    expect(targetAwaitsCheckIn(running,'2026-09-14','2026-09-14')).toBe(true);
   });
   it('waits while today is not on this device yet',()=>{
     expect(openCheckIn(app({end:'2026-09-13'}),'2026-09-14').ready).toBe(false);

@@ -111,6 +111,7 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 .goal-now+progress{margin-top:8px}
 .goal-ends{display:flex;justify-content:space-between;gap:12px}
 .goal-ends{margin:0 0 14px;font-size:var(--text-sm)}
+.goal-ends:last-child{margin-bottom:0}
 .goal-ends>div{display:flex;gap:5px}
 /* Both ends keep a weight and its unit on one line; the words between them are what gives way. */
 @container (max-width:16.99rem){.goal-ends{flex-wrap:wrap;gap:4px 12px}}

@@ -48,6 +48,21 @@ it('keeps completion explicit when merging a reached live phase',()=>{
   expect(mergeGoalProgress(accepted,reached,{id:'phase',revision:1,deleted:false,date:'2026-09-08',profileRevision:1,reachedBy:'trend',decision:'completed'})?.complete).toBe(true);
 });
 
+it('leaves a goal under way while the trend it is judged by has not followed the scale',()=>{
+  const weights=[...flat(78.5).slice(0,-1),{date:'2026-09-08',kg:74.8}];
+  const accepted=liveGoalProgress(profile(),flat(80),'2026-09-08')!;
+  const waiting={id:'phase',revision:1,deleted:false,date:'2026-09-08',profileRevision:1,reachedBy:'scale',decision:'await-trend'};
+  for(const decision of [undefined,waiting]){
+    const live=liveGoalProgress(profile(),weights,'2026-09-08',decision,'trend')!;
+    const merged=mergeGoalProgress(accepted,live,decision,'trend')!;
+    expect(merged.scaleReached).toBe(true);
+    expect(merged.percent!).toBeLessThan(100);
+    expect(merged.remaining!).toBeGreaterThan(0);
+  }
+  // Judged by the scale, the same readings are the goal reached.
+  expect(mergeGoalProgress(accepted,liveGoalProgress(profile(),weights,'2026-09-08')!)).toMatchObject({percent:100,remaining:0});
+});
+
 it('respects weightGoalMetric when computing percent and remaining distance',()=>{
   const weights=[...flat(78.5).slice(0,-1),{date:'2026-09-08',kg:77}];
   const scaleProg=liveGoalProgress(profile(),weights,'2026-09-08',undefined,'scale')!;

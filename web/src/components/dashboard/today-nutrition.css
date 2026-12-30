@@ -115,7 +115,8 @@
   .wide-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .panel.today-nutrition-card { --day-gap: 14px; gap: 20px; padding: 20px; }
   .energy-today .energy-ring { width: min(10.75rem, 60vw); }
-  .macro-name { font-size: var(--text-sm); }
+  /* Enlarged text grows a name only as far as its column goes, so "Protein" never runs into "Carbs". */
+  .macro-name { font-size: min(var(--text-sm), (100cqi - 2 * var(--day-gap)) / 11.6); }
 }
 /* With the macros in columns, the ring and its figures stand on the same three: the ring over the first two and the
    figures over the third, so nothing floats in the middle of the card. Text too large for that keeps the ring on a

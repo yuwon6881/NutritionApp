@@ -105,7 +105,7 @@ test('completing a cut opens the prefilled maintenance question',async({page,con
   expect((await context.request.post('/api/coach/accept',{headers,data:{id:randomUUID(),revision:preview.revision}})).ok()).toBeTruthy();
   await page.reload();
   await page.getByRole('button',{name:'Dashboard',exact:true}).click();
-  await page.getByRole('button',{name:'Goal complete',exact:true}).click();
+  await page.getByRole('button',{name:'Choose next goal',exact:true}).click();
   await page.getByRole('button',{name:'Complete goal',exact:true}).click();
   await expect(page.getByRole('spinbutton',{name:'What weight do you want to maintain? (kg)'})).toHaveValue('81');
   const saved=await (await context.request.get('/api/state')).json();

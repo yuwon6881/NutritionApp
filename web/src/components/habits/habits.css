@@ -25,8 +25,9 @@
 .habit-cell[data-status=logged]{background:var(--habit-on)}
 .habit-cell[data-status=fasting]{background:color-mix(in srgb,var(--habit-on) 45%,var(--track))}
 .habit-cell[data-status=not_logged]{background:color-mix(in srgb,var(--muted-foreground) 30%,var(--track))}
-.habit-cell[data-status=unknown]{background:transparent;border:1px dashed var(--border)}
-.habit-cell[data-status=before],.habit-cell[data-status=future]{background:transparent;border-color:color-mix(in srgb,var(--border) 60%,transparent)}
+/* Outlines mix from the text's own grey, so an empty month still reads as thirty days in the dark theme. */
+.habit-cell[data-status=unknown]{background:transparent;border:1px dashed color-mix(in srgb,var(--muted-foreground) 45%,transparent)}
+.habit-cell[data-status=before],.habit-cell[data-status=future]{background:transparent;border-color:color-mix(in srgb,var(--muted-foreground) 28%,transparent)}
 .habit-cell[data-today]{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--habit-on)}
 
 /* Full calendar in the dialog. */
