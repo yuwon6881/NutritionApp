@@ -6,8 +6,14 @@
   align-items: center;
   gap: 24px 48px;
   height: 100%;
+  position: relative;
   padding: 24px 28px;
 }
+/* A saved copy being checked: the working line runs along the card's top edge, inside its corners, and moves nothing. */
+.today-updating { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; animation: updatingIn var(--motion-panel) var(--motion-ease); }
+.today-updating[data-leaving] { opacity: 0; transition: opacity var(--motion-exit) var(--motion-ease); }
+.today-updating > .working-line { border-radius: 0; background: none; }
+@keyframes updatingIn { from { opacity: 0; } }
 .energy-today { display: grid; justify-items: center; justify-self: center; gap: 14px; }
 .energy-dial { position: relative; display: grid; }
 /* In rem, so the figure inside grows with large text. */
@@ -78,6 +84,7 @@
 .macros[data-view=current] .macro .macro-figure small { color: var(--muted-foreground); font-weight: 500; }
 .macro-bar { position: relative; display: block; height: 6px; overflow: hidden; border-radius: 999px; background: var(--track); }
 .macro-bar > span { position: absolute; inset: 0; border-radius: inherit; background: var(--macro); transform-origin: left center; transition: width var(--motion-layout) var(--motion-ease); }
+.macros[data-moving] .macro-bar > span { transition: none; }
 .macro-bar-fill { width: calc(var(--fill) * 100%); }
 /* Past the target the bar is full, and its deeper end is the share beyond it. */
 .macro-bar > .macro-bar-overflow { inset-inline-start: auto; width: calc(var(--overflow) * 100%); background: color-mix(in srgb, var(--macro) 55%, var(--ink-strong)); }
@@ -135,11 +142,21 @@
 /* Dashboard heading: the date under the page's name, the one action on the trailing edge. */
 .dashboard-heading { align-items: center; min-height: 48px; }
 .page-heading .dashboard-date { margin: 4px 0 0; color: var(--muted-foreground); font-size: var(--text-md); }
+/* The word stands beside the date, its room always kept, so it comes and goes without moving anything. */
+.dashboard-date > span { transition: opacity var(--motion-control) ease var(--motion-control); }
+.dashboard-date > .dashboard-updating { opacity: 0; transition-delay: 0s; }
+.dashboard-updating::before { content: '·'; margin-inline: 6px; }
+.dashboard-date[data-updating] > .dashboard-updating { opacity: 1; transition-delay: var(--motion-control); }
 /* Phones have Add in the dock, under the thumb. */
 @media (max-width: 639px) {
   .dashboard-heading > .dashboard-add-action.button { display: none; }
   /* The date ends the title's own line, and drops under it once the reader's text is too large for both. */
   .page-heading.dashboard-heading { min-height: 0; }
   .dashboard-heading > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
-  .page-heading .dashboard-date { margin: 0; }
+  .page-heading .dashboard-date { display: grid; margin: 0; text-align: end; }
+  /* The title's line has room for one of them: the word stands in for the date while the figures are checked, and
+     each leaves before the other comes. */
+  .dashboard-date > span { grid-area: 1 / 1; }
+  .dashboard-updating::before { content: none; }
+  .dashboard-date[data-updating] > span:first-child { opacity: 0; transition-delay: 0s; }
 }

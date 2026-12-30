@@ -16,6 +16,7 @@ import {RangeTrack} from '../ui/RangeTrack';
 import {LineOutline,SkeletonLine,waitingColumns} from '../ui/Skeleton';
 import {Sparkline} from '../ui/Sparkline';
 import {useArrived} from '../ui/useArrived';
+import {useFadeOnChange} from '../ui/useFadeOnChange';
 import {WorkoutSegments} from '../WorkoutSegments';
 import {BodyTile} from './BodyTile';
 import type {Detail} from './DetailPage';
@@ -29,10 +30,13 @@ import './glance.css';
  */
 function Tile({kind,name,figure,unit,note,label,attention=false,words=false,waiting=false,onOpen,children}:{kind:string;name:string;figure?:ReactNode;unit?:string;note?:ReactNode;label:string;attention?:boolean;words?:boolean;waiting?:boolean;onOpen:()=>void;children?:ReactNode}){
   const arrived=useArrived(waiting);
+  // A newer answer to a figure already on screen is seen changing.
+  const figureText=useFadeOnChange<HTMLSpanElement>(`${figure} ${unit??''}`,!waiting);
+  const noteText=useFadeOnChange<HTMLElement>(String(note??''),!waiting);
   return <Button presentation="plain" className={`panel glance-tile glance-${kind}`} aria-label={`${waiting?`${name}: loading`:label}. Open details`} aria-busy={waiting||undefined} data-arrived={arrived} onClick={onOpen}>
     <span className="glance-name">{name}{attention&&<span className="glance-dot" aria-hidden="true"/>}<ChevronRight size={16} aria-hidden="true"/></span>
-    <span className={words?'glance-figure glance-words':'glance-figure'}>{waiting?<SkeletonLine width={96} height={18}/>:<><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}</>}</span>
-    <small className="glance-note">{waiting?<SkeletonLine width={128}/>:note}</small>
+    <span ref={figureText} className={words?'glance-figure glance-words':'glance-figure'}>{waiting?<SkeletonLine width={96} height={18}/>:<><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}</>}</span>
+    <small ref={noteText} className="glance-note">{waiting?<SkeletonLine width={128}/>:note}</small>
     {children&&<span className="glance-plot" aria-hidden="true">{children}</span>}
   </Button>;
 }
@@ -151,9 +155,10 @@ function GoalTile({progress,store,current,onOpen}:{progress:GoalProgress;store:N
   const weight=progress.trendWeight??progress.scaleWeight??progress.startWeight;
   const {figure,unit,percent,ends,range,facts}=goalGlance(progress,units,{current,phaseStart,metric,
     weeklyPaceKg:goalRatePercent&&weight!=null?weight*goalRatePercent/100:null});
+  const figureText=useFadeOnChange<HTMLSpanElement>(`${figure} ${unit??''} ${percent??''}`);
   return <Button presentation="plain" className="panel glance-tile glance-goal" aria-label={`${text}${percent==null?'':`, ${wholePercent(percent)} done`}. Open Coach`} onClick={onOpen}>
     <span className="glance-name">Goal<ChevronRight size={16} aria-hidden="true"/></span>
-    <span className={unit?'glance-figure':'glance-figure glance-words'}><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}{percent!=null&&<small className="goal-share">{wholePercent(percent)}</small>}{range&&<small className="goal-share">{range.label}</small>}</span>
+    <span ref={figureText} className={unit?'glance-figure':'glance-figure glance-words'}><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}{percent!=null&&<small className="goal-share">{wholePercent(percent)}</small>}{range&&<small className="goal-share">{range.label}</small>}</span>
     {facts.length>0&&<span className="goal-facts" aria-hidden="true">{facts.map(({label,value})=><span key={label}><small>{label}</small><strong>{value}</strong></span>)}</span>}
     {range&&<RangeTrack {...range}/>}
     {percent!=null&&<span className="goal-track" aria-hidden="true">

@@ -11,12 +11,15 @@ const circumference=2*Math.PI*radius;
  * On the first Dashboard of a launch the ring draws in while the centre figure counts toward its
  * value; the accessible name always carries the true numbers.
  *
+ * With `drawn`, the arc and figure are on their way to a newer answer; the name already carries it.
+ *
  * With `pending`, food that is about to be logged draws as a lighter arc after
  * the logged arc, and the centre reads what would be left or over afterwards.
  */
-export function EnergyRing({total,target,energyUnit,intro,pending,view='current'}:{total:number;target:number|null|undefined;energyUnit:EnergyUnit;intro:boolean;pending?:number;view?:TodayNutritionView}){
+export function EnergyRing({total,target,drawn,energyUnit,intro,pending,view='current'}:{total:number;target:number|null|undefined;drawn?:{total:number;target:number|null};energyUnit:EnergyUnit;intro:boolean;pending?:number;view?:TodayNutritionView}){
   const progress=useIntroProgress(intro);
-  const ratio=target?Math.min(total/target,1):0;
+  const shownTotal=drawn?.total??total,shownTarget=drawn?.target??target;
+  const ratio=shownTarget?Math.min(shownTotal/shownTarget,1):0;
   const after=total+(pending??0);
   const pendingRatio=target?Math.min(after/target,1)-ratio:0;
   const unit=energyLabel(energyUnit);
@@ -34,7 +37,7 @@ export function EnergyRing({total,target,energyUnit,intro,pending,view='current'
       :target
         ?`${displayEnergy(total,energyUnit)} of ${displayEnergy(target,energyUnit)} ${unit} logged`
         :`${displayEnergy(total,energyUnit)} ${unit} logged`;
-  const shownRemaining=hasTarget?target-total*progress:0;
+  const shownRemaining=hasTarget?shownTarget!-shownTotal*progress:0;
   const shownAbs=displayEnergy(Math.abs(shownRemaining),energyUnit);
   const remainingOver=shownRemaining<0&&shownAbs!=='0';
   const over=pending!=null?!!target&&after>target:showRemaining&&remainingOver;
@@ -43,11 +46,12 @@ export function EnergyRing({total,target,energyUnit,intro,pending,view='current'
     :showRemaining
       // In Remaining view, the figure counts down from the target as the ring fills toward logged intake.
       ?{value:shownAbs,caption:`${unit} ${displayEnergy(total,energyUnit)==='0'?'target':remainingOver?'over':'left'}`}
-      :{value:displayEnergy(total*progress,energyUnit),caption:`${unit} logged`};
+      :{value:displayEnergy(shownTotal*progress,energyUnit),caption:`${unit} logged`};
   // A round line cap draws a zero-length arc as a dot, which would read as food already logged.
   const fillLength=ratio*progress*circumference;
   const pendingLength=pendingRatio*progress*circumference;
-  return <svg className={`energy-ring${progress<1?' energy-ring-intro':''}`} viewBox="0 0 120 120" role="img" aria-label={label}>
+  const moving=progress<1||shownTotal!==total||shownTarget!==target;
+  return <svg className={`energy-ring${moving?' energy-ring-intro':''}`} viewBox="0 0 120 120" role="img" aria-label={label}>
     <circle className="ring-track" cx="60" cy="60" r={radius}/>
     {pending!=null&&pendingLength>0&&<circle className="ring-pending" cx="60" cy="60" r={radius} strokeDasharray={`${pendingLength} ${circumference}`} strokeDashoffset={-fillLength} transform="rotate(-90 60 60)"/>}
     {fillLength>0&&<circle className="ring-fill" cx="60" cy="60" r={radius} strokeDasharray={`${fillLength} ${circumference}`} transform="rotate(-90 60 60)"/>}

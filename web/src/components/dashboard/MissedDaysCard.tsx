@@ -6,14 +6,18 @@ import {longDate} from '../../lib/format';
 import {Button} from '../ui/Button';
 import {CardFeedback} from '../ui/CardFeedback';
 import {Checkbox} from '../ui/Checkbox';
+import {MotionPanel} from '../ui/Motion';
 import {useAsyncAction} from '../ui/useAsyncAction';
 import './missed-days.css';
 
 // Decide later holds until the next local day or launch, including while other pages are open.
 let deferred:{account:string;day:string}|undefined;
 
-/** Asks what an unlogged past day was, one day at a time, without covering the Dashboard. */
-export function MissedDaysCard({store,current}:{store:NutritionStore;current:string}){
+/**
+ * Asks what an unlogged past day was, one day at a time, without covering the Dashboard. A copy the server has not
+ * confirmed may lack that day's food, so a new question waits for it and then comes into the page.
+ */
+export function MissedDaysCard({store,current,confirmed=true}:{store:NutritionStore;current:string;confirmed?:boolean}){
   const state=store.state!;
   const cardRef=useRef<HTMLElement>(null);
   const [remember,setRemember]=useState(false);
@@ -22,10 +26,15 @@ export function MissedDaysCard({store,current}:{store:NutritionStore;current:str
   const {run,pending}=useAsyncAction();
   const dates=useMemo(()=>missingDays(state,current),[state,current]);
   const date=dates[0];
+  const [asked,setAsked]=useState<string>();
+  const [waited,setWaited]=useState(!confirmed);
+  useEffect(()=>{if(!confirmed)setWaited(true);},[confirmed]);
   useEffect(()=>{setRemember(false);},[date]);
 
   const asks=(state.settings?.missingDayAction??'ask')==='ask';
-  if(!asks||!date||later?.account===state.id&&later.day===current)return null;
+  const open=asks&&!!date&&!(later?.account===state.id&&later.day===current)&&(confirmed||asked===date);
+  useEffect(()=>{if(open)setAsked(date);},[open,date]);
+  if(!open)return null;
 
   // The card is about to go; the keyboard continues from the page title instead of losing its place.
   const leave=()=>{
@@ -52,7 +61,7 @@ export function MissedDaysCard({store,current}:{store:NutritionStore;current:str
     }catch(ex){setError((ex as Error).message);}
   };
 
-  return <section ref={cardRef} className="panel missed-days" aria-labelledby="missed-days-title">
+  return <MotionPanel motionKey="missed-days" axis="reveal" animateOnMount={waited}><section ref={cardRef} className="panel missed-days" aria-labelledby="missed-days-title">
     <div className="missed-days-head" aria-live="polite">
       <h2 id="missed-days-title">No food logged for {longDate(date)}</h2>
       {dates.length>1&&<p>{dates.length} days to review</p>}
@@ -69,5 +78,5 @@ export function MissedDaysCard({store,current}:{store:NutritionStore;current:str
         <small>{dates.length>1?'Apply to these and future unlogged days.':'Apply to future unlogged days.'}</small>
       </span>
     </Checkbox>
-  </section>;
+  </section></MotionPanel>;
 }

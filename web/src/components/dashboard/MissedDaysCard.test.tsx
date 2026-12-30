@@ -6,10 +6,10 @@ import type {NutritionStore} from '../../useNutritionStore';
 import {MissedDaysCard} from './MissedDaysCard';
 
 const weighIn=(date:string)=>({id:date,revision:1,kg:80,date,deleted:false});
-function render(extra:Partial<AppState>){
+function render(extra:Partial<AppState>,confirmed?:boolean){
   const state={id:'a',displayName:'A',revision:1,profileRevision:1,profile:null,start:'2026-09-01',end:'2026-09-09',
     entries:[],foods:[],days:[],plans:[],weights:[weighIn('2026-09-07')],...extra} as unknown as AppState;
-  return renderToStaticMarkup(createElement(MissedDaysCard,{store:{state,mutateMany:vi.fn()} as unknown as NutritionStore,current:'2026-09-09'}));
+  return renderToStaticMarkup(createElement(MissedDaysCard,{store:{state,mutateMany:vi.fn()} as unknown as NutritionStore,current:'2026-09-09',confirmed}));
 }
 
 it('asks about the oldest open day in the page, not in a dialog',()=>{
@@ -25,4 +25,8 @@ it('stays away when every day is answered or the account already has a default',
   const answered=['2026-09-07','2026-09-08'].map(date=>({id:date,revision:1,date,status:'not_logged' as const,deleted:false}));
   expect(render({days:answered})).toBe('');
   expect(render({settings:{checkInWeekday:1,revision:1,missingDayAction:'fasting'}})).toBe('');
+});
+
+it('waits for the server before asking, because a saved copy may lack that day',()=>{
+  expect(render({},false)).toBe('');
 });

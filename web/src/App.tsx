@@ -2,7 +2,7 @@ import {resetGoogleHealthState} from './lib/googleHealth';
 import {hasConnectIntent} from './lib/googleHealthConnectIntent';
 import {settingsSectionOnArrival,type SettingsSectionId} from './lib/settingsSections';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Utensils,LayoutDashboard,BookOpen,Plus,Scale,Camera,Zap,Compass,Settings as SettingsIcon,LoaderCircle,Sparkles,LogOut} from 'lucide-react';
+import {Utensils,LayoutDashboard,BookOpen,Plus,Scale,Camera,Zap,Compass,Settings as SettingsIcon,Sparkles,LogOut} from 'lucide-react';
 import type {AiUiAction} from './lib/api/ai';
 import {api,ApiError,clearApiCooldowns,setApiAccount} from './lib/api';
 import {getLocalDatabaseFailure} from './lib/local';
@@ -28,6 +28,7 @@ import {DetailPage,isDetail,preloadDetails,type Detail} from './components/dashb
 import {ConflictReview} from './components/dashboard/ConflictReview';
 import {useAutomaticMissedDays} from './useAutomaticMissedDays';
 import {MotionScene,SelectionIndicator} from './components/ui/Motion';
+import {TopbarActivity} from './components/TopbarActivity';
 import {SyncStatus} from './components/ui/SyncStatus';
 import {UndoToastHost} from './components/ui/UndoToast';
 import {PageSkeleton} from './components/ui/PageSkeletons';
@@ -177,7 +178,8 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   };
   const handleAiActions=useAfterLayersSettle<AiUiAction[]>(runAiActions);
   const needsProfile=!!store.state&&(!store.state.profile||!store.state.plans.some(plan=>!plan.deleted));
-  useAutomaticMissedDays(store,!needsProfile&&!!store.state?.profile);
+  // A saved copy may lack food logged on another device, so no past day is decided before the server has answered.
+  useAutomaticMissedDays(store,store.serverAnswered&&!needsProfile&&!!store.state?.profile);
 
   const pageRef=useRef(page);
   pageRef.current=page;
@@ -327,7 +329,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   ] as const;
 
   // Background sync indicators update independently of the live page's data.
-  const pageContent=useMemo(()=>!needsProfile&&page==='today'?<Today store={store} onCoach={()=>navigate('coach')} onOpen={requestPage} onLogFood={trigger=>openFood(activeDate,undefined,'search',trigger)}/>:!needsProfile&&isDetail(page)?<DetailPage detail={page} store={store} onBack={leaveDetail} onSettings={()=>navigate('settings','connections')} onLogWeight={trigger=>openWeight(activeDate,undefined,trigger)}/>:!needsProfile&&page==='body'?<BodyPhotos store={store} onExit={leaveDetail}/>:!needsProfile&&page==='food'?<FoodDiary store={store} date={foodDate} setDate={setFoodDate} onLog={time=>openFood(foodDate,undefined,false,null,time)} onEdit={entry=>openFood(entry.date,entry)} onCopyDay={openCopy}/>:needsProfile||page==='coach'?<Coach store={store} onboarding={needsProfile}/>:<Settings store={store} section={settingsSection} onSection={setSettingsSection} onLogout={onLogout}/>,[needsProfile,page,settingsSection,store.state,store.local,store.error,store.busy,page==='activity'&&store.trainingLoading,store.trainingResolved,store.trainingError,store.calendarDate,foodDate,activeDate,onLogout]);
+  const pageContent=useMemo(()=>!needsProfile&&page==='today'?<Today store={store} onCoach={()=>navigate('coach')} onOpen={requestPage} onLogFood={trigger=>openFood(activeDate,undefined,'search',trigger)}/>:!needsProfile&&isDetail(page)?<DetailPage detail={page} store={store} onBack={leaveDetail} onSettings={()=>navigate('settings','connections')} onLogWeight={trigger=>openWeight(activeDate,undefined,trigger)}/>:!needsProfile&&page==='body'?<BodyPhotos store={store} onExit={leaveDetail}/>:!needsProfile&&page==='food'?<FoodDiary store={store} date={foodDate} setDate={setFoodDate} onLog={time=>openFood(foodDate,undefined,false,null,time)} onEdit={entry=>openFood(entry.date,entry)} onCopyDay={openCopy}/>:needsProfile||page==='coach'?<Coach store={store} onboarding={needsProfile}/>:<Settings store={store} section={settingsSection} onSection={setSettingsSection} onLogout={onLogout}/>,[needsProfile,page,settingsSection,store.state,store.local,store.error,store.busy,page==='activity'&&store.trainingLoading,store.trainingResolved,store.trainingError,store.calendarDate,store.checkingServer,store.serverAnswered,foodDate,activeDate,onLogout]);
 
   const [accountHead,accountTail]=splitAtSign(store.state?.displayName??'');
 
@@ -360,11 +362,8 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
     <main id="main-content" className="main-content" tabIndex={-1}>
       <div className="topbar">
         <span className="topbar-brand" aria-hidden="true"><Brand size={24}/><span>Nutrition</span></span>
-        <div className="topbar-activity" role="status" aria-label="Activity indicator" aria-live="polite">
-          {store.isActivityActive && (
-            <span className="topbar-activity-indicator"><LoaderCircle size={16} className="topbar-activity-spinner" aria-hidden="true"/><span className="sr-only">Working…</span></span>
-          )}
-        </div>
+        {/* The Dashboard says on its own card that its saved figures are being checked. */}
+        <TopbarActivity active={store.isActivityActive&&!(page==='today'&&!!store.state&&store.checkingServer)}/>
         {needsProfile&&<Button variant="tertiary" size="icon" className="topbar-signout" aria-label="Sign out" title="Sign out" onClick={()=>void onLogout()}><LogOut size={20} aria-hidden="true"/></Button>}
         <Button disabled={needsProfile} variant="tertiary" size="icon" className="topbar-ai" aria-label="Ask AI" title="Ask AI" onClick={()=>setAiOpen(true)}><Sparkles size={20} aria-hidden="true"/></Button>
       </div>

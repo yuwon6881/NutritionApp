@@ -62,7 +62,8 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
     <header className="page-heading dashboard-heading">
       <div>
         <h1 data-page-heading tabIndex={-1}>Dashboard</h1>
-        <p className="dashboard-date">{longDate(date)}</p>
+        <p className="dashboard-date" data-updating={store.checkingServer||undefined}><span>{longDate(date)}</span><span className="dashboard-updating" aria-hidden="true">Updating</span></p>
+        <span className="sr-only" role="status">{store.checkingServer?'Updating your figures':''}</span>
       </div>
       {loaded&&onLogFood&&<Button variant="tertiary" size="sm" className="dashboard-inline-action dashboard-add-action" aria-label="Log food from Dashboard" onClick={event=>onLogFood(event.currentTarget)}><Plus size={16} aria-hidden="true"/><span>Add food</span></Button>}
     </header>
@@ -75,7 +76,7 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
         <h2>Not stored on this device</h2>
         <p>Connect to load this date.</p>
       </section>:<>
-      {state.profile&&<MissedDaysCard store={store} current={date}/>}
+      {state.profile&&<MissedDaysCard store={store} current={date} confirmed={store.serverAnswered}/>}
       <div className={intro?'dashboard-cards dashboard-home dashboard-intro':'dashboard-cards dashboard-home'}>
         <section className="dashboard-today" aria-labelledby="dashboard-today-title">
           <h2 id="dashboard-today-title" className="sr-only">Today</h2>
@@ -87,6 +88,7 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
             targets={targets}
             energyUnit={energyUnit}
             intro={intro}
+            updating={store.checkingServer}
             goalDecision={goalDecision}
             checkIn={checkIn.schedule}
             checkInReady={checkIn.ready}

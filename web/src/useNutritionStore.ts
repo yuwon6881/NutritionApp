@@ -23,6 +23,7 @@ import {trainingWarning} from './lib/trainingFreshness';
 import {useNutritionStoreActions} from './useNutritionStoreActions';
 import {useFoodFavourite} from './useFoodFavourite';
 import {useProgressReads} from './useProgressReads';
+import {useServerCheck} from './useServerCheck';
 import { flushBackgroundOutbox, reconcileNativeOutbox, registerOutboxBackgroundSync, subscribeOutboxLifecycle, syncNativeBackgroundOutbox } from './lib/outboxBackground';
 import { runOutboxDrainLoop } from './lib/outboxDrain';
 import { dismissToast, showNotice } from './components/ui/UndoToast';
@@ -159,6 +160,7 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
     writes.current = task;
     try{await task;}finally{finish();}
   }, [user]);
+  const {checking:checkingServer,answered:serverAnswered,check:checkServer,restart:restartServerCheck}=useServerCheck();
   const {loadTrainingSummaries,trainingLoading,trainingError,trainingResolved,trainingLiveAccount}=useTrainingSummaries(user,ref,alive,readController,commit,lastPeerRefresh);
   const refresh = useCallback((date?: string) => {
     if (date !== undefined) windowDate.current = date === 'recent' ? undefined : date;
@@ -235,7 +237,7 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
     await sharedDiaryCoordinator.requestDate(key, todayDate, { isNavigation: true });
   }, []);
   const loadSavedFoods=useSavedFoods(user,ref,alive,foodsEtag,commit);
-  const pollRevisions = useCallback(() => singleFlight(revisionRequests.current,'revisions',()=>pollNutritionRevisions(user, ref, revisionsEtag, lastPeerRefresh, refresh, async()=>{await loadSavedFoods();}, loadTrainingSummaries,readController.current.signal)).catch(() => undefined),
+  const pollRevisions = useCallback(() => singleFlight(revisionRequests.current,'revisions',()=>pollNutritionRevisions(user, ref, revisionsEtag, lastPeerRefresh, refresh, async()=>{await loadSavedFoods();}, loadTrainingSummaries,readController.current.signal)).then(() => navigator.onLine, () => false),
     [loadSavedFoods, loadTrainingSummaries, refresh, user]);
   const refreshProgress=useProgressReads(ref,alive,readController,commit);
   const drain = useCallback(async () => {
@@ -408,6 +410,7 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
     foodsEtag.current = undefined;
     revisionsEtag.current = undefined;
     lastPeerRefresh.current = 0;
+    restartServerCheck();
     alive.current = true;
     readController.current = new AbortController();
     void (async () => {
@@ -422,7 +425,7 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
           setLocal(normalized);
           sharedDiaryCoordinator.primeFromEntries(normalized.state.entries, normalized.state.days, normalized.state.revision);
         }
-        await refresh();
+        await checkServer(async () => { await refresh(); return true; });
         await drain();
         await runPendingDrafts();
       } catch (ex) {
@@ -437,13 +440,14 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
         if (now - lastWake.current < 2000) return;
         lastWake.current = now;
         setCalendarDate(today(ref.current?.state.profile?.timeZone));
-        void (async () => {
+        void checkServer(async () => {
           const refreshedBefore = lastPeerRefresh.current;
           await drain();
           // drain refreshes after successful queued writes. A clean wake still
           // needs one conditional foreground refresh.
-          if (lastPeerRefresh.current === refreshedBefore && alive.current) await pollRevisions();
-        })();
+          if (lastPeerRefresh.current !== refreshedBefore) return true;
+          return alive.current ? pollRevisions() : false;
+        });
         void runPendingDrafts();
       }
     };
@@ -472,7 +476,7 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
       stopOutboxLifecycle();
       clearInterval(interval);
     };
-  }, [user, refresh, refreshProgress, drain, flushForBackground, commit, runPendingDrafts, pollRevisions]);
+  }, [user, refresh, refreshProgress, drain, flushForBackground, commit, runPendingDrafts, pollRevisions, checkServer, restartServerCheck]);
 
   const toggleFoodFavourite=useFoodFavourite(ref,loadSavedFoods,mutate);
 
@@ -480,7 +484,7 @@ export function useNutritionStore(user: string, onSessionExpired?: () => void, a
   const state = useMemo(() => local ? project(local.state, local.queue) : undefined, [local?.state,local?.queue]);
 
   return {
-    state, local, error, busy, sendingRecordId, sync, isActivityActive, beginActivity, mutate, mutateMany, undo, releaseHeld, refresh, refreshHistory, refreshProgress, loadSavedFoods, toggleFoodFavourite, loadTrainingSummaries, trainingLoading, trainingError, trainingResolved, drain, calendarDate,
+    state, local, error, busy, sendingRecordId, sync, isActivityActive, checkingServer, serverAnswered, beginActivity, mutate, mutateMany, undo, releaseHeld, refresh, refreshHistory, refreshProgress, loadSavedFoods, toggleFoodFavourite, loadTrainingSummaries, trainingLoading, trainingError, trainingResolved, drain, calendarDate,
     ...actions,
   };
 }
