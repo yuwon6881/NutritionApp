@@ -39,7 +39,7 @@
 }
 /* Where the words step down a size, so does the width they need. */
 @media (max-width: 379px) {
-  .setting-row:has(> .setting-row-control > .segmented-control) > .setting-row-control { flex-basis: 10rem; }
+  .setting-row:has(> .setting-row-control > .segmented-control) > .setting-row-control { flex-basis: 10.5rem; }
 }
 @media (min-width: 1024px) {
   .settings-shell { grid-template-columns: 264px minmax(0, 1fr); align-items: start; }
