@@ -1,11 +1,12 @@
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
-import {Camera, LoaderCircle, Search} from 'lucide-react';
+import {Barcode, LoaderCircle, Search} from 'lucide-react';
 import type {EnergyUnit} from '../types';
 import {api,ApiError} from '../lib/api';
 import {Button} from './ui/Button';
 import {Field} from './ui/Field';
 import {Form} from './ui/Form';
 import {BarcodeCamera} from './BarcodeCamera';
+import {CapturePrompt} from './CapturePrompt';
 import {Modal} from './ui/Modal';
 import {useSearchAsYouType,type SearchCache} from './useSearchAsYouType';
 import {nativeBarcodeScannerAvailable} from '../lib/barcode/nativeScannerAvailability';
@@ -125,16 +126,9 @@ export function FoodPicker({
   return <>
     {/* The method tab already names this panel; the heading remains for screen-reader structure. */}
     <h3 className="food-search-heading sr-only">{tab==='barcode'?'Packaged food':'Food search'}</h3>
-    {tab==='barcode'&&<div className="barcode-scan-hero">
-      <span className="barcode-scan-hero-icon" aria-hidden="true"><i/><i/><i/><i/><svg viewBox="0 0 96 48"><path d="M6 4v40M14 4v40M20 4v40M30 4v40M36 4v40M46 4v40M52 4v40M58 4v40M68 4v40M76 4v40M82 4v40M90 4v40"/></svg></span>
-      <div className="barcode-scan-hero-text">
-        <strong>Scan a barcode or QR code</strong>
-        <small>Or type the digits below.</small>
-      </div>
-      <Button type="button" variant="primary" className="barcode-scan-hero-action" aria-label={camera?'Stop barcode camera':'Scan barcode with camera'} onClick={()=>setCamera(value=>!value)}>
-        <Camera size={18} aria-hidden="true"/>{camera?'Stop':'Scan barcode'}
-      </Button>
-    </div>}
+    {tab==='barcode'&&<div className="barcode-ask"><CapturePrompt icon={Barcode} title="Scan a barcode or QR code" hint="Or type the digits below.">
+      <Button type="button" variant="primary" aria-label={camera?'Stop barcode camera':'Scan barcode with camera'} onClick={()=>setCamera(value=>!value)}>{camera?'Stop':'Scan barcode'}</Button>
+    </CapturePrompt></div>}
     <Form onSubmit={event=>{
       event.preventDefault();
       if(!query.trim())return;
@@ -173,7 +167,7 @@ export function FoodPicker({
           className={tab==='barcode'?undefined:'field-search'}
           leading={tab==='barcode'?undefined:<Search size={18}/>}
           placeholder={tab==='barcode'?undefined:searchLabel==='Search term'?'Search foods by name or brand':'Search ingredients by name or brand'}
-          hint={tab==='barcode'?'Enter 8–14 digits or scan with the camera.':undefined}
+          hint={tab==='barcode'?'8–14 digits':undefined}
           value={query}
           onChange={event=>{
             requestId.current++;

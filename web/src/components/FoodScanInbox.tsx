@@ -46,7 +46,7 @@ export function FoodScanInbox({accountId,zone,energyUnit,show,onOpen}:{
     :item.scan.mode==='label'?'Could not read label':'Could not estimate meal';
   return <section className="food-scan-inbox" aria-label="Food estimates">
     {items.map(item=>item.kind==='running'
-      ?<CardFeedback key={item.key} tone="info" title={item.count===1?'Analyzing your food':`Analyzing ${item.count} scans`} message="You can keep using the app. The result appears here."/>
+      ?<CardFeedback key={item.key} tone="info" working title={item.count===1?'Analyzing your food':`Analyzing ${item.count} scans`} message="You can keep using the app. The result appears here."/>
       :item.kind==='batch'
       ?<CardFeedback key={item.key} tone="success" title={`${item.count} ${item.count===1?'food':'foods'} ready to log${onDate(item.date)}`} message={batchMessage(item,energyUnit)}
         action={{label:'Review batch',onClick:()=>onOpen(item.date,'batch')}}/>

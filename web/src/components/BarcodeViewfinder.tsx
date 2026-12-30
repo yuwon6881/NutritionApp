@@ -1,15 +1,9 @@
 import {forwardRef} from 'react';
 
 /**
- * Barcode-shaped aiming frame shared by the in-page camera and the Android
- * scanner overlay. The faint bar silhouette shows which way to hold the pack;
- * QR codes are still read anywhere inside the frame.
+ * The window to hold a barcode in, shared by the in-page camera and the Android scanner overlay. Its
+ * wide shape says which way to hold the pack; QR codes are still read anywhere inside it.
  */
-const BARS=[3,1,2,1,1,3,1,2,2,1,1,3,2,1,1,2,3,1,1,2,1,3];
-
-export const BarcodeViewfinder=forwardRef<HTMLDivElement,{detected?:boolean}>(function BarcodeViewfinder({detected=false},ref){
-  return <div ref={ref} className={`barcode-frame${detected?' detected':''}`} aria-hidden="true">
-    <i/><i/><i/><i/>
-    <span className="barcode-silhouette">{BARS.map((width,index)=><b key={index} style={{flexGrow:width}}/>)}</span>
-  </div>;
+export const BarcodeViewfinder=forwardRef<HTMLDivElement>(function BarcodeViewfinder(_,ref){
+  return <div ref={ref} className="barcode-frame" aria-hidden="true"/>;
 });

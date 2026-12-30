@@ -18,13 +18,17 @@ test('a label photo after an unknown barcode keeps Log food open',async({page})=
   await logFood.getByRole('button',{name:'Scan barcode with camera'}).click();
   const camera=page.getByRole('dialog',{name:'Scan barcode',exact:true});
   await expect(camera).toBeVisible();
-  // The two boxes are read one after the other, so wait for the sheet to stop moving.
+  // Wait for the sheet to stop moving before measuring what is in it.
   await camera.locator('.modal-surface').evaluate(surface=>Promise.all(surface.getAnimations().map(animation=>animation.finished)).then(()=>undefined));
-  // The corner brackets sit on the frame's rounded edge, not outside it.
-  const frame=await camera.locator('.barcode-frame').boundingBox();
-  const corner=await camera.locator('.barcode-frame>i').first().boundingBox();
-  expect(Math.abs(corner!.x-frame!.x)).toBeLessThan(1);
-  expect(Math.abs(corner!.y-frame!.y)).toBeLessThan(1);
+  // One clear window, wide like a barcode and whole inside the camera picture, with nothing drawn in it.
+  const frame=(await camera.locator('.barcode-frame').boundingBox())!;
+  const picture=(await camera.locator('.barcode-viewport').boundingBox())!;
+  expect(frame.width/frame.height).toBeGreaterThan(2);
+  expect(frame.x).toBeGreaterThan(picture.x);
+  expect(frame.x+frame.width).toBeLessThan(picture.x+picture.width);
+  expect(frame.y).toBeGreaterThan(picture.y);
+  expect(frame.y+frame.height).toBeLessThan(picture.y+picture.height);
+  await expect(camera.locator('.barcode-frame>*')).toHaveCount(0);
   await camera.getByRole('button',{name:'Stop barcode camera'}).click();
   await expect(camera).toHaveCount(0);
 
@@ -50,10 +54,12 @@ test('a label photo after an unknown barcode keeps Log food open',async({page})=
   await page.waitForTimeout(600);
   await expect(logFood).toBeVisible();
 
-  // Remove shares the caption's row on its trailing edge.
-  const bar=await logFood.locator('.ai-photo-preview-bar').boundingBox();
-  const remove=await logFood.getByRole('button',{name:'Remove photo'}).boundingBox();
-  expect(bar!.x+bar!.width-(remove!.x+remove!.width)).toBeLessThan(16);
+  // Remove stands in the photo's trailing corner; every photo control keeps a full touch target.
+  const photo=(await logFood.locator('.ai-photo-preview').boundingBox())!;
+  const remove=(await logFood.getByRole('button',{name:'Remove photo'}).boundingBox())!;
+  expect(photo.x+photo.width-(remove.x+remove.width)).toBeLessThan(8);
+  expect(remove.y-photo.y).toBeLessThan(8);
+  for(const name of ['Remove photo','Retake','Replace','Add details'])expect((await logFood.getByRole('button',{name,exact:true}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
   // One Back still leaves Log food: the camera dialog left no entry behind.
   await page.goBack();

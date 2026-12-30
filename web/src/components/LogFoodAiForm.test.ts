@@ -22,7 +22,7 @@ const baseProps = {
 };
 
 describe('LogFoodAiForm loading states', () => {
-  it('shows an in-place progress line, a screen-reader status, and a quiet inline leave-later hint without redundant Estimating text', () => {
+  it('keeps a sent description readable over one working line and one announced sentence', () => {
     const html = renderToStaticMarkup(createElement(LogFoodAiForm, {
       ...baseProps,
       mode: 'description',
@@ -37,22 +37,21 @@ describe('LogFoodAiForm loading states', () => {
         status: 'submitted',
       },
     }));
-    expect(html).toContain('ai-description-field is-analyzing');
-    expect(html).toContain('ai-description-progress');
+    expect(html).toContain('ai-description-field is-sent');
+    expect(html.match(/class="working-line"/g)).toHaveLength(1);
+    expect(html).not.toContain('spin-icon');
     expect(html).not.toContain('skeleton-block');
-    expect(html).not.toContain('ai-describe-progress');
-    expect(html).not.toContain('Estimating nutrients');
     expect(html).not.toContain('class="notice"');
-    expect(html).toContain('ai-form-hint');
+    expect(html).toContain('Estimating your meal');
     expect(html).toContain('You can leave and return later.');
     expect(html.match(/role="status"/g)).toHaveLength(1);
     expect(html).toContain('Analyzing meal…');
   });
 
-  it('sets the photo down with one status announcement and nothing drawn over it while an answer is awaited', () => {
+  it('leaves the photo as it was sent, with one thing moving and one announcement, while an answer is awaited', () => {
     for (const [mode, status, buttonLabel] of [
-      ['photo', 'Estimating your meal…', 'Analyzing meal…'],
-      ['label', 'Reading the label…', 'Analyzing label…'],
+      ['photo', 'Estimating your meal', 'Analyzing meal…'],
+      ['label', 'Reading the label', 'Analyzing label…'],
     ] as const) {
       const html = renderToStaticMarkup(createElement(LogFoodAiForm, {
         ...baseProps,
@@ -69,24 +68,42 @@ describe('LogFoodAiForm loading states', () => {
           status: 'submitted',
         },
       }));
-      expect(html).toContain('ai-photo-preview is-waiting');
-      expect(html).toContain('data-photo-light');
-      expect(html).toContain(`role="status">${status}<`);
-      // The picture is the last thing painted in its print, so no light or mark covers it.
-      expect(html).toMatch(/<img[^>]*><\/span><span class="sr-only" role="status">/);
-      // The button carries the one spinner; the step under way breathes.
-      expect(html.match(/spin-icon/g)).toHaveLength(1);
-      expect(html).toContain('ai-progress-pulse');
+      expect(html).toContain(`role="status"><strong>${status}<`);
+      // The picture is alone in its frame: no light, mark or control over it.
+      expect(html).toMatch(/<figure class="ai-photo-preview"[^>]*><img[^>]*><\/figure>/);
+      expect(html).not.toContain('Retake');
+      // The working line is the only thing that moves.
+      expect(html.match(/class="working-line"/g)).toHaveLength(1);
+      expect(html).not.toContain('spin-icon');
       expect(html).toContain(buttonLabel);
       expect(html).toContain('You can leave and return later.');
       expect(html).not.toContain('class="notice"');
-      expect(html).not.toContain('Estimating nutrients');
-      // The photo already carries role="status", so the form does not announce a second live region.
       expect(html.match(/role="status"/g)).toHaveLength(1);
     }
   });
 
-  it('does not start the waiting scene or Analyzing labels while preparing a picked photo', () => {
+  it('rests the working line while a saved request waits to be resumed', () => {
+    const html = renderToStaticMarkup(createElement(LogFoodAiForm, {
+      ...baseProps,
+      mode: 'photo',
+      photo: 'dGVzdA==',
+      pending: false,
+      scanDraft: {
+        version: 1,
+        id: 'scan-3',
+        date: '2026-11-20',
+        mode: 'photo',
+        description: '',
+        imageBase64: 'dGVzdA==',
+        status: 'submitted',
+      },
+    }));
+    expect(html).toContain('class="working-line" data-still="true"');
+    expect(html).toContain('Waiting for the result');
+    expect(html).toContain('Resume analysis');
+  });
+
+  it('does not start the wait or Analyzing labels while preparing a picked photo', () => {
     const html = renderToStaticMarkup(createElement(LogFoodAiForm, {
       ...baseProps,
       mode: 'photo',
@@ -94,9 +111,8 @@ describe('LogFoodAiForm loading states', () => {
       busy: false,
       preparingPhoto: true,
     }));
-    expect(html).not.toContain('data-photo-light');
-    expect(html).not.toContain('is-waiting');
-    expect(html).not.toContain('role="status">Estimating');
+    expect(html).not.toContain('working-line');
+    expect(html).not.toContain('Estimating your meal');
     expect(html).toContain('ai-form-hint');
     expect(html).toContain('Preparing photo…');
     expect(html).toContain('Analyze meal');

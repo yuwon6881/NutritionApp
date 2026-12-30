@@ -122,6 +122,8 @@ form>.button,.panel>.button{display:flex;margin-left:auto}
 .card-feedback.success{color:var(--success)}
 .card-feedback.info{color:var(--primary-ink)}
 .card-feedback-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:color-mix(in srgb,currentColor 10%,transparent)}
+.card-feedback.is-working{position:relative;overflow:hidden}
+.card-feedback.is-working>.working-line{position:absolute;inset:auto 0 0;border-radius:0}
 .card-feedback-content{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;min-width:0;flex:1}
 .card-feedback-copy{display:grid;gap:5px;min-width:0}
 .card-feedback strong{color:var(--ink-strong);font-size:var(--text-sm);font-weight:650}

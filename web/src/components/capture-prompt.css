@@ -1,0 +1,6 @@
+/* The words of a camera step. The surface around them belongs to the step that uses it. */
+.capture-prompt { display: grid; justify-items: center; text-align: center; }
+.capture-prompt > svg { margin-bottom: 14px; color: var(--muted-foreground); }
+.capture-prompt > strong { color: var(--ink-strong); font-size: var(--text-lg); font-weight: var(--bold-row); letter-spacing: -.02em; line-height: 1.3; }
+.capture-prompt > p { margin: 4px 0 0; color: var(--muted-foreground); font-size: var(--text-md); line-height: 1.5; text-wrap: balance; }
+.capture-prompt > .button, .capture-prompt-action { min-width: 200px; margin-top: 20px; }

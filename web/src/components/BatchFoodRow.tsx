@@ -1,5 +1,5 @@
 import {memo,useId,useRef,useState,type CSSProperties} from 'react';
-import {Sparkles,Trash2} from 'lucide-react';
+import {Trash2} from 'lucide-react';
 import type {BasketLine} from '../lib/foodBasket';
 import type {EnergyUnit} from '../types';
 import {displayEnergy,energyLabel} from '../lib/units';
@@ -141,7 +141,7 @@ export const BatchFoodRow=memo(function BatchFoodRow({
             </span>
           </div>
           <div className="food-line-details">
-            <span><FoodPortion basis={line}/>{line.source.startsWith('AI')&&<span className="batch-food-estimate"><Sparkles size={12} aria-hidden="true"/>AI estimate</span>}</span>
+            <span><FoodPortion basis={line}/>{line.source.startsWith('AI')&&<span className="batch-food-estimate">AI estimate</span>}</span>
             <FoodMacroSummary protein={line.protein} carbs={line.carbs} fat={line.fat}/>
           </div>
         </div>

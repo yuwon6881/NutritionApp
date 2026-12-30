@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
-import {Search,ScanBarcode,Zap,PencilLine,Star,ListChecks,Sparkles} from 'lucide-react';
+import {Camera,Search,ScanBarcode,Zap,PencilLine,Star,ListChecks} from 'lucide-react';
 import type {LogFoodProps} from './LogFoodProps';
 import type {Entry,Food} from '../types';
 import {prepareImage} from '../lib/image';
@@ -393,7 +393,7 @@ export function LogFood({
       {value:'search',label:<><Search size={16}/><span>Search</span></>,ariaLabel:'Search'},
       {value:'saved',label:<><Star size={16}/><span>Your foods</span></>,ariaLabel:'Your foods'},
       {value:'barcode',label:<><ScanBarcode size={16}/><span>Barcode</span></>,ariaLabel:'Barcode'},
-      ...(selectionPurpose==='log'?[{value:'ai' as const,label:<><Sparkles size={16}/><span>Analyze</span></>,ariaLabel:'Analyze'}]:[]),
+      ...(selectionPurpose==='log'?[{value:'ai' as const,label:<><Camera size={16}/><span>Analyze</span></>,ariaLabel:'Analyze'}]:[]),
     ]} onChange={selectTab}/>
     {basket.arrivals.length>0&&<CardFeedback tone="success" title="Estimate added to your batch" message={openBatchLabel(basket.arrivals)} action={{label:'View batch',onClick:()=>go('batch')}}/>}
     <MotionPanel motionKey={tab} axis="fade" className="food-method-panel">

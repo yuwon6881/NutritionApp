@@ -88,36 +88,20 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
     });
   });
 
-  // 1. Describe loading state: in-place progress line on the textarea, quiet inline footer hint, no redundant status text or skeleton card.
+  // 1. Describe: what was sent stays readable, with one working line and one sentence under it.
   await page.getByLabel('Meal description and portions', { exact: true }).fill('150 g coconut rice, one egg, sambal, cucumber, peanuts');
   await page.getByRole('button', { name: 'Analyze meal', exact: true }).click();
-  await expect(page.locator('.ai-description-field.is-analyzing')).toBeVisible();
-  await expect(page.locator('.ai-description-progress')).toBeVisible();
-  await expect(page.locator('.ai-describe-progress')).toHaveCount(0);
+  await expect(page.locator('.ai-description-field.is-sent textarea')).toHaveValue(/coconut rice/);
   await expect(page.locator('.ai-logging-form .notice')).toHaveCount(0);
-  await expect(page.getByText(/Estimating nutrients/)).toHaveCount(0);
   const progress = page.locator('.ai-progress');
+  await expect(progress.getByRole('status')).toContainText('Estimating your meal');
   await expect(progress).toContainText('You can leave and return later.');
-  await expect(progress.locator('li[data-state=done]')).toHaveText('Description saved on this device');
-  await expect(progress.locator('li[data-state=current]')).toContainText('Estimating your meal');
   await expect(page.getByRole('button', { name: 'Analyzing meal…', exact: true })).toBeVisible();
-
-  // Verify the progress light rides the textarea's own bottom border (centred on it, not a second line above it) and stays inside its rounded corners.
-  const alignment = await page.evaluate(() => {
-    const textareaEl = document.querySelector('#ai-meal-description')!;
-    const textarea = textareaEl.getBoundingClientRect();
-    const radius = parseFloat(getComputedStyle(textareaEl).borderBottomLeftRadius) || 0;
-    const bar = document.querySelector('.ai-description-progress')!.getBoundingClientRect();
-    return {
-      bottomDelta: Math.abs((bar.top + bar.bottom) / 2 - (textarea.bottom - 0.5)),
-      leftInset: bar.left - textarea.left,
-      rightInset: textarea.right - bar.right,
-      radius,
-    };
-  });
-  expect(alignment.bottomDelta).toBeLessThanOrEqual(2);
-  expect(alignment.leftInset).toBeGreaterThanOrEqual(alignment.radius - 1);
-  expect(alignment.rightInset).toBeGreaterThanOrEqual(alignment.radius - 1);
+  // The working line is the only thing that keeps moving; nothing else on the form loops.
+  const loops = () => page.locator('.ai-logging-form').evaluate(form => form.getAnimations({ subtree: true })
+    .filter(animation => animation.effect?.getTiming().iterations === Infinity)
+    .map(animation => (animation as CSSAnimation).animationName));
+  expect(await loops()).toEqual(['workingLineRun']);
 
   for (const width of [390, 768, 1440]) {
     for (const theme of ['light', 'dark']) {
@@ -135,9 +119,10 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
     }
   }
 
-  // Reduced motion keeps the progress bar static and visible.
+  // Reduced motion keeps the line in view and still.
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.locator('.ai-description-progress')).toBeVisible();
+  await expect(progress.locator('.working-line')).toBeVisible();
+  expect(await loops()).toEqual([]);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
   releaseScan!();
@@ -146,22 +131,20 @@ test('Describe, Photo, and Label loading states stay calm and aligned across wid
   await page.getByRole('button', { name: 'Add more food', exact: true }).click();
   await page.getByRole('button', { name: 'Analyze', exact: true }).click();
 
-  // 2. The photo is set down as a print with a light behind it; its status is announced, and the steps below carry the words.
+  // 2. The photo stays the size it was before it was sent, with nothing over it; the words are beside it.
   await page.getByRole('group', { name: 'How would you like to log?', exact: true }).getByRole('button', { name: 'Meal photo', exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles('public/icon-512.png');
   await expect.poll(() => page.locator('.ai-photo-preview img').evaluate((img: HTMLImageElement) => img.complete ? img.naturalWidth : 0)).toBeGreaterThan(0);
+  const preview = page.locator('.ai-photo-preview');
+  const chosen = (await preview.boundingBox())!;
   await page.getByRole('button', { name: 'Analyze meal', exact: true }).click();
-  const preview = page.locator('.ai-photo-preview.is-waiting');
-  await expect(preview).toBeVisible();
-  await expect(page.locator('[data-photo-light]')).toBeVisible();
-  await expect(preview.getByRole('status')).toHaveText('Estimating your meal…');
-  // The whole photo stays in view inside the frame, with the frame's margin round it.
-  await expect.poll(() => page.evaluate(() => {
-    const frame = document.querySelector('.ai-photo-preview')!.getBoundingClientRect();
-    const print = document.querySelector('.ai-photo-print > img')!.getBoundingClientRect();
-    return Math.round(print.width / frame.width * 100);
-  })).toBe(76);
-  await expect(page.locator('.ai-busy-status')).toHaveCount(0);
+  await expect(progress.getByRole('status')).toContainText('Estimating your meal');
+  await expect(preview.locator('img')).toBeVisible();
+  await expect(preview.locator(':scope > *')).toHaveCount(1);
+  const sent = (await preview.boundingBox())!;
+  expect(Math.abs(sent.width - chosen.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(sent.height - chosen.height)).toBeLessThanOrEqual(1);
+  expect(await loops()).toEqual(['workingLineRun']);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await page.waitForTimeout(260);

@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {Camera, Lightbulb, LoaderCircle, MessageSquareText, Plus, ScanText, Sparkles} from 'lucide-react';
+import {LoaderCircle, Plus} from 'lucide-react';
 import type {FoodScanDraft} from '../lib/foodScans';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
@@ -16,9 +16,9 @@ import type {AiMode, PendingBarcode} from './useFoodScanDraft';
 import './ai-logging.css';
 
 const modes = [
-  {value: 'description', label: 'Describe', hint: 'Type what you ate', ariaLabel: 'Describe meal', Icon: MessageSquareText},
-  {value: 'photo', label: 'Photo', hint: 'Show your plate', ariaLabel: 'Meal photo', Icon: Camera},
-  {value: 'label', label: 'Label', hint: 'Read a package', ariaLabel: 'Nutrition label', Icon: ScanText},
+  {value: 'description', label: 'Describe', ariaLabel: 'Describe meal'},
+  {value: 'photo', label: 'Photo', ariaLabel: 'Meal photo'},
+  {value: 'label', label: 'Label', ariaLabel: 'Nutrition label'},
 ] as const;
 
 const useIsMobile = () => {
@@ -207,28 +207,25 @@ export function LogFoodAiForm({
     {pendingBarcode ? <>
       <ModalBack label="Back to barcode" onClick={onBackToBarcode}/>
       <div className="ai-barcode-context">
-        <span className="modal-mark" aria-hidden="true"><ScanText size={20}/></span>
-        <div><h3>Scan nutrition label</h3><p>Barcode {pendingBarcode.code}</p></div>
+        <h3>Scan nutrition label</h3>
+        <p>Barcode {pendingBarcode.code}</p>
       </div>
     </> : <>
       <h3 className="sr-only">Analyze meal</h3>
       <div className="ai-modes" data-hidden={pending || undefined} inert={pending || undefined}><SegmentedControl<AiMode>
         id="ai-log-mode"
-        layout="equal"
+        quiet
         className="ai-mode-choice"
         label="How would you like to log?"
         value={mode}
         onChange={value => { if (!pending) onModeChange(value); }}
-        options={modes.map(({value, label, hint, ariaLabel, Icon}) => ({
-          value, ariaLabel, disabled: pending && mode !== value,
-          label: <><Icon size={20} aria-hidden="true"/><span className="ai-mode-text"><span>{label}</span><small aria-hidden="true">{hint}</small></span></>,
-        }))}
+        options={modes.map(option => ({...option, disabled: pending && mode !== option.value}))}
       /></div>
     </>}
 
     <div className="ai-stage" data-mode={mode} data-state={busy ? 'working' : photoMode && !photo ? 'empty' : 'ready'}>
       <div className="ai-stage-main">
-        {mode === 'description' && <div className={busy ? 'ai-description-field is-analyzing' : 'ai-description-field'} aria-busy={busy || undefined}>
+        {mode === 'description' && <div className={busy ? 'ai-description-field is-sent' : 'ai-description-field'} aria-busy={busy || undefined}>
           <TextArea
             id="ai-meal-description"
             name="description"
@@ -240,7 +237,6 @@ export function LogFoodAiForm({
             onChange={event => onDescriptionChange(event.target.value)}
             placeholder="150 g coconut rice, one egg, sambal, cucumber, peanuts…"
           />
-          {busy && <span className="ai-description-progress" aria-hidden="true" />}
         </div>}
         {photoMode && <>
           <label htmlFor="ai-photo-input" className="file-input-label sr-only">
@@ -260,15 +256,17 @@ export function LogFoodAiForm({
             onChange={handleFileChange}
           />
           {photo
-            ? <AiPhotoPreview photo={photo} mode={photoMode} busy={busy} pending={pending} isMobile={isMobile} onCamera={triggerCamera} onGallery={triggerGallery} onClear={onClearPhoto}/>
+            ? <AiPhotoPreview photo={photo} mode={photoMode} pending={pending} isMobile={isMobile} onCamera={triggerCamera} onGallery={triggerGallery} onClear={onClearPhoto}>
+              {!detailsOpen && <Button type="button" variant="tertiary" size="sm" className="ai-details-toggle" onClick={() => setDetailsOpen(true)}><Plus size={16} aria-hidden="true" />Add details</Button>}
+            </AiPhotoPreview>
             : <AiPhotoPicker mode={photoMode} isMobile={isMobile} pending={pending} preparing={preparingPhoto} onCamera={triggerCamera} onGallery={triggerGallery} onFile={onPhotoFile}/>}
         </>}
       </div>
 
       <div className="ai-stage-side">
-        {mode === 'description' && !pending && !activeError && <p className="ai-tip"><Lightbulb size={16} aria-hidden="true"/>Amounts, sauces and drinks make the estimate closer.</p>}
-        {photoMode && (photo || description.trim()) && (detailsOpen ? (
-          <div className={busy ? 'ai-details-field is-analyzing' : 'ai-details-field'}>
+        {mode === 'description' && !pending && !activeError && <p className="ai-tip">Amounts, sauces and drinks make the estimate closer.</p>}
+        {photoMode && (photo || description.trim()) && detailsOpen && (!pending || description.trim()) && (
+          <div className={busy ? 'ai-details-field is-sent' : 'ai-details-field'}>
             <TextArea
               id="ai-photo-details"
               name="details"
@@ -281,22 +279,12 @@ export function LogFoodAiForm({
               placeholder={mode === 'photo' ? 'e.g. dish name, large bowl, extra oil/sauce, or half eaten' : 'e.g. per-serving column or 2 servings eaten'}
             />
           </div>
-        ) : !pending && (
-          <Button type="button" variant="tertiary" size="sm" className="ai-details-toggle" onClick={() => setDetailsOpen(true)}>
-            <Plus size={16} aria-hidden="true" />
-            Add details
-          </Button>
-        ))}
-        {!storageError && !activeError && submitted && <AiProgress mode={mode} active={busy}/>}
+        )}
+        {!storageError && !activeError && (busy || submitted) && <AiProgress mode={mode} active={busy}/>}
         {!storageError && !activeError && hasSavedReview && (
           <CardFeedback tone="success" title="Analysis ready" message="Your saved estimate is ready to review." />
         )}
         {photo && preparingPhoto && <p className="ai-form-hint" role="status"><LoaderCircle size={15} className="spin-icon" aria-hidden="true" /><span>Preparing photo…</span></p>}
-        {busy && (mode === 'description' || !photo) && (
-          <span className="sr-only" role="status">
-            {mode === 'label' ? 'Analyzing label…' : 'Analyzing meal…'}
-          </span>
-        )}
         {storageError && <CardFeedback tone="error" title="Could not save on this device" message={storageError} />}
         {!storageError && activeError && (
           interrupted && !error
@@ -320,7 +308,6 @@ export function LogFoodAiForm({
           </Button>
         )}
         <Button variant="primary" className={busy ? 'is-working' : undefined} disabled={actionPending || !!storageError} type="submit">
-          {busy ? <LoaderCircle size={18} className="spin-icon" aria-hidden="true" /> : !failed && !hasSavedReview && !submitted && <Sparkles size={18} aria-hidden="true"/>}
           {submitLabel}
         </Button>
       </>}

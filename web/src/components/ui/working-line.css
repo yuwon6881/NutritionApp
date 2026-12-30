@@ -1,0 +1,9 @@
+/* Work under way. Only the run's transform moves, so a phone composites it without painting. */
+.working-line { position: relative; display: block; height: 3px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--foreground) 9%, transparent); }
+.working-line::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 34%; border-radius: inherit; background: var(--primary); animation: workingLineRun 1.9s cubic-bezier(.5, 0, .3, 1) infinite; }
+.working-line[data-still]::before { content: none; }
+@keyframes workingLineRun { from { transform: translateX(-100%); } to { transform: translateX(295%); } }
+/* Held still it fills the line, so it never reads as a third of the way there. */
+@media (prefers-reduced-motion: reduce) {
+  .working-line::before { width: 100%; opacity: .5; animation: none; }
+}
