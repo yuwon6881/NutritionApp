@@ -237,9 +237,9 @@ summary{cursor:pointer}
 /* Application mark: the home-screen icon's lime on black (scripts/generate-icons.mjs). The dark theme's side
    navigation is that same black, so the tile is one step lighter there. */
 .brand-mark{flex-shrink:0}
-.brand-mark-plate{fill:#141417}
+.brand-mark-plate{fill:#121317}
 :root[data-theme=dark] .brand-mark-plate{fill:var(--raised)}
-.brand-mark-shape{fill:#B5F04A}
+.brand-mark-shape{fill:#B9DF7C}
 
 .brand{gap:10px}
 

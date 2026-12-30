@@ -1,6 +1,7 @@
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import { writeFileSync } from 'fs';
+import { createHash } from 'crypto';
+import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 
 const require = createRequire(import.meta.url);
@@ -18,9 +19,9 @@ try {
 // size it has on a web or iOS tile. Keep MARK_PATH in step with components/ui/Brand.tsx. Every web and
 // Android icon is written from here.
 const MARK_PATH = 'M44.1 98.63H144.91A50.41 47.85 0 0 1 116.72 141.52V147.33H72.29V141.52A50.41 47.85 0 0 1 44.1 98.63ZM52.64 93.16A21.87 21.87 0 0 1 96.38 93.16ZM101.85 93.16C93.65 67.02 107.32 45.66 139.79 37.97C146.62 64.46 140.64 83.25 124.41 93.16L114.74 93.16L131.86 56.13L127.21 53.98L109.09 93.16Z';
-// Midnight Lime's card black and lime.
-const TILE = '#141417';
-const INK = '#B5F04A';
+// Midnight Lime's own card black and lime (--card and --primary in index.css): the icon stands for the app, so it wears its colours.
+const TILE = '#121317';
+const INK = '#B9DF7C';
 // Adaptive launcher foreground: 108 dp on the 192 grid, of which a launcher shows the middle 72 dp.
 // The safe zone is a 66 dp circle (radius 58.7 here); the mark's farthest edge sits at 48.
 const LAUNCHER_SCALE = 0.655;
@@ -63,8 +64,15 @@ for (const [source, size, out] of jobs) {
   console.log(`wrote ${out} (${size}x${size})`);
 }
 
-writeFileSync('public/icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">${rounded}${markAt(1)}</svg>\n`);
+const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">${rounded}${markAt(1)}</svg>\n`;
+writeFileSync('public/icon.svg', favicon);
 console.log('wrote public/icon.svg');
+
+// A browser keeps a tab icon for days, so a changed drawing gets a changed address.
+const version = createHash('sha256').update(favicon).digest('hex').slice(0, 8);
+const page = readFileSync('index.html', 'utf8');
+writeFileSync('index.html', page.replace(/(href="\/(?:icon\.svg|apple-touch-icon\.png))(?:\?v=\w+)?"/g, `$1?v=${version}"`));
+console.log('stamped the icon links in index.html');
 
 const vector = (dp, scale, colour) => `<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="${dp}dp"
