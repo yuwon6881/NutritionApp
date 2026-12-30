@@ -14,7 +14,9 @@
 .target-gap-chip { color: var(--ink-strong); font-size: var(--text-md); font-weight: 650; }
 .target-gap-detail { color: var(--muted-foreground); font-size: var(--text-sm); }
 
-.target-macro-bar { display: flex; gap: 3px; height: 10px; margin-bottom: 14px; overflow: hidden; border-radius: 999px; }
+.target-macro-track { position: relative; margin-bottom: 14px; border-radius: 999px; background: var(--track); }
+.target-macro-bar { display: flex; gap: 3px; width: calc(var(--share) * 100%); height: 10px; overflow: hidden; border-radius: 999px; transition: width var(--motion-layout) var(--motion-ease); }
+.target-macro-track[data-above]::after { content: ''; position: absolute; inset: -4px auto -4px calc(var(--mark) * 100%); width: 2px; border-radius: 1px; background: var(--ink-strong); }
 .target-macro-bar > span { flex-basis: 0; }
 .target-macro-bar > .protein { background: var(--protein-fill); }
 .target-macro-bar > .carbs { background: var(--carbs-fill); }
@@ -36,7 +38,6 @@
 .target-weekly-header strong { color: var(--ink-strong); font-size: var(--text-xl); font-weight: var(--bold-row); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
 .target-weekly-badge { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; text-align: end; }
 .target-weekly-toggle.button { gap: 6px; margin-inline-end: -8px; color: var(--primary-ink); font-weight: 600; }
-.target-figures .target-weekly-equal-val { margin-top: -10px; }
 
 /* The first row's own height is the space under the heading. */
 .plan-rows { display: grid; margin: -16px 0 -10px; }

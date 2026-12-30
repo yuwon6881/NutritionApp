@@ -1,16 +1,22 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,BookOpen,Compass,LoaderCircle,TrendingUp} from 'lucide-react';
+import {ArrowRight,LoaderCircle} from 'lucide-react';
 import {Button} from './ui/Button';
 import {Brand} from './ui/Brand';
 import {CardFeedback} from './ui/CardFeedback';
 import {centralAuthError} from '../lib/centralAuthError';
 import './auth.css';
 
-const FEATURES=[
-  {icon:BookOpen,name:'Food diary',detail:'Log meals and see what is left today'},
-  {icon:Compass,name:'Targets',detail:'Calories and macros that follow your weight'},
-  {icon:TrendingUp,name:'Progress',detail:'Weight, energy and body history'},
-] as const;
+/** What the app is, drawn: the day's ring, its macros, and the weight trend coming down. */
+const Preview=()=><svg className="auth-preview" viewBox="0 0 344 104" aria-hidden="true">
+  <circle className="track" cx="52" cy="52" r="40"/>
+  <circle className="ring" cx="52" cy="52" r="40" pathLength="100"/>
+  {(['protein','carbs','fat'] as const).map((macro,index)=><g key={macro}>
+    <path className="track" d={`M132 ${24+index*28}h72`}/>
+    <path className={macro} pathLength="100" d={`M132 ${24+index*28}h72`}/>
+  </g>)}
+  <path className="trend" pathLength="100" d="M244 26c14 0 16 14 30 14s16 22 32 22 12 14 26 14"/>
+  <circle className="now" cx="332" cy="76" r="5"/>
+</svg>;
 
 export function Auth({onLogin:_onLogin,sessionExpired=false}:{onLogin?:(id:string)=>void;sessionExpired?:boolean}){
   const [errorCode]=useState(()=>new URLSearchParams(window.location.search).get('central_error'));
@@ -31,10 +37,7 @@ export function Auth({onLogin:_onLogin,sessionExpired=false}:{onLogin?:(id:strin
         </header>
         <section className="panel auth-card" aria-labelledby="auth-heading">
           <h1 id="auth-heading">Sign in to Nutrition</h1>
-          <p className="auth-description">Use your Fitness Account to open your diary.</p>
-          <ul className="auth-features" aria-label="Nutrition features">
-            {FEATURES.map(({icon:Icon,name,detail})=><li key={name}><Icon size={20} aria-hidden="true"/><div><strong>{name}</strong><span>{detail}</span></div></li>)}
-          </ul>
+          <Preview/>
           {sessionExpired&&!errorCode&&<CardFeedback
             tone="info"
             title="Session expired"
@@ -55,7 +58,7 @@ export function Auth({onLogin:_onLogin,sessionExpired=false}:{onLogin?:(id:strin
             <span>{starting?'Opening Fitness Account…':'Sign in with Fitness Account'}</span>
             {starting?<LoaderCircle size={18} className="spin" aria-hidden="true"/>:<ArrowRight size={18} aria-hidden="true"/>}
           </Button>
-          <p className="auth-registration">New to Nutrition? You can create an account on the next screen.</p>
+          <p className="auth-registration">New here? Create an account on the next screen.</p>
         </section>
       </div>
     </main>

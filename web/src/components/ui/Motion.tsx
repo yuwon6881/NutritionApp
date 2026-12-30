@@ -57,12 +57,25 @@ export function useReducedMotion(){
   return reduced;
 }
 
-/** Animate a committed page after navigation. The destination is already live and interactive. */
-export function MotionScene({sceneKey,children,className=''}:{sceneKey:string;children:ReactNode;className?:string}){
+/** Plays the entrance of a page that is already live, and returns what stops it. Nothing stays on the page afterwards:
+ *  a lasting transform creates a stacking context and can put anchored popovers behind the mobile navigation. */
+function enter(node:HTMLElement,from:string){
+  const animation=node.animate([{opacity:0,transform:from},{opacity:1,transform:'none'}],motionTiming('--motion-panel',240));
+  animation.onfinish=()=>animation.cancel();
+  return()=>animation.cancel();
+}
+
+/**
+ * Animate a committed page after navigation. The destination is already live and interactive. `depth` says how far
+ * behind the navigation's own pages it stands: a deeper page comes from the right, the way back from the left, and
+ * pages side by side rise in place.
+ */
+export function MotionScene({sceneKey,depth=0,children,className=''}:{sceneKey:string;depth?:number;children:ReactNode;className?:string}){
   const scene=useRef<HTMLDivElement>(null);
   const reduced=useReducedMotion();
   const first=useRef(true);
   const previousSceneKey=useRef(sceneKey);
+  const previousDepth=useRef(depth);
   useNavigationInput();
 
   useLayoutEffect(()=>{
@@ -72,24 +85,12 @@ export function MotionScene({sceneKey,children,className=''}:{sceneKey:string;ch
     if(first.current){
       first.current=false;
       previousSceneKey.current=sceneKey;
-      if(reduced)return;
-      const landingAnimation=node.animate(
-        [{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],
-        motionTiming('--motion-panel',240)
-      );
-      landingAnimation.onfinish=()=>{
-        landingAnimation.cancel();
-        node.style.removeProperty('opacity');
-        node.style.removeProperty('transform');
-      };
-      return()=>{
-        landingAnimation.cancel();
-        node.style.removeProperty('opacity');
-        node.style.removeProperty('transform');
-      };
+      return reduced?undefined:enter(node,'translateY(10px)');
     }
     const transitioned=previousSceneKey.current!==sceneKey;
     previousSceneKey.current=sceneKey;
+    const deeper=Math.sign(depth-previousDepth.current);
+    previousDepth.current=depth;
     if(!transitioned)return;
     let clearOrigin:()=>void=()=>{};
     let observer:MutationObserver|undefined;
@@ -120,27 +121,14 @@ export function MotionScene({sceneKey,children,className=''}:{sceneKey:string;ch
       clearOrigin();
       heading?.removeEventListener('blur',clearOrigin);
     };
-    const animation=node.animate(
-      [{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],
-      motionTiming('--motion-panel',240)
-    );
-    animation.onfinish=()=>{
-      animation.cancel();
-      // Do not leave a transform on the scene after the entrance settles. A
-      // persistent transform creates a stacking context and can put anchored
-      // date/select popovers behind the mobile navigation.
-      node.style.removeProperty('opacity');
-      node.style.removeProperty('transform');
-    };
+    const stop=enter(node,deeper?`translateX(${deeper*24}px)`:'translateY(10px)');
     return()=>{
       observer?.disconnect();
       clearOrigin();
       heading?.removeEventListener('blur',clearOrigin);
-      animation.cancel();
-      node.style.removeProperty('opacity');
-      node.style.removeProperty('transform');
+      stop();
     };
-  },[sceneKey,reduced]);
+  },[sceneKey,depth,reduced]);
 
   return <div ref={scene} className={`motion-scene ${className}`.trim()} data-motion-scene={sceneKey}>{children}</div>;
 }

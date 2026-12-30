@@ -18,7 +18,7 @@
   color: var(--ink-strong);
   margin: 0;
 }
-.food-timeline { margin: 10px 0 32px; }
+.food-timeline { position: relative; margin: 10px 0 32px; }
 
 /* From 640 px a time gutter and its rail run beside the foods. The time stands on its first food's line. */
 .food-time-row { position: relative; display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: 0 16px; min-height: 76px; }

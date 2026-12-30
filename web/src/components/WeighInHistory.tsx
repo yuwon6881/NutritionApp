@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {ChevronDown,CloudDownload,MoreHorizontal,Pencil,Trash2} from 'lucide-react';
 import type {ProgressSummary,Weight} from '../types';
 import {displayWeight,weightLabel,type unitsFor} from '../lib/units';
@@ -10,7 +10,7 @@ import {Button} from './ui/Button';
 import {EmptyState} from './ui/EmptyState';
 import {ActionSheet,type ActionSheetOption} from './ui/ActionSheet';
 import {CardFeedback} from './ui/CardFeedback';
-import {SkeletonBlock} from './ui/Skeleton';
+import {WeighInRowOutline} from './ui/ChartSkeletons';
 import {useWeighInHistory} from './useWeighInHistory';
 
 type Units=ReturnType<typeof unitsFor>;
@@ -32,6 +32,9 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
       ?[previous,...series]
       :series;
   },[summary.weight.previous,summary.weight.series,summary.start]);
+  // The period's own ends, so a place on the line stays put while older rows page in.
+  const [lightest,heaviest]=[stats.minimumKg,stats.maximumKg];
+  const spot=(kg:number)=>lightest==null||heaviest==null||heaviest-lightest<.05?null:Math.min(Math.max((kg-lightest)/(heaviest-lightest),0),1);
   const outliers=useMemo(()=>new Set(summary.weight.series.filter(point=>point.outsideTrend==='outlier').map(point=>point.date)),[summary.weight.series]);
   const [showAll,setShowAll]=useState(false);
   // The period's weigh-in count says whether older rows exist before any page has been read.
@@ -66,6 +69,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
       {editable.length?<><ul className="weigh-in-list">{shown.map(weight=>{
         const change=changeSincePrevious(comparisonSeries,weight.date,weight.kg,units.weight);
         const spoken=readoutDate(weight.date);
+        const at=spot(weight.kg);
         return <li className="weigh-in-row" key={weight.id}>
           <time className="weigh-in-date" dateTime={weight.date}><strong>{shortDate(weight.date)}</strong> <span>{weekdayShort(weight.date)}</span></time>
           <p className="weigh-in-kg">
@@ -73,6 +77,7 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
             {/* The source rides beside the value as an icon so every row keeps the same one-line change text. */}
             {weight.source==='google_health'&&<span className="weigh-in-source" title="From Google Health"><CloudDownload size={13} aria-hidden="true"/><span className="sr-only">, from Google Health</span></span>}
           </p>
+          {at!=null&&<span className="weigh-in-spot" aria-hidden="true" style={{'--at':at} as CSSProperties}><i/></span>}
           {/* The line is there with or without words in it, and only the earliest weigh-in ever has no change to show. */}
           <p className="weigh-in-meta">
             {change!=null&&<WeighInChange change={change} unit={unit}/>}
@@ -85,11 +90,11 @@ export function WeighInHistory({summary,units,onEdit,onDelete,onLogWeight,pendin
         </li>;
       })}</ul>
       {showAll&&history.loading&&<div className="weigh-in-loading" role="status" aria-busy="true"><span className="sr-only">Loading older weigh-ins</span>
-        {[0,1].map(index=><div key={index} className="weigh-in-row" aria-hidden="true"><SkeletonBlock width={76} height={16}/><SkeletonBlock width={62} height={20}/><SkeletonBlock width={56} height={14}/></div>)}
+        <WeighInRowOutline/><WeighInRowOutline/>
       </div>}
       {showAll&&history.error&&<CardFeedback title="Older weigh-ins unavailable" message={history.error} action={{label:'Retry',onClick:loadMore,disabled:history.loading}}/>}
       {(hasHidden||showAll)&&editable.length>INITIAL_ROWS-1&&<div className="weigh-in-more" ref={moreRef}>
-        <p className="weigh-in-count">Showing {shown.length}{stats.count!=null&&` of ${Math.max(stats.count,editable.length)}`}</p>
+        <p className="weigh-in-count"><span className="sr-only">Showing </span>{shown.length}{stats.count!=null&&` of ${Math.max(stats.count,editable.length)}`}</p>
         {hasHidden?<Button variant="secondary" aria-expanded={showAll} disabled={history.loading} onClick={showMore}><span>Show more</span><ChevronDown size={15} className="disclosure-chevron disclosure-chevron-static" aria-hidden="true"/></Button>
           :<Button variant="secondary" aria-expanded={showAll} onClick={()=>setShowAll(false)}><span>Show fewer</span><ChevronDown size={15} className="disclosure-chevron disclosure-chevron-static is-open" aria-hidden="true"/></Button>}
       </div>}</>

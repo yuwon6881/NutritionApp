@@ -13,6 +13,7 @@ import {takeConnectIntent} from '../lib/googleHealthConnectIntent';
 import {GoogleHealthWeightImportSetting} from './GoogleHealthWeightImportSetting';
 import {GoogleHealthDisclosure} from './GoogleHealthDisclosure';
 import {GoogleHealthSyncOptions} from './GoogleHealthSyncOptions';
+import {DataFlow} from './DataFlow';
 import {Activity, CheckCircle2, AlertTriangle, Clock, RefreshCw, Unlink} from 'lucide-react';
 import {CardFeedback} from './ui/CardFeedback';
 import {Checkbox} from './ui/Checkbox';
@@ -194,7 +195,7 @@ export function GoogleHealthSettings() {
               <span>{statusLabel}</span>
             </span>
           </div>
-          <p>Steps in; weight, food, and body fat out.</p>
+          <DataFlow reads="Steps" sends="Weight, food, body fat"/>
         </div>
       </header>
 

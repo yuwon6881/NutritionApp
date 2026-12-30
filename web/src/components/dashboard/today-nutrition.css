@@ -106,9 +106,10 @@
   .energy-today .energy-ring { width: min(11.5rem, 60vw); }
   /* Three short columns, so the whole day reads in one look. */
   .macros { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: var(--day-gap); }
-  .macro { grid-template: "name" auto "bar" auto "figure" auto "other" auto / minmax(0, 1fr); gap: 7px; }
+  .macro { grid-template: "name" auto "bar" auto "figure" auto / minmax(0, 1fr); gap: 7px; }
   .macro-figure { flex-wrap: wrap; white-space: normal; }
-  .macro-other { margin-top: -3px; }
+  /* A column has room for one figure; the bar over it shows the rest, and the ring swaps the two. */
+  .macro-other { display: none; }
 }
 @media (max-width: 639px) {
   .wide-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

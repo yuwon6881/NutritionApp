@@ -3,6 +3,7 @@ import {number} from '../lib/format';
 import {displayEnergy,energyLabel,type EnergyUnit} from '../lib/units';
 import {dayFiber,dayIntake,macroRemainingText} from '../lib/weekNutrition';
 import {Button} from './ui/Button';
+import {useEasedFigures} from './ui/useEasedFigures';
 
 type Macro='protein'|'carbs'|'fat';
 type UnloggedDayDecision='fasting'|'not_logged';
@@ -26,14 +27,20 @@ function remainingText(total:number,target:number,unit:EnergyUnit){
   return `${displayEnergy(Math.abs(difference),unit)} ${difference>0?'left':'over'}`;
 }
 
+/** A figure on its way to a new value: the eye follows it, and a screen reader is given only where it ends. */
+const Counting=({drawn,value}:{drawn:string;value:string})=>drawn===value?<>{value}</>
+  :<><span className="sr-only">{value}</span><span aria-hidden="true">{drawn}</span></>;
+
 /**
  * The day's totals at the top of the Food Log, with the day's targets and progress bars at
- * every width. A target that is not known (no accepted plan for the date) shows no bar
- * rather than an empty one.
+ * every width. Each macro's bar shows what is left of it, so only going over is put into words. A target that is
+ * not known (no accepted plan for the date) shows no bar rather than an empty one. Another day, or a food logged
+ * or deleted, counts the figures to their new values as the bars move.
  */
 export function FoodDaySummary({
   title,
   statusText,
+  statusQuiet = false,
   entries,
   day,
   count,
@@ -52,6 +59,8 @@ export function FoodDaySummary({
 }:{
   title:string;
   statusText:string;
+  /** The status is what anyone expects of the day, so it is spoken but not shown. */
+  statusQuiet?:boolean;
   entries:Entry[];
   day:Day|undefined;
   count:number;
@@ -78,17 +87,20 @@ export function FoodDaySummary({
   const knownZero=empty&&(fasting||startsAtZero);
   const energyKnown=count>0||knownZero;
   const macros=MACROS.map(({key,label})=>({key,label,value:intake[key]??(knownZero?0:null),target:targets[key]}));
+  const [protein,carbs,fat]=macros.map(macro=>macro.value);
+  const drawn=useEasedFigures<Record<Macro|'total',number|null>>({total:energyKnown?total:null,protein,carbs,fat});
+  const energy=(value:number|null)=>value==null?'—':displayEnergy(value,energyUnit);
   return <section className="panel food-day-summary">
     <div className="section-heading">
       <div className="food-day-title-group">
         <h2>{title}</h2>
-        <p className="food-day-status-text">{statusText}{fiber!=null&&<> · Fiber <strong>{number(fiber)} g</strong></>}</p>
+        <p className="food-day-status-text"><span className={statusQuiet?'sr-only':undefined}>{statusText}</span>{fiber!=null&&<>{statusQuiet?' ':' · '}Fiber <strong>{number(fiber)} g</strong></>}</p>
       </div>
       <div className="food-day-energy">
-        <strong className="figure-inline">{energyKnown?displayEnergy(total,energyUnit):'—'} <span className="unit">{energyLabel(energyUnit)}</span></strong>
+        <strong className="figure-inline"><Counting drawn={energy(drawn.total)} value={energy(energyKnown?total:null)}/> <span className="unit">{energyLabel(energyUnit)}</span></strong>
         {targetPending?(
           <small className="food-day-target">Target appears after your check-in</small>
-        ):calorieTarget!=null&&<small className="food-day-target">of {displayEnergy(calorieTarget,energyUnit)}{energyKnown&&total>0?` · ${remainingText(total,calorieTarget,energyUnit)}`:''}</small>}
+        ):calorieTarget!=null&&<small className="food-day-target">of {displayEnergy(calorieTarget,energyUnit)}{energyKnown&&total>0&&<> · <Counting drawn={remainingText(drawn.total??total,calorieTarget,energyUnit)} value={remainingText(total,calorieTarget,energyUnit)}/></>}</small>}
       </div>
     </div>
     {isPastDay&&count===0&&onStatusChange&&<div className="food-day-decision">
@@ -105,10 +117,10 @@ export function FoodDaySummary({
       return <div key={key} className={`food-day-nutrient ${key}`}>
         <dt>{label}</dt>
         <dd>
-          <span className="food-day-value">{number(value)}{target==null&&' g'}</span>
+          <span className="food-day-value"><Counting drawn={number(drawn[key])} value={number(value)}/>{target==null&&' g'}</span>
           {target!=null&&<small className="food-day-target">/ {number(target)} g</small>}
         </dd>
-        {remaining&&<small className={`food-day-remaining${over?' is-over':''}`}>{remaining}</small>}
+        {remaining&&<small className={over?'food-day-over':'sr-only'}>{remaining}</small>}
         {target!=null&&<progress className="food-day-progress-bar" aria-label={`${label} logged against target`} value={value??0} max={Math.max(target,1)}/>}
       </div>;
     })}</dl>

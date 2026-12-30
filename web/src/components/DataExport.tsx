@@ -44,7 +44,7 @@ export function DataExport() {
       className="data-export-row"
       label="Export your data"
       description={<>
-        <span>Download a copy of every record in this account: diary entries, weigh-ins, body records, foods, and plans.</span>
+        <span>Everything in this account.</span>
         {status && !error && <span className="setting-row-status is-positive" role="status">{status}</span>}
       </>}
     >
@@ -55,7 +55,7 @@ export function DataExport() {
         onClick={() => void startDownload({ path: '/export', filename: 'nutrition-export.json', format: 'json' })}
       >
         <Download size={16} aria-hidden="true" />
-        <span>{pending && activeFormat === 'json' ? 'Preparing…' : 'Download JSON'}</span>
+        <span>{pending && activeFormat === 'json' ? 'Preparing…' : <><span className="sr-only">Download </span>JSON</>}</span>
       </Button>
       <Button
         type="button"
@@ -64,7 +64,7 @@ export function DataExport() {
         onClick={() => void startDownload({ path: '/export/csv', filename: 'nutrition-export-csv.zip', format: 'csv' })}
       >
         <Download size={16} aria-hidden="true" />
-        <span>{pending && activeFormat === 'csv' ? 'Preparing…' : 'Download CSV ZIP'}</span>
+        <span>{pending && activeFormat === 'csv' ? 'Preparing…' : <><span className="sr-only">Download </span>CSV ZIP</>}</span>
       </Button>
     </SettingRow>
     {error && <CardFeedback

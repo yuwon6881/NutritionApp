@@ -16,9 +16,10 @@ export function usePointerGesture<T extends Element>(
     dragging,geometry,cancel:reset,
     bind:{
       onPointerDown:(event:PointerEvent<T>)=>{
-        if(!enabled||event.button!==0||active.current!==null)return;
+        if(!enabled||event.button!==0||!event.isPrimary||active.current!==null)return;
+        // A pointer that is already gone cannot be captured, and its release would never arrive to end the drag.
+        try{event.currentTarget.setPointerCapture(event.pointerId);}catch{return;}
         geometry.invalidate();active.current=event.pointerId;moved.current=false;setDragging(true);
-        event.currentTarget.setPointerCapture(event.pointerId);
         position.schedule({x:event.clientX,y:event.clientY,initial:true});position.flush();
       },
       onPointerMove:(event:PointerEvent<T>)=>{

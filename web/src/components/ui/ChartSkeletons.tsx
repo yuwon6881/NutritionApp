@@ -40,8 +40,8 @@ export function SkeletonChart({height=220,kind='bars'}:{height?:number;kind?:'ba
   </div>;
 }
 
-/** The key under a chart. */
-export const SkeletonLegend=()=><p className="chart-legend" aria-hidden="true"><span><SkeletonLine width={92}/></span><span><SkeletonLine width={92}/></span></p>;
+/** The key under a chart; a spare one stands only where the readout has no room for the marks. */
+export const SkeletonLegend=({spare=false}:{spare?:boolean})=><p className={`chart-legend${spare?' is-spare':''}`} aria-hidden="true"><span><SkeletonLine width={92}/></span><span><SkeletonLine width={92}/></span></p>;
 
 /**
  * A Dashboard chart card whose code is still loading. Its title is already known, so it stands in
@@ -54,7 +54,7 @@ export function ChartCardSkeleton({title,figures=3,long=false,cells=0,kind='bars
     <SkeletonStats count={figures} long={long}/>
     <SkeletonReadout cells={cells} energy={cells>0}/>
     <SkeletonChart height={height} kind={kind}/>
-    {kind==='bars'&&<SkeletonLegend/>}
+    {cells>0&&<SkeletonLegend spare/>}
   </section>;
 }
 
@@ -70,15 +70,18 @@ export function BlockCardSkeleton({title,className='',height}:{title:string;clas
   </section>;
 }
 
+/** One weigh-in while it loads, in the row's own columns. */
+export const WeighInRowOutline=()=><div className="weigh-in-row" aria-hidden="true">
+  <p className="weigh-in-date"><strong><SkeletonLine width={48}/></strong><span><SkeletonLine width={28} height={9}/></span></p>
+  <p className="weigh-in-kg"><SkeletonLine width={62} height={16}/></p><span className="weigh-in-spot"/><p className="weigh-in-meta"><SkeletonLine width={52}/></p>
+</div>;
+
 /** The Latest weigh-ins card: its title and a week of dated rows, with the way to `more` for a longer period. */
 export function WeighInListSkeleton({rows=7,more=false}:{rows?:number;more?:boolean}){
   return <section className="panel dashboard-wide-card" aria-busy="true" aria-label="Latest weigh-ins">
     <div className="weight-history-panel">
       <div className="section-heading"><div><h2>Latest weigh-ins</h2></div></div>
-      <div className="weigh-in-outline" aria-hidden="true">{indexes(rows).map(index=><div key={index} className="weigh-in-row">
-        <p className="weigh-in-date"><strong><SkeletonLine width={48}/></strong><span><SkeletonLine width={28} height={9}/></span></p>
-        <p className="weigh-in-kg"><SkeletonLine width={62} height={16}/></p><p className="weigh-in-meta"><SkeletonLine width={52}/></p>
-      </div>)}</div>
+      <div className="weigh-in-outline" aria-hidden="true">{indexes(rows).map(index=><WeighInRowOutline key={index}/>)}</div>
       {more&&<div className="weigh-in-more" aria-hidden="true"><SkeletonBlock width={92} height={12}/><SkeletonBlock width={112} height={44} radius={12}/></div>}
     </div>
   </section>;

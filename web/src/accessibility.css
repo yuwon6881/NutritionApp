@@ -21,6 +21,8 @@
   .coaching-target-line,.coaching-goal-line,.average-line,.maintenance-line,.scale-line{stroke:CanvasText}
   .ring-pending{stroke:GrayText}
   .day-energy-swatch.logged{background:Highlight}
+  .goal-now>i,.weigh-in-spot>i,.missed-days-left>i,.compare-overlay-divider{background:CanvasText!important}
+  .compare-overlay-grip{border-color:ButtonText}
   .bar-rect,.energy-intake,.energy-surplus{fill:Highlight}
   .energy-deficit{fill:CanvasText}
   .toast-card{border:2px solid CanvasText}

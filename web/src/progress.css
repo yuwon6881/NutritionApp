@@ -25,11 +25,13 @@
 /* Legends show the mark itself next to its meaning. */
 .chart-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;list-style:none;margin:12px 0 0;padding:0;font-size:var(--text-sm);line-height:1.45;color:var(--muted-foreground)}
 .chart-legend li{display:inline-flex;align-items:center;gap:6px}
+p.chart-legend{align-items:center;gap:6px}
+/* The readout above the plot already shows each mark beside its name; only the narrowest phones leave them out of it. */
+@media(min-width:380px){.chart-legend.is-spare{display:none}}
 .legend-swatch{display:inline-block;width:10px;height:10px;border-radius:3px;flex-shrink:0}
 .legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .legend-line{display:inline-block;width:16px;height:0;border-top:2px solid;flex-shrink:0}
-.swatch-intake,.swatch-steps{background:var(--energy)}
-.swatch-steps-partial{background:var(--energy);opacity:.45}
+.swatch-intake{background:var(--energy)}
 .swatch-missing{background:var(--control-border)}
 .swatch-maintenance,.swatch-average{border-top-style:dashed;border-color:var(--ink-strong)}
 .swatch-surplus{background:var(--energy)}
@@ -67,6 +69,9 @@
 .weigh-in-more{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:12px;border-top:1px solid var(--border)}
 .weight-history-panel>.section-heading{margin-bottom:10px}
 .weight-history-panel{container:weigh-ins / inline-size}
+/* Where the weigh-in stands between the period's lightest and heaviest, so the list reads down as a line. */
+.weigh-in-spot{position:relative;height:2px;border-radius:999px;background:var(--track)}
+.weigh-in-spot>i{position:absolute;top:50%;left:calc(4px + var(--at)*(100% - 8px));width:8px;height:8px;border-radius:50%;background:var(--weight);translate:-50% -50%}
 .weigh-in-count{margin:0;font-size:var(--text-sm);color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 .weigh-in-loading{display:grid}
 .weight-history-panel .card-feedback{margin-top:12px}

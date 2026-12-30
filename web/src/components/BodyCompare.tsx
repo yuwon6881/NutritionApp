@@ -150,7 +150,7 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
 
     {(mode==='all'||mode==='photos')&&<div className="compare-photos-section">
       <div className="section-heading">
-        <div><h3>Physique comparison</h3><p>{bothPhotos&&photoLayout==='overlay'?'Move the divider':'Side-by-side view'} for the {angleLabel(angle).toLowerCase()} angle.</p></div>
+        <div><h3>Photos</h3></div>
         <SegmentedControl<PhysiqueAngle> quiet className="photo-angle-selector" label="Photo angle" value={angle} onChange={setAngle} options={angles.map(a=>({value:a,label:angleLabel(a)}))}/>
       </div>
       {bothPhotos&&<SegmentedControl<'overlay'|'side'> quiet className="compare-layout-segments" label="Photo layout" value={photoLayout} onChange={setPhotoLayout} options={[{value:'overlay',label:'Overlay'},{value:'side',label:'Side by side'}]}/>}
@@ -162,10 +162,10 @@ export function BodyCompare({records,initialPastIndex,initialPresentIndex,weight
     </div>}
 
     {(mode==='all'||mode==='measurements')&&<div className="compare-measurements-section">
-      <div className="section-heading"><div><h3>Circumference & body composition</h3><p>Change from {readableDate(pastRecord.date)} to {readableDate(presentRecord.date)}.</p></div></div>
+      <div className="section-heading"><div><h3>Measurements</h3></div></div>
       {groups.length>0||known('bodyFatPercent')?<div className="compare-table-wrap">
         <table className="compare-table">
-          <thead><tr><th scope="col">Measurement</th><th scope="col">Past ({readableDate(pastRecord.date)})</th><th scope="col">Present ({readableDate(presentRecord.date)})</th><th scope="col">Change</th></tr></thead>
+          <thead><tr><th scope="col">Measurement</th><th scope="col">{readableDate(pastRecord.date)}</th><th scope="col">{readableDate(presentRecord.date)}</th><th scope="col">Change</th></tr></thead>
           <tbody>
             {groups.map(([group,keys])=><Fragment key={group}>
               <tr className="compare-table-group-header"><th colSpan={4} scope="colgroup">{group}</th></tr>

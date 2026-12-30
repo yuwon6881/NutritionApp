@@ -12,6 +12,12 @@
 
 .day-energy-preview { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
 .day-energy-preview-figures { flex: 1; min-width: 0; }
+/* Quick add: the day's bar under the number being typed. What is already logged is the quieter part. */
+.day-energy-line { display: flex; align-items: center; gap: 12px; margin: -4px 0 18px; color: var(--muted-foreground); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.day-energy-line .is-over { color: var(--ink-strong); font-weight: 650; }
+.day-energy-bar { display: flex; flex: 1; height: 6px; overflow: hidden; border-radius: 999px; background: var(--track); }
+.day-energy-bar > i { width: calc(var(--share) * 100%); background: color-mix(in srgb, var(--energy) 45%, var(--track)); transition: width var(--motion-layout) var(--motion-ease); }
+.day-energy-bar > .adding { background: var(--energy); }
 .day-energy-preview-heading { margin: 0 0 6px; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; }
 .day-energy-preview-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
 .day-energy-preview-total strong { color: var(--ink-strong); font-size: var(--text-xl); font-weight: var(--bold-row); letter-spacing: -.03em; white-space: nowrap; }

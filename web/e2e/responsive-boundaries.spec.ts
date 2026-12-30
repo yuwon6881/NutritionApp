@@ -129,7 +129,7 @@ for(const [width,theme] of BOUNDARY_MATRIX){
     await assertMobileNavFit(page);
     await captureBoundary(page,`${theme}-${width}-Coach-Plan`);
 
-    await page.getByRole('button',{name:'Targets',exact:true}).click();
+    await page.getByRole('button',{name:'Back to Targets',exact:true}).click();
     await page.getByRole('button',{name:'History',exact:true}).click();
     const historyHeading=page.getByRole('heading',{name:'Goal history',exact:true});
     await expect(historyHeading).toBeVisible();

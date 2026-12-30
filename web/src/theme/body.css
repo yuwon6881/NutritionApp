@@ -5,6 +5,9 @@
    1. SHARED FOUNDATIONS, PILLS, FRAMES & EMPTY SLOTS
    ========================================================================== */
 .photo-view-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.record-actions { display: flex; flex: none; gap: 8px; }
+/* A photo set's two actions sit on its date's line, their marks in line with the photos' edge. */
+.photo-gallery-row-heading .record-actions { margin-inline-end: -12px; }
 
 /* Sentence-case typography for labels, table headers, tags, and chips */
 .compare-table thead th, .compare-table-group-header th, .compare-photo-card-head .tag, .compare-overlay-tag-past, .compare-overlay-tag-present, .body-measurement-group h4, .body-weight-context h4, .photo-gallery-row-heading h3, .photo-slot-empty strong, .photo-slot-empty span, .compare-days-badge, .compare-pill {
@@ -120,6 +123,10 @@
   .body-history-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; }
 }
 @media (max-width: 1023px) { .body-history-photos { display: none; } }
+/* Side by side the figures read as columns, so the first row's names head them all. */
+@media (min-width: 1024px) {
+  .body-history-row:not(:first-of-type, .body-skeleton-row) .body-history-figure > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 /* Phones put the figures under the date and Edit on the date's line, so both have the row's width. */
 @media (max-width: 639px) {
   .body-history-row { grid-template-areas: "photo text"; grid-template-columns: 56px minmax(0, 1fr); align-items: start; gap: 14px; }
@@ -143,6 +150,12 @@
   .body-photo-frame { width: min(100%, calc(min(52vh, 420px) * 3 / 4)) !important; }
 }
 .photo-angle-selector { margin: 0 auto 16px; }
+/* The views to choose from stand on the Photos line at every width. */
+.compare-photos-section > .section-heading { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.compare-photos-section > .section-heading > div:first-child { width: auto; }
+.compare-photos-section > .section-heading h3 { margin: 0; }
+.compare-photos-section .photo-angle-selector { margin: 0; }
+.compare-measurements-section > .section-heading { margin-bottom: 0; }
 .segmented-control.compare-layout-segments { margin: 0 0 12px; }
 .body-measurement-summary { display: grid; gap: 14px; background: var(--muted); border-radius: 22px; padding: 22px 24px; border: 1px solid transparent; }
 :root[data-theme=dark] .body-measurement-summary { background: var(--raised); border-color: var(--border); }
@@ -218,7 +231,7 @@
   border-radius: 18px !important; overflow: hidden; position: relative;
   width: 100%; max-width: 520px; margin: 0 auto; aspect-ratio: 3 / 4;
   background: var(--muted);
-  touch-action: pan-y; cursor: ew-resize;
+  touch-action: pan-y; cursor: ew-resize; container-type: inline-size;
 }
 .compare-overlay-frame > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain !important; }
 @media (max-width: 639px) {
@@ -230,8 +243,16 @@
 .compare-overlay-divider {
   position: absolute; top: 0; bottom: 0; left: var(--split, 50%); width: 2px;
   background: var(--card) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink-strong) 25%, transparent) !important;
-  transform: translateX(-50%); pointer-events: none; z-index: 2;
+  transform: translateX(-50%); z-index: 2;
 }
+.compare-overlay-divider:focus-visible { outline: none; }
+/* The grip follows the divider but stays whole, with its focus ring, when the divider reaches an edge of the photo. */
+.compare-overlay-grip {
+  position: absolute; top: 50%; left: calc(50% + clamp(28px, var(--at) * 1cqw, 100cqw - 28px) - var(--at) * 1cqw);
+  display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--border); border-radius: 50%;
+  background: var(--card); color: var(--ink-strong); box-shadow: var(--shadow-raised); translate: -50% -50%;
+}
+.compare-overlay-divider:focus-visible .compare-overlay-grip { outline: 2px solid var(--ring); outline-offset: 3px; }
 .compare-overlay-tag-past, .compare-overlay-tag-present {
   position: absolute; top: 12px !important; bottom: auto !important; z-index: 3; padding: 4px 12px !important;
   font-size: var(--text-sm) !important; font-weight: var(--bold-row) !important; border-radius: 999px !important;
@@ -370,38 +391,42 @@
 
 /* The Body page: what is measured now beside the photos on file, each with its way to the rest at the foot. */
 .body-summary { display: flex; flex-direction: column; }
-.body-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; margin: 4px 0 0; }
+/* Three across, or fewer with large text so no figure runs into the next. */
+.body-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(4rem, (100% - 48px) / 3), 1fr)); gap: 16px 24px; margin: 4px 0 0; }
 .body-figure { display: grid; grid-template-rows: auto auto auto 1fr; min-width: 0; }
 .body-figure dt { grid-row: 2; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; line-height: 1.4; }
 .body-figure dd { margin: 0; color: var(--ink-strong); }
 .body-figure dd strong { font-size: var(--text-2xl); font-weight: var(--bold-lead); letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .body-figure .body-figure-change { font-size: var(--text-sm); font-weight: 650; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.body-figure-change > span { color: var(--muted-foreground); font-weight: 500; }
+.body-figure-change > span:not(.sr-only) { color: var(--muted-foreground); font-weight: 500; }
 .body-figure-line { margin-top: 12px !important; }
 .body-figure-line .sparkline { height: 44px; }
-.body-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 20px 0 0; padding-top: 10px; border-top: 1px solid var(--border); }
-.body-more > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; }
+/* Two columns, or one when half the card is too narrow for a row at the text size in use. */
+.body-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14rem, (100% - 32px) / 2)), 1fr)); gap: 0 32px; margin: 20px 0 0; padding-top: 10px; border-top: 1px solid var(--border); }
+.body-more > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding: 8px 0; }
 .body-more dt { color: var(--foreground); font-size: var(--text-md); }
-.body-more dd { margin: 0; white-space: nowrap; font-size: var(--text-md); font-variant-numeric: tabular-nums; }
-.body-more dd small { margin-inline-end: 10px; font-size: var(--text-sm); }
+.body-more dd { margin: 0 0 0 auto; text-align: end; font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+.body-more dd small, .body-more-value { white-space: nowrap; }
+.body-more dd small { margin-inline-end: 6px; font-size: var(--text-sm); }
+.body-more dd small > span { color: var(--muted-foreground); font-weight: 500; }
 /* Room for three digits and a decimal, so every change stands in one column whatever the figure beside it. */
 .body-more dd strong { display: inline-block; min-width: 3.1em; font-weight: var(--bold-row); text-align: end; }
 .body-more .unit { font-size: var(--text-sm); }
 .body-summary-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 0; text-align: start; }
 .body-summary > .dashboard-card-head > .button { margin-inline-end: -10px; }
 .body-summary-foot p { min-width: 0; margin: 0; font-size: var(--text-sm); }
+.body-summary-foot p > svg { margin-inline: 6px; vertical-align: -2px; }
 .body-photos-latest { margin: 0 0 4px; font-size: var(--text-md); }
 .body-photos-latest strong { margin-inline-start: 2px; }
-.body-views { display: grid; margin: 0; padding: 0; list-style: none; }
-.body-views li { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--muted-foreground); font-size: var(--text-base); font-weight: 600; }
-.body-views li + li { border-top: 1px solid var(--border); }
-.body-views small { margin-inline-start: auto; font-size: var(--text-sm); }
+/* The three views side by side, as the gallery lays them out: a filled frame is a photo on file, a dashed one is still to take. */
+.body-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.body-views li { display: grid; gap: 8px; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 600; text-align: center; }
 .body-views li[data-known] { color: var(--ink-strong); }
-.body-view-mark { display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px dashed var(--border); border-radius: 50%; }
+.body-view-mark { display: grid; place-items: center; height: 72px; border: 1.5px dashed var(--border); border-radius: 14px; }
 .body-views li[data-known] .body-view-mark { border-color: transparent; background: var(--primary-tint); color: var(--primary-ink); }
 @media (max-width: 639px) {
   .body-figures { gap: 14px; }
-  .body-figure-change > span { display: block; }
+  .body-figure-change > span:not(.sr-only) { display: block; }
   .body-more { grid-template-columns: minmax(0, 1fr); margin-top: 16px; padding-top: 6px; }
 }
 

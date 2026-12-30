@@ -230,7 +230,7 @@ test('photo gallery paginates sets and saves revisioned photo edits and removal'
   await page.getByRole('button',{name:'View photo set from Sep 1, 2026'}).click();
   await expect(setNavigation).toContainText('Sep 1, 2026');
   await page.getByRole('button',{name:'Back to Gallery',exact:true}).click();
-  await page.getByRole('button',{name:'Edit',exact:true}).first().click();
+  await page.getByRole('button',{name:/^Edit photo set from /}).first().click();
   const editor=page.getByRole('dialog',{name:'Edit photo set'});
   await editor.getByRole('button',{name:'Remove view',exact:true}).first().click();
   await expect(editor.getByText('Will be removed on save.')).toBeVisible();
@@ -249,7 +249,7 @@ test('photo gallery paginates sets and saves revisioned photo edits and removal'
   await expect(page.locator('.photo-gallery-row').first().getByText('Not uploaded',{exact:true})).toHaveCount(2);
   await expect(page.getByRole('heading',{name:'Sep 11, 2026',exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Sep 1, 2026',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Edit',exact:true}).first().click();
+  await page.getByRole('button',{name:/^Edit photo set from /}).first().click();
   await editor.getByRole('button',{name:'Delete photo set'}).click();
   const deleteDialog=page.getByRole('dialog',{name:'Delete photo set?'});
   await expect(deleteDialog.getByText(/keep the measurements/)).toBeVisible();

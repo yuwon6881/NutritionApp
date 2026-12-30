@@ -21,7 +21,12 @@ describe('PlanDetails',()=>{
   });
 
   it('breaks a line between two facts, never inside one',()=>{
-    expect(render()).toContain('<span class="fact">0.4 kg a week ·</span> <span class="fact">0.5% of body weight</span>');
+    expect(render()).toContain('<span class="fact">80 kg ·</span> <span class="fact">178 cm ·</span> <span class="fact">30 yrs</span>');
+  });
+
+  it('gives the pace as weight a week, and as a share only while no weight is known',()=>{
+    expect(render()).toContain('0.4 kg a week');
+    expect(render()).not.toContain('of body weight');
   });
 
   it('states the target weight and an even week in words',()=>{

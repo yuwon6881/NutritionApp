@@ -11,6 +11,7 @@
 .energy-stats>div:first-child dd{font-size:var(--text-2xl);font-weight:var(--bold-lead);letter-spacing:-.03em;line-height:1.25}
 .energy-stats .unit{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:500;letter-spacing:0}
 .energy-stats .is-surplus dd{color:var(--energy)}
+.energy-stats .legend-line{margin-inline-start:6px;vertical-align:middle}
 @media(max-width:639px){
   .energy-stats{gap:6px 18px}
   .energy-stats dt,.energy-stats small,.energy-stats .unit{font-size:var(--text-xs)}

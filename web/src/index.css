@@ -96,7 +96,6 @@ html{overflow-x:clip;scrollbar-gutter:stable;max-width:100%}body{max-width:100%;
 @media(max-width:639px){.main-content{padding:0 16px calc(96px + env(safe-area-inset-bottom))}.topbar{min-height:64px;margin-bottom:26px}.topbar>span{font-size:var(--text-xs);letter-spacing:.09em}.topbar .button{padding:8px;font-size:var(--text-xs);min-height:44px}.page-heading{align-items:flex-start;flex-direction:column;gap:18px}.page-heading .field{width:100%;max-width:210px}.page-heading h1{font-size:var(--text-page)}.page-heading p{font-size:var(--text-sm)}.eyebrow{font-size:var(--text-xs)!important}.panel{padding:20px;border-radius:var(--radius);margin-bottom:18px}.section-heading{align-items:flex-start;gap:12px}.section-heading:has(.actions),.section-heading:has(.chart-view-toggle),.section-heading:not(.coach-plan-heading):has(>.button){flex-direction:column;align-items:stretch;gap:14px}.section-heading .actions{width:100%;display:flex;gap:8px}.section-heading .actions>.button{flex:1 1 0;min-width:0;min-height:44px;font-size:var(--text-sm);padding:10px 8px;justify-content:center;text-align:center;flex-shrink:0}.section-heading:not(.coach-plan-heading)>.button{width:100%;padding:10px 12px;white-space:nowrap;font-size:var(--text-sm);min-height:44px;justify-content:center;text-align:center;flex-shrink:0}.section-heading h2{font-size:var(--text-xl)}.form-grid{grid-template-columns:1fr;gap:0 12px}.field>span{font-size:var(--text-md)}.checks label,.check-row{font-size:var(--text-sm)}.notice{font-size:var(--text-sm);padding:14px}.step-actions{display:flex;gap:10px;align-items:stretch;width:100%}.step-actions>.button{flex:1 1 0;min-width:0;min-height:44px;padding:10px 8px;font-size:var(--text-sm);justify-content:center;text-align:center}}
 .section-heading.coach-plan-heading{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
 .section-heading.coach-plan-heading h2{margin:0}
-.section-heading.coach-plan-heading>.button{width:auto;padding:8px 14px;gap:6px;flex-shrink:0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 .physique{margin-top:24px}.photo-preview{display:block;max-width:220px;max-height:300px;border-radius:12px;margin:12px 0}
 
@@ -285,6 +284,7 @@ summary{cursor:pointer}
 /* Application motion foundation. Values describe intent, not artificial waits. */
 :root{--motion-control:120ms;--motion-exit:180ms;--motion-panel:240ms;--motion-layout:300ms;--motion-sheet:340ms;--motion-sheet-ease:cubic-bezier(.32,.72,0,1);--motion-ease:cubic-bezier(.2,.8,.2,1)}
 .motion-scene,.motion-panel{min-width:0}
+::view-transition-old(root),::view-transition-new(root){animation-duration:var(--motion-layout)}
 .selection-indicator{position:relative;isolation:isolate}
 .selection-indicator-marker{position:absolute;z-index:0;top:0;left:0;pointer-events:none;border:0;border-radius:999px;background:transparent;transition:transform var(--motion-layout) var(--motion-ease),width var(--motion-layout) var(--motion-ease),opacity var(--motion-control) ease}
 .selection-indicator>[data-selection-key]{position:relative;z-index:1;background:transparent;border-color:transparent;transition:color var(--motion-control) ease,background var(--motion-control) ease,transform var(--motion-control) ease}
@@ -899,16 +899,12 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
   .body-field-grid{grid-template-columns:1fr;gap:10px}
   .body-context-switches{flex-direction:column;gap:8px}
   .body-viewer-layout{grid-template-columns:1fr}.body-viewer-photo-column{order:0}.body-measurement-summary{order:1}
-  .physique-hub-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .physique-hub-actions>.button{width:100%;justify-content:center}
   .compare-swap-col{display:flex;align-items:center;justify-content:center;width:100%}
   .compare-swap-btn{width:100%;max-width:240px;min-height:44px;justify-content:center;gap:8px}
   .compare-swap-label{display:inline}
   .compare-photos-grid{grid-template-columns:1fr;gap:16px}
 }
 
-/* Body & Physique Hub */
-.physique-hub-actions{display:flex;gap:10px;align-items:center}
 
 /* Side-by-side Body Compare */
 .body-compare-panel{max-width:1080px;margin-inline:auto}
@@ -1018,7 +1014,7 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 /* Settings page: account summary, jump links on expanded widths, and grouped sections of label/control rows. */
 .settings-page{padding-bottom:clamp(120px,24vh,240px)}
 .setting-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;min-width:0;padding:18px 0;border-bottom:1px solid var(--border)}
-.data-export-row{grid-template-columns:minmax(0,1fr)}
+.data-export-row .button{flex:1 1 6.5rem;white-space:nowrap}
 .setting-row:last-child{border-bottom:0}
 .setting-row-text{display:grid;gap:4px;min-width:0}
 .setting-row-label{font-size:var(--text-md);font-weight:600;line-height:1.4;color:var(--ink-strong)}
@@ -1052,6 +1048,9 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .integration-card-title{min-width:0}
 .integration-card-title h3{margin:0;font-size:var(--text-body);line-height:1.4}
 .integration-card-title p{margin:3px 0 0;font-size:var(--text-sm);line-height:1.5;color:var(--muted-foreground)}
+.data-flow{display:flex;flex-wrap:wrap;gap:2px 14px}
+.data-flow>span{display:inline-flex;align-items:center;gap:5px}
+.data-flow svg{flex:none;color:var(--primary-ink)}
 .status-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--muted);color:var(--muted-foreground);font-size:var(--text-xs);font-weight:600;white-space:nowrap}
 .status-badge.success{background:color-mix(in srgb,var(--success) 12%,var(--card));border-color:color-mix(in srgb,var(--success) 32%,var(--border));color:var(--success)}
 .status-badge.warning{background:color-mix(in srgb,var(--carbs) 12%,var(--card));border-color:color-mix(in srgb,var(--carbs) 32%,var(--border));color:var(--carbs)}

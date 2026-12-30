@@ -373,7 +373,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
       <ConnectionFeedback message={store.error} drain={store.drain} refresh={store.refresh}/>
       {store.state&&<ConflictReview key={store.state.id} store={store}/>}
       {store.state&&authReady&&!needsProfile&&<FoodScanInbox key={user} accountId={user} zone={store.state.profile?.timeZone} energyUnit={unitsFor(store.state.settings).energy} show={page==='today'||page==='food'} onOpen={(date,step)=>openFood(date,undefined,step==='scan'?'ai':'search',null,undefined,undefined,step)}/>}
-      {!store.state?<OpeningDiary page={outline} online={online} onSignOut={()=>void onLogout()}/>:<Suspense fallback={<PageSkeleton page={needsProfile?'coach':outline} label="Opening this page…"/>}><MotionScene sceneKey={needsProfile?'coach':page}>
+      {!store.state?<OpeningDiary page={outline} online={online} onSignOut={()=>void onLogout()}/>:<Suspense fallback={<PageSkeleton page={needsProfile?'coach':outline} label="Opening this page…"/>}><MotionScene sceneKey={needsProfile?'coach':page} depth={behindTile?1:0}>
         {pageContent}
       </MotionScene></Suspense>}
       {store.state&&<>

@@ -1,6 +1,7 @@
 /* Settings: a menu of sections. From 1024 px the open one sits beside it; below that each is its own page. */
 .settings-shell { display: grid; gap: 28px; }
-.settings-sections { min-width: 0; animation: logFoodRise var(--motion-panel) var(--motion-ease) both; }
+.settings-sections { min-width: 0; }
+@media (min-width: 1024px) { .settings-sections { animation: logFoodRise var(--motion-panel) var(--motion-ease) backwards; } }
 .settings-section { min-width: 0; }
 .settings-section-header { margin: 0 0 16px; }
 .settings-section-header :is(h1, h2) { margin: 0; outline: none; }

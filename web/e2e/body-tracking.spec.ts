@@ -47,7 +47,7 @@ test('compare pickers step one record at a time and keep one Back button',async(
   await expect(page.getByRole('button',{name:'Back',exact:true})).toHaveCount(1);
   await expect(page.getByRole('button',{name:'Older past record',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'Newer past record',exact:true}).click();
-  await expect(page.getByText('Change from Aug 15, 2026 to Sep 26, 2026.',{exact:true})).toBeVisible();
+  for(const date of ['Aug 15, 2026','Sep 26, 2026'])await expect(page.getByRole('columnheader',{name:date,exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Newer present record',exact:true})).toBeDisabled();
   for(const width of [390,768,1440]){
     await page.setViewportSize({width,height:900});
@@ -82,7 +82,7 @@ test('oldest record opens a comparison with a distinct newer record',async({page
   await page.getByRole('button',{name:'Open history',exact:true}).click();
   await page.getByRole('button',{name:/^Jul 20, 2026/}).click();
   await page.getByRole('button',{name:'Compare',exact:true}).click();
-  await expect(page.getByText('Change from Jul 20, 2026 to Sep 26, 2026.',{exact:true})).toBeVisible();
+  for(const date of ['Jul 20, 2026','Sep 26, 2026'])await expect(page.getByRole('columnheader',{name:date,exact:true})).toBeVisible();
 });
 
 test('body fat is one number the person types',async({page})=>{

@@ -29,7 +29,7 @@ export function PersonalApiTokenCard() {
         <span className="integration-logo" aria-hidden="true"><KeyRound size={20} /></span>
         <div className="integration-card-title">
           <h3 id="personal-api-tokens-title">Personal API tokens</h3>
-          <p>Let your own AI agent read your diary and nutrition progress. Tokens are read-only.</p>
+          <p>Read-only access for your own AI agent.</p>
         </div>
       </header>
       {loadFailed && <CardFeedback message="Could not open token management. Check your connection and try again." action={{ label: 'Try again', onClick: () => void openManager() }} />}

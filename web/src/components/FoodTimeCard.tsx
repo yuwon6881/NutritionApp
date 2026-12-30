@@ -49,6 +49,7 @@ export const FoodTimeCard=memo(function FoodTimeCard({
   const showCheckbox=isSelecting||checkboxLeaving||selectionHeld;
   return <article
       className={`panel food-time-card ${isMoved?'food-time-card-moved':''} ${isAdded?'food-time-card-added':''} ${isSelected?'food-time-card-selected':''} ${showCheckbox?'food-time-card-selecting':''} ${checkboxLeaving?'food-time-card-leaving':''}`.trim()}
+      data-entry-id={entry.id}
       data-selected={isSelected?true:undefined}
       tabIndex={editable?0:undefined}
       aria-label={editable?`Edit ${entry.name}`:undefined}

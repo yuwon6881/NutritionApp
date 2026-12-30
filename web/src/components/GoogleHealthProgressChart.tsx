@@ -10,7 +10,7 @@ import {BAR_AXIS_WIDTH, BarChartFrame, BarChartNav, SelectedSlot} from './ui/Bar
 import {useBarViewport, useRevealBar} from './ui/useBarViewport';
 import {useChartScrub} from './ui/useChartScrub';
 import {SkeletonRegion} from './ui/Skeleton';
-import {SkeletonChart,SkeletonLegend,SkeletonReadout,SkeletonStats} from './ui/ChartSkeletons';
+import {SkeletonChart,SkeletonReadout,SkeletonStats} from './ui/ChartSkeletons';
 import {ChartStats} from './ChartStats';
 import {SingleReadout} from './ChartReadout';
 
@@ -79,7 +79,7 @@ export function GoogleHealthProgressChart({
   return (
     <div className="google-health-progress-section">
       {known.length > 0 && <ChartStats items={[
-        {label: 'Daily average', value: number(average), unit: 'steps', note: known.length < completedDays.length ? `${known.length} of ${completedDays.length} days recorded` : undefined},
+        {label: 'Daily average', value: number(average), unit: 'steps', mark: 'swatch-average', note: known.length < completedDays.length ? `${known.length} of ${completedDays.length} days recorded` : undefined},
         {label: 'Last 7 days', value: number(calculateKnownDayAverage(recent))},
         {label: 'Highest day', value: number(Math.max(...known))},
       ]}/>}
@@ -89,7 +89,6 @@ export function GoogleHealthProgressChart({
           <SkeletonStats long/>
           <SkeletonReadout/>
           <SkeletonChart height={HEIGHT}/>
-          <SkeletonLegend/>
         </SkeletonRegion>
       ) : !hasRenderableHistory ? (
         <EmptyState plot="bars" title={freshness === 'unavailable' ? 'Not available right now' : 'No steps yet'} description={freshness === 'unavailable' ? 'Try again in a moment.' : 'They appear after the next sync.'}/>
@@ -121,12 +120,7 @@ export function GoogleHealthProgressChart({
             })}
             {average !== null && <line className="average-line" x1={0} x2={contentWidth} y1={y(average)} y2={y(average)}/>}
           </BarChartFrame>
-          <ul className="chart-legend" aria-label="Step chart key">
-            {known.length > 0 && <li><span className="legend-swatch swatch-steps" aria-hidden="true"/>Recorded steps</li>}
-            {days.some(d => d.date === todayDate && d.count != null) && <li><span className="legend-swatch swatch-steps-partial" aria-hidden="true"/>Today so far</li>}
-            {average !== null && <li><span className="legend-line swatch-average" aria-hidden="true"/>Average</li>}
-            {days.some(d => d.count == null) && <li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Not recorded</li>}
-          </ul>
+
         </div>
       )}
 

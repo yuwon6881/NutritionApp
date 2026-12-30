@@ -34,8 +34,8 @@ test.describe('quality of life workflows', () => {
     await foodDialog.getByRole('button', { name: 'Quick add', exact: true }).click();
 
     await foodDialog.getByLabel(/Calories/).fill('420');
-    await foodDialog.getByLabel('Label (optional)').fill('Afternoon shake');
-    await foodDialog.getByRole('button', { name: /Macros \(optional\)/ }).click();
+    await foodDialog.getByLabel('Name',{exact:true}).fill('Afternoon shake');
+    await foodDialog.getByRole('button', { name: 'Macros', exact: true }).click();
     await foodDialog.getByLabel('Protein (g)').fill('30');
     await foodDialog.getByLabel('Carbs (g)').fill('18');
     await foodDialog.getByLabel('Fat (g)').fill('6');
@@ -152,7 +152,7 @@ test.describe('quality of life workflows', () => {
     await openProposal();
     let dialog = page.getByRole('dialog');
     await expect(dialog.getByLabel(/Calories/)).toHaveValue('180');
-    await expect(dialog.getByLabel('Label (optional)')).toHaveValue('Protein latte');
+    await expect(dialog.getByLabel('Name',{exact:true})).toHaveValue('Protein latte');
     await expect(dialog.getByLabel('Protein (g)')).toHaveValue('20');
     await dialog.getByRole('button', { name: 'Close' }).click();
     // An Ask AI draft is unsaved work: closing asks before it is dropped.

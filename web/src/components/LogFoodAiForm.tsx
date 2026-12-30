@@ -264,7 +264,7 @@ export function LogFoodAiForm({
       </div>
 
       <div className="ai-stage-side">
-        {mode === 'description' && !pending && !activeError && <p className="ai-tip">Amounts, sauces and drinks make the estimate closer.</p>}
+
         {photoMode && (photo || description.trim()) && detailsOpen && (!pending || description.trim()) && (
           <div className={busy ? 'ai-details-field is-sent' : 'ai-details-field'}>
             <TextArea

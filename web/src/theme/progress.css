@@ -230,7 +230,15 @@
 .weigh-in-kg { grid-area: 1 / 2; margin: 0; color: var(--ink-strong); font-size: var(--text-body); line-height: 1.3; white-space: nowrap; }
 .weigh-in-kg .unit { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; }
 .weigh-in-source { margin-inline-start: 4px; vertical-align: middle; }
+.weigh-in-spot { display: none; }
 .weigh-in-meta { grid-area: 2 / 2; display: flex; flex-wrap: wrap; height: 1.4em; margin: 0; overflow: hidden; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; line-height: 1.4; white-space: nowrap; }
 /* A note with no room for a word or two of it drops out of the line whole; the row's menu still names it. */
 .weigh-in-context { flex: 1 1 4.5em; min-width: 0; max-width: max-content; overflow: hidden; text-overflow: ellipsis; }
 .weigh-in-actions { grid-area: 1 / 3 / span 2; align-self: center; }
+/* Where the row has room, each weigh-in's place in the period stands beside it; every weight takes one width, so the places line up. */
+@container weigh-ins (min-width: 17.5rem) {
+  .weigh-in-row { grid-template-columns: 4.25rem 5.5rem minmax(0, 1fr) auto; }
+  .weigh-in-spot { display: block; grid-area: 1 / 3; align-self: center; }
+  .weigh-in-meta { grid-column: 2 / span 2; }
+  .weigh-in-actions { grid-column: 4; }
+}

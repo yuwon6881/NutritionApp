@@ -86,9 +86,8 @@ export function FoodDaySummarySkeleton({title}:{title?:string}){
     </div>
     <SkeletonBlock height={10} radius={999} className="food-day-skeleton-bar"/>
     <div className="food-day-nutrients">{MACRO_TILES.map(macro=><div key={macro} className={`food-day-nutrient ${macro}`}>
-      <SkeletonBlock width="52%" height={13}/>
-      <SkeletonBlock width="74%" height={22}/>
-      <SkeletonBlock width="46%" height={12}/>
+      <SkeletonBlock width={44} height={13}/>
+      <SkeletonBlock width={68} height={20}/>
       <SkeletonBlock height={5} radius={999}/>
     </div>)}</div>
   </section>;

@@ -2,14 +2,14 @@ import {Form} from './ui/Form';
 import {useEffect,useState,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {CoachResult,Weight} from '../types';
-import {shortDate,today} from '../lib/format';
+import {today} from '../lib/format';
 import {Button} from './ui/Button';
 import {Field} from './ui/Field';
 import {UnusualWeighInNote} from './UnusualWeighInNote';
 import {DatePicker} from './ui/DatePicker';
 import {Modal} from './ui/Modal';
-import {displayWeight,parseWeight,unitsFor,weightLabel} from '../lib/units';
-import {previousWeighIn,savedWeighIn,weightEntryDirty,weightEntryValues} from '../lib/weightEntry';
+import {parseWeight,unitsFor,weightLabel} from '../lib/units';
+import {previousWeighIn,savedWeighIn,weighInHint,weightEntryDirty,weightEntryValues} from '../lib/weightEntry';
 import {trendOutcome,unusualWeighIn} from '../lib/weightSignal';
 import {previousDayUnlogged,recentIntake} from '../lib/weighInEvidence';
 import {targetsForDate} from '../lib/dailyTargets';
@@ -99,7 +99,7 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
       <div className="weight-entry-grid">
         <div className="weight-entry-group">
           <Field id="weight-entry-kg" name="kg" enterKeyHint="done" label={`Weight (${weightLabel(units.weight)})`} type="number" min={bounds.min} max={bounds.max} step="0.01" required
-            hint={previous?`Last: ${displayWeight(previous.kg,units.weight)} ${weightLabel(units.weight)}, ${shortDate(previous.date)}`:undefined}
+            hint={weighInHint(values.kg,previous,units.weight)}
             value={values.kg} onChange={event=>setValues(previous=>({...previous,kg:event.target.value,context:''}))}/>
         </div>
         <DatePicker id="weight-entry-date" name="date" min="2000-01-01" label="Weigh-in date" value={values.date} max={current} required

@@ -5,14 +5,18 @@
 .auth-header .brand { gap: 10px; color: var(--ink-strong); font-size: var(--text-3xl); font-weight: 760; letter-spacing: -.035em; }
 .auth-card.panel { margin: 0; padding: 36px; border: 1px solid var(--border); border-radius: 28px; background: var(--card); box-shadow: none; }
 .auth-card h1 { margin: 0 0 8px; color: var(--ink-strong); font-size: var(--text-3xl); font-weight: var(--bold-lead); letter-spacing: -.035em; line-height: 1.15; }
-.auth-description { margin: 0; color: var(--muted-foreground); font-size: var(--text-base); line-height: 1.5; }
-.auth-features { display: grid; margin: 20px 0 24px; padding: 0; list-style: none; }
-.auth-features li { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border); }
-.auth-features li:first-child { border-top: 0; }
-.auth-features svg { flex: none; color: var(--primary-ink); }
-.auth-features li > div { display: grid; gap: 1px; min-width: 0; }
-.auth-features strong { color: var(--ink-strong); font-size: var(--text-base); font-weight: 660; }
-.auth-features span { color: var(--muted-foreground); font-size: var(--text-sm); }
+.auth-preview { display: block; width: 100%; margin: 28px 0 32px; fill: none; stroke-linecap: round; stroke-width: 8; }
+.auth-preview .track { stroke: var(--track); }
+.auth-preview circle { stroke-width: 12; }
+/* Each mark is as long as its share of 100, and draws itself in once. */
+.auth-preview :is(.ring, .protein, .carbs, .fat, .trend) { stroke-dasharray: var(--share) 100; animation: auth-draw 700ms var(--motion-ease) backwards; }
+.auth-preview .ring { --share: 72; stroke: var(--primary); transform: rotate(-90deg); transform-origin: 52px 52px; }
+.auth-preview .protein { --share: 78; stroke: var(--protein-fill); }
+.auth-preview .carbs { --share: 52; stroke: var(--carbs-fill); }
+.auth-preview .fat { --share: 64; stroke: var(--fat-fill); }
+.auth-preview .trend { --share: 100; stroke: var(--weight); stroke-width: 3; }
+.auth-preview .now { fill: var(--weight); stroke: none; }
+@keyframes auth-draw { from { stroke-dasharray: 0 100; } }
 .auth-card .card-feedback { margin: 0 0 20px; }
 .auth-submit.button { width: 100%; height: auto; min-height: 52px; gap: 10px; justify-content: center; font-size: var(--text-base); font-weight: var(--bold-row); }
 .auth-registration { margin: 16px 0 0; color: var(--muted-foreground); font-size: var(--text-sm); text-align: center; text-wrap: balance; }
@@ -27,7 +31,7 @@
 @media (max-height: 640px) {
   .auth-page { place-items: start center; padding-block: 20px; }
   .auth-header { margin-bottom: 16px; }
-  .auth-features { display: none; }
-  .auth-description { margin-bottom: 20px; }
+  .auth-preview { display: none; }
+  .auth-card h1 { margin-bottom: 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .auth-shell > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .auth-shell > *, .auth-preview * { animation: none !important; } }

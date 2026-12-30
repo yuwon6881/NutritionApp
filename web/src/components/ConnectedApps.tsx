@@ -5,6 +5,7 @@ import type {NutritionStore} from '../useNutritionStore';
 import {Button} from './ui/Button';
 import {Modal} from './ui/Modal';
 import {CardFeedback} from './ui/CardFeedback';
+import {DataFlow} from './DataFlow';
 import {SkeletonRegion,SkeletonSettingRows} from './ui/Skeleton';
 import {forgetConnectionReturn, rememberConnectionReturn} from '../lib/settingsSections';
 import {activeTheme} from '../lib/theme';
@@ -91,14 +92,11 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
     }
   };
 
-  const formatTimestamp = (iso: string | null) => {
+  const formatDay = (iso: string | null) => {
     if (!iso) return 'Never';
     try {
       const d = new Date(iso);
-      return d.toLocaleString(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      });
+      return d.toLocaleDateString(undefined, {dateStyle: 'medium'});
     } catch {
       return iso;
     }
@@ -127,7 +125,7 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
               <span>{statusLabel}</span>
             </span>}
           </div>
-          <p>Training sessions beside your diary, read-only.</p>
+          <DataFlow reads="Training sessions"/>
         </div>
       </header>
 
@@ -192,7 +190,7 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
             {grant.grantedAt&&<dl className="integration-meta">
               <div>
                 <dt><Clock size={14} aria-hidden="true" /><span>Connected since</span></dt>
-                <dd><time dateTime={grant.grantedAt}>{formatTimestamp(grant.grantedAt)}</time></dd>
+                <dd><time dateTime={grant.grantedAt}>{formatDay(grant.grantedAt)}</time></dd>
               </div>
             </dl>}
 

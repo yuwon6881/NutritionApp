@@ -1,9 +1,27 @@
 import {describe,expect,it} from 'vitest';
 import type {Weight} from '../types';
-import {previousWeighIn,savedWeighIn,weightEntryDirty,weightEntryValues} from './weightEntry';
+import {previousWeighIn,savedWeighIn,weighInHint,weightEntryDirty,weightEntryValues} from './weightEntry';
 
 const weight=(date:string,kg:number,deleted=false):Weight=>
   ({id:date,revision:1,deleted,date,kg}) as Weight;
+
+describe('what stands under the weight being typed',()=>{
+  const last=weight('2026-09-08',78.4);
+
+  it('names the last weigh-in until a whole weight is typed, then the change from it',()=>{
+    expect(weighInHint('',last,'kg')).toBe('Last: 78.4 kg, Sep 8');
+    expect(weighInHint('7',last,'kg')).toBe('Last: 78.4 kg, Sep 8');
+    expect(weighInHint('78',last,'kg')).toBe('−0.4 kg since Sep 8');
+    expect(weighInHint('79.1',last,'kg')).toBe('+0.7 kg since Sep 8');
+    expect(weighInHint('78.4',last,'kg')).toBe('Same as Sep 8');
+    expect(weighInHint('784',last,'kg')).toBe('Last: 78.4 kg, Sep 8');
+  });
+
+  it('counts in the unit being typed, and says nothing before the first weigh-in',()=>{
+    expect(weighInHint('172',last,'lb')).toBe('−0.8 lb since Sep 8');
+    expect(weighInHint('78',undefined,'kg')).toBeUndefined();
+  });
+});
 
 describe('weigh-in dialog values',()=>{
   it('opens an untouched form that is not dirty against its own baseline',()=>{

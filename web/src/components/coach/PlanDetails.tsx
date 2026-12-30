@@ -34,7 +34,7 @@ export function PlanDetails({profile,weightKg,macroLabel,age,units,dailyCalories
   ].filter((value):value is string=>Boolean(value)).join(' · ');
   const rows:PlanRow[]=[
     {step:'goal',label:'Goal',value:`${goalLabel(profile.goal||'maintain')}${target}`},
-    ...(paced?[{step:'pace' as const,label:'Pace',value:paceSentence(rate,weightKg,units.weight)}]:[]),
+    ...(paced?[{step:'pace' as const,label:'Pace',value:paceSentence(rate,weightKg,units.weight).split(' · ')[0]}]:[]),
     {step:'macros',label:'Macros',value:macroLabel},
     ...(dailyCalories?.length===7?[{step:'distribution' as const,label:'Weekly split',value:allDaysEqual([...dailyCalories])?'Same every day':getWeeklyScheduleSubtitle([...dailyCalories])}]:[]),
     {step:'body',label:'Body',value:body},

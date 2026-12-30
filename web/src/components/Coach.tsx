@@ -21,6 +21,7 @@ import {TargetFigures} from './coach/TargetFigures';
 import {CoachGoalCard} from './coach/CoachGoalCard';
 import {PlanDetails} from './coach/PlanDetails';
 import {CoachStepJumps} from './coach/CoachStepJumps';
+import {PageTitle} from './ui/PageBack';
 import {defaultStartingWeightKg,calorieChangeLine,plainPercent} from '../lib/coachPlanHelpers';
 import {allocateWeeklyCalories,normaliseDistribution} from '../lib/dailyTargets';
 import {CoachLayout,CoachWait,useCoachSteps} from './ui/CoachMotion';
@@ -363,10 +364,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
 
   const planTab=<section className="panel">
     <div className="section-heading coach-plan-heading">
-      <div><h2>{isInitialSetup?'Set up profile':'Edit plan'}</h2></div>
-      {!isInitialSetup&&<Button variant="secondary" size="sm" onClick={()=>{setMessage('');setMainTab('targets');}}>
-        <ArrowLeft size={16} aria-hidden="true"/>Targets
-      </Button>}
+      {isInitialSetup?<div><h2>Set up profile</h2></div>
+        :<PageTitle back="Back to Targets" onBack={()=>{setMessage('');setMainTab('targets');}}><h2>Edit plan</h2></PageTitle>}
     </div>
 
     <Form onSubmit={e=>{e.preventDefault();if(step==='review')void submitProfile();else {

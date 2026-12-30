@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {AlertTriangle,CloudOff,ImageUp,Ruler} from 'lucide-react';
+import {AlertTriangle,CloudOff,Eye,ImageUp,Pencil,Ruler} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {BodyDraft,BodyRecord,PhysiqueAngle,PhysiqueDraft,PhysiquePhoto} from '../../types';
 import {number,readableDate} from '../../lib/format';
@@ -36,7 +36,7 @@ export function BodyHistoryRow({record,weightUnit,onOpen,onEdit}:{record:BodyRec
     </Button>
     {preview?<img className="body-history-thumb" loading="lazy" decoding="async" src={photoContentUrl(preview)} alt={'Body record '+readableDate(record.date)}/>
       :<div className="body-history-thumb body-history-thumb-empty" aria-hidden="true">{photos?<ImageUp size={18}/>:<Ruler size={18}/>}</div>}
-    <Button variant="tertiary" size="md" onClick={event=>onEdit(event.currentTarget)}>Edit</Button>
+    <Button variant="tertiary" size="icon" aria-label={`Edit body record from ${readableDate(record.date)}`} title="Edit" onClick={event=>onEdit(event.currentTarget)}><Pencil size={18} aria-hidden="true"/></Button>
   </article>;
 }
 
@@ -74,9 +74,9 @@ export function PhotoDraftNotice({draft,store}:{draft:PhysiqueDraft;store:Nutrit
 export function PhotoSetRow({set,onEdit,onOpen}:{set:BodyRecord;onEdit:(set:BodyRecord,trigger:HTMLElement)=>void;onOpen:(angle?:PhysiqueAngle)=>void}){
   const date=readableDate(set.date);
   return <article className="photo-gallery-row">
-    <div className="photo-gallery-row-heading"><h3>{date}</h3><div className="physique-hub-actions">
-      <Button variant="tertiary" aria-label={`View photo set from ${date}`} onClick={()=>onOpen()}>View</Button>
-      <Button variant="tertiary" onClick={event=>onEdit(set,event.currentTarget)}>Edit</Button>
+    <div className="photo-gallery-row-heading"><h3>{date}</h3><div className="record-actions">
+      <Button variant="tertiary" size="icon" aria-label={`View photo set from ${date}`} title="View" onClick={()=>onOpen()}><Eye size={18} aria-hidden="true"/></Button>
+      <Button variant="tertiary" size="icon" aria-label={`Edit photo set from ${date}`} title="Edit" onClick={event=>onEdit(set,event.currentTarget)}><Pencil size={18} aria-hidden="true"/></Button>
     </div></div>
     <div className="photo-gallery-previews">{angles.map(angle=>{
       const photo=set.photos.find(item=>item.angle===angle);

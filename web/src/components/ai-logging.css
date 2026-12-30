@@ -28,7 +28,7 @@
 /* Describe. What was sent stays readable while it is read. */
 .ai-stage[data-mode=description] textarea { min-height: 148px; padding: 14px 16px; border-radius: 14px; line-height: 1.55; }
 :is(.ai-description-field, .ai-details-field).is-sent textarea { border-color: transparent; background: var(--muted); color: var(--foreground); opacity: 1; }
-.ai-tip, .ai-form-hint { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.45; }
+.ai-form-hint { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.45; }
 .ai-form-hint { display: flex; align-items: center; gap: 8px; }
 
 /* Nothing chosen yet: a plain surface the shape of the photo that will take its place. */

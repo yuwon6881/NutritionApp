@@ -3,6 +3,7 @@ import {X} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
 import {dayDecisions,missingDays} from '../../lib/loggingDay';
 import {longDate} from '../../lib/format';
+import {energyLabel,unitsFor} from '../../lib/units';
 import {Button} from '../ui/Button';
 import {CardFeedback} from '../ui/CardFeedback';
 import {Checkbox} from '../ui/Checkbox';
@@ -12,10 +13,12 @@ import './missed-days.css';
 
 // Decide later holds until the next local day or launch, including while other pages are open.
 let deferred:{account:string;day:string}|undefined;
+const DOTS=7;
 
 /**
  * Asks what an unlogged past day was, one day at a time, without covering the Dashboard. A copy the server has not
- * confirmed may lack that day's food, so a new question waits for it and then comes into the page.
+ * confirmed may lack that day's food, so a new question waits for it and then comes into the page. A dot stands for
+ * each day still open; they all light up when the answer will hold for every one of them.
  */
 export function MissedDaysCard({store,current,confirmed=true}:{store:NutritionStore;current:string;confirmed?:boolean}){
   const state=store.state!;
@@ -64,19 +67,23 @@ export function MissedDaysCard({store,current,confirmed=true}:{store:NutritionSt
   return <MotionPanel motionKey="missed-days" axis="reveal" animateOnMount={waited}><section ref={cardRef} className="panel missed-days" aria-labelledby="missed-days-title">
     <div className="missed-days-head" aria-live="polite">
       <h2 id="missed-days-title">No food logged for {longDate(date)}</h2>
-      {dates.length>1&&<p>{dates.length} days to review</p>}
+      {dates.length>1&&<p className="missed-days-left" data-all={remember||undefined}>
+        <span className="sr-only">{dates.length} days to review</span>
+        {dates.slice(0,DOTS).map(day=><i key={day} aria-hidden="true"/>)}
+        {dates.length>DOTS&&<span aria-hidden="true">+{dates.length-DOTS}</span>}
+      </p>}
     </div>
     <Button variant="tertiary" size="icon" className="missed-days-later" aria-label="Decide later" title="Decide later" disabled={pending} onClick={decideLater}><X size={18} aria-hidden="true"/></Button>
     {error&&<div className="missed-days-error"><CardFeedback title="Could not save" message={error}/></div>}
-    <div className="missed-days-buttons">
-      <Button disabled={pending} onClick={()=>void save('fasting')}><strong>Fasting</strong><small>Zero intake</small></Button>
-      <Button disabled={pending} onClick={()=>void save('not_logged')}><strong>Not logged</strong><small>Intake unknown</small></Button>
+    <div className="missed-days-answer"><div className="missed-days-buttons">
+      <Button disabled={pending} onClick={()=>void save('fasting')}><strong>Fasting</strong><small>0 {energyLabel(unitsFor(state.settings).energy)}</small></Button>
+      <Button disabled={pending} onClick={()=>void save('not_logged')}><strong>Not logged</strong><small><span aria-hidden="true">—</span><span className="sr-only">intake unknown</span></small></Button>
     </div>
     <Checkbox id="missed-days-remember" role="switch" className="missed-days-remember" checked={remember} onChange={setRemember} disabled={pending}>
       <span>
         <strong>Remember my choice</strong>
-        <small>{dates.length>1?'Apply to these and future unlogged days.':'Apply to future unlogged days.'}</small>
+        <small>{dates.length>1?'Applies to these and future unlogged days.':'Applies to future unlogged days.'}</small>
       </span>
-    </Checkbox>
+    </Checkbox></div>
   </section></MotionPanel>;
 }

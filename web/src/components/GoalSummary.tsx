@@ -1,3 +1,4 @@
+import type {CSSProperties} from 'react';
 import type {GoalProgress,UnitPreferences,WeightGoalMetric} from '../types';
 import {nearDate,number} from '../lib/format';
 import {defaultUnits,displayWeight,signedWeight,weightLabel} from '../lib/units';
@@ -7,9 +8,9 @@ import {FigureRow,type FigureItem} from './ui/Figure';
 import {RangeTrack} from './ui/RangeTrack';
 
 /**
- * Where the goal stands under Coach's plan headline: a bar with both ends named and the percentage between them,
- * then the figures that move. A maintenance plan shows its range instead, with the trend's place in it. What is left
- * and the finish date are in the headline.
+ * Where the goal stands under Coach's plan headline: a bar with both ends named, today's weight standing on it, and
+ * the percentage between them. A plan by time adds the figures that move, and a maintenance plan shows its range
+ * instead, with the trend's place in it. What is left and the finish date are in the headline.
  */
 export function GoalSummary({progress,units=defaultUnits,weightGoalMetric='scale',phaseStart,note}:{progress:GoalProgress;units?:UnitPreferences;weightGoalMetric?:WeightGoalMetric;phaseStart?:string|null;note?:string|null}){
   const weight=progress.mode==='weight';
@@ -30,7 +31,7 @@ export function GoalSummary({progress,units=defaultUnits,weightGoalMetric='scale
   const sinceStart=timed&&currentWeight!=null&&startWeight!=null?signedWeight(currentWeight-startWeight,units.weight):null;
   const figures:FigureItem[]=[
     ...(maintainsWeight?[kg(progress.trendWeight,'Trend weight'),kg(progress.scaleWeight,'Latest weigh-in')]:[]),
-    ...(weight||sinceStart!=null?[kg(currentWeight,'Now')]:[]),
+    ...(sinceStart!=null||weight&&progress.percent==null?[kg(currentWeight,'Now')]:[]),
     ...(sinceStart!=null?[{label:'Since start',value:sinceStart,unit}]:[]),
     ...(progress.weeklyChange!=null?[kg(progress.weeklyChange,'Per week')]:[]),
   ];
@@ -44,9 +45,12 @@ export function GoalSummary({progress,units=defaultUnits,weightGoalMetric='scale
       <p className="sr-only">{`From ${displayWeight(standing.lowKg,units.weight,1)} to ${displayWeight(standing.highKg,units.weight,1)} ${unit}.`}</p>
       {note&&<p className="goal-range-note">{note}</p>}
     </div>}
+    {weight&&currentWeight!=null&&progress.percent!=null&&!maintainsWeight&&<p className="goal-now" style={{'--at':Math.min(Math.max(progress.percent/100,0),1)} as CSSProperties}>
+      <span className="sr-only">Now </span><strong>{displayWeight(currentWeight,units.weight,1)} <span className="unit">{unit}</span></strong><i aria-hidden="true"/>
+    </p>}
     {progress.percent!=null&&!maintainsWeight&&<progress max="100" value={progress.percent} aria-label={progress.mode==='duration'?'Phase duration progress':'Weight goal progress'}/>}
     {!hasFigures&&<p className="source goal-summary-note">No end date or target weight is set. Accepted targets stay in place until you accept a new plan.</p>}
-    {ends&&<dl className="goal-ends">
+    {ends&&<dl className={weight?'goal-ends of-weight':'goal-ends'}>
       {ends[0]&&<div><dt>{ends[0][0]}</dt><dd>{ends[0][1]}</dd></div>}
       {percent&&<div><dt className="sr-only">Progress</dt><dd>{percent}</dd></div>}
       <div><dt>{ends[1]![0]}</dt><dd>{ends[1]![1]}</dd></div>

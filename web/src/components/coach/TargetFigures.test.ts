@@ -18,6 +18,14 @@ describe('TargetFigures',()=>{
     expect(html).toContain('Maintenance 2,240 kcal');
   });
 
+  it('draws the gap: an empty end of the bar below maintenance, a mark on it above',()=>{
+    expect(render(result)).toMatch(/--share:0\.837/);
+    expect(render(result)).not.toContain('data-above');
+    const above=render({...result,calories:2800});
+    expect(above).toContain('data-above');
+    expect(above).toMatch(/--share:1;--mark:0\.8/);
+  });
+
   it('shows protein per kilogram only when body weight is known',()=>{
     expect(render(result,66.3)).toContain('2 g/kg');
     expect(render(result,null)).not.toContain('g/kg');

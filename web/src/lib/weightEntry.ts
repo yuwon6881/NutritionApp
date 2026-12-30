@@ -1,6 +1,7 @@
 import type {Weight,WeightContextCode,WeightUnit} from '../types';
 import {sameRecord} from './recordEdit';
-import {inputWeight} from './units';
+import {shortDate} from './format';
+import {displayWeight,inputWeight,parseWeight,signedWeight,weightLabel} from './units';
 
 export interface WeightEntryValues {date:string;kg:string;context:WeightContextCode|''}
 
@@ -35,6 +36,19 @@ export function weightEntryDirty(values:WeightEntryValues,baseline:WeightEntryVa
 export function savedWeighIn(opened:Weight|undefined,weights:readonly Weight[]):Weight|undefined{
   const saved=opened&&(weights.find(weight=>weight.id===opened.id)??weights.find(weight=>weight.date===opened.date));
   return saved&&saved.revision>opened.revision&&sameRecord(opened,saved)?saved:opened;
+}
+
+/**
+ * What stands under the weight being typed: the last weigh-in, then the change from it once the number is near enough
+ * to be a whole weight. A half-typed "7" is not a loss of 70 kg.
+ */
+export function weighInHint(typed:string,previous:Weight|undefined,unit:WeightUnit):string|undefined{
+  if(!previous)return undefined;
+  const change=typed.trim()?parseWeight(typed,unit)-previous.kg:NaN;
+  const label=weightLabel(unit);
+  if(!(Math.abs(change)<=previous.kg*.1))return `Last: ${displayWeight(previous.kg,unit)} ${label}, ${shortDate(previous.date)}`;
+  const text=signedWeight(change,unit);
+  return text==='0'?`Same as ${shortDate(previous.date)}`:`${text} ${label} since ${shortDate(previous.date)}`;
 }
 
 /** The weigh-in recorded most recently before a date, leaving out the one being edited. */

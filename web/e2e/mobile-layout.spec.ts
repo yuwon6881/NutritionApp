@@ -45,7 +45,7 @@ test('the narrowest supported phone keeps menus, card bars and the plan editor i
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Coach'}).click();
   await page.getByRole('button',{name:'Edit plan'}).click();
   const heading=(await page.locator('.coach-plan-heading h2').boundingBox())!;
-  const targets=(await page.locator('.coach-plan-heading').getByRole('button',{name:'Targets'}).boundingBox())!;
+  const targets=(await page.locator('.coach-plan-heading').getByRole('button',{name:'Back to Targets'}).boundingBox())!;
   expect(Math.abs((heading.y+heading.height/2)-(targets.y+targets.height/2))).toBeLessThan(8);
   expect(targets.width).toBeLessThan(width*.5);
 

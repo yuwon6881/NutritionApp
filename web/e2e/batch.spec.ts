@@ -218,7 +218,7 @@ test('quick add logs directly when batch is empty and joins the batch when foods
   const quickDialog=page.getByRole('dialog',{name:'Quick add',exact:true});
   await expect(quickDialog.getByRole('heading',{name:'Quick add',exact:true})).toBeVisible();
   await expect(quickDialog.getByLabel('Meal time',{exact:true})).toHaveCount(0);
-  await expect(quickDialog.getByText('Joins your current batch. Meal time is set on the batch review.')).toBeVisible();
+  await expect(quickDialog.getByRole('button',{name:'Add to batch',exact:true})).toBeVisible();
   await quickDialog.getByLabel('Calories (kcal)',{exact:true}).fill('240');
 
   // Escape while dirty confirms discard and returns to selection without wiping the batch
@@ -227,14 +227,15 @@ test('quick add logs directly when batch is empty and joins the batch when foods
   await page.getByRole('button',{name:'Discard changes',exact:true}).click();
   await expect(page.getByRole('button',{name:/View batch, 1 food/})).toBeVisible();
 
-  // Re-open Quick add with optional label and macros and add into the existing batch
+  // Re-open Quick add with a name and macros and add into the existing batch
   await page.getByRole('button',{name:'Quick add',exact:true}).click();
   await quickDialog.getByLabel('Calories (kcal)',{exact:true}).fill('240');
-  await quickDialog.getByLabel('Label (optional)',{exact:true}).fill('Protein coffee');
-  const macrosToggle=quickDialog.getByRole('button',{name:'Macros (optional)',exact:true});
+  await quickDialog.getByLabel('Name',{exact:true}).fill('Protein coffee');
+  const macrosToggle=quickDialog.getByRole('button',{name:'Macros',exact:true});
   await expect(macrosToggle).toHaveAttribute('aria-expanded','false');
   await macrosToggle.click();
-  await expect(quickDialog.getByRole('button',{name:'Hide macros',exact:true})).toHaveAttribute('aria-controls','quick-add-macros-panel');
+  await expect(macrosToggle).toHaveAttribute('aria-expanded','true');
+  await expect(macrosToggle).toHaveAttribute('aria-controls','quick-add-macros-panel');
   await quickDialog.getByLabel('Protein (g)',{exact:true}).fill('20');
   await quickDialog.getByRole('button',{name:'Add to batch',exact:true}).click();
 

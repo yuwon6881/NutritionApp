@@ -9,6 +9,7 @@ import {unitsFor} from '../lib/units';
 import {FoodTimeCard} from './FoodTimeCard';
 import {FoodTimeSummary} from './FoodTimeSummary';
 import {useTimelineDrag} from './useTimelineDrag';
+import {useTimelineSettle} from './useTimelineSettle';
 import {useLingering} from './ui/useLingering';
 import {useOnlineStatus} from './ui/useOnlineStatus';
 
@@ -58,6 +59,8 @@ export function FoodTimeline({
   const checkboxesLeaving=lingering&&!heldSelectionId;
 
   const groups=showEmptySlots?timelineSlots(entries,0,23,timelineView):timelineGroups(entries);
+  const list=useRef<HTMLOListElement>(null);
+  useTimelineSettle(list,entries,`${date}|${showEmptySlots?timelineView:''}`);
   const previousTimes=useRef(new Map<string,string|null>());
   const [movedIds,setMovedIds]=useState<Set<string>>(()=>new Set());
   const previousIds=useRef<Set<string>|null>(null);
@@ -120,7 +123,7 @@ export function FoodTimeline({
 
   return <>
     {announcement&&<p role="status" className="sr-only">{announcement}</p>}
-    <ol className="food-timeline" aria-label={`Food timeline for ${readableDate(date)}`}>
+    <ol ref={list} className="food-timeline" aria-label={`Food timeline for ${readableDate(date)}`}>
       {groups.map(group=><li
         className="food-time-row"
         key={group.time}

@@ -7,7 +7,6 @@
 .body-photo-frame .photo-slot-empty{width:100%;height:100%}
 .physique-upload-slot-heading{flex-wrap:wrap}
 .photo-upload-dialog .body-record-form-top{grid-template-columns:minmax(0,1fr);max-width:22rem}
-.photo-gallery-row-heading .physique-hub-actions{width:auto}
 .body-photo-frame-image{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;animation:body-photo-in var(--motion-exit) var(--motion-ease) backwards}
 .compare-photo-frame .body-photo-frame-image{object-fit:contain}
 @keyframes body-photo-in{from{opacity:0}}
@@ -93,11 +92,7 @@
   .body-viewer-panel[data-gallery] .body-photo-frame{width:min(100%,36svh)}
   /* index.css declares these phone rules before their base rules, so the base rules won and
      the phone layouts never applied. Restate them here, where they load later. */
-  .photo-view-heading .physique-hub-actions{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .physique-hub-actions>.button{min-width:0;width:100%;justify-content:center}
-  /* A photo set's two actions sit on its date's line, inside the card. */
-  .photo-gallery-row-heading .physique-hub-actions{display:flex;width:auto;gap:0;margin-inline-end:-12px}
-  .photo-gallery-row-heading .physique-hub-actions>.button{width:auto;padding-inline:12px}
+
   .body-compare-heading{flex-direction:row;align-items:flex-end;justify-content:space-between}
   .body-compare-heading.page-heading>div{width:auto}
   .compare-photos-grid{grid-template-columns:1fr;gap:16px}

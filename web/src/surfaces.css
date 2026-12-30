@@ -36,6 +36,8 @@ h2{font-weight:var(--bold-row);letter-spacing:-.022em}
 /* A page's own Add beside its title: the navigation's Add is the one filled button, so this one keeps the accent to its plus. */
 .button.heading-add>svg{color:var(--primary-ink)}
 
+
+
 /* Fields: soft filled wells that sharpen to the accent on focus. */
 input:not([type=checkbox]):not([type=range]),select,textarea{border-radius:var(--radius-control);background:var(--muted);border-color:color-mix(in srgb,var(--control-border) 55%,transparent);transition:border-color var(--motion-control) ease,background-color var(--motion-control) ease,box-shadow var(--motion-control) ease}
 input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):not([type=range]):focus-visible,select:focus,select:focus-visible,textarea:focus,textarea:focus-visible{background:var(--card);border-color:var(--primary);outline:none;box-shadow:none}
@@ -100,9 +102,19 @@ input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):no
 .goal-summary{margin:0;padding:0;border:0}
 .goal-percent{padding:0;border:0;background:none;color:var(--ink-strong);font-size:var(--text-xl);font-weight:var(--bold-lead);letter-spacing:-.03em}
 .goal-summary progress{display:block;width:100%;height:10px;margin:14px 0 8px}
+/* Today's weight stands on the bar at its own place, and keeps inside the card at both ends. */
+.goal-now{position:relative;z-index:1;margin:18px 0 0;line-height:1.2}
+.goal-now>strong{position:relative;left:calc(var(--at)*100%);display:inline-block;translate:calc(var(--at)*-100%);color:var(--ink-strong);font-size:var(--text-xl);font-weight:var(--bold-lead);letter-spacing:-.03em;white-space:nowrap;transition:left var(--motion-layout) var(--motion-ease),translate var(--motion-layout) var(--motion-ease)}
+.goal-now .unit{color:var(--muted-foreground);font-size:var(--text-sm);font-weight:500;letter-spacing:0}
+.goal-now>i{position:absolute;top:calc(100% + 13px);left:calc(9px + var(--at)*(100% - 18px));width:18px;height:18px;border:3px solid var(--card);border-radius:50%;background:var(--weight);translate:-50% -50%;transition:left var(--motion-layout) var(--motion-ease)}
+.goal-reached .goal-now>i{background:var(--success)}
+.goal-now+progress{margin-top:8px}
 .goal-ends{display:flex;justify-content:space-between;gap:12px}
 .goal-ends{margin:0 0 14px;font-size:var(--text-sm)}
 .goal-ends>div{display:flex;gap:5px}
+/* Both ends keep a weight and its unit on one line; the words between them are what gives way. */
+@container (max-width:16.99rem){.goal-ends{flex-wrap:wrap;gap:4px 12px}}
+@container (min-width:17rem){.goal-ends.of-weight>div:not(:has(.goal-percent)){flex:none;white-space:nowrap}}
 .goal-ends dt{color:var(--muted-foreground);font-weight:500}
 .goal-ends dd{margin:0;color:var(--ink-strong);font-weight:640}
 

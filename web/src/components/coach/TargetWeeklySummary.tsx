@@ -40,7 +40,7 @@ export function TargetWeeklySummary({result,units}:{result:CoachResult;units:Uni
       </div>
       {equal?(
         <>
-          <p className="target-weekly-equal-val">
+          <p className="sr-only">
             {displayEnergy(daily[0],units.energy)} {energyLabel(units.energy)} every day
           </p>
           {showEachDay&&chips}

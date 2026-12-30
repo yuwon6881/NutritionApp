@@ -28,10 +28,11 @@ export function applyTheme(theme:Theme){
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',theme==='dark'?'#090A0C':'#F6F6F9');
 }
 
-/** An explicit choice is remembered per device and applies once signed in. */
+/** An explicit choice is remembered per device and applies once signed in. The page fades between the two where the browser can. */
 export function chooseTheme(theme:Theme){
   try{localStorage.setItem(key,theme);}catch{/* Storage can be unavailable; the applied theme still holds for this session. */}
-  applyTheme(theme);
+  if(document.startViewTransition&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(()=>applyTheme(theme));
+  else applyTheme(theme);
 }
 
 /**

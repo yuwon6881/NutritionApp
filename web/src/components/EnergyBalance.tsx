@@ -50,7 +50,7 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
       <SkeletonStats long/>
       <SkeletonReadout cells={3} energy/>
       <SkeletonChart height={206}/>
-      <SkeletonLegend/>
+      <SkeletonLegend spare/>
     </SkeletonRegion>}
     {!summary&&error&&<EmptyState plot="bars" title="Not available right now" description="Your diary is safe. Retry the connection above."/>}
     {summary&&<>
@@ -69,7 +69,7 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
         {view==='intake'?<div className="chart-block">
           <p className="sr-only">Bars are the calories you logged. The line is your estimated maintenance: roughly what keeps your weight steady.</p>
           <IntakeChart {...chartProps}/>
-          <ul className="chart-legend" aria-label="Intake chart key">
+          <ul className="chart-legend is-spare" aria-label="Intake chart key">
             {hasIntake&&<li><span className="legend-swatch swatch-intake" aria-hidden="true"/>Logged intake</li>}
             {hasMaintenance&&<li><span className="legend-line swatch-maintenance" aria-hidden="true"/>Maintenance</li>}
             {rows.some(row=>row.intake==null)&&<li><span className="legend-swatch swatch-missing" aria-hidden="true"/>No food</li>}
@@ -77,12 +77,12 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
         </div>:<div className="chart-block">
           <p className="sr-only">Logged intake minus estimated maintenance. Above zero you ate more than you burned; below zero, less.{grouped?' Faded bars cover only days with a known balance.':''}</p>
           <BalanceChart {...chartProps}/>
-          <ul className="chart-legend" aria-label="Surplus or deficit chart key">
+          <ul className="chart-legend is-spare" aria-label="Surplus or deficit chart key">
             {rows.some(row=>row.balance!=null&&row.balance>=0)&&<li><span className="legend-swatch swatch-surplus" aria-hidden="true"/>Surplus</li>}
             {rows.some(row=>row.balance!=null&&row.balance<0)&&<li><span className="legend-swatch swatch-deficit" aria-hidden="true"/>Deficit</li>}
-            {grouped&&rows.some(row=>row.balance!=null&&(row.balanceDays??row.days)<row.days)&&<li>Faded bars cover part of the period</li>}
             {rows.some(row=>row.balance==null)&&<li><span className="legend-swatch swatch-missing" aria-hidden="true"/>Not known</li>}
           </ul>
+          {grouped&&rows.some(row=>row.balance!=null&&(row.balanceDays??row.days)<row.days)&&<p className="chart-legend"><span className="legend-swatch swatch-surplus partial-bar" aria-hidden="true"/>Part of the period</p>}
         </div>}
       </div>:view==='balance'&&hasIntake
         ?<EmptyState plot="bars" title="No balance yet" description="It needs one finished day and a maintenance estimate."/>

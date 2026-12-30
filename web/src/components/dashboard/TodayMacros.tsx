@@ -17,8 +17,9 @@ const MACROS:{key:Macro;label:string}[]=[
 /**
  * The Dashboard's macros for one date against its targets: the three macros only, so the card
  * stays a glance (fiber lives in the Food Log). Calories own the ring; each macro is one bar, as in
- * the Food Log. What is left (or over) leads and what is logged against the target sits small beside the
- * name; the ring's switch swaps the two. A nutrient no food reports reads as unknown (—), never as zero.
+ * the Food Log. What is left (or over) leads and the ring's switch swaps it with what is logged; where the
+ * macros are rows, the other of the two sits small beside the name. A nutrient no food reports reads as
+ * unknown (—), never as zero.
  */
 export function TodayMacros({entries,savedDay,targets,view='remaining'}:{entries:Entry[];savedDay:Day|undefined;targets:MacroTargets;view?:TodayNutritionView}){
   const {intake}=dayIntake(entries,savedDay);

@@ -9,6 +9,7 @@ import {useBackLayer} from '../lib/useBackLayer';
 import type {SettingsSectionId} from '../lib/settingsSections';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
+import {MotionPanel} from './ui/Motion';
 import {useWindowTier} from './ui/useWindowTier';
 import {GoogleHealthSettings} from './GoogleHealthSettings';
 import { PersonalApiTokenCard } from './PersonalApiTokenCard';
@@ -63,7 +64,8 @@ export function Settings({store,section,onSection,onLogout}:{
     {id:'device',label:'This device',icon:HardDrive,summary:'Export, data and version'}
   ];
 
-  return <div className="settings-page">
+  // A section opened on its own stands behind the menu, so it comes from the right and the menu from the left.
+  return <MotionPanel className="settings-page" motionKey={page?shown??'menu':'beside'} direction={shown?1:-1}>
     {!opened&&<>
       <header className="page-heading settings-heading">
         <h1 data-page-heading tabIndex={-1}>Settings</h1>
@@ -88,10 +90,10 @@ export function Settings({store,section,onSection,onLogout}:{
         {shown==='diary'&&<SettingsSection id="diary" onBack={back} title="Diary & coaching">
           <DiarySettings store={store}/>
         </SettingsSection>}
-        {shown==='notifications'&&<SettingsSection id="notifications" onBack={back} title="Notifications" description="Reminders never show your food, weight, or account.">
+        {shown==='notifications'&&<SettingsSection id="notifications" onBack={back} title="Notifications" description="Reminders show no personal details.">
           <NotificationsSettings store={store}/>
         </SettingsSection>}
-        {shown==='connections'&&<SettingsSection id="connections" onBack={back} layout="plain" title="Connected apps" description="They never change your calorie or macro targets.">
+        {shown==='connections'&&<SettingsSection id="connections" onBack={back} layout="plain" title="Connected apps">
           <GoogleHealthSettings/>
           <PersonalApiTokenCard />
           <ConnectedApps store={store}/>
@@ -103,5 +105,5 @@ export function Settings({store,section,onSection,onLogout}:{
         </SettingsSection>}
       </div>}
     </div>
-  </div>;
+  </MotionPanel>;
 }

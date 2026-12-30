@@ -126,7 +126,7 @@ export function FoodPicker({
   return <>
     {/* The method tab already names this panel; the heading remains for screen-reader structure. */}
     <h3 className="food-search-heading sr-only">{tab==='barcode'?'Packaged food':'Food search'}</h3>
-    {tab==='barcode'&&<div className="barcode-ask"><CapturePrompt icon={Barcode} title="Scan a barcode or QR code" hint="Or type the digits below.">
+    {tab==='barcode'&&<div className="barcode-ask"><CapturePrompt icon={Barcode} title="Scan a barcode or QR code">
       <Button type="button" variant="primary" aria-label={camera?'Stop barcode camera':'Scan barcode with camera'} onClick={()=>setCamera(value=>!value)}>{camera?'Stop':'Scan barcode'}</Button>
     </CapturePrompt></div>}
     <Form onSubmit={event=>{
@@ -166,8 +166,8 @@ export function FoodPicker({
           // Text search reads like a search bar: a glass and a prompt in the field, the label kept for assistive technology.
           className={tab==='barcode'?undefined:'field-search'}
           leading={tab==='barcode'?undefined:<Search size={18}/>}
-          placeholder={tab==='barcode'?undefined:searchLabel==='Search term'?'Search foods by name or brand':'Search ingredients by name or brand'}
-          hint={tab==='barcode'?'8–14 digits':undefined}
+          placeholder={tab==='barcode'?'8–14 digits':searchLabel==='Search term'?'Search foods by name or brand':'Search ingredients by name or brand'}
+
           value={query}
           onChange={event=>{
             requestId.current++;

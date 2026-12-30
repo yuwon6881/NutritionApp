@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useState,type CSSProperties} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import {sharedDiaryCoordinator} from '../lib/diaryCoordinator';
 import {projectedDayCalories} from '../lib/dayIntake';
@@ -6,21 +6,42 @@ import {calendarTarget} from '../lib/calendarProgress';
 import {targetAwaitsCheckIn} from '../lib/checkIn';
 import {dayEnergyPreview} from '../lib/dayEnergyPreview';
 import {today} from '../lib/format';
-import {displayEnergy,energyLabel,unitsFor} from '../lib/units';
+import {displayEnergy,energyLabel,energyValue,unitsFor} from '../lib/units';
 import {EnergyRing} from './EnergyRing';
 
-/** How the batch review's day would stand once its foods are logged. */
-export function DayEnergyPreview({store,date,batchCalories}:{store:NutritionStore;date:string;batchCalories:number}){
+/** How a day would stand with these calories added to what is on this device for it. */
+function useDayPreview(store:NutritionStore,date:string,calories:number){
   const state=store.state!;
-  const energyUnit=unitsFor(state.settings).energy;
-  const unit=energyLabel(energyUnit);
   // The dated cache can finish loading after the review opens; re-read it when it does.
   const [,refresh]=useState(0);
   useEffect(()=>sharedDiaryCoordinator.subscribe(updated=>{if(!updated||updated===date)refresh(value=>value+1);}),[date]);
   const current=today(state.profile?.timeZone);
   // Same rule as the diary summary: a due check-in may change this target, so none is shown until it is answered.
   const awaitsCheckIn=!!state.profile&&targetAwaitsCheckIn(state,date,current);
-  const preview=dayEnergyPreview(projectedDayCalories(store.local,date),batchCalories,awaitsCheckIn?null:calendarTarget(state,date));
+  const preview=dayEnergyPreview(projectedDayCalories(store.local,date),calories,awaitsCheckIn?null:calendarTarget(state,date));
+  return {preview,awaitsCheckIn,current,energyUnit:unitsFor(state.settings).energy};
+}
+
+/** The same under a number being typed: the day's bar growing by it, and what that leaves. Nothing is shown for a day or target that is not known. */
+export function DayEnergyLine({store,date,calories}:{store:NutritionStore;date:string;calories:number}){
+  const {preview,energyUnit}=useDayPreview(store,date,calories);
+  if(preview.left==null)return null;
+  // Judged in the unit that is shown, so what rounds to nothing left is never called over or left.
+  const left=energyValue(preview.left,energyUnit)!;
+  const on=Math.abs(left)<.5;
+  return <p className="day-energy-line">
+    <span className="day-energy-bar" aria-hidden="true">
+      <i style={{'--share':preview.loggedShare} as CSSProperties}/>
+      <i className="adding" style={{'--share':preview.batchShare} as CSSProperties}/>
+    </span>
+    <span className={!on&&left<0?'is-over':undefined}>{on?'On target':`${displayEnergy(Math.abs(preview.left),energyUnit)} ${energyLabel(energyUnit)} ${left<0?'over':'left'}`}</span>
+  </p>;
+}
+
+/** How the batch review's day would stand once its foods are logged. */
+export function DayEnergyPreview({store,date,batchCalories}:{store:NutritionStore;date:string;batchCalories:number}){
+  const {preview,awaitsCheckIn,current,energyUnit}=useDayPreview(store,date,batchCalories);
+  const unit=energyLabel(energyUnit);
   const heading=date===current?'Today after logging':'This day after logging';
   const energy=(value:number)=>`${displayEnergy(value,energyUnit)} ${unit}`;
   // The batch total already heads the review, so this reads only as the day: its new total against

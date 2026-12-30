@@ -1,5 +1,6 @@
 /* The Workouts card: a numbered week with one mark per day. Hairlines only between the days. */
 .synced-at { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 0 auto; color: var(--muted-foreground); font-size: var(--text-sm); }
+.synced-at time { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
 .synced-at strong { color: var(--ink-strong); font-weight: 650; }
 .training-refreshing-tag { display: inline-flex; align-items: center; gap: 4px; color: var(--primary-ink); }
 .workout-progress { display: grid; gap: 10px; margin: 4px 0 10px; }
