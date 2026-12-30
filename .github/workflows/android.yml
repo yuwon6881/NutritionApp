@@ -128,6 +128,14 @@ jobs:
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
         run: npm run android:sync
+      # Robolectric downloads whole Android versions while the tests run, outside Gradle's cache, and one failed
+      # download fails the build. The key follows what decides which versions the tests need.
+      - name: Keep the Android versions the unit tests run on
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('web/android/app/build.gradle', 'web/android/variables.gradle', 'web/android/app/src/test/**') }}
+          restore-keys: robolectric-${{ runner.os }}-
       - name: Build and verify Android debug APK
         working-directory: web/android
         run: ./gradlew --no-daemon lintDebug testDebugUnitTest assembleDebug
@@ -190,6 +198,12 @@ jobs:
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
         run: npm run android:sync
+      - name: Keep the Android versions the unit tests run on
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('web/android/app/build.gradle', 'web/android/variables.gradle', 'web/android/app/src/test/**') }}
+          restore-keys: robolectric-${{ runner.os }}-
       - name: Build signed release APK and App Bundle
         working-directory: web/android
         run: ./gradlew --no-daemon lintRelease testReleaseUnitTest assembleRelease bundleRelease
