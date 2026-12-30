@@ -212,9 +212,10 @@
   color: var(--muted-foreground);
 }
 
-/* Wide windows put the figures beside the week so the bars keep a readable length. */
+/* Wide windows put the figures beside the week so the bars keep a readable length. The outline that waits for
+   this card is one column at the same height, and these styles can arrive before the card does. */
 @media (min-width: 1024px) {
-  .week-nutrition {
+  .week-nutrition:not([aria-busy]) {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr);
     grid-template-areas: "title readout" "days readout";

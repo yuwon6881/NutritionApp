@@ -1,6 +1,8 @@
 /* Habit calendars: thirty dots on a card, and the month calendar it opens. */
-/* The trigger carries the padding; doubling it with the panel's own made the cards needlessly tall. */
-.panel.habit-calendar{--habit-on:var(--energy);--habit-on-ink:var(--card);padding:0;overflow:hidden}
+/* The trigger carries the padding; doubling it with the panel's own made the cards needlessly tall. The
+   outline that waits for this card has no trigger, so it keeps the panel's: these styles can arrive first. */
+.panel.habit-calendar{--habit-on:var(--energy);--habit-on-ink:var(--card)}
+.panel.habit-calendar:not([aria-busy]){padding:0;overflow:hidden}
 .habit-calendar.habit-weight,.habit-months.habit-weight{--habit-on:var(--weight);--habit-on-ink:var(--card)}
 .habit-months.habit-food{--habit-on:var(--energy);--habit-on-ink:var(--card)}
 

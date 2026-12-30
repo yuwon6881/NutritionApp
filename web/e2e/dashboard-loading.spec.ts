@@ -1,3 +1,4 @@
+import {readdirSync,readFileSync} from 'node:fs';
 import {expect,test,type APIRequestContext,type Page,type Route} from '@playwright/test';
 import {seedMobileUser,todayInTestZone} from './helpers/seed';
 import {DETAIL_PAGES} from './helpers/boundary-support';
@@ -79,6 +80,22 @@ for(const width of [390,1440])test(`${path} at ${width}: what arrives takes the 
   await page.waitForTimeout(400);
   const shifts=await page.evaluate(()=>(window as unknown as {shifts:{value:number;nodes:string[]}[]}).shifts);
   expect(shifts.reduce((sum,shift)=>sum+shift.value,0),JSON.stringify(shifts)).toBeLessThan(.02);
+});
+
+// A card's stylesheet and code are separate files, so on a slow phone the styles can land on its outline first.
+for(const width of [390,768,1440])test(`the styles of a card that is still loading leave its outline as it was at ${width}`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.route(/\/assets\/(HabitCalendars|WeekNutritionCard)-[^/]+\.js$/,()=>{ /* The code never arrives. */ });
+  await page.goto('/energy');
+  const outlines=page.locator('.detail-energy > :is(.week-nutrition,.habit-calendar)[aria-busy="true"]');
+  await expect(outlines).toHaveCount(2);
+  const sizes=()=>outlines.evaluateAll(cards=>cards.map(card=>[card,card.lastElementChild!].map(part=>Math.round(part.getBoundingClientRect().height))));
+  await page.evaluate(()=>document.fonts.ready);
+  const before=await sizes();
+  const styles=readdirSync('dist/assets').filter(file=>/^(HabitCalendars|WeekNutritionCard)-.*\.css$/.test(file));
+  expect(styles).toHaveLength(2);
+  for(const file of styles)await page.addStyleTag({content:readFileSync(`dist/assets/${file}`,'utf8')});
+  expect(await sizes()).toEqual(before);
 });
 
 test('nothing yet, and nothing reachable, are said apart from loading',async({page})=>{
