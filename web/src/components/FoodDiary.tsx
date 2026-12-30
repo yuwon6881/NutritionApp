@@ -199,7 +199,7 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
             </Button>
           </div>}
         </div>
-        <Button variant="primary" disabled={!state} onClick={()=>onLog()}><Plus size={18}/>Log food</Button>
+        <Button className="heading-add" disabled={!state} onClick={()=>onLog()}><Plus size={18} aria-hidden="true"/>Log food</Button>
       </div>
     </header>
     <div className="food-day-swipe" {...swipe.bind}>

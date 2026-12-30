@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeftRight,Images} from 'lucide-react';
+import {ArrowLeftRight,Images,Plus} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {BodyRecord,PhysiqueAngle} from '../types';
 import {backCoordinator} from '../lib/appHistory';
@@ -125,7 +125,7 @@ export function PhysiquePhotos({store,onExit}:{store:NutritionStore;onExit:()=>v
     </>;
   }else if(page==='history'){
     view=<>
-      <header className="page-heading photo-view-heading"><PageTitle back="Back to Body" onBack={()=>setPage('home')}><h2>Body history</h2></PageTitle>{(bodyRecords.length>0||!bodyLoaded||bodyError)&&<Button variant="primary" onClick={event=>openBodyEditor(undefined,event.currentTarget)}>Add body record</Button>}</header>
+      <header className="page-heading photo-view-heading"><PageTitle back="Back to Body" onBack={()=>setPage('home')}><h2>Body history</h2></PageTitle>{(bodyRecords.length>0||!bodyLoaded||bodyError)&&<Button className="heading-add" onClick={event=>openBodyEditor(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/>Add body record</Button>}</header>
       {bodyError&&<CardFeedback title="Body history unavailable" message={bodyError} action={{label:'Retry history',onClick:()=>void loadBodyPage(true),disabled:bodyLoading}}/>}
       <section className="panel body-history-panel">
         <div className="section-heading"><div><h2>Records</h2><p>Newest first.</p></div>{bodyRecords.length>1&&<Button variant="secondary" onClick={()=>openCompare(0)}><ArrowLeftRight size={16} aria-hidden="true"/>Compare</Button>}</div>
@@ -145,7 +145,7 @@ export function PhysiquePhotos({store,onExit}:{store:NutritionStore;onExit:()=>v
     </>;
   }else if(page==='gallery'){
     view=<>
-      <header className="page-heading photo-view-heading"><PageTitle back="Back to Body" onBack={()=>setPage('home')}><h2>Gallery</h2></PageTitle>{(sets.length>0||!loaded||error)&&<Button variant="primary" onClick={event=>openUpload(undefined,event.currentTarget)}>Add photo set</Button>}</header>
+      <header className="page-heading photo-view-heading"><PageTitle back="Back to Body" onBack={()=>setPage('home')}><h2>Gallery</h2></PageTitle>{(sets.length>0||!loaded||error)&&<Button className="heading-add" onClick={event=>openUpload(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/>Add photo set</Button>}</header>
       {error&&<CardFeedback title="Photo gallery unavailable" message={error} action={{label:'Retry gallery',onClick:()=>void loadPage(true),disabled:photoLoading}}/>}
       <section className="panel physique-gallery-panel">
         <div className="section-heading"><div><h2>Photo sets</h2><p>Newest first.</p></div>{sets.length>0&&<Button variant="secondary" aria-label="Step through sets" onClick={()=>openViewer()}><Images size={16} aria-hidden="true"/><span className="tab-label-full">Step through sets</span><span className="tab-label-short">Step through</span></Button>}</div>

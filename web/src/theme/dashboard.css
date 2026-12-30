@@ -37,9 +37,10 @@
 }
 
 /* The inline actions sit flush with the panel's trailing edge while keeping focus outlines unclipped. */
-:is(.dashboard-cards,.dashboard-heading) .dashboard-inline-action{min-height:44px;padding-inline:10px;white-space:nowrap;color:var(--primary-ink);font-weight:600}
+:is(.dashboard-cards,.dashboard-heading) .dashboard-inline-action{min-height:44px;padding-inline:10px;white-space:nowrap;font-weight:600}
+:is(.dashboard-cards,.dashboard-heading) .dashboard-inline-action:not(.dashboard-add-action){color:var(--primary-ink)}
 @media(min-width:1024px){:is(.dashboard-cards,.dashboard-heading) .dashboard-inline-action{min-height:36px}}
-:root[data-theme=dark] :is(.dashboard-cards,.dashboard-heading) .dashboard-inline-action{color:var(--primary)}
+:root[data-theme=dark] :is(.dashboard-cards,.dashboard-heading) .dashboard-inline-action:not(.dashboard-add-action){color:var(--primary)}
 
 /* This week: today gets a quiet ring, the selection a filled accent tile. */
 .dashboard-cards .week-nutrition-days .selection-indicator-marker{border-radius:12px;background:var(--primary-tint);box-shadow:none}

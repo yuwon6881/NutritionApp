@@ -14,7 +14,7 @@
   gap: 8px;
   flex-wrap: nowrap;
 }
-.food-log-page .page-heading-actions > .button.primary {
+.food-log-page .page-heading-actions > .heading-add {
   padding-inline: 20px;
 }
 
@@ -67,7 +67,7 @@
     align-items: center;
     gap: 8px;
   }
-  .food-log-page .page-heading-actions > .button.primary {
+  .food-log-page .page-heading-actions > .heading-add {
     flex: 1 1 auto;
     min-height: 48px;
     justify-content: center;
@@ -153,7 +153,7 @@
   .food-log-page .page-heading h1 { margin: 0; }
   .food-log-page .page-heading > div { width: auto; }
   .food-log-page .page-heading-actions { width: auto; }
-  .food-log-page .page-heading-actions > .button.primary { flex: none; min-height: 44px; padding-inline: 16px; }
+  .food-log-page .page-heading-actions > .heading-add { flex: none; min-height: 44px; padding-inline: 16px; }
 }
 /* The date reads as a heading for the strip below it; the whole line opens the calendar. */
 .food-date-navigation { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }

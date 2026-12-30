@@ -54,7 +54,7 @@
 .stat-card h2 {
   font-size: var(--text-2xl);
   font-weight: var(--bold-lead);
-  letter-spacing: -0.035em;
+  letter-spacing: -.03em;
   line-height: 1.1;
   color: var(--ink-strong);
   margin: 0;

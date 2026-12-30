@@ -4,15 +4,15 @@
     <!-- The splash icon's tile disappears into the dark window, so only the lime mark shows. -->
     <color name="nutrition_splash_background">#000000</color>
     <!-- Midnight Lime primary, so the icon stays legible on the dark notification shade. -->
-    <color name="nutrition_notification_color">#B5F04A</color>
+    <color name="nutrition_notification_color">#B9DF7C</color>
     <!-- Midnight Lime's canvas behind the web view before the page paints. -->
-    <color name="nutrition_web_background">#08080A</color>
-    <color name="nutrition_widget_surface">#121216</color>
-    <color name="nutrition_widget_border">#2E2E3A</color>
-    <color name="nutrition_widget_ink">#F5F5F7</color>
-    <color name="nutrition_widget_muted">#A1A1AA</color>
-    <color name="nutrition_widget_primary">#B5F04A</color>
-    <color name="nutrition_widget_primary_ink">#08080A</color>
-    <color name="nutrition_widget_secondary_surface">#1E1E26</color>
-    <color name="nutrition_widget_secondary_ink">#F5F5F7</color>
+    <color name="nutrition_web_background">#090A0C</color>
+    <color name="nutrition_widget_surface">#121317</color>
+    <color name="nutrition_widget_border">#2E3039</color>
+    <color name="nutrition_widget_ink">#ECEDF1</color>
+    <color name="nutrition_widget_muted">#A0A3AE</color>
+    <color name="nutrition_widget_primary">#B9DF7C</color>
+    <color name="nutrition_widget_primary_ink">#10160B</color>
+    <color name="nutrition_widget_secondary_surface">#1C1D23</color>
+    <color name="nutrition_widget_secondary_ink">#ECEDF1</color>
 </resources>

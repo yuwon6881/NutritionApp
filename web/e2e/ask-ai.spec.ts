@@ -60,7 +60,7 @@ for (const [width, theme] of [[320, 'light'], [390, 'dark'], [768, 'light'], [14
       const dialog = page.getByRole('dialog', { name: 'Ask AI', exact: true });
       await expect(dialog.getByText('Your saved answer.')).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      const expectedBg = theme === 'dark' ? 'rgb(20, 20, 23)' : 'rgb(255, 255, 255)';
+      const expectedBg = theme === 'dark' ? 'rgb(18, 19, 23)' : 'rgb(255, 255, 255)';
       await expect(dialog.locator('.modal-surface')).toHaveCSS('background-color', expectedBg);
       await expect(dialog.getByLabel('Message', { exact: true })).toBeEnabled();
       if (width >= 1024) await expect(dialog.getByLabel('Message', { exact: true })).toBeFocused();

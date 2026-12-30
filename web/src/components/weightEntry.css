@@ -6,7 +6,7 @@
 @media (max-width: 639px) {
   .weight-entry-group > .field { align-items: center; margin-bottom: 24px; text-align: center; }
   .weight-entry-group > .field > label { justify-content: center; }
-  .weight-entry-group .field input { width: 180px; height: auto; min-height: 72px; padding: 2px 0; border-width: 0 0 1px; border-radius: 0; background: transparent; font-size: var(--text-5xl); font-weight: var(--bold-lead); letter-spacing: -.045em; line-height: 1.2; text-align: center; }
+  .weight-entry-group .field input { width: 180px; height: auto; min-height: 72px; padding: 2px 0; border-width: 0 0 1px; border-radius: 0; background: transparent; font-size: var(--text-5xl); font-weight: var(--bold-lead); letter-spacing: -.035em; line-height: 1.2; text-align: center; }
   .weight-entry-group .field input:is(:focus, :focus-visible) { border-color: var(--primary); background: transparent; outline: none; box-shadow: 0 1px 0 var(--primary); }
 }
 @media (min-width: 640px) {

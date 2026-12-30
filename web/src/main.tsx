@@ -1,4 +1,4 @@
-import '@fontsource-variable/plus-jakarta-sans/index.css';
+import '@fontsource-variable/geist/index.css';
 import {createRoot} from 'react-dom/client';
 import {registerAppServiceWorker} from './lib/registerAppServiceWorker';
 import {initializeNativeApp,isNativeApp} from './lib/nativeApp';

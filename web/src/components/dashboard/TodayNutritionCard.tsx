@@ -5,7 +5,7 @@ import type {CheckInSchedule} from '../../lib/checkIn';
 import {Button} from '../ui/Button';
 import {CheckInButton} from '../CheckInButton';
 import {EnergyRing} from '../EnergyRing';
-import {DayFigures,ringNote} from './DayFigures';
+import {DayFigures} from './DayFigures';
 import {GoalReachedOrb} from '../GoalReachedOrb';
 import {TodayMacros} from './TodayMacros';
 import {useCardView} from './useCardView';
@@ -13,9 +13,8 @@ import {useCardView} from './useCardView';
 type DayTargets={calories:number|null;protein:number|null;carbs:number|null;fat:number|null};
 
 /**
- * Today: calories in the ring, the figures behind them beside it (inside it where the macros take that side),
- * and one bar per macro. What is left leads; tapping the ring swaps it with what is logged, and the choice is
- * saved to the account.
+ * Today: one calorie figure in the ring, the figures behind it beside the ring, and one bar per macro. What is
+ * left leads; tapping the ring swaps it with what is logged, and the choice is saved to the account.
  */
 export function TodayNutritionCard({store,entries,savedDay,total,targets,energyUnit,intro,goalDecision,checkIn,checkInReady,onOpenCheckIn,onOpenGoal}:{
   store:NutritionStore;
@@ -47,8 +46,9 @@ export function TodayNutritionCard({store,entries,savedDay,total,targets,energyU
       :<div className="energy-today">
         <h3 className="sr-only">Energy</h3>
         <div className="energy-dial">
-          <EnergyRing total={total} target={targets.calories} energyUnit={energyUnit} intro={intro} view={view} note={ringNote(total,targets.calories,energyUnit,view)}/>
-          {/* The button lies over the ring, so the ring keeps its own spoken figures. */}
+          <EnergyRing total={total} target={targets.calories} energyUnit={energyUnit} intro={intro} view={view}/>
+          {/* The button lies over the ring, so the ring keeps its own spoken figures. Its mark stands in the
+              corner the circle leaves free, clear of the figure. */}
           <Button presentation="plain" className="energy-flip" aria-label={flip} title={flip} onClick={()=>setView(view==='remaining'?'current':'remaining')}>
             <ArrowLeftRight size={15} aria-hidden="true"/>
           </Button>

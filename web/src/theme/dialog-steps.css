@@ -3,7 +3,7 @@
 .live-calorie-header { display: contents; }
 .live-calorie-tag { grid-area: 1 / 1; align-self: end; color: var(--ink-strong); font-size: var(--text-body); font-weight: var(--bold-row); }
 .live-calorie-value { grid-area: 1 / 2 / span 2; display: flex; align-items: baseline; gap: 5px; line-height: 1; }
-.live-calorie-value strong { color: var(--ink-strong); font-size: var(--text-3xl); font-weight: var(--bold-lead); font-variant-numeric: tabular-nums; letter-spacing: -0.045em; line-height: 1; }
+.live-calorie-value strong { color: var(--ink-strong); font-size: var(--text-3xl); font-weight: var(--bold-lead); font-variant-numeric: tabular-nums; letter-spacing: -.035em; line-height: 1; }
 .live-calorie-value .unit { color: var(--muted-foreground); font-size: var(--text-md); }
 .live-calorie-meta { grid-area: 2 / 1; align-self: start; display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--muted-foreground); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .goal-pace-setup .live-calorie-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 24px; }
@@ -14,7 +14,7 @@
 .day-energy-preview-figures { flex: 1; min-width: 0; }
 .day-energy-preview-heading { margin: 0 0 6px; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; }
 .day-energy-preview-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
-.day-energy-preview-total strong { color: var(--ink-strong); font-size: var(--text-xl); font-weight: var(--bold-row); letter-spacing: -0.035em; white-space: nowrap; }
+.day-energy-preview-total strong { color: var(--ink-strong); font-size: var(--text-xl); font-weight: var(--bold-row); letter-spacing: -.03em; white-space: nowrap; }
 .day-energy-preview-total span, .day-energy-preview-detail, .day-energy-preview-note { color: var(--muted-foreground); font-size: var(--text-sm); }
 .day-energy-preview-detail { display: flex; align-items: center; gap: 7px; margin: 0; font-variant-numeric: tabular-nums; }
 .day-energy-preview-note { margin: 0; }
@@ -76,7 +76,7 @@
   .button.tertiary.page-back:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); background: var(--primary-tint); }
   .page-back:hover svg { transform: translateX(-2px); }
 }
-.subpage-header-title :is(h1, h2) { margin: 0; color: var(--ink-strong); font-size: var(--text-page); font-weight: var(--bold-lead); letter-spacing: -0.035em; line-height: 1.2; }
+.subpage-header-title :is(h1, h2) { margin: 0; color: var(--ink-strong); font-size: var(--text-page); font-weight: var(--bold-lead); letter-spacing: -.03em; line-height: 1.2; }
 
 @media (max-width: 1023px) {
   .body-copy-previous > .button { min-height: 44px; }
@@ -105,7 +105,7 @@
 .editor-nutrition .field input { background: var(--card); font-weight: 600; font-variant-numeric: tabular-nums; }
 .editor-nutrition .field input::placeholder { font-weight: 450; }
 .editor-nutrition .energy-field { grid-column: 1 / -1; }
-.editor-nutrition .energy-field input { min-height: 56px; color: var(--ink-strong); font-size: var(--text-2xl); font-weight: var(--bold-lead); letter-spacing: -.035em; }
+.editor-nutrition .energy-field input { min-height: 56px; color: var(--ink-strong); font-size: var(--text-2xl); font-weight: var(--bold-lead); letter-spacing: -.03em; }
 .editor-nutrition .macro-field > label { display: flex; align-items: center; justify-content: flex-start; gap: 7px; }
 .editor-nutrition .macro-field > label::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: var(--protein-fill); }
 .editor-nutrition .macro-field.carbs > label::before { background: var(--carbs-fill); }

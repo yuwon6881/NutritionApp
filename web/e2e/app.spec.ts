@@ -148,7 +148,7 @@ test('explicit light and dark themes persist without following the browser',asyn
   const appearance=page.getByRole('group',{name:'Appearance',exact:true});await expect(appearance.getByRole('button')).toHaveText(['Light','Dark']);
   await appearance.getByRole('button',{name:'Dark',exact:true}).click();await expect(appearance.getByRole('button',{name:'Dark',exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.emulateMedia({colorScheme:'light'});await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content','#08080A');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content','#090A0C');
   await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await openSettingsSection(page,'General');await page.getByRole('group',{name:'Appearance',exact:true}).getByRole('button',{name:'Light',exact:true}).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content','#F6F6F9');

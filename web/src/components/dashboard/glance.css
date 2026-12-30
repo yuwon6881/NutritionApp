@@ -23,7 +23,7 @@
 .glance-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--carbs-fill); }
 /* A line keeps its height whatever is in it, words or a figure, so what arrives late moves nothing. */
 .glance-figure { min-width: 0; min-height: calc(var(--text-2xl) * 1.2); align-content: end; overflow-wrap: anywhere; font-size: var(--text-2xl); line-height: 1.2; }
-.glance-figure strong { color: var(--ink-strong); font-weight: var(--bold-lead); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.glance-figure strong { color: var(--ink-strong); font-weight: var(--bold-lead); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .glance-words { font-size: var(--text-xl); }
 .glance-words strong { letter-spacing: -.02em; }
 .glance .glance-note { min-height: 1.35em; }
@@ -36,8 +36,9 @@
 /* Seven letters share the tile's width, so they stop growing where they would touch. */
 .glance-bars small { font-size: min(var(--text-xs), 16px); line-height: 1.2; }
 .glance-bars [data-today] small { color: var(--ink-strong); font-weight: 760; }
-.glance-column { position: relative; display: block; height: 52px; border-bottom: 2px solid var(--track); }
-.glance-bars i { position: absolute; inset: 0; border-radius: 5px 5px 2px 2px; background: var(--energy); transform: scaleY(var(--share)); transform-origin: center bottom; transition: transform var(--motion-layout) var(--motion-ease), background-color var(--motion-layout) ease; }
+.glance-column { --bar: 14px; position: relative; display: block; height: 56px; border-bottom: 1px solid var(--border); }
+/* Slim columns, so seven of them read as a rhythm and never as a block of colour. */
+.glance-bars i { position: absolute; inset-block: 0; inset-inline: max(0px, (100% - var(--bar)) / 2); border-radius: 4px 4px 1px 1px; background: var(--energy); transform: scaleY(var(--share)); transform-origin: center bottom; transition: transform var(--motion-layout) var(--motion-ease), background-color var(--motion-layout) ease; }
 .glance-bars [data-status=waiting] i { background: color-mix(in srgb, var(--foreground) 9%, transparent); }
 /* The target runs on across the gaps between days, and stops where the first and last column do. */
 .glance-bars b { position: absolute; inset-inline: calc(var(--gap) / -2); bottom: calc(var(--target) * 100%); height: 1.5px; background: color-mix(in srgb, var(--ink-strong) 45%, transparent); }
@@ -45,10 +46,10 @@
 .glance-bars > :first-child b { inset-inline-start: 0; }
 .glance-bars > :last-child b { inset-inline-end: 0; }
 
-.sparkline { position: relative; display: block; height: 52px; }
+.sparkline { position: relative; display: block; height: 56px; }
 .sparkline > svg { position: absolute; inset: 4px 0; width: 100%; height: calc(100% - 8px); overflow: visible; }
 .sparkline > .line-outline { inset: 8px 0; height: calc(100% - 16px); }
-.sparkline polyline { fill: none; stroke: var(--weight); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.sparkline polyline { fill: none; stroke: var(--weight); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sparkline > i { position: absolute; inset-inline-end: -4px; top: calc(4px + (100% - 8px) * var(--y) / 100 - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--weight); box-shadow: 0 0 0 3px var(--card); }
 .glance-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
 .glance-foot small { font-size: var(--text-xs); line-height: 1.2; }
@@ -62,7 +63,7 @@
 .glance-figure .goal-share { margin-inline-start: auto; color: var(--ink-strong); font-size: var(--text-md); font-weight: 650; }
 .goal-track { display: block; }
 .glance-goal .range-track { padding-top: 4px; }
-.glance-track { display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--track); }
+.glance-track { display: block; height: 6px; overflow: hidden; border-radius: 999px; background: var(--track); }
 .glance-track > i { display: block; width: calc(var(--share) * 100%); height: 100%; border-radius: inherit; background: var(--weight); }
 .goal-facts { display: grid; border-block: 1px solid var(--border); }
 .goal-facts > span { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding: 10px 0; }
@@ -75,7 +76,7 @@
 .glance-workouts .glance-plot { display: flex; align-items: center; gap: 12px; min-height: calc(var(--text-sm) * 1.35); }
 .glance-workouts .workout-segments { flex: 1; }
 .workout-segments { display: flex; gap: 5px; }
-.workout-segments i { flex: 1 1 0; height: 8px; border-radius: 999px; background: var(--track); }
+.workout-segments i { flex: 1 1 0; height: 6px; border-radius: 999px; background: var(--track); }
 .workout-segments i[data-state=done] { background: var(--primary); }
 .workout-segments i[data-state=active] { background: linear-gradient(90deg, var(--primary) 50%, var(--track) 50%); }
 .glance-body .glance-name > small { font-weight: 500; }

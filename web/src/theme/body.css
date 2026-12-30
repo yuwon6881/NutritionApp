@@ -41,7 +41,7 @@
 }
 :root[data-theme=dark] .photo-slot-empty::before {
   background-color: var(--card); border: 1px solid var(--border); box-shadow: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23B5F04A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z'/%3E%3Ccircle cx='12' cy='13' r='3'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23B9DF7C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z'/%3E%3Ccircle cx='12' cy='13' r='3'/%3E%3C/svg%3E");
 }
 .photo-slot-empty strong { font-size: var(--text-md) !important; font-weight: var(--bold-row) !important; color: var(--ink-strong) !important; letter-spacing: -0.01em !important; }
 .photo-slot-empty span { font-size: var(--text-sm) !important; color: var(--muted-foreground) !important; }
@@ -374,7 +374,7 @@
 .body-figure { display: grid; grid-template-rows: auto auto auto 1fr; min-width: 0; }
 .body-figure dt { grid-row: 2; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; line-height: 1.4; }
 .body-figure dd { margin: 0; color: var(--ink-strong); }
-.body-figure dd strong { font-size: var(--text-2xl); font-weight: var(--bold-lead); letter-spacing: -.035em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.body-figure dd strong { font-size: var(--text-2xl); font-weight: var(--bold-lead); letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .body-figure .body-figure-change { font-size: var(--text-sm); font-weight: 650; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .body-figure-change > span { color: var(--muted-foreground); font-weight: 500; }
 .body-figure-line { margin-top: 12px !important; }

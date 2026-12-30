@@ -55,12 +55,11 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     const other=card.locator('.macro.protein .macro-other');
     await expect(protein).toHaveText(/^89\s*g left$/);
     await expect(other).toHaveText('41 / 130 g');
-    // A narrow card has the day's figures beside the ring; a wide one reads them on a line inside it.
-    const beside=width<900,stats=card.locator('.day-figures > div'),note=card.locator('.energy-ring .ring-note');
-    await expect(stats.first()).toBeVisible({visible:beside});
-    await expect(note).toBeVisible({visible:!beside});
-    if(beside)await expect(stats).toHaveText(['Logged1,320','Target2,500']);
-    else await expect(note).toHaveText('1,320 / 2,500');
+    // The ring holds one figure and its name; the day's other two stand beside it at every width.
+    const stats=card.locator('.day-figures > div');
+    await expect(card.locator('.energy-ring text')).toHaveCount(2);
+    await expect(stats.first()).toBeVisible();
+    await expect(stats).toHaveText(['Logged1,320','Target2,500']);
     await expect(card.getByRole('img',{name:'1,180 kcal left, 1,320 of 2,500 kcal logged'})).toBeVisible();
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 
@@ -75,8 +74,7 @@ for(const [width,theme] of [[390,'light'],[390,'dark'],[768,'light'],[1440,'dark
     await expect(caption).toHaveText('kcal logged');
     await expect(protein).toHaveText(/^41\s*\/ 130 g$/);
     await expect(other).toHaveText('89 g left');
-    if(beside)await expect(stats).toHaveText(['Left1,180','Target2,500']);
-    else await expect(note).toHaveText('of 2,500');
+    await expect(stats).toHaveText(['Left1,180','Target2,500']);
     // Turning the card moves nothing around it.
     const turned=(await card.boundingBox())!;
     expect(Math.abs(turned.height-place.height)).toBeLessThanOrEqual(1);
@@ -122,21 +120,26 @@ for(const width of [320,373,768]){
   });
 }
 
-test('1440: the ring holds its figure, name, note and switch apart, and stands level with the macros',async({page,context})=>{
+test('1440: the ring keeps its figure, name and switch apart, and the day’s figures head the macros beside it',async({page,context})=>{
   await context.addCookies(session.cookies);
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/');
   const card=page.locator('.today-nutrition-card');
   await expect(card.locator('.energy-ring .ring-value')).toHaveText('1,180');
   const box=async(selector:string)=>(await card.locator(selector).boundingBox())!;
-  const [ring,value,label,note,swap,macros]=await Promise.all(['.energy-ring','.ring-value','.ring-label','.ring-note','.energy-flip svg:not(.energy-ring)','.macros'].map(box));
-  const at=JSON.stringify({ring,value,label,note,swap,macros});
-  const lines=[value,label,note,swap];
+  const [ring,value,label,swap,logged,target,macros]=await Promise.all(['.energy-ring','.ring-value','.ring-label','.energy-flip svg:not(.energy-ring)','.day-figures > div:first-child','.day-figures > div:last-child','.macros'].map(box));
+  const at=JSON.stringify({ring,value,label,swap,logged,target,macros});
   // Text boxes include their own leading, so neighbours may touch by a hair but never sit on each other.
-  for(let i=1;i<lines.length;i++)expect(lines[i].y+3,at).toBeGreaterThanOrEqual(lines[i-1].y+lines[i-1].height-3);
-  const inside=ring.width*(120-2*16)/120;
-  for(const line of [value,note])expect(line.width,at).toBeLessThan(inside);
-  expect(Math.abs(ring.y+ring.height/2-macros.y-macros.height/2),at).toBeLessThanOrEqual(6);
+  expect(label.y+3,at).toBeGreaterThanOrEqual(value.y+value.height-3);
+  expect(value.width,at).toBeLessThan(ring.width*(120-2*16)/120);
+  // The switch sits in the drawing's top corner, clear of the figure.
+  expect(swap.y+swap.height,at).toBeLessThan(value.y);
+  expect(swap.x+swap.width/2,at).toBeGreaterThan(value.x+value.width/2);
+  // Logged and Target stand at the two ends of the macros, over them, and the ring is level with the pair.
+  expect(logged.y+logged.height,at).toBeLessThanOrEqual(macros.y);
+  expect(Math.abs(logged.x-macros.x),at).toBeLessThanOrEqual(1);
+  expect(Math.abs(target.x+target.width-macros.x-macros.width),at).toBeLessThanOrEqual(1);
+  expect(Math.abs(ring.y+ring.height/2-(logged.y+macros.y+macros.height)/2),at).toBeLessThanOrEqual(6);
 });
 
 test('the Today card turns from the keyboard and keeps its place with reduced motion',async({browser})=>{

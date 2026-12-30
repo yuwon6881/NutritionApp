@@ -50,9 +50,11 @@
 .select-compact .select-chevron.rotated { color: inherit; }
 .select-compact .custom-select-trigger:focus { background: none; }
 
-/* Adding an entry is the card's own action, so it carries the accent tint. */
-:is(.dashboard-cards, .dashboard-heading) .dashboard-add-action { gap: 5px; padding-inline: 11px 14px; }
-:is(.dashboard-cards, .dashboard-heading) .dashboard-add-action::before { background: var(--primary-tint); }
+/* Adding an entry is the card's own action: a neutral tile like the picker's, with the accent on its plus alone. */
+:is(.dashboard-cards, .dashboard-heading) .dashboard-add-action { gap: 6px; padding-inline: 12px 14px; color: var(--ink-strong); }
+:is(.dashboard-cards, .dashboard-heading) .dashboard-add-action > svg { color: var(--primary-ink); }
+:is(.dashboard-cards, .dashboard-heading) .dashboard-add-action::before { border: 1px solid var(--border); background: var(--card); }
+:root[data-theme=dark] :is(.dashboard-cards, .dashboard-heading) .dashboard-add-action::before { border-color: transparent; background: var(--raised); }
 
 @media (min-width: 1024px) {
   .select-compact .custom-select-trigger { min-height: 36px; }
@@ -60,7 +62,6 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .select-compact .custom-select-trigger:hover, :is(.dashboard-cards, .dashboard-heading) .dashboard-add-action:hover { background: none; }
-  .select-compact .custom-select-trigger:not(.open):hover::before { background: var(--muted); }
-  :root[data-theme=dark] .select-compact .custom-select-trigger:not(.open):hover::before { background: color-mix(in srgb, var(--foreground) 12%, var(--raised)); }
-  :is(.dashboard-cards, .dashboard-heading) .dashboard-add-action:hover::before { background: color-mix(in srgb, var(--primary) 18%, var(--card)); }
+  .select-compact .custom-select-trigger:not(.open):hover::before, :is(.dashboard-cards, .dashboard-heading) .dashboard-add-action:hover::before { background: var(--muted); }
+  :root[data-theme=dark] .select-compact .custom-select-trigger:not(.open):hover::before, :root[data-theme=dark] :is(.dashboard-cards, .dashboard-heading) .dashboard-add-action:hover::before { background: color-mix(in srgb, var(--foreground) 12%, var(--raised)); }
 }

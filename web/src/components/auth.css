@@ -2,9 +2,9 @@
 .auth-page { display: grid; place-items: center; min-height: 100dvh; padding: 32px 20px; background: var(--background); }
 .auth-shell { width: min(100%, 440px); }
 .auth-header { display: flex; justify-content: center; margin-bottom: 28px; }
-.auth-header .brand { gap: 10px; color: var(--ink-strong); font-size: var(--text-3xl); font-weight: 760; letter-spacing: -0.045em; }
+.auth-header .brand { gap: 10px; color: var(--ink-strong); font-size: var(--text-3xl); font-weight: 760; letter-spacing: -.035em; }
 .auth-card.panel { margin: 0; padding: 36px; border: 1px solid var(--border); border-radius: 28px; background: var(--card); box-shadow: none; }
-.auth-card h1 { margin: 0 0 8px; color: var(--ink-strong); font-size: var(--text-3xl); font-weight: var(--bold-lead); letter-spacing: -0.04em; line-height: 1.15; }
+.auth-card h1 { margin: 0 0 8px; color: var(--ink-strong); font-size: var(--text-3xl); font-weight: var(--bold-lead); letter-spacing: -.035em; line-height: 1.15; }
 .auth-description { margin: 0; color: var(--muted-foreground); font-size: var(--text-base); line-height: 1.5; }
 .auth-features { display: grid; margin: 20px 0 24px; padding: 0; list-style: none; }
 .auth-features li { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--border); }
