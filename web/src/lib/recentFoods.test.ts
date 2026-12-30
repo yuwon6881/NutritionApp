@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {Entry,FoodSearchResult} from '../types';
-import {lineForSearchResult,lineFromEntry,rankRecentFoods,usualLine} from './recentFoods';
+import {entryForEditing,lineForSearchResult,lineFromEntry,rankRecentFoods,usualLine} from './recentFoods';
 
 let id=0;
 function entry(name:string,date:string,time:string|null,extra:Partial<Entry>={}):Entry{
@@ -92,9 +92,37 @@ describe('remembered portion for search results',()=>{
     expect(custom).toMatchObject({quantity:1.5,unit:'serving',portionLabel:'glass',portionGrams:250,calories:225});
   });
 
-  it('falls back to total measure when the same portion label has a different weight',()=>{
+  it('keeps the serving eaten last when the food declares another weight under its name',()=>{
     const line=lineForSearchResult({...milk,lastPortion:{quantity:1,unit:'serving',portionLabel:'serving',portionGrams:250,measure:'ml'}},[]);
-    expect(line).toMatchObject({quantity:250,unit:'g',portionLabel:null,portionGrams:null,measure:'ml',calories:150});
+    expect(line).toMatchObject({quantity:1,unit:'serving',portionLabel:'serving',portionGrams:250,measure:'ml',calories:150,portions:[{label:'serving',grams:250}]});
+  });
+
+  it('repeats a serving nobody named by its total amount',()=>{
+    const line=lineForSearchResult({...milk,lastPortion:{quantity:2,unit:'serving',portionLabel:null,portionGrams:125,measure:'ml'}},[]);
+    expect(line).toMatchObject({quantity:250,unit:'g',portionLabel:null,portionGrams:null,calories:150});
+  });
+
+  it('still offers a serving size added once after the food was logged by weight',()=>{
+    const glass=entry('Fresh milk','2026-12-10','09:00',{source:milk.source,portionLabel:'glass',portionGrams:300,measure:'ml'});
+    const larger=entry('Fresh milk','2026-12-12','09:00',{source:milk.source,portionLabel:'Glass',portionGrams:350,measure:'ml'});
+    const byWeight=entry('Fresh milk','2026-12-20','09:00',{source:milk.source,quantity:120,unit:'g',measure:'ml'});
+    const line=lineForSearchResult(milk,[glass,byWeight,larger]);
+    expect(line).toMatchObject({quantity:120,unit:'g',calories:72});
+    // The food's own serving first, then the person's, each name once with its latest weight.
+    expect(line.portions).toEqual([{label:'serving',grams:200},{label:'Glass',grams:350}]);
+    expect(lineFromEntry(byWeight,[glass,byWeight,larger]).portions).toEqual([{label:'Glass',grams:350}]);
+    expect(entryForEditing(byWeight,[glass,byWeight,larger]).portions).toEqual([{label:'Glass',grams:350}]);
+  });
+
+  it('never offers a serving of another food, source or measure, or of a deleted entry',()=>{
+    const serving={portionLabel:'glass',portionGrams:300,measure:'ml' as const,source:milk.source};
+    const others=[
+      entry('Oat milk','2026-12-10','09:00',serving),
+      entry('Fresh milk','2026-12-10','09:00',{...serving,source:'USDA'}),
+      entry('Fresh milk','2026-12-10','09:00',{...serving,measure:'g'}),
+      entry('Fresh milk','2026-12-10','09:00',{...serving,deleted:true}),
+    ];
+    expect(usualLine(milk,others).line.portions).toEqual(milk.portions);
   });
 
   it('ignores measure mismatches, weightless servings, and unlogged foods',()=>{

@@ -122,15 +122,14 @@ export function FoodBasket({
           ?`You can log up to ${MAX_BATCH_FOODS} foods in one batch. Remove a food before continuing.`
           :undefined}
       >
-        <div className="food-basket-heading">
-          <p data-validation-focus tabIndex={-1} className="food-basket-title">Foods</p>
-          {basket.lines.length>0&&<Button type="button" size="sm" variant="tertiary" onClick={()=>setConfirmClear(true)} disabled={busyPending}>Clear batch</Button>}
-        </div>
+        <p data-validation-focus tabIndex={-1} className="food-basket-title">Foods</p>
         {!arrived&&basket.lines.some(line=>line.source==='AI estimate')&&<p className="muted food-basket-hint">Portions from a photo or description are estimates. Check them before logging.</p>}
 
         <div className="batch-food-list">
           {basket.lines.map(line=><BatchFoodRow key={line.key} line={line} energyUnit={units.energy} open={actionsKey===line.key} onOpen={open=>setActionsKey(open?line.key:undefined)} onEdit={()=>{setActionsKey(undefined);setEditingKey(line.key);}} onRemove={()=>{void basket.removeLine(line.key).then(()=>{setActionsKey(undefined);setAnnouncement('Removed '+line.name+' from batch.');}).catch(()=>setActionsKey(undefined));}}/>)}
         </div>
+        {/* After the foods it empties, on the far side from each food's own bin. */}
+        {basket.lines.length>0&&<div className="batch-clear"><Button size="sm" variant="tertiary" onClick={()=>setConfirmClear(true)} disabled={busyPending}>Clear batch</Button></div>}
       </FieldFrame>
 
       {invalid&&<p className="error" role="alert">{invalid.name}. {foodAmountError(invalid)}</p>}

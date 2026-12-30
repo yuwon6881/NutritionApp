@@ -35,10 +35,10 @@
 .batch-summary .live-macros > span::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: var(--protein-fill); }
 .batch-summary .live-macros > .carbs::before { background: var(--carbs-fill); }
 .batch-summary .live-macros > .fat::before { background: var(--fat-fill); }
-.food-basket-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.food-basket-title { margin: 0; color: var(--ink-strong); font-size: var(--text-body); font-weight: var(--bold-row); }
+.food-basket-title { margin: 0 0 10px; color: var(--ink-strong); font-size: var(--text-body); font-weight: var(--bold-row); }
 .food-basket-title:focus { outline: none; }
-.food-basket-heading > .button { margin-inline-end: -12px; color: var(--muted-foreground); }
+.batch-clear { display: flex; padding-top: 6px; border-top: 1px solid var(--border); }
+.batch-clear > .button { margin-inline-start: -12px; color: var(--muted-foreground); }
 .batch-food { position: relative; overflow: hidden; border-top: 1px solid var(--border); touch-action: pan-y; animation: logFoodRise var(--motion-panel) var(--motion-ease) both; }
 .batch-food-summary { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; padding: 14px 0; background: var(--card); transform: translateX(var(--batch-offset, 0px)); transition: transform var(--motion-panel) var(--motion-ease); cursor: pointer; }
 .batch-food.dragging .batch-food-summary { transition: none; }
@@ -89,7 +89,9 @@
 }
 @media (min-width: 1024px) {
   .batch-food-summary, .batch-food.actions-open .batch-food-summary { transform: none; cursor: default; }
-  .batch-food-desktop-actions { display: flex; align-items: center; gap: 2px; margin-inline-end: -10px; }
+  /* Nothing slides out here, so nothing may be cut off or scrolled sideways either. */
+  .batch-food { overflow: visible; }
+  .batch-food-desktop-actions { display: flex; align-items: center; gap: 2px; }
   .batch-food-actions { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -132,6 +134,11 @@
 .portion-definitions { margin: 18px 0; padding: 16px; border: 0; border-radius: 16px; background: var(--muted); }
 .portion-definitions > legend { float: left; width: 100%; margin-bottom: 14px; padding: 0; color: var(--ink-strong); font-size: var(--text-base); font-weight: var(--bold-row); }
 .portion-definitions > legend + * { clear: both; }
+/* One's own serving belongs to the unit above it: a quiet line under the select, then the two fields in its place. */
+.serving-size-open { grid-column: 1 / -1; justify-self: end; margin: -10px -12px 12px 0; color: var(--muted-foreground); }
+.serving-size { grid-column: 1 / -1; min-width: 0; margin: 0 0 18px; padding-bottom: 8px; }
+.serving-size .field { margin-bottom: 0; }
+.serving-size > .button { margin-top: 8px; margin-inline-end: -8px; }
 
 /* Recipes: the ingredient list is the recipe, so it reads as one before anything is in it. */
 .recipe-ingredients-heading > p { color: var(--ink-strong); font-size: var(--text-base); font-weight: var(--bold-row); }

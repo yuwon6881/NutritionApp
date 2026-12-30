@@ -1,7 +1,7 @@
-import type {Entry,FoodLastPortion,FoodSearchResult} from '../types';
+import type {Entry,FoodLastPortion,FoodSearchResult,Portion} from '../types';
 import {lineFromPer100,lineKey,type BasketLine} from './foodBasket';
 import {rescaleNutrients} from './nutrients';
-import {measureOf} from './portions';
+import {measureOf,mergePortions,validPortion} from './portions';
 
 /**
  * Recent and frequent foods for one-tap re-logging. Each food is represented
@@ -60,8 +60,34 @@ export function rankRecentFoods(entries:readonly Entry[],context:RecentFoodConte
   return ranked.slice(0,limit).map(item=>item.latest);
 }
 
-/** A batch line that repeats a logged entry's food and portion exactly. */
-export function lineFromEntry(entry:Entry):BasketLine{
+/** Normalized food name matching `FoodRanking.NormalizeSearchText` on the API. */
+const normalizeFoodName=(value:string)=>value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+
+type NamedFood={name:string;source:string;measure?:Entry['measure']};
+
+/** Entries of one food from one source, newest first; amounts are comparable only within one measure. */
+function entriesOf(food:NamedFood,entries:readonly Entry[]):Entry[]{
+  const name=normalizeFoodName(food.name);
+  if(!name)return [];
+  const measure=measureOf(food);
+  return entries
+    .filter(entry=>entry.source===food.source&&!entry.deleted&&!isAiEstimateSource(entry.source)&&normalizeFoodName(entry.name)===name&&measureOf(entry)===measure)
+    .sort((a,b)=>newerFirst(a,b)||(b.revision??0)-(a.revision??0));
+}
+
+/** The servings these entries were logged in, so a size someone added once is still offered after they log by weight. */
+const servingsIn=(entries:readonly Entry[]):Portion[]=>mergePortions(entries.flatMap(entry=>{
+  const portion=entry.unit==='serving'?validPortion({label:entry.portionLabel,grams:entry.portionGrams}):undefined;
+  return portion?[portion]:[];
+}));
+
+/** An entry opened for editing, with every serving its food was logged in to choose from. */
+export function entryForEditing(entry:Entry,entries:readonly Entry[]):Entry&{portions:Portion[]}{
+  return {...entry,portions:servingsIn([entry,...entriesOf(entry,entries)])};
+}
+
+/** A batch line that repeats a logged entry's food and portion exactly, offering the food's earlier servings too. */
+export function lineFromEntry(entry:Entry,entries:readonly Entry[]=[]):BasketLine{
   return {
     key:`${lineKey(entry.name,entry.source)}_${crypto.randomUUID().slice(0,8)}`,
     name:entry.name,
@@ -76,12 +102,9 @@ export function lineFromEntry(entry:Entry):BasketLine{
     portionLabel:entry.portionLabel??null,
     portionGrams:entry.portionGrams??null,
     ...(entry.measure==='ml'?{measure:'ml' as const}:{}),
-    portions:entry.portionLabel&&entry.portionGrams!=null?[{label:entry.portionLabel,grams:entry.portionGrams}]:[],
+    portions:servingsIn([entry,...entriesOf(entry,entries)]),
   };
 }
-
-/** Normalized food name matching `FoodRanking.NormalizeSearchText` on the API. */
-const normalizeFoodName=(value:string)=>value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
 
 const isMeasurablePortion=(portion:{quantity:number;unit:'g'|'serving';portionGrams?:number|null})=>
   Number.isFinite(portion.quantity)&&portion.quantity>0
@@ -101,25 +124,17 @@ export function lineForSearchResult(food:FoodSearchResult,entries:readonly Entry
 export type UsualLine={line:BasketLine;logged:boolean};
 
 export function usualLine(food:FoodSearchResult,entries:readonly Entry[]):UsualLine{
-  const last=lastPortionOf(food,entries);
-  return last?{line:lineAtPortion(food,last),logged:true}:{line:lineFromPer100(food),logged:false};
+  const eaten=entriesOf(food,entries);
+  const last=lastPortionOf(food,eaten);
+  const line=last?lineAtPortion(food,last):lineFromPer100(food);
+  // The food's own servings keep their labels; earlier ones of the person's follow them.
+  return {line:{...line,portions:mergePortions(line.portions,servingsIn(eaten))},logged:last!==null};
 }
 
-function lastPortionOf(food:FoodSearchResult,entries:readonly Entry[]):FoodLastPortion|null{
-  const targetName=normalizeFoodName(food.name);
-  if(!targetName)return null;
-  const measure=measureOf(food);
-  const local=entries
-    .filter(entry=>
-      !entry.deleted
-      &&!isAiEstimateSource(entry.source)
-      &&entry.source===food.source
-      &&normalizeFoodName(entry.name)===targetName
-      &&measureOf(entry)===measure
-      &&isMeasurablePortion(entry))
-    .sort((a,b)=>newerFirst(a,b)||(b.revision??0)-(a.revision??0))[0];
+function lastPortionOf(food:FoodSearchResult,eaten:readonly Entry[]):FoodLastPortion|null{
+  const local=eaten.find(isMeasurablePortion);
   if(local)return {quantity:local.quantity,unit:local.unit,portionLabel:local.portionLabel??null,portionGrams:local.portionGrams??null,measure:local.measure};
-  return food.lastPortion&&measureOf(food.lastPortion)===measure&&isMeasurablePortion(food.lastPortion)?food.lastPortion:null;
+  return food.lastPortion&&measureOf(food.lastPortion)===measureOf(food)&&isMeasurablePortion(food.lastPortion)?food.lastPortion:null;
 }
 
 /** Rescales the catalogue's per-100 nutrients to a portion in one step. */
@@ -140,14 +155,13 @@ function lineAtPortion(food:FoodSearchResult,last:FoodLastPortion):BasketLine{
     return rescaleNutrients(per100,{quantity:last.quantity,unit:'g',portionLabel:null,portionGrams:null});
   }
   const grams=last.portionGrams!;
-  const label=last.portionLabel?.trim()||null;
-  const matching=label?per100.portions.find(portion=>portion.label.toLocaleLowerCase()===label.toLocaleLowerCase()):undefined;
-  if(matching&&Math.abs(matching.grams-grams)<0.01){
-    return rescaleNutrients(per100,{quantity:last.quantity,unit:'serving',portionLabel:matching.label,portionGrams:matching.grams});
+  const own=validPortion({label:last.portionLabel,grams});
+  if(own){
+    const declared=per100.portions.find(portion=>portion.label.toLocaleLowerCase()===own.label.toLocaleLowerCase()&&Math.abs(portion.grams-own.grams)<0.01);
+    const portion=declared??own;
+    // The serving eaten last keeps its label and weight, even where the food now declares another under that name.
+    return {...rescaleNutrients(per100,{quantity:last.quantity,unit:'serving',portionLabel:portion.label,portionGrams:portion.grams}),portions:declared?per100.portions:mergePortions([own],per100.portions)};
   }
-  if(label&&!matching){
-    return rescaleNutrients(per100,{quantity:last.quantity,unit:'serving',portionLabel:label,portionGrams:grams});
-  }
-  // Same label with a different weight would clash in the unit selector; keep the exact total amount.
+  // A serving without a usable name is repeated by its total amount.
   return rescaleNutrients(per100,{quantity:last.quantity*grams,unit:'g',portionLabel:null,portionGrams:null});
 }

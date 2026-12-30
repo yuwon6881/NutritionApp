@@ -149,7 +149,7 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const)test(theme+' '
   await page.locator('.food-row.interactive').filter({hasText:'API oats'}).click();
   await expect(page.getByRole('heading',{name:'Set ingredient quantity',exact:true})).toBeVisible();
   await expect(page.getByText('API oats',{exact:true})).toBeVisible();
-  await page.getByLabel('Ingredient grams').fill('150');
+  await page.getByLabel('Quantity',{exact:true}).fill('150');
   await page.getByRole('button',{name:'Add ingredient',exact:true}).click();
   const recipeName=page.getByLabel('Recipe name');
   await expect(recipeName).toHaveAttribute('autocomplete','off');

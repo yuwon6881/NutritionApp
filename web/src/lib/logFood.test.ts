@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {barcodeFoodPer100,barcodeValue,foodToSearchResult,labelFoodDraft} from './logFood';
+import {barcodeFoodPer100,barcodeValue,foodToSearchResult,labelFoodDraft,labelManualEntryDraft} from './logFood';
 import type {FoodDraft} from '../components/FoodEditor';
 
 const serving:FoodDraft={name:'Granola bar',calories:200,protein:4,carbs:30,fat:8,fiber:null,quantity:1,unit:'serving',portionLabel:'bar',portionGrams:40,portionsJson:'[]',source:'Manual',barcode:null,time:null} as unknown as FoodDraft;
@@ -18,6 +18,11 @@ describe('log food helpers',()=>{
     expect(food.fiber).toBeNull();
     expect(food).toMatchObject({quantity:100,unit:'g',portionLabel:null,portionGrams:null,barcode:'5000159407236'});
     expect(JSON.parse(food.portionsJson)).toEqual([{label:'bar',grams:40}]);
+  });
+
+  it('keeps the other servings defined for a barcode food beside the one it was read for',()=>{
+    const food=barcodeFoodPer100({...serving,portionsJson:JSON.stringify([{label:'Bar',grams:38},{label:'box',grams:240}])},'5000159407236');
+    expect(JSON.parse(food.portionsJson)).toEqual([{label:'bar',grams:40},{label:'box',grams:240}]);
   });
 
   it('refuses a barcode serving without a weight instead of guessing',()=>{
@@ -39,7 +44,17 @@ describe('log food helpers',()=>{
 
   it('keeps a label reading per serving when the serving weight is unknown',()=>{
     const draft=labelFoodDraft({name:'Soup',calories:120,protein:null,carbs:10,fat:2,fiber:null,quantity:1,unit:'serving',portionLabel:'cup',portionGrams:null} as never,'5000159407236');
-    expect(draft).toMatchObject({quantity:1,unit:'serving',calories:120,protein:null,portionGrams:null,portionsJson:'[]'});
+    expect(draft).toMatchObject({quantity:1,unit:'serving',calories:120,protein:null,portionLabel:'cup',portionGrams:null,portionsJson:'[]'});
+  });
+
+  it('brings a label read for several unweighed servings back to one',()=>{
+    const draft=labelFoodDraft({name:'Soup',calories:240,protein:6,carbs:null,fat:2,fiber:null,quantity:2,unit:'serving',portionLabel:null,portionGrams:null} as never,'5000159407236');
+    expect(draft).toMatchObject({quantity:1,unit:'serving',calories:120,protein:3,carbs:null});
+  });
+
+  it('opens a label with an unusable serving weight for review instead of failing',()=>{
+    const draft=labelManualEntryDraft({name:'Drops',calories:1,protein:null,carbs:null,fat:null,fiber:null,quantity:1,unit:'serving',portionLabel:'drop',portionGrams:.05,notes:''});
+    expect(draft).toMatchObject({portionLabel:'drop',portionGrams:.05,portionsJson:'[]'});
   });
 
   it('scales trace amounts from a small serving without losing them',()=>{

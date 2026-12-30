@@ -38,7 +38,7 @@ import {unitsFor} from '../lib/units';
 import {LogFoodSavedFoods,type SavedFilter} from './LogFoodSavedFoods';
 import {LogFoodAiForm} from './LogFoodAiForm';
 import {LogFoodRecents} from './LogFoodRecents';
-import {lineForSearchResult,lineFromEntry,rankRecentFoods,usualLine} from '../lib/recentFoods';
+import {entryForEditing,lineForSearchResult,lineFromEntry,rankRecentFoods,usualLine} from '../lib/recentFoods';
 import {recentFoodSections} from '../lib/recentFoodSections';
 import {longDate,shortDate,today} from '../lib/format';
 import {hapticTick} from '../lib/haptics';
@@ -88,7 +88,8 @@ export function LogFood({
   const [query,setQuery]=useState('');
   const [savedFilter,setSavedFilter]=useState<SavedFilter>('all');
   const [results,setResults]=useState<SearchResult[]>([]);
-  const [draft,setDraft]=useState<Partial<Entry&Food>|undefined>(editing);
+  const openedEntry=()=>editing&&entryForEditing(editing,store.state!.entries);
+  const [draft,setDraft]=useState<Partial<Entry&Food>|undefined>(openedEntry);
   const [saveFood,setSaveFood]=useState<Food|true|false>(false);
   const [labelNote,setLabelNote]=useState('');
   const [arrival,setArrival]=useState<AiArrival|null>(null);
@@ -118,7 +119,7 @@ export function LogFood({
       setQuery(initialQuery??'');
       setSavedFilter('all');
       setResults([]);
-      setDraft(editing);
+      setDraft(openedEntry());
       setSaveFood(false);
       setLabelNote('');
       setArrival(null);
@@ -339,7 +340,7 @@ export function LogFood({
   const reviewRecent=(entry:Entry)=>{
     selectionFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     hapticTick('selection');
-    openReview(lineFromEntry(entry));
+    openReview(lineFromEntry(entry,store.state!.entries));
   };
   const quickBatch=useAddToBatch({basket,active:open&&step==='selection',mealTime:newTime,onError:setError});
   const chooseRecipe=(food:SearchResult)=>{
@@ -407,7 +408,7 @@ export function LogFood({
       recentEntries={recentEntries}
       energyUnit={energyUnit}
       onPickRecent={reviewRecent}
-      onAddRecent={entry=>quickBatch.add(lineFromEntry(entry))}
+      onAddRecent={entry=>quickBatch.add(lineFromEntry(entry,store.state!.entries))}
       usualLine={usualFoodLine}
       onAdd={food=>quickBatch.add(lineForSearchResult(foodToSearchResult(food),store.state!.entries))}
       onChoose={chooseSaved}
@@ -427,7 +428,7 @@ export function LogFood({
       onToggleSave={toggleFavourite} usualLine={usualFoodLine} onAdd={selectionPurpose==='log'?food=>quickBatch.add(lineForSearchResult(food,store.state!.entries)):undefined} run={run} open={open} step={step} energyUnit={energyUnit} searchCache={searchCache}
     />}
     {tab==='search'&&selectionPurpose==='log'&&!editing&&<div className="dialog-toolbar food-entry-shortcuts"><Button variant="tertiary" size="sm" onClick={()=>go('quick')}><Zap size={16} aria-hidden="true"/>Quick add</Button><Button variant="tertiary" size="sm" onClick={()=>{setSaveFood(false);setDraft({quantity:1,unit:'serving',time:newTime()});go('editor');}}><PencilLine size={16} aria-hidden="true"/>Manual entry</Button></div>}
-    {tab==='search'&&selectionPurpose==='log'&&!pendingBarcode&&!query.trim()&&!searchRows.length&&<LogFoodRecents sections={recentSections} minutes={nowHours*60+nowMinutes} energyUnit={energyUnit} onPick={reviewRecent} onAdd={entry=>quickBatch.add(lineFromEntry(entry))}/>}
+    {tab==='search'&&selectionPurpose==='log'&&!pendingBarcode&&!query.trim()&&!searchRows.length&&<LogFoodRecents sections={recentSections} minutes={nowHours*60+nowMinutes} energyUnit={energyUnit} onPick={reviewRecent} onAdd={entry=>quickBatch.add(lineFromEntry(entry,store.state!.entries))}/>}
     {(tab==='ai'||pendingBarcode)&&<LogFoodAiForm
       date={date} busy={busy&&analysis.action==='analyze'} preparingPhoto={busy&&analysis.action==='prepare'} pending={busyPending} pendingBarcode={pendingBarcode} mode={mode}
       onModeChange={value=>{setError('');setMode(value);setPhoto(null);}}
@@ -464,8 +465,8 @@ export function LogFood({
     />
     :step==='editor'&&draft?<FoodEditor key={JSON.stringify(draft)} initial={draft} title={saveFood?'Save food · per 100 g or ml':editing?'Edit entry':'Review'} labelNote={labelNote} banner={arrival?.mode==='label'&&(standaloneLabelScan.current||pendingBarcode)?<AiResultBanner arrival={arrival}/>:undefined} energyUnit={energyUnit} onSave={log} onClose={editing?undefined:leaveEditor} onDirtyChange={setStepDirty}/>
     :step==='recipe'?<RecipeEditor
-      store={store} draft={recipe.draft} onDraftChange={recipe.setDraft} selected={recipe.selected} quantity={recipe.quantity}
-      onQuantityChange={recipe.setQuantity} onAddIngredient={recipe.addIngredient} onBeginIngredient={beginRecipeIngredient}
+      store={store} draft={recipe.draft} onDraftChange={recipe.setDraft} selected={recipe.selected}
+      onAddIngredient={recipe.addIngredient} onBeginIngredient={beginRecipeIngredient}
       onCancelIngredient={cancelRecipeIngredient} onClose={cancelRecipe} onSaved={finishRecipe}
     />
     :selection;

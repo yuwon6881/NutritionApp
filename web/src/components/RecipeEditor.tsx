@@ -5,10 +5,10 @@ import type {FoodSearchResult} from '../types';
 import type {NutritionStore} from '../useNutritionStore';
 import {Button} from './ui/Button';
 import {ModalBack} from './ui/modalParts';
-import {Field,SelectField} from './ui/Field';
+import {Field} from './ui/Field';
+import {RecipeIngredientStep} from './RecipeIngredientStep';
 import {useAsyncAction} from './ui/useAsyncAction';
-import {displayEnergy,energyLabel,inputAmount,unitsFor} from '../lib/units';
-import {number} from '../lib/format';
+import {displayEnergy,energyLabel,unitsFor} from '../lib/units';
 import {measureOf,serializePortions} from '../lib/portions';
 import {FoodMacroSummary} from './FoodMacroSummary';
 
@@ -24,14 +24,7 @@ export interface RecipeDraft {
   items:RecipeIngredient[];
 }
 
-export interface RecipeQuantity {
-  grams:number;
-  selectedPortionLabel:string;
-  portionMultiplier:number;
-}
-
 export const emptyRecipeDraft=():RecipeDraft=>({name:'',yieldGrams:500,servings:4,items:[]});
-export const emptyRecipeQuantity=():RecipeQuantity=>({grams:100,selectedPortionLabel:'g',portionMultiplier:1});
 
 const portionOf=({food,grams}:RecipeIngredient,macro:'protein'|'carbs'|'fat')=>food[macro]==null?null:food[macro]*grams/100;
 
@@ -57,8 +50,6 @@ export function RecipeEditor({
   draft,
   onDraftChange,
   selected,
-  quantity,
-  onQuantityChange,
   onAddIngredient,
   onBeginIngredient,
   onCancelIngredient,
@@ -69,8 +60,6 @@ export function RecipeEditor({
   draft:RecipeDraft;
   onDraftChange:(draft:RecipeDraft)=>void;
   selected?:FoodSearchResult;
-  quantity:RecipeQuantity;
-  onQuantityChange:(quantity:RecipeQuantity)=>void;
   onAddIngredient:(food:FoodSearchResult,grams:number)=>void;
   onBeginIngredient:()=>void;
   onCancelIngredient:()=>void;
@@ -136,88 +125,8 @@ export function RecipeEditor({
   const per100Carbs=totalCarbs!=null&&draft.yieldGrams>0?totalCarbs/draft.yieldGrams*100:null;
   const per100Fat=totalFat!=null&&draft.yieldGrams>0?totalFat/draft.yieldGrams*100:null;
 
-  if(selected){
-    const calc=(key:'calories'|'protein'|'fat'|'carbs'|'fiber')=>selected[key]==null?null:selected[key]! * quantity.grams / 100;
-    const calcCalories=calc('calories')??0;
-    const calcProtein=calc('protein');
-    const calcCarbs=calc('carbs');
-    const calcFat=calc('fat');
-    const calcFiber=calc('fiber');
-    const unit=measureOf(selected);
-    const unitWord=unit==='ml'?'millilitres':'grams';
-    return <div className="dialog-step recipe-quantity-step" aria-labelledby="recipe-quantity-title">
-      <div className="section-heading">
-        <div>
-          <h3 id="recipe-quantity-title">Set ingredient quantity</h3>
-          <p>{selected.name}</p>
-        </div>
-        <ModalBack label="Back to recipe" onClick={onCancelIngredient}/>
-      </div>
-
-      <div className="live-calorie-card">
-        <div className="live-calorie-header">
-          <span className="live-calorie-tag">Ingredient contribution</span>
-          <div className="live-calorie-value">
-            <strong>{displayEnergy(calcCalories,energyUnit)}</strong> <span className="unit">{energyLabel(energyUnit)}</span>
-          </div>
-        </div>
-        <div className="live-calorie-meta">
-          <span className="live-macros">
-            Protein {number(calcProtein,1)} g · Carbs {number(calcCarbs,1)} g · Fat {number(calcFat,1)} g
-            {calcFiber!=null?` · Fiber ${number(calcFiber,1)} g`:''}
-          </span>
-        </div>
-      </div>
-
-      <Form onSubmit={()=>onAddIngredient(toIngredientFood(selected),quantity.grams)}>
-        {selected.portions&&selected.portions.length>0&&<div className="form-grid">
-          <SelectField
-            id="recipe-portion-select"
-            name="portion"
-            label="Serving portion"
-            value={quantity.selectedPortionLabel}
-            onChange={value=>{
-              if(value==='g'){
-                onQuantityChange({...quantity,selectedPortionLabel:value});
-                return;
-              }
-              const portion=selected.portions?.find(item=>item.label===value);
-              onQuantityChange({...quantity,selectedPortionLabel:value,grams:portion?Math.round(quantity.portionMultiplier*portion.grams*10)/10:quantity.grams});
-            }}
-            options={[{value:'g',label:`Custom ${unitWord} (${unit})`},...selected.portions.map(portion=>({value:portion.label,label:`${portion.label} (${inputAmount(portion.grams,3)} ${unit})`}))]}
-          />
-          {quantity.selectedPortionLabel!=='g'&&<Field
-            id="recipe-portion-multiplier"
-            name="portionMultiplier"
-            label="Number of servings"
-            type="number"
-            min="0.1"
-            max="1000"
-            step="any"
-            value={quantity.portionMultiplier}
-            onChange={event=>{
-              const mult=Number(event.target.value);
-              const portion=selected.portions?.find(item=>item.label===quantity.selectedPortionLabel);
-              onQuantityChange({...quantity,portionMultiplier:mult,grams:portion&&mult>0?Math.round(mult*portion.grams*10)/10:quantity.grams});
-            }}
-          />}
-        </div>}
-        <Field
-          id="recipe-ingredient-grams"
-          name="grams"
-          required
-          label={`Ingredient ${unitWord}`}
-          type="number"
-          min="0.1"
-          max="100000"
-          step="any"
-          value={quantity.grams}
-          onChange={event=>onQuantityChange({...quantity,grams:Number(event.target.value),selectedPortionLabel:'g'})}
-        />
-        <div className="modal-actions"><Button variant="primary" type="submit">Add ingredient</Button></div>
-      </Form>
-    </div>;
-  }
+  if(selected)return <RecipeIngredientStep key={`${selected.source}|${selected.name}`} food={selected} entries={store.state!.entries} energyUnit={energyUnit}
+    onAdd={grams=>onAddIngredient(toIngredientFood(selected),grams)} onCancel={onCancelIngredient}/>;
 
   return <div className="dialog-step recipe-editor">
     <ModalBack onClick={onClose}/>

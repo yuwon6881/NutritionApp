@@ -30,9 +30,9 @@ export function FoodDetailReview({detail,onBack,onRetry,onManual}:{
         <SkeletonBlock width="80%" height={12}/>
       </div>
       <div className="form-grid food-detail-fields" aria-hidden="true">
-        {[0,1,2].map(index=><div className={index===2?'form-grid-span-all':undefined} key={index}>
-          <SkeletonBlock width={70} height={12}/><SkeletonBlock height={44}/>
-        </div>)}
+        {['quantity','unit'].map(name=><div key={name}><SkeletonBlock width={70} height={12}/><SkeletonBlock height={44}/></div>)}
+        <div className="serving-size-open"><SkeletonBlock width={132} height={12}/></div>
+        <div className="form-grid-span-all"><SkeletonBlock width={70} height={12}/><SkeletonBlock height={44}/></div>
       </div>
     </div>}
   </div>;

@@ -2,8 +2,8 @@ import type {Measure} from '../types';
 
 export type Portion = {label: string; grams: number};
 
-const MAX_PORTIONS = 12;
-const MAX_LABEL_LENGTH = 24;
+export const MAX_PORTIONS = 12;
+export const MAX_PORTION_LABEL = 24;
 const MIN_GRAMS = 0.1;
 const MAX_GRAMS = 10000;
 
@@ -11,12 +11,13 @@ function validGrams(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= MIN_GRAMS && value <= MAX_GRAMS;
 }
 
-function normalized(value: unknown): Portion | undefined {
+/** A serving with a usable label and weight, trimmed; anything else is undefined. */
+export function validPortion(value: unknown): Portion | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const item = value as {label?: unknown; grams?: unknown};
   const label = typeof item.label === 'string' ? item.label.trim() : '';
-  const grams = typeof item.grams === 'number' ? item.grams : Number(item.grams);
-  if (!label || label.length > MAX_LABEL_LENGTH || !validGrams(grams)) return undefined;
+  const grams = typeof item.grams === 'number' ? item.grams : typeof item.grams === 'string' && item.grams.trim() ? Number(item.grams) : NaN;
+  if (!label || label.length > MAX_PORTION_LABEL || !validGrams(grams)) return undefined;
   return {label, grams};
 }
 
@@ -28,7 +29,7 @@ export function parsePortions(json: unknown): Portion[] {
     const seen = new Set<string>();
     const result: Portion[] = [];
     for (const item of value) {
-      const portion = normalized(item);
+      const portion = validPortion(item);
       if (!portion) continue;
       const key = portion.label.toLocaleLowerCase();
       if (seen.has(key)) continue;
@@ -42,11 +43,16 @@ export function parsePortions(json: unknown): Portion[] {
   }
 }
 
+/** Joins lists of servings. The first to use a label keeps it, and a food holds at most twelve. */
+export function mergePortions(...lists: readonly (readonly Portion[])[]): Portion[] {
+  return parsePortions(JSON.stringify(lists.flat()));
+}
+
 export function validatePortions(list: Portion[]): Portion[] {
   if (list.length > MAX_PORTIONS) throw new Error('A food can have at most 12 portions.');
   const seen = new Set<string>();
   return list.map(item => {
-    const portion = normalized(item);
+    const portion = validPortion(item);
     if (!portion) throw new Error('Each portion needs a label from 1–24 characters and an amount from 0.1–10,000 (g or ml).');
     const key = portion.label.toLocaleLowerCase();
     if (seen.has(key)) throw new Error('Portion labels must be unique.');

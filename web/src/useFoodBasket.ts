@@ -1,11 +1,5 @@
 import {useState,useEffect,useCallback,useRef} from 'react';
-import type {Nutrients,PortionBasis} from './types';
-import {
-  type BasketLine,
-  lineKey,
-  lineFromPer100,
-} from './lib/foodBasket';
-import {rescaleNutrients} from './lib/nutrients';
+import type {BasketLine} from './lib/foodBasket';
 import {foodBasketDraftKey,isFoodBasketDraftKeyLoaded} from './lib/local';
 import {FOOD_BATCH_CHANGED,readFoodBatch,updateFoodBatch,type FoodBatch,type FoodBatchChange} from './lib/foodBatchStore';
 
@@ -102,22 +96,6 @@ export function useFoodBasket(open:boolean,user:string,date:string){
 
   const removeLine=useCallback((key:string)=>updateLinesDurably(current=>current.filter(item=>item.key!==key)),[updateLinesDurably]);
 
-  const updateLineQuantity=useCallback((key:string,quantity:number)=>updateLinesDurably(current=>current.map(item=>item.key===key?rescaleNutrients(item,{quantity}):item)),[updateLinesDurably]);
-
-  const updateLineBasis=useCallback((key:string,next:Partial<PortionBasis>)=>updateLinesDurably(current=>current.map(item=>item.key===key?rescaleNutrients(item,next):item)),[updateLinesDurably]);
-
-  const updateLineUnit=useCallback((key:string,unit:'g'|'serving')=>{
-    return updateLineBasis(key,{unit,portionLabel:unit==='g'?null:undefined,portionGrams:unit==='g'?null:undefined});
-  },[updateLineBasis]);
-
-  const toggleItem=useCallback((item:Nutrients&{name:string;source:string})=>updateLinesDurably(current=>{
-    const key=lineKey(item.name,item.source);
-    return current.some(line=>line.key===key)
-      ?current.filter(line=>line.key!==key)
-      :[...current,lineFromPer100(item)];
-  }),[updateLinesDurably]);
-
-
   const replaceLine=useCallback((key:string,line:BasketLine)=>updateLinesDurably(current=>current.map(item=>item.key===key?{...line,key}:item)),[updateLinesDurably]);
   const clear=useCallback(()=>updateLinesDurably(()=>[]),[updateLinesDurably]);
   const clearAfterOutboxCommit=useCallback(()=>{
@@ -146,10 +124,6 @@ export function useFoodBasket(open:boolean,user:string,date:string){
     addLineDurably:persistLine,
     removeLine,
     replaceLine,
-    updateLineQuantity,
-    updateLineBasis,
-    updateLineUnit,
-    toggleItem,
     clear,
     clearAfterOutboxCommit,
   };
