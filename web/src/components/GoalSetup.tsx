@@ -71,7 +71,8 @@ export function GoalPhaseSetup({
           required
           value={inputWeight(requestedTarget||null,units.weight,2)}
           onChange={event=>set('targetWeightKg',event.target.value===''?0:parseWeight(event.target.value,units.weight))}
-          validate={()=>requestedTarget>=20&&requestedTarget<=400?undefined:'Enter a valid maintenance weight.'}
+          missing="Enter the weight you want to maintain."
+          validate={()=>requestedTarget>=20&&requestedTarget<=400?undefined:`Enter ${displayWeight(20,units.weight,1)} to ${displayWeight(400,units.weight,1)} ${weightLabel(units.weight)}.`}
           hint={`Coach keeps your trend within ${displayWeight(maintenanceBandKg,units.weight,1)} ${weightLabel(units.weight)}.`}
         />}
         <SelectField id="goal-phase-mode" name="phaseMode" label="Track my goal by" value={mode} onChange={v=>{

@@ -5,7 +5,7 @@ import {readoutDate} from '../lib/format';
 import {displayWeight,weightLabel,type WeightUnit} from '../lib/units';
 import {Button} from './ui/Button';
 import {Modal} from './ui/Modal';
-import {CardFeedback} from './ui/CardFeedback';
+import {FormError} from './ui/FormError';
 
 export function WeightDeleteDialog({weight,unit,restoreFocus,onClose,onDelete}:{
   weight:Weight;
@@ -39,7 +39,7 @@ export function WeightDeleteDialog({weight,unit,restoreFocus,onClose,onDelete}:{
   return <Modal open={open} title="Delete weigh-in?" mark={<Trash2 size={21}/>} width="sm" restoreFocus={restoreFocus} onClose={close} onCloseComplete={finishClose} preventDismiss={saving}
     description={`${displayWeight(weight.kg,unit,1)} ${weightLabel(unit)} · ${readoutDate(weight.date)}`}>
     <p>You can undo this right after deleting.</p>
-    {error&&<CardFeedback title="Weigh-in not deleted" message={error}/>}
+    <FormError title="Weigh-in not deleted" message={error}/>
     <div className="modal-actions">
       <Button disabled={saving} onClick={close}>Cancel</Button>
       <Button variant="destructive" disabled={saving} onClick={()=>void confirm()}>{saving?'Deleting…':'Delete weigh-in'}</Button>

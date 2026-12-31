@@ -183,6 +183,7 @@ export interface DatePickerProps {
   disabled?: boolean;
   hint?: string;
   hintPlacement?: 'below' | 'label';
+  missing?: string;
   validate?:()=>string|undefined;
   id?: string;
   name?: string;
@@ -231,6 +232,7 @@ export function DatePicker({
   disabled = false,
   hint,
   hintPlacement = 'below',
+  missing,
   validate,
   id: idProp,
   name: nameProp,
@@ -380,7 +382,7 @@ export function DatePicker({
   }
 
   return (
-    <FieldFrame label={label} validate={validate} className={`field date-picker-field ${className}`.trim()} ref={containerRef} onKeyDown={event=>{if(isOpen&&event.key==='Tab'){closeCalendar();return;}if(!activeDropdown&&isOpen&&event.key==='Escape'){event.preventDefault();event.stopPropagation();closeCalendar();}}}>
+    <FieldFrame label={label} missing={missing} validate={validate} className={`field date-picker-field ${className}`.trim()} ref={containerRef} onKeyDown={event=>{if(isOpen&&event.key==='Tab'){closeCalendar();return;}if(!activeDropdown&&isOpen&&event.key==='Escape'){event.preventDefault();event.stopPropagation();closeCalendar();}}}>
       <label htmlFor={id} className="date-picker-label" onClick={e => { e.preventDefault(); triggerRef.current?.focus(); setIsOpen(o => !o); }}>
         <span>{label}</span>
         {hint && hintPlacement === 'label' && <small id={`${id}-hint`}>{hint}</small>}

@@ -6,6 +6,7 @@ import {api} from '../lib/api';
 import {goalOutcome} from '../lib/goalDecision';
 import {displayWeight,unitsFor,weightLabel} from '../lib/units';
 import {Button} from './ui/Button';
+import {FormError} from './ui/FormError';
 import {Checkbox} from './ui/Checkbox';
 import {Modal} from './ui/Modal';
 import {useAsyncAction} from './ui/useAsyncAction';
@@ -64,7 +65,7 @@ export function GoalReachedDialog({open,progress,metric,store,onClose,onChooseGo
         <div><dt>Target</dt><dd>{shown(progress.targetWeight)}</dd></div>
       </dl>}
       {trendStep&&<Checkbox checked={rememberChoice} onChange={setRememberChoice}><span>Use trend weight for future goals too</span></Checkbox>}
-      {error&&<p className="error" role="alert">{error}</p>}
+      <FormError title="Goal not updated" message={error}/>
       <div className="modal-actions">
         {trendStep
           ?<><Button variant="secondary" disabled={pending} onClick={()=>setTrendStep(false)}>Back</Button><Button variant="primary" disabled={pending} onClick={waitForTrend}>Wait for trend</Button></>

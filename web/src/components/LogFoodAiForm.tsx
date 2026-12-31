@@ -232,6 +232,7 @@ export function LogFoodAiForm({
             disabled={pending}
             required
             label="Meal description and portions"
+            missing="Describe what you ate first."
             maxLength={3000}
             value={description}
             onChange={event => onDescriptionChange(event.target.value)}

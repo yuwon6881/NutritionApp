@@ -1,4 +1,5 @@
 import {Form} from './ui/Form';
+import {FormError} from './ui/FormError';
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import type {EnergyUnit,Entry,Food,Measure,Nutrients} from '../types';
 import {blankNutrients} from '../types';
@@ -159,10 +160,10 @@ export function FoodEditor({
         </>
       ) : (
         <>
-          <Field id="food-name" name="name" autoComplete="off" data-modal-autofocus={isBatchEdit ? '' : undefined} label="Food name" required maxLength={160} value={draft.name} onChange={event=>set('name',event.target.value)}/>
+          <Field id="food-name" name="name" autoComplete="off" data-modal-autofocus={isBatchEdit ? '' : undefined} label="Food name" missing="Enter a food name." required maxLength={160} value={draft.name} onChange={event=>set('name',event.target.value)}/>
           <div className="form-grid editor-amount">
             {showBasisFields&&<>
-              <Field id="food-quantity" name="quantity" readOnly={isSaveFood} label="Quantity" type="number" min="0.001" max="100000" step="any" required value={typedValue('quantity',inputAmount(draft.quantity,3))} onChange={event=>setTypedAmount('quantity',event.target.value,Number(event.target.value))}/>
+              <Field id="food-quantity" name="quantity" readOnly={isSaveFood} label="Quantity" missing="Enter a quantity." type="number" min="0.001" max="100000" step="any" required value={typedValue('quantity',inputAmount(draft.quantity,3))} onChange={event=>setTypedAmount('quantity',event.target.value,Number(event.target.value))}/>
               <SelectField id="food-unit" name="unit" disabled={isSaveFood} label="Unit" value={unitChoiceOf(draft)} onChange={value=>setAmount(current=>chooseUnitOption(current,value))} options={unitOptionsOf(amount,true)}/>
             </>}
             {isSaveFood&&<SelectField id="food-measure" name="measure" className="form-grid-span-all" label="Measured in" value={measure} onChange={value=>set('measure',value==='ml'?'ml':'g')} options={[{value:'g',label:'Grams (g)'},{value:'ml',label:'Millilitres (ml)'}]} hint={showBasisFields?"Match the food's label: drinks are usually per 100 ml.":`Nutrients below are per 100 ${measure}. Drinks are usually per 100 ml.`}/>}
@@ -171,7 +172,7 @@ export function FoodEditor({
           <section className="editor-nutrition" aria-labelledby="editor-nutrition-title">
             <h4 id="editor-nutrition-title">Nutrition <small>{isSaveFood&&!showBasisFields?`per 100 ${measure}`:'for this amount'}</small></h4>
             <div className="form-grid nutrient-grid">
-            <Field id="food-calories" name="calories" className="energy-field" label={`Calories (${energyLabel(energyUnit)})`} type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={typedValue('calories',inputAmount(energyValue(draft.calories,energyUnit),1))} onChange={event=>setTypedAmount('calories',event.target.value,event.target.value===''?NaN:parseEnergy(event.target.value,energyUnit))}/>
+            <Field id="food-calories" name="calories" className="energy-field" label={`Calories (${energyLabel(energyUnit)})`} missing="Enter the calories." type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={typedValue('calories',inputAmount(energyValue(draft.calories,energyUnit),1))} onChange={event=>setTypedAmount('calories',event.target.value,event.target.value===''?NaN:parseEnergy(event.target.value,energyUnit))}/>
             {(['protein','carbs','fat','fiber'] as const).map(key=><Field id={`food-${key}`} name={key} key={key} className={`macro-field ${key}`} label={`${key[0].toUpperCase()+key.slice(1)} (g)`} type="number" min="0" max="3000" step="any" value={typedValue(key,inputAmount(draft[key]))} placeholder="Unknown" onChange={event=>setTypedAmount(key,event.target.value,event.target.value===''?null:Number(event.target.value))}/>)}
             </div>
           </section>
@@ -195,9 +196,9 @@ export function FoodEditor({
       />}
       {notice&&<CardFeedback tone="warning" message={notice}/>}
       {isSaveFood&&<PortionDefinitions portions={portionDrafts} measure={measure} error={portionError} onChange={next=>{setPortionDrafts(next);setPortionError('');}}/>}
-      {!isSaveFood&&portionError&&<p role="alert" className="error">{portionError}</p>}
+      {!isSaveFood&&<FormError title="Check the serving sizes" message={portionError}/>}
       {!isProviderFood&&!isFatSecretSource(draft.source)&&<p className="source">{sourceNote(draft.source)}</p>}
-      {error&&<p role="alert" className="error">{error}</p>}
+      <FormError title="Food not saved" message={error}/>
       <div className="modal-actions">
         <Button variant="primary" disabled={busyPending} type="submit">{submitLabel}</Button>
       </div>

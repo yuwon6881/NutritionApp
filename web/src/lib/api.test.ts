@@ -30,6 +30,15 @@ describe('rate limit recovery',()=>{
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
+  it('says a lost connection in plain words and keeps its type',async()=>{
+    vi.stubGlobal('fetch',vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    for(const read of [api('/coach/preview'),apiWithMeta('/diary')]){
+      const failure=await read.then(()=>undefined,error=>error);
+      expect(failure).toBeInstanceOf(TypeError);
+      expect(failure.message).toBe('Could not reach Nutrition. Check your connection and try again.');
+    }
+  });
+
   it('honours the retry opt-out on metadata reads too',async()=>{
     const fetch=vi.fn().mockResolvedValue(new Response('{}',{status:429,headers:{'Retry-After':'1'}}));
     vi.stubGlobal('fetch',fetch);

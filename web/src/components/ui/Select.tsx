@@ -32,6 +32,7 @@ export interface SelectProps {
   disabled?: boolean;
   required?: boolean;
   hint?: string;
+  missing?: string;
   validate?:()=>string|undefined;
   id?: string;
   name?: string;
@@ -52,6 +53,7 @@ export function Select({
   disabled = false,
   required = false,
   hint,
+  missing,
   validate,
   id: idProp,
   name: nameProp,
@@ -212,7 +214,7 @@ export function Select({
   };
 
   return (
-    <FieldFrame label={label} validate={validate} className={`field select-field ${className}`.trim()} ref={containerRef}>
+    <FieldFrame label={label} missing={missing} validate={validate} className={`field select-field ${className}`.trim()} ref={containerRef}>
       <label htmlFor={selectId} className="select-label" onClick={e => { e.preventDefault(); triggerRef.current?.focus(); setIsOpen(open => !open); }}>
         <span>{label}</span>
       </label>

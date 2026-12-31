@@ -1,5 +1,6 @@
 import {CookingPot,Trash2} from 'lucide-react';
 import {Form,FieldFrame} from './ui/Form';
+import {FormError} from './ui/FormError';
 import {useState} from 'react';
 import type {FoodSearchResult} from '../types';
 import type {NutritionStore} from '../useNutritionStore';
@@ -131,8 +132,8 @@ export function RecipeEditor({
   return <div className="dialog-step recipe-editor">
     <ModalBack onClick={onClose}/>
     <Form onSubmit={()=>void save()}>
-      <Field id="recipe-name" name="name" autoComplete="off" label="Recipe name" required maxLength={160} value={draft.name} onChange={event=>onDraftChange({...draft,name:event.target.value})}/>
-      <FieldFrame label="Ingredients" validate={()=>!draft.items.length?'Add at least one ingredient.':JSON.stringify(draft.items).length>12000?'This recipe has too many ingredients. Remove an ingredient before saving.':undefined}>
+      <Field id="recipe-name" name="name" autoComplete="off" label="Recipe name" missing="Enter a recipe name." required maxLength={160} value={draft.name} onChange={event=>onDraftChange({...draft,name:event.target.value})}/>
+      <FieldFrame label="Ingredients" className="recipe-ingredients" validate={()=>!draft.items.length?'Add at least one ingredient.':JSON.stringify(draft.items).length>12000?'This recipe has too many ingredients. Remove an ingredient before saving.':undefined}>
         <div className="recipe-ingredients-heading">
           <p data-validation-focus tabIndex={-1}>Ingredients · {draft.items.length}</p>
           <Button type="button" variant="secondary" onClick={onBeginIngredient}>Add ingredient</Button>
@@ -152,6 +153,7 @@ export function RecipeEditor({
               <div className="recipe-ingredient-actions">
                 <Field
                   label={`${measureOf(item.food)==='ml'?'Millilitres':'Grams'} for ${item.food.name}`}
+                  missing="Enter an amount."
                   type="number"
                   min="0.1"
                   max="100000"
@@ -179,9 +181,9 @@ export function RecipeEditor({
         </div>
       </div>}
 
-      <div className="recipe-yield"><Field id="recipe-servings" name="servings" validate={validateServing} required label="Servings in cooked yield" type="number" min="0.1" max="10000" step="any" value={draft.servings} onChange={event=>onDraftChange({...draft,servings:Number(event.target.value)})}/>
-      <Field id="recipe-cooked-yield" name="yieldGrams" validate={()=>{for(const key of ['calories','protein','fat','carbs','fiber'] as const){if(draft.items.some(item=>item.food[key]==null))continue;const value=draft.items.reduce((sum,item)=>sum+item.food[key]!*item.grams/100,0)/draft.yieldGrams*100;if(!Number.isFinite(value)||value>(key==='calories'?20000:3000))return 'Increase the yield or reduce ingredients to keep per-100 g nutrients within the supported range.';}return undefined;}} required label="Cooked yield (grams)" type="number" min="1" max="100000" value={draft.yieldGrams} onChange={event=>onDraftChange({...draft,yieldGrams:Number(event.target.value)})}/></div>
-      {error&&<p className="error" role="alert">{error}</p>}
+      <div className="recipe-yield"><Field id="recipe-servings" name="servings" validate={validateServing} required missing="Enter how many servings it makes." label="Servings in cooked yield" type="number" min="0.1" max="10000" step="any" value={draft.servings} onChange={event=>onDraftChange({...draft,servings:Number(event.target.value)})}/>
+      <Field id="recipe-cooked-yield" name="yieldGrams" validate={()=>{for(const key of ['calories','protein','fat','carbs','fiber'] as const){if(draft.items.some(item=>item.food[key]==null))continue;const value=draft.items.reduce((sum,item)=>sum+item.food[key]!*item.grams/100,0)/draft.yieldGrams*100;if(!Number.isFinite(value)||value>(key==='calories'?20000:3000))return 'Increase the yield or reduce ingredients to keep per-100 g nutrients within the supported range.';}return undefined;}} required missing="Enter the cooked weight in grams." label="Cooked yield (grams)" type="number" min="1" max="100000" value={draft.yieldGrams} onChange={event=>onDraftChange({...draft,yieldGrams:Number(event.target.value)})}/></div>
+      <FormError title="Recipe not saved" message={error}/>
       <div className="modal-actions"><Button variant="primary" disabled={busyPending} type="submit">{busy?'Saving…':'Save recipe'}</Button></div>
     </Form>
   </div>;

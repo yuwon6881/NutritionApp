@@ -53,6 +53,12 @@ async function responseError(path:string,response:Response):Promise<never>{
   throw new ApiError(message,429,retryAfterMs,retryAt);
 }
 
+/** The browser's own words for a lost connection ("Failed to fetch") mean nothing to a reader; the type still tells callers what it was. */
+function unreachable(error:unknown):never{
+  if(error instanceof TypeError)throw new TypeError('Could not reach Nutrition. Check your connection and try again.',{cause:error});
+  throw error;
+}
+
 // AI work (scan processing) outlives the ordinary request budget.
 const requestTimeoutMs=(path:string)=>path==='/scans?inline=true'||path.includes('/process')?120000
   :path==='/integrations/google-health/sync'?15000:20000;
@@ -78,7 +84,7 @@ export async function api<T>(path:string,body?:unknown,method?:'GET'|'POST'|'DEL
     signal,
     headers:{'Content-Type':'application/json','X-Nutrition-Request':'1',...accountHeaders(path),...(selectedMethod==='GET'?{}:{'X-Fitness-Integration-Dispatch':'deferred'}),...customHeaders},
     ...(body===undefined?{}:{body:JSON.stringify(body)})
-  },!options?.skipAvailabilityRetry&&retryablePath(path),requestTimeoutMs(path));
+  },!options?.skipAvailabilityRetry&&retryablePath(path),requestTimeoutMs(path)).catch(unreachable);
   if(response.status===304)return null as T;
   if(!response.ok){
     await responseError(path,response);
@@ -102,7 +108,7 @@ export async function apiWithMeta<T>(path:string,options?:ApiFetchOptions & { bo
     signal,
     headers:{'Content-Type':'application/json','X-Nutrition-Request':'1',...accountHeaders(path),...(selectedMethod==='GET'?{}:{'X-Fitness-Integration-Dispatch':'deferred'}),...customHeaders},
     ...(options?.body===undefined?{}:{body:JSON.stringify(options.body)})
-  },!options?.skipAvailabilityRetry&&retryablePath(path),requestTimeoutMs(path));
+  },!options?.skipAvailabilityRetry&&retryablePath(path),requestTimeoutMs(path)).catch(unreachable);
   const etag=response.headers.get('ETag');
   if(response.status===304)return { data: null, notModified: true, etag };
   if(!response.ok){

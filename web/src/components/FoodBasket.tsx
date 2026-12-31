@@ -11,6 +11,7 @@ import {Button} from './ui/Button';
 import {Modal} from './ui/Modal';
 import {TimePicker} from './ui/Field';
 import {Form,FieldFrame} from './ui/Form';
+import {FormError} from './ui/FormError';
 import {displayEnergy,energyLabel,unitsFor} from '../lib/units';
 import {FoodEditor} from './FoodEditor';
 import {DayEnergyPreview} from './DayEnergyPreview';
@@ -112,7 +113,7 @@ export function FoodBasket({
     </div>
 
     <Form onSubmit={submitBatch}>
-      <TimePicker id="batch-time" name="time" label="Meal time" required value={time} onChange={value=>{setTime(value);onTimeChange?.(value);}}/>
+      <TimePicker id="batch-time" name="time" label="Meal time" missing="Choose a meal time." required value={time} onChange={value=>{setTime(value);onTimeChange?.(value);}}/>
 
       <FieldFrame
         label="Batch foods"
@@ -132,8 +133,8 @@ export function FoodBasket({
         {basket.lines.length>0&&<div className="batch-clear"><Button size="sm" variant="tertiary" onClick={()=>setConfirmClear(true)} disabled={busyPending}>Clear batch</Button></div>}
       </FieldFrame>
 
-      {invalid&&<p className="error" role="alert">{invalid.name}. {foodAmountError(invalid)}</p>}
-      {error&&<p className="error" role="alert">{error}</p>}
+      {invalid&&<FormError title={invalid.name} message={foodAmountError(invalid)}/>}
+      <FormError title="Batch not logged" message={error}/>
       <div className="modal-actions">
         <Button type="button" variant="secondary" onClick={onBack} disabled={busyPending}>Add more food</Button>
         {onScanAnother&&<Button type="button" variant="secondary" onClick={onScanAnother} disabled={busyPending}><ScanBarcode size={16} aria-hidden="true"/>Scan another</Button>}

@@ -8,6 +8,7 @@ import {Button} from './ui/Button';
 import {DatePicker} from './ui/DatePicker';
 import {Field} from './ui/Field';
 import {Form} from './ui/Form';
+import {FormError} from './ui/FormError';
 import {useAsyncAction} from './ui/useAsyncAction';
 
 export interface MoveFoodDialogProps {
@@ -73,7 +74,7 @@ export function MoveFoodDialog({
       return;
     }
     const time=normalizeTime(destinationTime);
-    if(time===undefined){setError('Choose a valid meal time (HH:mm), or leave it blank.');return;}
+    if(time===undefined){setError('Choose a valid meal time, or leave it blank.');return;}
     await submitDestination(destinationDate,time);
   };
 
@@ -125,7 +126,7 @@ export function MoveFoodDialog({
               <ChevronRight size={18} className="action-sheet-item-chevron"/>
             </Button>
           </div>
-          {error&&<p className="error" role="alert">{error}</p>}
+          <FormError title="Not moved" message={error}/>
           <div className="modal-actions">
             <Button type="button" variant="secondary" onClick={onClose} disabled={busyPending}>Cancel</Button>
           </div>
@@ -135,7 +136,7 @@ export function MoveFoodDialog({
           <DatePicker
             id="move-food-date"
             name="destinationDate"
-            label="Move to date"
+            label="Move to date" missing="Choose a date."
             value={destinationDate}
             min="2000-01-01"
             max={latestDate}
@@ -160,9 +161,9 @@ export function MoveFoodDialog({
             label="Move to time (optional)"
             value={destinationTime}
             onChange={event=>{setDestinationTime(event.target.value);setError('');}}
-            validate={()=>destinationTime&&!normalizeTime(destinationTime)?'Choose a valid meal time (HH:mm).':undefined}
+            validate={()=>destinationTime&&!normalizeTime(destinationTime)?'Choose a valid meal time, or leave it blank.':undefined}
           />}
-          {error&&<p className="error" role="alert">{error}</p>}
+          <FormError title="Not moved" message={error}/>
           <div className="modal-actions">
             <Button type="button" variant="secondary" onClick={()=>setMode('options')} disabled={busyPending}>Back</Button>
             <Button type="submit" variant="primary" disabled={busyPending}>{busy?'Moving…':'Move'}</Button>

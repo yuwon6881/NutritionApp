@@ -13,6 +13,7 @@ import {
 import { Button } from './ui/Button';
 import { CardFeedback } from './ui/CardFeedback';
 import { DatePicker } from './ui/DatePicker';
+import { FormError } from './ui/FormError';
 import { Modal } from './ui/Modal';
 import { SegmentedControl } from './ui/SegmentedControl';
 
@@ -187,8 +188,8 @@ export function IncomingPhoto({ accountId, displayName, initialDate, blocked, on
     <SegmentedControl label="Use image as" value={mode} onChange={setMode}
       options={[{ value: 'photo', label: 'Meal photo', disabled: busy }, { value: 'label', label: 'Nutrition label', disabled: busy }]}/>
     <p className="source">The image stays on this device until you analyze it.</p>
-    {replaces && <CardFeedback tone="warning" message="This date already has a saved scan. Replacing it can’t be undone."/>}
-    {error && <CardFeedback title="Photo not attached" message={error}/>}
+    {replaces && <CardFeedback compact tone="warning" message="This date already has a saved scan. Replacing it can’t be undone."/>}
+    <FormError title="Photo not attached" message={error}/>
     <div className="modal-actions">
       <Button variant="secondary" disabled={busy} onClick={() => void discard()}>{replaces ? 'Keep existing' : 'Discard'}</Button>
       <Button variant="primary" disabled={busy || !checked} onClick={() => void attach()}>{busy ? 'Attaching…' : replaces ? 'Replace draft' : 'Attach photo'}</Button>

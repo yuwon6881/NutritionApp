@@ -32,7 +32,7 @@ test('application errors replace native bubbles on blur and submit in both theme
   await expect(page.locator('.field-error')).toHaveCount(0);
   await page.getByLabel('Food name',{exact:true}).focus();
   await page.getByLabel('Calories (kcal)',{exact:true}).focus();
-  await expect(page.getByText('Enter food name.',{exact:true})).toBeVisible();
+  await expect(page.getByText('Enter a food name.',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Add to batch',exact:true}).click();
   await expect(page.getByLabel('Food name',{exact:true})).toBeFocused();
   expect(await page.locator('form').evaluate((form:HTMLFormElement)=>form.noValidate)).toBe(true);
@@ -53,10 +53,10 @@ test('food, recipe and image actions explain invalid drafts without queuing writ
   await page.getByRole('button',{name:'Add to batch',exact:true}).click();
   await expect(page.getByLabel('Food name',{exact:true})).toBeFocused();
   await expect(page.getByLabel('Calories (kcal)',{exact:true})).toHaveValue('');
-  await expect(page.getByText('Enter calories (kcal).')).toBeVisible();expect(writes).toBe(0);
+  await expect(page.getByText('Enter the calories.')).toBeVisible();expect(writes).toBe(0);
   await page.getByLabel('Food name',{exact:true}).fill('Zero calorie reviewed item');
   await page.getByLabel('Calories (kcal)',{exact:true}).fill('20001');await page.getByLabel('Protein (g)',{exact:true}).focus();
-  await expect(page.getByText('Enter 20000 or less.')).toBeVisible();
+  await expect(page.getByText('Enter 20,000 kcal or less.')).toBeVisible();
   await page.getByLabel('Calories (kcal)',{exact:true}).fill('0');await page.getByLabel('Protein (g)').fill('');
   await page.getByRole('button',{name:'Add to batch',exact:true}).click();
   await page.getByRole('button',{name:'Log 1 food',exact:true}).click();
@@ -67,9 +67,9 @@ test('food, recipe and image actions explain invalid drafts without queuing writ
   };
   await expect.poll(readLoggedEntry,{timeout:15000}).toMatchObject({calories:0,protein:null});
   await food(page);await page.getByRole('button',{name:'Your foods',exact:true}).click();await page.getByRole('button',{name:'New recipe',exact:true}).click();await page.getByRole('button',{name:'Save recipe',exact:true}).click();
-  await expect(page.getByText('Enter recipe name.')).toBeVisible();await expect(page.getByText('Add at least one ingredient.')).toBeVisible();expect(writes).toBe(1);
+  await expect(page.getByText('Enter a recipe name.')).toBeVisible();await expect(page.getByText('Add at least one ingredient.')).toBeVisible();expect(writes).toBe(1);
   await page.reload();await food(page);await page.getByRole('button',{name:'Analyze',exact:true}).click();
-  await page.getByRole('button',{name:'Analyze meal'}).click();await expect(page.getByText('Enter meal description and portions.')).toBeVisible();
+  await page.getByRole('button',{name:'Analyze meal'}).click();await expect(page.getByText('Describe what you ate first.')).toBeVisible();
   await page.getByRole('group',{name:'How would you like to log?',exact:true}).getByRole('button',{name:'Nutrition label',exact:true}).click();
   // With no photo there is nothing to analyze yet: the dialog offers the two ways to add one instead.
   const dialog=page.getByRole('dialog',{name:'Log food',exact:true});
@@ -194,15 +194,15 @@ test('coaching validates the active step and retains an empty macro draft',async
   await page.getByRole('button',{name:'Edit plan',exact:true}).click();
   let writes=0;page.on('request',request=>{if(request.url().endsWith('/api/sync')&&request.method()==='POST')writes++;});
   await page.getByLabel('Height (cm)',{exact:true}).fill('79');await page.getByRole('button',{name:/Next: Activity/}).click();
-  await expect(page.getByText('Enter 80 or more.')).toBeVisible();await expect(page.getByLabel('Height (cm)',{exact:true})).toBeFocused();
+  await expect(page.getByText('Enter 80 cm or more.')).toBeVisible();await expect(page.getByLabel('Height (cm)',{exact:true})).toBeFocused();
   await page.getByLabel('Height (cm)',{exact:true}).fill('170');await page.getByRole('button',{name:/Next: Activity/}).click();
   await page.getByRole('button',{name:/Next: Goal/}).click();await page.getByRole('button',{name:/Next: Details/}).click();await page.getByRole('button',{name:/Next: Macros/}).click();
   await page.getByRole('button',{name:'Custom',exact:true}).click();
   await page.getByRole('button',{name:/Next: Adjust/}).click();
   await page.getByLabel('Protein grams',{exact:true}).fill('');
   await page.getByRole('button',{name:/Next: Distribution/}).click();
-  await expect(page.getByLabel('Protein grams',{exact:true})).toHaveValue('');await expect(page.getByText('Enter protein grams.')).toBeVisible();expect(writes).toBe(0);
-  await page.getByLabel('Protein grams',{exact:true}).fill('140');await expect(page.getByText('Enter protein grams.')).toHaveCount(0);
+  await expect(page.getByLabel('Protein grams',{exact:true})).toHaveValue('');await expect(page.getByText('Enter the protein in grams.')).toBeVisible();expect(writes).toBe(0);
+  await page.getByLabel('Protein grams',{exact:true}).fill('140');await expect(page.getByText('Enter the protein in grams.')).toHaveCount(0);
 });
 
 test('real decoding ignores barcodes outside the frame and stops every camera session',async({page,context})=>{

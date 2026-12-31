@@ -7,7 +7,7 @@ import {CurrentBadge} from './coach/CurrentBadge';
 /** The coach's activity step: four choices that set the activity multiplier and lifting protein. */
 export function ActivitySelection({profile,onChange,currentLevel}:{profile:ProfileDraft;onChange:(level:ActivityLevel)=>void;currentLevel?:ActivityLevel}){
   const selected=profile.activityLevel??closestActivityLevel(profile);
-  return <FieldFrame label="Your activity"><fieldset className="coach-goals"><legend className="sr-only">Your activity</legend>
+  return <FieldFrame label="Your activity" missing="Choose your activity to continue." className="choice-field"><fieldset role="radiogroup" className="coach-goals"><legend className="sr-only">Your activity</legend>
     <div className="coach-goal-options coach-activity-options">
       {activityLevels.map(level=>{
         const info=activityLevelInfo(level);

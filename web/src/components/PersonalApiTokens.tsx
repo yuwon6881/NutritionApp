@@ -120,7 +120,7 @@ export function PersonalApiTokens() {
       {showForm && (
         <form onSubmit={create} autoComplete="off" className="personal-token-form" aria-label="New token">
           <div className="personal-token-fields">
-            <Field label="Token name" value={name} onChange={event => setName(event.target.value)} maxLength={80} placeholder="e.g. Muse" required />
+            <Field label="Token name" missing="Name this token." value={name} onChange={event => setName(event.target.value)} maxLength={80} placeholder="e.g. Muse" required />
             <Select label="Expires after" value={expiry} onChange={setExpiry} options={expiryOptions} />
           </div>
           <div className="personal-token-actions">

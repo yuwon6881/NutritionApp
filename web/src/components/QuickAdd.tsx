@@ -1,4 +1,5 @@
 import {Form} from './ui/Form';
+import {FormError} from './ui/FormError';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import {mealTime} from '../lib/foodDiary';
@@ -78,7 +79,7 @@ export function QuickAdd({
     event.preventDefault();if(busyPending)return;setError('');
     try{
       const parsed=parseEnergy(calories,energyUnit);
-      if(!Number.isFinite(parsed))throw new Error(`Enter calories in ${energyLabel(energyUnit)}.`);
+      if(!Number.isFinite(parsed))throw new Error(`Enter the calories in ${energyLabel(energyUnit)}.`);
       const parsedProtein=parseOptionalMacro(protein,'Protein');
       const parsedCarbs=parseOptionalMacro(carbs,'Carbs');
       const parsedFat=parseOptionalMacro(fat,'Fat');
@@ -126,11 +127,11 @@ export function QuickAdd({
 
   return <div className="dialog-step editor quick-add"><Form onSubmit={save}>
     {onBack&&<ModalBack onClick={onBack}/>}
-    <Field id="quick-add-calories" name="calories" className="quick-add-calories" placeholder="0" enterKeyHint="done" label={`Calories (${energyLabel(energyUnit)})`} type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={calories} onChange={event=>setCalories(event.target.value)}/>
+    <Field id="quick-add-calories" name="calories" className="quick-add-calories" placeholder="0" enterKeyHint="done" label={`Calories (${energyLabel(energyUnit)})`} missing="Enter the calories." type="number" min="0" max={energyUnit==='kj'?83680:20000} step="any" required value={calories} onChange={event=>setCalories(event.target.value)}/>
     {/* In a batch the review shows the day with everything in it. */}
     {!inBatch&&<DayEnergyLine store={store} date={date} calories={Number.isFinite(typed)?Math.max(typed,0):0}/>}
     <Field id="quick-add-label" name="label" label="Name" maxLength={160} placeholder="Quick add" value={label} onChange={event=>setLabel(event.target.value)}/>
-    {!inBatch&&<TimePicker id="quick-add-time" name="time" label="Meal time" required value={time} onChange={setTime}/>}
+    {!inBatch&&<TimePicker id="quick-add-time" name="time" label="Meal time" missing="Choose a meal time." required value={time} onChange={setTime}/>}
     <div className="quick-add-macros-section">
       <Button type="button" variant="tertiary" size="sm" className="quick-add-macros-toggle" aria-expanded={showMacros} aria-controls={showMacros?'quick-add-macros-panel':undefined} onClick={()=>setShowMacros(open=>!open)}>
         <span>Macros</span>
@@ -142,7 +143,7 @@ export function QuickAdd({
         <Field id="quick-add-fat" name="fat" label="Fat (g)" type="number" min="0" max="3000" step="any" placeholder="—" value={fat} onChange={event=>setFat(event.target.value)}/>
       </div>}
     </div>
-    {error&&<p className="error" role="alert">{error}</p>}
+    <FormError title={onAddToBatch?'Not added to the batch':'Not logged'} message={error}/>
     <div className="modal-actions">
       <Button type="submit" variant="primary" disabled={busyPending}>{submitLabel}</Button>
     </div>

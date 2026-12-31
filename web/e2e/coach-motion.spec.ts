@@ -113,8 +113,18 @@ test('completing a cut asks which goal comes next, with none picked',async({page
   await expect(page.getByRole('radio',{checked:true})).toHaveCount(0);
   // Nothing after the goal opens before one is picked, by the button or by a shortcut.
   await page.getByRole('button',{name:'Next: Details'}).click();
-  await page.getByRole('navigation',{name:'Jump to plan step'}).getByRole('button',{name:'Macros'}).click();
+  const steps=page.getByRole('navigation',{name:'Jump to plan step'});
+  await steps.getByRole('button',{name:'Macros'}).click();
   await expect(heading).toHaveText('Goal');
+  // From another step the shortcut comes back to the choice, which says itself what is missing; the page adds no notice of its own.
+  await page.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(heading).toHaveText('Activity');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await steps.getByRole('button',{name:'Macros'}).click();
+  await expect(heading).toHaveText('Goal');
+  await expect(page.getByRole('alert')).toHaveCount(1);
+  await expect(page.getByRole('alert')).toHaveText('Choose a goal to continue.');
+  await expect(page.getByRole('radio').first()).toBeFocused();
   // Until then Targets shows the finished plan, and Edit plan returns to the choice.
   await page.getByRole('button',{name:'Back to Targets',exact:true}).click();
   await expect(page.locator('.plan-row').filter({hasText:'Goal'})).toContainText('Fat loss');
@@ -328,7 +338,7 @@ test('weekly check-in opens immediately, waits in the modal, and retries',async(
   await page.route('**/api/coach/preview',route=>route.fulfill({status:503,json:{message:'Preview temporarily unavailable.'}}));
   await page.getByRole('button',{name:'Check in',exact:true}).click();
   const failed=page.getByRole('dialog',{name:'Weekly check-in'});
-  await expect(failed.getByRole('alert')).toContainText('Could not prepare this check-in yet.');
+  await expect(failed.getByRole('alert')).toContainText('Could not prepare this check-in');
   await expect(failed.getByRole('button',{name:'Retry',exact:true})).toBeVisible();
   await page.unroute('**/api/coach/preview');
   await failed.getByRole('button',{name:'Retry',exact:true}).click();

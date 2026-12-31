@@ -2,6 +2,8 @@ import {useEffect,useRef,useState} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import {api,ApiError} from '../lib/api';
 import {Button} from './ui/Button';
+import {CardFeedback} from './ui/CardFeedback';
+import {FormError} from './ui/FormError';
 import {Modal} from './ui/Modal';
 import {CoachWait} from './ui/CoachMotion';
 import {useCoachProposal} from '../useCoachProposal';
@@ -61,16 +63,17 @@ export function CheckInDialog({open,store,onClose,restoreFocus}:CheckInDialogPro
     reason:result?.explanation,limit:result?.targetLimit,
     correction:result?.effectiveGoal==='maintain'?result.goalRatePercent:0,energyUnit:units.energy});
   return <Modal open={open} onClose={onClose} restoreFocus={restoreFocus} width="md" title="Weekly check-in">
-    {!proposal?<div className="check-in-loading" role={error?'alert':'status'}>
-      <p>{error||operation==='error'?'Could not prepare this check-in yet.':operation==='refresh-error'?'Your plan is active. The latest view could not be loaded.':'Preparing your check-in…'}</p>
+    {!proposal&&(error||operation==='error')?<CardFeedback title="Could not prepare this check-in" message="Your targets stay as they are. Try again shortly."
+      action={{label:'Retry',onClick:()=>void loadProposal(),disabled:!online||pending}}/>
+    :!proposal?<div className="check-in-loading" role="status">
+      <p>{operation==='refresh-error'?'Your plan is active. The latest view could not be loaded.':'Preparing your check-in…'}</p>
       {operation==='calculating'&&<CoachWait label="Calculating calories…" active/>}
       {operation==='refreshing'&&<CoachWait label="Refreshing calories…" active/>}
-      {error&&<Button onClick={()=>void loadProposal()} disabled={!online||pending}>Retry</Button>}
     </div>:<div className="check-in-dialog-content">
       <CheckInCalorieChange previous={previous} proposed={proposed} unit={units.energy}/>
       {reason.text&&<p className="check-in-context">{reason.text}</p>}
       <CheckInDetails evidence={proposal.evidence??result?.evidence} maintenance={{previous:changes?.previousExpenditure,current:result?.expenditure}} explanation={explanation} detail={reason.detail} energyUnit={units.energy}/>
-      {(error||declineError)&&<p className="error" role="alert">{error||declineError}</p>}
+      <FormError title="Check-in not finished" message={error||declineError}/>
       <div className="modal-actions">
         <Button variant="secondary" disabled={busy||decliningPending||!online||pending||!!acceptance.current} onClick={()=>void decline()}>
           {declining?'Declining…':'Decline'}

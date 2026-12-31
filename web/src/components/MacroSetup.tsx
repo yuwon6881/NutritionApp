@@ -125,6 +125,7 @@ export function MacroSetup({
               id={`macro-${key}-grams`}
               name={`macro-${key}-grams`}
               label={`${macroLabels[key]} grams`}
+              missing={`Enter the ${macroLabels[key].toLowerCase()} in grams.`}
               required
               type="number"
               inputMode="numeric"

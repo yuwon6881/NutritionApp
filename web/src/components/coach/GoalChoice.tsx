@@ -24,7 +24,7 @@ export function GoalChoice({draft,basis,units,onChoose,label,saved}:GoalChoicePr
 }){
   const calories=goalCalories(draft,basis);
   const known=goalKeys.some(goal=>calories[goal]!=null);
-  return <FieldFrame label={label}><fieldset className="coach-goals goal-choice">
+  return <FieldFrame label={label} missing="Choose a goal to continue." className="choice-field"><fieldset role="radiogroup" className="coach-goals goal-choice">
     <legend><span>{label}</span>{known&&<span aria-hidden="true">Estimated daily target</span>}</legend>
     <div className="goal-choices">{goalKeys.map(goal=>{
       const Direction=directions[goal];
