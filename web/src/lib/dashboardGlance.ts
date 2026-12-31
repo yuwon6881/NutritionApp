@@ -4,7 +4,7 @@ import {goalOutcome} from './goalDecision';
 import {goalWeight} from './goalProgress';
 import {maintenanceStanding,standingLabel} from './maintenanceGoal';
 import {interpolateWeightTrend} from './progress';
-import {displayWeight,signedWeight,weightLabel} from './units';
+import {displayWeight,signedWeight,weightChange,weightLabel} from './units';
 import type {WeekDay} from './weekNutrition';
 
 /** A calorie column for one day: its height and its target's height, both as shares of the plot. */
@@ -94,6 +94,16 @@ const daysBetween=(from:string,to:string)=>Math.max(0,Math.round((Date.parse(to)
 /** A phase's length in the unit a person would say it in. */
 const lengthText=(days:number)=>days<14?plural(days,'day'):plural(Math.round(days/7),'week');
 
+/** What came of a goal so far: the change since its start, and once it is over the day it ended and how long it took. */
+export function goalResult(progress:GoalProgress,units:UnitPreferences,{current,phaseStart,endedOn,metric='scale'}:{current:string;phaseStart?:string|null;endedOn?:string|null;metric?:WeightGoalMetric}):{changeKg:number|null;change:string|null;until:string;length:string|null}{
+  const now=goalWeight(progress,metric);
+  const start=progress.startWeight;
+  const known=now!=null&&start!=null;
+  const until=(progress.mode==='duration'?progress.phaseEnd:null)??endedOn??progress.reachedOn??current;
+  const days=phaseStart?daysBetween(phaseStart,until):0;
+  return {changeKg:known?now-start:null,change:known?`${weightChange(start,now,units.weight)} ${weightLabel(units.weight)}`:null,until,length:days>0?lengthText(days):null};
+}
+
 /**
  * The goal as a small card: the same standing as `goalLine`, with its pace, finish and ends. One that is over tells
  * what came of it instead: the change since the start, and how long it took.
@@ -102,15 +112,13 @@ export function goalGlance(progress:GoalProgress,units:UnitPreferences,{current,
   const unit=weightLabel(units.weight);
   const kg=(value:number|null|undefined)=>`${displayWeight(value,units.weight,1)} ${unit}`;
   const {text,percent}=goalLine(progress,units,metric);
-  const now=goalWeight(progress,metric);
-  const sinceStart=now!=null&&progress.startWeight!=null?[{label:'Since start',value:`${signedWeight(now-progress.startWeight,units.weight)} ${unit}`}]:[];
+  const {change,length}=goalResult(progress,units,{current,phaseStart,endedOn,metric});
+  const sinceStart=change?[{label:'Since start',value:change}]:[];
   if(goalOutcome(progress,metric)){
-    const until=(progress.mode==='duration'?progress.phaseEnd:null)??endedOn??progress.reachedOn??current;
-    const length=phaseStart?daysBetween(phaseStart,until):0;
     const ends=progress.mode==='weight'
       ?progress.startWeight!=null&&progress.targetWeight!=null?[`Start ${kg(progress.startWeight)}`,`Target ${kg(progress.targetWeight)}`] as const:null
       :phaseStart&&progress.phaseEnd?[`Started ${nearDate(phaseStart)}`,`Ended ${nearDate(progress.phaseEnd)}`] as const:null;
-    return {figure:text,unit:'',percent,ends,facts:[...sinceStart,...(length>0?[{label:'Length',value:lengthText(length)}]:[])]};
+    return {figure:text,unit:'',percent,ends,facts:[...sinceStart,...(length?[{label:'Length',value:length}]:[])]};
   }
   const facts=[
     // The scale is there already, so the weight that still has to follow it is named.

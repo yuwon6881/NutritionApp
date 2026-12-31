@@ -281,7 +281,7 @@ summary{cursor:pointer}
 .goal-summary progress::-moz-progress-bar{background:var(--weight);border-radius:999px}
 
 /* Application motion foundation. Values describe intent, not artificial waits. */
-:root{--motion-control:120ms;--motion-exit:180ms;--motion-panel:240ms;--motion-layout:300ms;--motion-sheet:340ms;--motion-sheet-ease:cubic-bezier(.32,.72,0,1);--motion-ease:cubic-bezier(.2,.8,.2,1)}
+:root{--motion-control:120ms;--motion-exit:180ms;--motion-panel:240ms;--motion-layout:300ms;--motion-sheet:340ms;--motion-flight:480ms;--motion-sheet-ease:cubic-bezier(.32,.72,0,1);--motion-ease:cubic-bezier(.2,.8,.2,1)}
 .motion-scene,.motion-panel{min-width:0}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:var(--motion-layout)}
 .selection-indicator{position:relative;isolation:isolate}
@@ -432,11 +432,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .coach-layout-content{display:flow-root;min-width:0}
 .coach-step-stage{min-width:0}
 .coach-step-stage .step-content{animation:none}
-.coach-step-heading{font-size:var(--text-md);margin:0 0 18px;color:var(--muted-foreground);outline-offset:5px}
+.coach-step-heading{margin:0 0 14px;color:var(--ink-strong);font-size:var(--text-lg);font-weight:var(--bold-row);outline-offset:5px}
 .coach-goals{padding:0;border:0;margin:0 0 22px;min-width:0}
 .coach-goals legend{padding:0;margin-bottom:10px;font-size:var(--text-sm);font-weight:550}
-.coach-goal-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.coach-goal-options.coach-activity-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.coach-goal-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .coach-activity-text{display:flex;flex-direction:column;gap:2px;min-width:0}
 .coach-activity-label{font-weight:600;min-width:0}
 .coach-activity-description{font-size:var(--text-sm);color:var(--muted-foreground);line-height:1.35}
@@ -465,8 +464,6 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 @keyframes coachFade{from{opacity:.4}to{opacity:1}}
 @keyframes coachReveal{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes coachSpin{to{transform:rotate(360deg)}}
-/* A goal choice is marked by its border and tint alone, with the label centred. */
-.coach-goal-option:not(.coach-activity-option){justify-content:center;text-align:center}
 @media(max-width:639px){.coach-goal-option{padding:12px 8px}}
 /* On phones, activity choices stay full-width rows. */
 @media(max-width:639px){.coach-goal-options.coach-activity-options{grid-template-columns:minmax(0,1fr)}.coach-goal-option.coach-activity-option{flex-direction:row;justify-content:space-between;padding:12px;text-align:start}}
@@ -646,11 +643,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 /* Layered selection motion: each navigation level has its own shape and cue. */
 .sidebar .nav-add-desktop,.sidebar .nav-center-add{transition:transform var(--motion-control) var(--motion-ease),box-shadow var(--motion-control) ease,filter var(--motion-control) ease}
 
-.coach-step-progress{display:grid;gap:9px;margin-bottom:24px}
-.coach-step-progress-label{display:flex;align-items:baseline;justify-content:space-between;gap:16px;font-size:var(--text-xs);color:var(--muted-foreground)}
-.coach-step-progress-label>span{font-variant-numeric:tabular-nums}.coach-step-progress-label>.coach-step-heading{margin:0;font-size:var(--text-md);color:var(--ink-strong)}
-.coach-step-progress-track{height:5px;overflow:hidden;border-radius:999px;background:var(--track)}
-.coach-step-progress-track>span{display:block;width:100%;height:100%;transform-origin:left;border-radius:inherit;background:var(--primary);transition:transform var(--motion-panel) var(--motion-ease)}
 @media(max-width:1023px){
   .mini-unit-btn{position:relative}
   .mini-unit-btn::before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);min-width:44px;min-height:44px}
@@ -667,7 +659,7 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
   .nav-selection>[data-selection-key].nav-active>svg{transform:translateY(-1px) scale(1.08)}
 }
 @media(prefers-reduced-motion:reduce){
-  .sidebar .nav-add-desktop,.sidebar .nav-center-add,.segmented-control .selection-indicator-marker::after,.nav-selection .selection-indicator-marker::before,.coach-step-progress-track>span{transition:none}
+  .sidebar .nav-add-desktop,.sidebar .nav-center-add,.segmented-control .selection-indicator-marker::after,.nav-selection .selection-indicator-marker::before{transition:none}
 }
 
 /* Food log controls stay close to the timeline and collapse cleanly on phones. */

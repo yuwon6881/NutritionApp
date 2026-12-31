@@ -1,12 +1,19 @@
 import {expect,it} from 'vitest';
 import type {ProfileDraft} from '../types';
-import {coachOpensAt,isMaintenanceConfirmed,stepIn} from './coachPlace';
+import {coachOpensAt,isMaintenanceConfirmed,planSteps,stepIn} from './coachPlace';
 
 const plan=(change:Partial<ProfileDraft>)=>({goal:'lose',macroPreset:null,proteinPercent:null,carbsPercent:null,fatPercent:null,...change}) as ProfileDraft;
 
 it('opens on the targets, or on the next goal once a phase is complete',()=>{
   expect(coachOpensAt({choosingNextGoal:false})).toEqual({tab:'targets',step:'body'});
   expect(coachOpensAt({choosingNextGoal:true})).toEqual({tab:'plan',step:'goal'});
+});
+
+it('lists only the steps a plan has',()=>{
+  const ids=(...plan:Parameters<typeof planSteps>)=>planSteps(...plan).map(step=>step.id).join(' ');
+  expect(ids('lose',false)).toBe('body activity goal goal-details pace macros distribution review');
+  expect(ids('maintain',false)).toBe('body activity goal goal-details macros distribution review');
+  expect(ids('',true)).toBe('body activity goal goal-details pace macros macro-adjustments distribution review');
 });
 
 it('falls back from a step the plan does not have',()=>{

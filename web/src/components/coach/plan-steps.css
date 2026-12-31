@@ -1,0 +1,27 @@
+/* Where the plan editor stands: one thin line under its title, never a row of tabs. */
+.coach-step-progress { margin: -6px 0 22px; }
+.coach-step-progress-track { height: 4px; overflow: hidden; border-radius: 999px; background: var(--track); }
+.coach-step-progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transform-origin: left; transition: transform var(--motion-panel) var(--motion-ease); }
+
+/* How far along, at the trailing edge of the title. Its text ends where the line does. */
+.plan-step-count, .button.plan-step-menu { flex: none; color: var(--muted-foreground); font-size: var(--text-md); font-weight: 550; font-variant-numeric: tabular-nums; }
+.button.plan-step-menu { gap: 4px; margin-inline-end: -10px; padding-inline: 10px; }
+
+/* Expanded: each name begins under its own stretch of the line. */
+.plan-step-names { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: -16px 0 22px; }
+.plan-step-name { min-height: 36px; padding: 0 4px 0 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; text-align: start; white-space: nowrap; cursor: pointer; transition: color var(--motion-control); }
+.plan-step-name[aria-current] { color: var(--ink-strong); font-weight: var(--bold-row); }
+
+/* The list of steps: the plan's own rows, with the step in view on a quiet ground. */
+.plan-step-list .plan-rows { margin: -8px 0 0; }
+.plan-step-list .plan-row { min-height: 52px; }
+.plan-step-list .plan-row dt { color: var(--ink-strong); font-size: var(--text-base); font-weight: 600; }
+.plan-step-list .plan-row dd { color: var(--muted-foreground); font-size: var(--text-md); font-weight: 500; text-align: end; }
+.plan-step-list .plan-row-edit[aria-current] { background: color-mix(in srgb, var(--muted-foreground) 10%, transparent); }
+
+@media (hover: hover) and (pointer: fine) {
+  .plan-step-name:hover { color: var(--ink-strong); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-step-progress-track > span, .plan-step-name { transition: none; }
+}

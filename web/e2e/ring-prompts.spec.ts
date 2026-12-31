@@ -111,6 +111,79 @@ test('with the trend chosen the scale alone leaves the calories, and the trend i
   await expect(page.locator('.food-day-summary .food-day-target').first()).toContainText(/^of [\d,]+/);
 });
 
+/** Three weeks up from 75 kg, over since last week. */
+const bulk={weightKg:75,goal:'gain',maintenance:null,goalRatePercent:.25,phaseMode:'duration',phaseStart:day(27),durationWeeks:3,phaseStartWeightKg:75,targetWeightKg:null};
+const climbing=(ago:number)=>75+(27-ago)*.05;
+
+test('Coach shows what came of a finished goal, over the calories each next one starts at',async({page})=>{
+  await open(page,{user:'ring-next',kg:climbing,profile:bulk});
+  // The words stand as close under the card's name as a figure does in the tiles below.
+  const goal=page.locator('.glance-goal');
+  const under=async(tile:string)=>page.locator(tile).evaluate(card=>{
+    const range=document.createRange();range.selectNodeContents(card.querySelector('.glance-figure strong')!);
+    return range.getBoundingClientRect().top-card.querySelector('.glance-name')!.getBoundingClientRect().bottom;});
+  await expect(goal).toContainText('Bulking finished');
+  for(const width of [1440,390]){
+    await page.setViewportSize({width,height:900});
+    expect(Math.abs(await under('.glance-goal')-await under('.glance-week')),`the gap under the name at ${width}px`).toBeLessThanOrEqual(5);
+  }
+  await next(page).click();
+  await page.getByRole('button',{name:'Complete goal',exact:true}).click();
+  const finished=page.getByRole('region',{name:'Bulking finished',exact:true});
+  await expect(finished).toContainText('+1.4 kg');
+  await expect(finished).toContainText('3 weeks');
+  await expect(finished.locator('polyline')).toHaveCount(1);
+  await expect(page.getByRole('heading',{name:'Next goal',exact:true})).toBeVisible();
+  await page.getByRole('radio',{name:'Fat loss',exact:true}).check();
+  // What a goal is said to start at is what its pace then gives.
+  const started=(await page.locator('#goal-target-lose strong').textContent())!;
+  await page.getByRole('button',{name:'Next: Details'}).click();
+  await page.getByLabel('Track my goal by',{exact:true}).selectOption('duration');
+  await page.getByRole('button',{name:'Next: Pace'}).click();
+  await expect(page.locator('.live-calorie-value strong')).toHaveText(started);
+});
+
+test('the ring’s circle goes along to Coach and becomes the mark, with nothing waiting for it',async({page})=>{
+  await open(page,{user:'ring-flight',kg:climbing,profile:bulk});
+  await next(page).click();
+  await page.getByRole('button',{name:'Complete goal',exact:true}).click();
+  await expect(page.locator('.next-goal')).toBeVisible();
+  // Pressed again, the circle is on its way from the ring while the choices can already be used, and lands on the mark at its size.
+  await page.goto('/');
+  await expect(next(page)).toBeVisible();
+  await page.waitForTimeout(900);
+  const cdp=await page.context().newCDPSession(page);
+  await cdp.send('Animation.enable');await cdp.send('Animation.setPlaybackRate',{playbackRate:.05});
+  const circle=(await page.locator('.prompt-action > circle').boundingBox())!;
+  await next(page).click();
+  const flying=page.locator('.mark-flight');
+  await expect(flying).toHaveCount(1);
+  const mark=page.locator('.finished-goal-mark');
+  const [size,left]=await flying.evaluate(node=>[node.getBoundingClientRect().width,node.getBoundingClientRect().x]);
+  expect(size).toBeGreaterThan(44);expect(size).toBeLessThanOrEqual(circle.width+1);
+  expect(left).toBeLessThanOrEqual(Math.max(circle.x,(await mark.boundingBox())!.x)+1);
+  expect(await flying.evaluate(node=>(node as HTMLElement).offsetWidth)).toBe(await mark.evaluate(node=>(node as HTMLElement).offsetWidth));
+  // Forced, because Playwright would otherwise wait until the choice stands still.
+  await page.getByRole('radio',{name:'Fat loss',exact:true}).check({force:true});
+  await expect(flying).toHaveCount(1);
+  await cdp.send('Animation.setPlaybackRate',{playbackRate:1});
+  await expect(flying).toHaveCount(0);
+  await expect(mark).toBeVisible();
+
+  // With reduced motion everything is simply there.
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  await next(page).click();
+  await expect(mark).toBeVisible();
+  await expect(flying).toHaveCount(0);
+  expect(await page.locator('.next-goal').evaluate(node=>node.getAnimations({subtree:true}).filter(animation=>animation.playState==='running').length)).toBe(0);
+  for(const width of [320,390,768,1024,1440]){
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`no sideways scroll at ${width}px`).toBe(true);
+    for(const option of await page.locator('.goal-option').all())expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('a completed cut keeps the ring until the next goal, and a due check-in shows what is logged',async({page})=>{
   await open(page,{user:'ring-completed',kg:()=>74.6});
   await next(page).click();

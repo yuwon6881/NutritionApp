@@ -46,22 +46,20 @@
 .glance-bars > :first-child b { inset-inline-start: 0; }
 .glance-bars > :last-child b { inset-inline-end: 0; }
 
-.sparkline { position: relative; display: block; height: 56px; }
-.sparkline > svg { position: absolute; inset: 4px 0; width: 100%; height: calc(100% - 8px); overflow: visible; }
-.sparkline > .line-outline { inset: 8px 0; height: calc(100% - 16px); }
-.sparkline polyline { fill: none; stroke: var(--weight); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.sparkline > i { position: absolute; inset-inline-end: -4px; top: calc(4px + (100% - 8px) * var(--y) / 100 - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--weight); box-shadow: 0 0 0 3px var(--card); }
 .glance-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
 .glance-foot small { font-size: var(--text-xs); line-height: 1.2; }
 .glance-weight .glance-foot { flex-wrap: wrap; gap: 2px 6px; }
 
 /* The goal fills the height beside today: what is left, then what changed and the pace as rows whose figures share
-   the trailing edge, and the bar last, as the picture is in every tile. */
-.glance > .glance-goal { align-content: space-between; gap: 14px; padding-bottom: 22px; }
-.glance-goal .glance-name { margin: 0; }
+   the trailing edge, and the bar last, as the picture is in every tile. The name stays with what it names; spare
+   height goes between the rows after them. */
+.glance > .glance-goal { --row-gap: 14px; display: flex; flex-direction: column; gap: var(--row-gap); padding-bottom: 22px; }
+.glance-goal .glance-name { margin: 0 0 calc(6px - var(--row-gap)); }
+.glance-goal > .glance-figure ~ * { margin-top: auto; }
 .glance-goal .glance-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; }
 .glance-figure .goal-share { margin-inline-start: auto; color: var(--ink-strong); font-size: var(--text-md); font-weight: 650; }
 /* Over: what came of it, and the way to the next goal where the bar stood. */
+.glance-goal .glance-words { min-height: 0; }
 .is-over .glance-figure { flex-wrap: nowrap; justify-content: space-between; margin: 0; }
 .is-over .goal-facts { border-bottom: 0; }
 .glance .goal-check { align-self: center; color: var(--success); }
@@ -107,8 +105,9 @@
   .glance > .glance-goal { grid-column: 1 / -1; }
 }
 @media (min-width: 900px) and (max-width: 1199px) {
-  .glance > .glance-goal { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.5fr); align-items: center; column-gap: 32px; }
-  .glance-goal .glance-name { grid-column: 1 / -1; }
+  .glance > .glance-goal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.5fr); align-items: center; column-gap: 32px; }
+  .glance-goal .glance-name { grid-column: 1 / -1; margin: 0; }
+  .glance-goal > .glance-figure ~ * { margin-top: 0; }
   .goal-facts { border-block: 0; }
 }
 /* Half a tablet, or a phone, has no room beside the words: the names stand under them, in the columns the figures will take. */
@@ -136,7 +135,7 @@
   :is(.glance-week, .glance-weight, .glance-activity, .glance-workouts) :is(.glance-name, .glance-figure, .glance-note) { grid-column: 1; }
   .glance-tile > .glance-plot { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
   .glance-bars { --gap: 6px; }
-  .glance-column, .sparkline { height: 44px; }
+  .glance-column, .glance .sparkline { height: 44px; }
   .glance-words { font-size: var(--text-lg); }
   .glance-workouts .glance-plot { display: grid; justify-items: end; gap: 8px; }
   .glance-workouts .workout-segments { width: 100%; }
@@ -144,7 +143,7 @@
 @media (max-width: 639px) {
   .glance > .glance-tile, .glance > .glance-body:not(.glance-workouts + *) { padding: 14px 20px; }
   .glance > .glance-tile:not(.glance-goal) + .glance-tile::before { inset-inline: 20px; }
-  .glance > .glance-goal { gap: 10px; padding-block: 16px; }
+  .glance > .glance-goal { --row-gap: 10px; padding-block: 16px; }
   .goal-facts > span { padding: 8px 0; }
   .glance-measures { gap: 8px 12px; }
   .glance-change > span { display: none; }

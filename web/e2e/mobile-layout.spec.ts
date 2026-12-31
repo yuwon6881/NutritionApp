@@ -49,13 +49,34 @@ test('the narrowest supported phone keeps menus, card bars and the plan editor i
   expect(Math.abs((heading.y+heading.height/2)-(targets.y+targets.height/2))).toBeLessThan(8);
   expect(targets.width).toBeLessThan(width*.5);
 
-  // The step row slides, and fades only on a side that holds more steps.
-  const steps=page.locator('.coach-step-jumps');
-  await expect(steps).not.toHaveAttribute('data-more-before');
-  await expect(steps).toHaveAttribute('data-more-after');
-  await steps.evaluate(row=>row.scrollTo({left:row.scrollWidth,behavior:'instant'}));
-  await expect(steps).toHaveAttribute('data-more-before');
-  await expect(steps).not.toHaveAttribute('data-more-after');
+  // One line says how far along the plan is. The steps themselves wait behind the count beside the title, each with
+  // what it is set to, and nothing slides out of the card.
+  const steps=page.getByRole('navigation',{name:'Jump to plan step'}),line=page.getByRole('progressbar',{name:'Plan completion'});
+  const count=page.getByRole('button',{name:/^Step \d of \d, .*Show all steps$/});
+  await expect(steps).toHaveCount(0);
+  // This plan holds a weight, so it has no pace to set.
+  await expect(count).toHaveText('1 of 7');
+  const countBox=(await count.boundingBox())!;
+  expect(countBox.height).toBeGreaterThanOrEqual(43.99);
+  expect(Math.abs((heading.y+heading.height/2)-(countBox.y+countBox.height/2))).toBeLessThan(8);
+  await count.click();
+  await expect(steps.getByRole('button')).toHaveCount(7);
+  await expect(steps.locator('[aria-current="step"]')).toHaveAccessibleName(/^Body: .+/);
+  for(const row of await steps.getByRole('button').all())expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
+  // Back closes the list and stays in the plan.
+  await page.goBack();
+  await expect(steps).toHaveCount(0);
+  await expect(count).toBeFocused();
+  await count.click();
+  await steps.getByRole('button',{name:/^Goal:/}).click();
+  await expect(page.locator('[data-step-heading]')).toHaveText('Goal');
+  await expect(page.locator('[data-step-heading]')).toBeFocused();
+  await expect(count).toHaveText('3 of 7');
+  await expect(line).toHaveAttribute('aria-valuenow','3');
+  await fits(page.locator('.goal-choices'));
+  await count.click();
+  await steps.getByRole('button',{name:/^Body:/}).click();
+  await expect(line).toHaveAttribute('aria-valuenow','1');
 
   // Progress is informational; the forward action moves through the plan.
   await expect(page.locator('.coach-step-progress').getByRole('button')).toHaveCount(0);
@@ -78,4 +99,12 @@ test('the narrowest supported phone keeps menus, card bars and the plan editor i
   await fits(presets);
   await presets.getByRole('button',{name:'Keto',exact:true}).click();
   await fits(page.locator('.coach-step-stage'));
+
+  // On a desktop window every name stands under the line, whole, also with the step a custom split adds.
+  await presets.getByRole('button',{name:'Custom',exact:true}).click();
+  await page.setViewportSize({width:1024,height:800});
+  await expect(count).toHaveCount(0);
+  await expect(steps.getByRole('button')).toHaveCount(9);
+  await expect(steps.locator('[aria-current="step"]')).toHaveText('Macros');
+  for(const name of await steps.getByRole('button').all())await fits(name);
 });

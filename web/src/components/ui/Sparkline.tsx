@@ -1,4 +1,5 @@
 import type {CSSProperties} from 'react';
+import './sparkline.css';
 
 /** A line without axes or words, ending in a dot at the latest value. The text beside it says the numbers. */
 export function Sparkline({points}:{points:readonly {x:number;y:number}[]}){

@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {signedWeight,signedEnergy,cmFromHeightParts,displayEnergy,displayHeight,displayWeight,heightPartsFromCm,inputAmount,inputEnergy,inputWeight,parseEnergy,parseWeight,unitsFor} from './units';
+import {signedWeight,weightChange,signedEnergy,cmFromHeightParts,displayEnergy,displayHeight,displayWeight,heightPartsFromCm,inputAmount,inputEnergy,inputWeight,parseEnergy,parseWeight,unitsFor} from './units';
 
 describe('display units',()=>{
   it('signs changes only when visible in the selected unit',()=>{
@@ -9,6 +9,13 @@ describe('display units',()=>{
     expect(signedEnergy(0.3,'kcal')).toBe('0');
     expect(signedEnergy(0.3,'kj')).toBe('+1');
     expect(signedEnergy(-1200,'kcal')).toBe('−1,200');
+  });
+  it('gives a change that agrees with the two weights shown beside it',()=>{
+    // 1.349… apart, yet shown as 75 and 76.4.
+    expect([displayWeight(75,'kg'),displayWeight(76.35,'kg'),weightChange(75,76.35,'kg')]).toEqual(['75','76.4','+1.4']);
+    expect(weightChange(80,74.96,'kg')).toBe('−5');
+    expect(weightChange(75.01,75.04,'kg')).toBe('0');
+    expect(weightChange(75,77.5,'lb')).toBe('+5.6');
   });
   it('defaults old or incomplete settings to metric',()=>{
     expect(unitsFor()).toEqual({weight:'kg',energy:'kcal',height:'cm'});

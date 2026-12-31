@@ -40,6 +40,11 @@ export function signedEnergy(kcal:number|null|undefined,unit:EnergyUnit){
 export function displayWeight(kg:number|null|undefined,unit:WeightUnit,digits=1){
   return number(weightValue(kg,unit),digits);
 }
+/** The signed change between two weights as they are shown, so it always agrees with the figures beside it. */
+export function weightChange(fromKg:number,toKg:number,unit:WeightUnit){
+  const shown=(kg:number)=>Number(displayWeight(kg,unit,1).replace(/,/g,''));
+  return signed(shown(toKg)-shown(fromKg),1);
+}
 export function inputWeight(kg:number|null|undefined,unit:WeightUnit,digits=1){
   if(kg==null||!Number.isFinite(kg))return '';
   return (kg*(unit==='lb'?poundsPerKg:1)).toFixed(digits).replace(/\.0+$/,'').replace(/(\.\d*?)0+$/,'$1');

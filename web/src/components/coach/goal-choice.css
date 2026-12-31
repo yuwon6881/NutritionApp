@@ -1,0 +1,20 @@
+/* The three goals: a direction, a name, and the calories each would start at on the trailing edge. */
+.goal-choice legend { display: flex; justify-content: space-between; gap: 12px; width: 100%; }
+.goal-choice legend > [aria-hidden] { color: var(--muted-foreground); font-weight: 500; }
+.goal-choices { display: grid; gap: 8px; }
+.goal-option.coach-goal-option { justify-content: flex-start; gap: 12px; min-height: 56px; padding: 12px 16px 12px 14px; font-size: var(--text-md); font-weight: 600; text-align: start; }
+.goal-option.coach-goal-option > svg { flex: none; color: var(--muted-foreground); opacity: 1; transform: none; }
+.goal-option.selected > svg { color: var(--primary-ink); }
+.goal-option-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.goal-option-name > .coach-current-badge { margin: 0; }
+.goal-option-target { margin-inline-start: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.goal-option-target strong { color: var(--ink-strong); font-size: var(--text-lg); font-weight: var(--bold-row); letter-spacing: -.02em; }
+.goal-option-target small { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; }
+
+/* Room for all three side by side: each is a card with its figure under its name. */
+@media (min-width: 640px) {
+  .goal-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .goal-option.coach-goal-option { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; padding: 16px; }
+  .goal-option-target { grid-column: 1 / -1; margin: 0; }
+  .goal-option-target strong { font-size: var(--text-xl); }
+}

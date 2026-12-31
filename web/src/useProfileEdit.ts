@@ -44,6 +44,10 @@ export function useProfileEdit({store,paused,onReplaced}:{
     prefillStartingWeight,
     startedOver,
     opensAt:coachOpensAt(edit.base),
+    /** The finished goal has no successor yet, so the form asks for one. */
+    choosingNextGoal:edit.base.choosingNextGoal,
+    /** The weight the form opened with, typed by nobody. */
+    filledInWeightKg:edit.start.weightKg,
     /** The revision and profile the draft was built from; a save must name these, not the newest ones. */
     baseRevision:edit.base.revision,
     basedOn:edit.submitted??edit.base.profile,

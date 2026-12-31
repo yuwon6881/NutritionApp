@@ -1,7 +1,7 @@
 import type {CSSProperties} from 'react';
 import type {GoalProgress,UnitPreferences,WeightGoalMetric} from '../types';
 import {nearDate,number} from '../lib/format';
-import {defaultUnits,displayWeight,signedWeight,weightLabel} from '../lib/units';
+import {defaultUnits,displayWeight,weightChange,weightLabel} from '../lib/units';
 import {goalWeight} from '../lib/goalProgress';
 import {maintenanceStanding,standingLabel} from '../lib/maintenanceGoal';
 import {FigureRow,type FigureItem} from './ui/Figure';
@@ -28,7 +28,7 @@ export function GoalSummary({progress,units=defaultUnits,weightGoalMetric='scale
   const awayText=movement!=null&&movementFormatted!=null&&movementFormatted!=='0'&&movementFormatted!=='0.0'?`${movement>0?'+':''}${movementFormatted} ${unit} since start`:null;
   const hasFigures=weight||maintainsWeight||timed||progress.weeklyChange!=null;
   const kg=(value:number|null|undefined,label:string):FigureItem=>({label,value:displayWeight(value,units.weight,1),unit});
-  const sinceStart=timed&&currentWeight!=null&&startWeight!=null?signedWeight(currentWeight-startWeight,units.weight):null;
+  const sinceStart=timed&&currentWeight!=null&&startWeight!=null?weightChange(startWeight,currentWeight,units.weight):null;
   const figures:FigureItem[]=[
     ...(maintainsWeight?[kg(progress.trendWeight,'Trend weight'),kg(progress.scaleWeight,'Latest weigh-in')]:[]),
     ...(sinceStart!=null||weight&&progress.percent==null?[kg(currentWeight,'Now')]:[]),

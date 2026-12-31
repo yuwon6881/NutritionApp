@@ -1,0 +1,43 @@
+/* A finished goal handing over to the next: what came of it over a hairline, then the ways on. */
+.finished-goal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px 12px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.finished-goal-mark, .mark-flight { border-radius: 50%; background: var(--goal-over); }
+.finished-goal-mark { --goal-over: var(--success); display: grid; place-items: center; width: 40px; height: 40px; color: var(--on-primary); }
+.finished-goal h4 { margin: 0; color: var(--ink-strong); font-size: var(--text-lg); font-weight: var(--bold-row); letter-spacing: -.02em; line-height: 1.25; }
+.finished-goal p { margin: 2px 0 0; color: var(--muted-foreground); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.finished-goal > strong { color: var(--ink-strong); font-size: var(--text-xl); font-weight: var(--bold-lead); letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.finished-goal-line { grid-column: 1 / -1; }
+.finished-goal-line .sparkline { height: 64px; margin-inline-end: 4px; }
+.finished-goal-line p { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; }
+
+/* White on the light theme's own green would be too faint to read, as in the calorie ring. */
+:root:not([data-theme=dark]) :is(.finished-goal-mark, .mark-flight) { --goal-over: color-mix(in srgb, var(--success) 82%, var(--ink-strong)); }
+
+/* The circle pressed on the Dashboard, on its way here. */
+.mark-flight { --goal-over: var(--success); position: fixed; z-index: 120; pointer-events: none; }
+.finished-goal-mark[data-flight=out] { visibility: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Once, on opening: the mark arrives, the ways on come up one by one, and the trend is drawn from start to end. The
+     words and figures of the finished goal stand there from the first frame. */
+  [data-first] .finished-goal-mark:not([data-flight]) { animation: finishedMarkIn var(--motion-layout) var(--motion-ease) backwards; }
+  [data-first] .finished-goal-mark:not([data-flight=out]) path { stroke-dasharray: 24; animation: finishedCheck var(--motion-layout) var(--motion-ease) 60ms backwards; }
+  [data-first] .finished-goal-line svg { animation: finishedLine 900ms cubic-bezier(.45, .05, .3, 1) 180ms backwards; }
+  [data-first] .finished-goal-line .sparkline > i { animation: finishedMarkIn var(--motion-layout) var(--motion-ease) 960ms backwards; }
+  [data-first] .goal-option { animation: goalOptionIn var(--motion-layout) var(--motion-ease) backwards; }
+  [data-first] .goal-option:nth-child(1) { animation-delay: 120ms; }
+  [data-first] .goal-option:nth-child(2) { animation-delay: 190ms; }
+  [data-first] .goal-option:nth-child(3) { animation-delay: 260ms; }
+}
+@keyframes finishedMarkIn { from { opacity: 0; transform: scale(.5); } }
+@keyframes finishedCheck { from { stroke-dashoffset: 24; } }
+@keyframes finishedLine { from { clip-path: inset(-10px 100% -10px -4px); } to { clip-path: inset(-10px -6px -10px -4px); } }
+@keyframes goalOptionIn { from { opacity: 0; transform: translateY(12px); } }
+
+/* The narrowest phones keep the goal's name on one line. */
+@media (max-width: 359px) {
+  .finished-goal { column-gap: 10px; }
+  .finished-goal-mark { width: 34px; height: 34px; }
+  .finished-goal h4 { font-size: var(--text-md); }
+  .finished-goal > strong { font-size: var(--text-lg); }
+}
+@media (min-width: 640px) { .finished-goal-line .sparkline { height: 88px; } }

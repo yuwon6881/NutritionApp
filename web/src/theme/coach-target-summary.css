@@ -62,7 +62,7 @@
 .goal-range > p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-bottom: 14px; color: var(--muted-foreground); font-size: var(--text-md); }
 .goal-range strong { color: var(--ink-strong); font-weight: var(--bold-row); font-variant-numeric: tabular-nums; }
 .goal-range > .goal-range-note { margin-top: 12px; color: var(--muted-foreground); font-size: var(--text-md); line-height: 1.5; }
-.coach-goal-card .goal-figures { margin-bottom: 0; }
+.coach-goal-card .goal-figures { margin-bottom: 0; padding-bottom: 0; }
 @media (min-width: 640px) { .target-energy-gap { text-align: end; } }
 
 /* Wide windows set the plan's facts beside the goal and the targets they produce. */

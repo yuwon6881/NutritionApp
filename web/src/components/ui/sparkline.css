@@ -1,0 +1,6 @@
+/* A line without axes, ending in a dot at the latest value. */
+.sparkline { position: relative; display: block; height: 56px; }
+.sparkline > svg { position: absolute; inset: 4px 0; width: 100%; height: calc(100% - 8px); overflow: visible; }
+.sparkline > .line-outline { inset: 8px 0; height: calc(100% - 16px); }
+.sparkline polyline { fill: none; stroke: var(--weight); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sparkline > i { position: absolute; inset-inline-end: -4px; top: calc(4px + (100% - 8px) * var(--y) / 100 - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--weight); box-shadow: 0 0 0 3px var(--card); }

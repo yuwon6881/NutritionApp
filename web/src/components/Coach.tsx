@@ -2,47 +2,51 @@ import {Form,FieldFrame,validateFields} from './ui/Form';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Check,Sliders} from 'lucide-react';
 import type {NutritionStore} from '../useNutritionStore';
-import type {Profile,CoachResult,UnitPreferences} from '../types';
+import type {Profile,ProfileDraft,CoachResult,UnitPreferences} from '../types';
 import {number,today} from '../lib/format';
 import {normalizeProfileSex,profilesEqual} from '../lib/profile';
 import {numericInputGuards} from '../lib/numericInput';
 import {ageOn} from '../lib/age';
-import {calculateLivePace,calculateDefaultPace,carbsBlockedMessage,storedSplit} from '../lib/coachCalc';
+import {calculateDefaultPace,carbsBlockedMessage,storedSplit} from '../lib/coachCalc';
 import {macroKeys,macroLabels,macroPresets,normalise,splitFromGrams,type MacroSplit} from '../lib/macros';
 import {Button} from './ui/Button';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {Field,SelectField} from './ui/Field';
 import {DatePicker} from './ui/DatePicker';
-import {GoalPaceSetup,GoalPhaseSetup,GoalSelection} from './GoalSetup';
+import {GoalPaceSetup,GoalPhaseSetup} from './GoalSetup';
 import {MacroSetup} from './MacroSetup';
 import {WeeklyProgramSetup} from './WeeklyProgramSetup';
 import {WeeklyScheduleReview} from './coach/WeeklyScheduleReview';
 import {TargetFigures} from './coach/TargetFigures';
 import {CoachGoalCard} from './coach/CoachGoalCard';
 import {PlanDetails} from './coach/PlanDetails';
-import {CoachStepJumps} from './coach/CoachStepJumps';
 import {PageTitle} from './ui/PageBack';
 import {defaultStartingWeightKg,calorieChangeLine,plainPercent} from '../lib/coachPlanHelpers';
 import {allocateWeeklyCalories,normaliseDistribution} from '../lib/dailyTargets';
 import {CoachLayout,CoachWait,useCoachSteps} from './ui/CoachMotion';
 import {useCoachProposal} from '../useCoachProposal';
 import {useProfileEdit} from '../useProfileEdit';
-import {coachOpensAt,isMaintenanceConfirmed,stepIn,type StepKey} from '../lib/coachPlace';
+import {coachOpensAt,isMaintenanceConfirmed,planSteps,stepIn,type StepKey} from '../lib/coachPlace';
 import {MiniUnitToggle} from './ui/MiniUnitToggle';
 import {cmFromHeightParts,displayEnergy,displayHeight,displayWeight,energyLabel,heightPartsFromCm,inputEnergy,inputWeight,parseEnergy,parseWeight,unitsFor,weightLabel} from '../lib/units';
 import {useAsyncAction} from './ui/useAsyncAction';
-import {resolveGoalStartWeight,resolveMaintenanceWeight} from '../lib/goalPhase';
+import {resolveGoalStartWeight} from '../lib/goalPhase';
+import {draftEstimate,withGoal} from '../lib/nextGoal';
 import {goalLabel} from '../lib/goalHistory';
 import {GoalHistoryPanel} from './GoalHistoryPanel';
 import {CardFeedback} from './ui/CardFeedback';
 import {MotionPanel} from './ui/Motion';
 import {ActivitySelection} from './ActivitySelection';
 import {activityFields,closestActivityLevel} from '../lib/activityLevels';
-import {carryExpenditure,equationProfile,prepareCoachingProfile} from '../lib/profileExpenditure';
+import {carryExpenditure,draftBaseline,prepareCoachingProfile} from '../lib/profileExpenditure';
 import {cleanTrend} from '../lib/weightSignal';
 import {trendInsight} from '../lib/trendInsight';
 import {latestWeighIns} from '../lib/weighInList';
-import {recentMaintenanceTrend} from '../lib/maintenanceGoal';
+import {GoalChoice} from './coach/GoalChoice';
+import {NextGoal} from './coach/NextGoal';
+import {PlanProgress,PlanStepMenu} from './coach/PlanSteps';
+import {planAnswers} from '../lib/planAnswers';
+import {useWindowTier} from './ui/useWindowTier';
 
 type MainTab='targets'|'plan'|'history';
 const stepOrder=['body','activity','goal','goal-details','pace','macros','macro-adjustments','distribution','review'] as const;
@@ -57,7 +61,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const state=store.state!;
   const [review,setReview]=useState(false);
   const {busy:saving,run:runSave,pending:savingPending}=useAsyncAction();
-  const {profile,setProfile,prefillStartingWeight,startedOver,baseRevision,basedOn,overtaken,opensAt,submit,discard}=useProfileEdit({
+  const {profile,setProfile,prefillStartingWeight,filledInWeightKg,startedOver,baseRevision,basedOn,overtaken,opensAt,choosingNextGoal,submit,discard}=useProfileEdit({
     store,paused:review||savingPending,onReplaced:(next,previous)=>{
       setWeeklyDraft(undefined);
       setMaintenanceConfirmed(isMaintenanceConfirmed(next.base.profile));
@@ -91,6 +95,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const [customSplit,setCustomSplit]=useState<MacroSplit>(()=>storedSplit(profile)??balancedSplit());
   const {step,go:setStep,stage}=useCoachSteps<StepKey>(opensAt.step,stepOrder,`${mainTab}-${review}`);
   const reviewPanel=useRef<HTMLElement>(null);
+  const nextGoalSeen=useRef(false);
+  const expanded=useWindowTier()==='expanded';
   useEffect(()=>{if(review)reviewPanel.current?.focus({preventScroll:true});},[review]);
 
   const plans=store.state!.plans.filter(p=>!p.deleted);
@@ -150,20 +156,11 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     if(key==='goal')setMaintenanceConfirmed(false);
     if(key!=='distributionShares')setWeeklyDraft(undefined);
     setProfile(p=>normalizeProfileSex({
-      ...p,
+      ...(key==='goal'?withGoal(p,value as ProfileDraft['goal'],{current,weightKg:currentGoalWeight}):p),
       [key]:value,
       // The stored age mirrors the date of birth so an older record stays consistent offline.
       ...(key==='dateOfBirth'?{age:ageOn(value as string,current)??p.age}:{}),
-      ...(key==='activityLevel'?activityFields(value as NonNullable<Profile['activityLevel']>):{}),
-      ...(key==='goal'?{
-        goalRatePercent:value==='lose'?-0.5:value==='gain'?0.25:0,
-        energyAdjustmentPercent:value==='lose'?15:value==='gain'?5:0,
-        phaseMode:value==='maintain'?'duration' as const:'weight' as const,
-        phaseStart:current,
-        phaseStartWeightKg:currentGoalWeight,
-        targetWeightKg:value==='maintain'?null:currentGoalWeight,
-        durationWeeks:p.durationWeeks??8
-      }:{})
+      ...(key==='activityLevel'?activityFields(value as NonNullable<Profile['activityLevel']>):{})
     }));
     setProposal(undefined);
   };
@@ -187,12 +184,10 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
 
   const latestExpenditure=store.state!.energyEstimates?.filter(point=>point.expenditure!=null).sort((left,right)=>left.date.localeCompare(right.date)).at(-1)?.expenditure;
   const acceptedExpenditure=accepted?.profileRevision===store.state!.profileRevision?acceptedPlan?.expenditure:null;
-  const draftExpenditure=carryExpenditure(store.state!.profile,profile,latestExpenditure??acceptedExpenditure);
+  const draftExpenditure=carryExpenditure(draftBaseline(store.state!.profile,profile,filledInWeightKg),profile,latestExpenditure??acceptedExpenditure);
   const coachingWeights=[...state.weightTrendSeed??[],...state.weights.filter(weight=>!weight.deleted)];
-  const maintenanceWeight=profile.targetWeightKg??resolveMaintenanceWeight(coachingWeights,current,currentGoalWeight);
-  const previewProfile=equationProfile(profile.goal==='maintain'?{...profile,targetWeightKg:maintenanceWeight}:profile,coachingWeights,current);
-  const maintenanceTrend=profile.goal==='maintain'?recentMaintenanceTrend(cleanTrend(coachingWeights,current),current):null;
-  const live=calculateLivePace(previewProfile,undefined,draftExpenditure,current,maintenanceTrend);
+  const estimateBasis={weights:coachingWeights,current,weightKg:currentGoalWeight,expenditure:draftExpenditure};
+  const {profile:previewProfile,maintenanceWeight,maintenanceTrend,live}=draftEstimate(profile,estimateBasis);
   const weeklyValues=weeklyDraft??(profile.distributionShares?.length===7
     ?allocateWeeklyCalories(live.weeklyCalories,profile.distributionShares)
     :live.dailyCalories);
@@ -271,17 +266,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     finally{locked.current=false;}
   };
 
-  const steps=[
-    {id:'body',label:'Body'},
-    {id:'activity',label:'Activity'},
-    {id:'goal',label:'Goal'},
-    {id:'goal-details',label:'Goal details'},
-    ...(profile.goal==='maintain'?[]:[{id:'pace',label:'Pace'}]),
-    {id:'macros',label:'Macros'},
-    ...(selectedPresetId==='custom'?[{id:'macro-adjustments',label:'Adjust'}]:[]),
-    {id:'distribution',label:'Distribution'},
-    {id:'review',label:'Review'}
-  ] as const;
+  const steps=planSteps(profile.goal,selectedPresetId==='custom');
   const currentStepDef=steps.find(s=>s.id===step)??steps[0];
   const stepIndex=steps.findIndex(s=>s.id===step);
   const activeStepIndex=stepIndex>=0?stepIndex:0;
@@ -364,24 +349,29 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     </section>
   </div>;
 
+  // The goal that just ended tells what came of it where the next one is chosen, so the step needs no heading of its own.
+  const asksNextGoal=choosingNextGoal&&step==='goal';
+  const answers:Partial<Record<StepKey,string>>=planAnswers({profile,weightKg:previewProfile.weightKg??profile.weightKg,macroLabel:presetLabel(selectedPresetId),age:derivedAge,units,dailyCalories:weeklyValues});
+  const stepRows=steps.map(({id,label})=>({step:id,label,value:answers[id]}));
+  const jumpTo=(target:StepKey)=>{if(canNavigateTo(target))setStep(target);};
+  // Every name fits beside the others only here; the marked one is then the step's heading.
+  const namesShown=expanded&&!isInitialSetup;
+  const goalChoice={draft:profile,basis:estimateBasis,units,onChoose:(goal:Profile['goal'])=>set('goal',goal)};
   const planTab=<section className="panel">
     <div className="section-heading coach-plan-heading">
       {isInitialSetup?<div><h2>Set up profile</h2></div>
-        :<PageTitle back="Back to Targets" onBack={()=>{setMessage('');setMainTab('targets');}}><h2>Edit plan</h2></PageTitle>}
+        :<PageTitle back="Back to Targets" onBack={()=>{setMessage('');setMainTab('targets');}}><h2>{choosingNextGoal?'Next goal':'Edit plan'}</h2></PageTitle>}
+      {isInitialSetup?<span className="plan-step-count">{activeStepIndex+1} of {steps.length}</span>
+        :!namesShown&&<PlanStepMenu steps={stepRows} index={activeStepIndex} onJump={jumpTo}/>}
     </div>
 
     <Form onSubmit={e=>{e.preventDefault();if(step==='review')void submitProfile();else {
-      let nextStep=steps[activeStepIndex+1]?.id as StepKey|undefined;
+      let nextStep=steps[activeStepIndex+1]?.id;
       if(nextStep&&canNavigateTo(nextStep))setStep(nextStep);
     }}}>
       <CoachLayout><div ref={stage} className="coach-step-stage" data-step={step}>
-      {!isInitialSetup&&<CoachStepJumps steps={steps} current={currentStepDef.id} onJump={id=>{const target=id as StepKey;if(canNavigateTo(target))setStep(target);}}/>}
-      <div className="coach-step-progress" role="group" aria-label={`Plan progress: step ${activeStepIndex+1} of ${steps.length}, ${currentStepDef.label}`}>
-        <div className="coach-step-progress-label"><h3 tabIndex={-1} data-step-heading className="coach-step-heading">{currentStepDef.label}</h3><span>Step {activeStepIndex+1} of {steps.length}</span></div>
-        <div className="coach-step-progress-track" role="progressbar" aria-label="Plan completion" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={activeStepIndex+1}>
-          <span style={{transform:`scaleX(${(activeStepIndex+1)/steps.length})`}}/>
-        </div>
-      </div>
+      <PlanProgress steps={stepRows} index={activeStepIndex} onJump={namesShown?jumpTo:undefined}/>
+      <h3 tabIndex={-1} data-step-heading className={`coach-step-heading${namesShown||asksNextGoal?' sr-only':''}`}>{currentStepDef.label}</h3>
       {step==='body'&&<div className="step-content">
         <div className="form-grid">
           <DatePicker id="coach-date-of-birth" name="dateOfBirth" validate={()=>derivedAge!=null&&(derivedAge<18||derivedAge>120)?'Coaching is available to adults aged 18 to 120.':undefined} label="Date of birth" required min="1900-01-01" max={current} value={profile.dateOfBirth??''} onChange={v=>set('dateOfBirth',v)} hint={derivedAge!=null?`${derivedAge} years old`:undefined} hintPlacement="label"/>
@@ -468,7 +458,9 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       </div>}
 
       {step==='goal'&&<div className="step-content">
-        <GoalSelection profile={profile} set={set} currentGoal={savedGoal}/>
+        {asksNextGoal
+          ?<NextGoal {...goalChoice} state={state} first={!nextGoalSeen.current} onSeen={()=>{nextGoalSeen.current=true;}}/>
+          :<GoalChoice {...goalChoice} label="Your goal" saved={savedGoal}/>}
         <div className="step-actions">
           <Button type="button" size="md" variant="secondary" onClick={()=>setStep('activity')}><ArrowLeft size={16}/> Back</Button>
           <Button type="button" size="md" variant="primary" onClick={()=>{if(validateFields(stage.current)&&canAdvanceGoal)setStep('goal-details');}}>

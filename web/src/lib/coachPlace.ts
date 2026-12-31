@@ -9,6 +9,21 @@ export function coachOpensAt({choosingNextGoal}:Pick<SavedProfile,'choosingNextG
   return choosingNextGoal?{tab:'plan',step:'goal'}:{tab:'targets',step:'body'};
 }
 
+/** The steps of a plan in order. A held weight has no pace, and only a custom macro split is adjusted. */
+export function planSteps(goal:ProfileDraft['goal'],customMacros:boolean):{id:StepKey;label:string}[]{
+  return [
+    {id:'body',label:'Body'},
+    {id:'activity',label:'Activity'},
+    {id:'goal',label:'Goal'},
+    {id:'goal-details',label:'Goal details'},
+    ...(goal==='maintain'?[]:[{id:'pace' as const,label:'Pace'}]),
+    {id:'macros',label:'Macros'},
+    ...(customMacros?[{id:'macro-adjustments' as const,label:'Adjust'}]:[]),
+    {id:'distribution',label:'Distribution'},
+    {id:'review',label:'Review'}
+  ];
+}
+
 /**
  * Pace and Adjust exist only for some plans; a plan without them falls back to the step before. Everything after the
  * goal depends on it, so a plan without one goes back to choosing it.

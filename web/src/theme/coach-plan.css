@@ -1,41 +1,6 @@
 /* Wizard surfaces for Lavender / Midnight Lime themes. */
 
 
-/* Wizard steps (onboarding) progress bar rounded */
-
-.coach-step-progress-label {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: var(--text-sm);
-  color: var(--muted-foreground);
-}
-
-.coach-step-progress-label .coach-step-heading {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--bold-row);
-  color: var(--ink-strong);
-}
-
-.coach-step-progress-track {
-  height: 8px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--track);
-}
-
-.coach-step-progress-track > span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-origin: left;
-  border-radius: 999px;
-  background: var(--primary);
-  transition: transform var(--motion-panel) var(--motion-ease);
-}
-
 @media (max-width: 639px) {
   .coach-step-stage .step-actions {
     /* Rests on top of the floating dock, which is the page edge on phones. */
@@ -64,23 +29,12 @@
   line-height: 1.4;
 }
 
-/* Step shortcuts when editing an accepted plan: the shared tab row, with each step's number before its name. */
-.segmented-control.coach-step-jumps { margin-bottom: 24px; }
-.coach-step-jump-index { opacity: .65; font-variant-numeric: tabular-nums; }
-
 /* Plan details quick edits: real (secondary) buttons, set apart from the figures above. */
 /* Expanded: the title and its buttons share one row, centred on the same line, like the
    label/value rows above. */
 
-/* Setup and Edit plan: where you are is one line and a thin bar, not a card of its own. */
-.coach-step-progress { display: grid; gap: 8px; margin: 0 0 20px; }
-/* The numbered shortcuts already show how far along the plan is, so the bar is only spoken. */
 /* Inside Coach's own page, so its title stays a step below the page's. */
 .coach-plan-heading .subpage-header-title h2 { font-size: var(--text-xl); }
-/* The numbered shortcuts above already say which step this is and how many there are. */
-.coach-step-jumps + .coach-step-progress .coach-step-progress-label > span { display: none; }
-.coach-step-jumps + .coach-step-progress .coach-step-progress-track { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
 /* The target in the middle of its dial: the figure, its unit, and how far it is from today. */
 .target-weight-value { display: grid; justify-items: center; gap: 2px; white-space: nowrap; }
 .target-weight-value > strong { color: var(--ink-strong); font-size: var(--text-4xl); font-weight: var(--bold-lead); letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }

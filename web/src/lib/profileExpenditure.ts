@@ -19,6 +19,10 @@ export function equationProfile(profile:ProfileDraft,weights:readonly SignalPoin
   return {...profile,weightKg:cleanTrend(weights,current).at(-1)?.kg??profile.weightKg};
 }
 
+/** The saved profile a draft is compared with: a weight the form filled in from the latest weigh-in is no correction of it. */
+export const draftBaseline=(saved:ProfileDraft|null|undefined,draft:ProfileDraft,filledInKg:number)=>
+  saved&&draft.weightKg===filledInKg?{...saved,weightKg:draft.weightKg}:saved;
+
 /** Mirrors GoalPolicy.CarryExpenditure: body corrections reset; goal edits retain the seed. */
 export function carryExpenditure(before:ProfileDraft|null|undefined,after:ProfileDraft,expenditure?:number|null):number|null{
   if(!before||expenditure==null||!Number.isFinite(expenditure)||expenditure<=0)return null;

@@ -241,10 +241,10 @@ test('directional navigation, interrupted exits, focus, layouts and reduced moti
   // Capture keyframes before the short animations finish; positive is forward, negative back.
   expect(await transitionFrames(page,'Next: Activity')).toContain('translateX(24px)');
   await expect(page.locator('[data-step-heading]')).toHaveText('Activity');
-  // Only the step's own fields travel: the step row and heading above them hold still, one step marked at a time.
+  // Only the step's own fields travel: the line and names above them hold still, one step marked at a time.
   expect(await page.locator('.coach-step-stage').evaluate(stage=>stage.getAnimations().length)).toBe(0);
   await expect(page.locator('.coach-step-heading')).toHaveCSS('opacity','1');
-  await expect(page.locator('.coach-step-jump[aria-current="step"]')).toHaveText('2Activity');
+  await expect(page.locator('.plan-step-name[aria-current="step"]')).toHaveText('Activity');
   await debugScreenshot(page,{path:'artifacts/coach-forward-midpoint.png',fullPage:true,animations:'allow'});
   await page.locator('.coach-step-stage').evaluate(node=>node.getAnimations({subtree:true}).forEach(a=>a.finish()));
   await settled(page);

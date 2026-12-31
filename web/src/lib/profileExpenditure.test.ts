@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {ProfileDraft} from '../types';
-import {carryExpenditure,equationProfile} from './profileExpenditure';
+import {carryExpenditure,draftBaseline,equationProfile} from './profileExpenditure';
 import {estimateExpenditure} from './coachCalc';
 
 const profile:ProfileDraft={
@@ -24,6 +24,14 @@ describe('profile expenditure',()=>{
     expect(estimateExpenditure(profile,seed)).toBe(2229.21875);
     for(const patch of [{sex:'female' as const},{age:28},{dateOfBirth:'2001-01-01'},{maintenance:2400}])
       expect(carryExpenditure(profile,{...profile,...patch},2700)).toBeNull();
+  });
+
+  it('keeps what was learned when the form fills in the latest weigh-in, and resets for a weight typed over it',()=>{
+    const filledIn={...profile,weightKg:68.4,goal:'lose' as const};
+    expect(carryExpenditure(draftBaseline(profile,filledIn,68.4),filledIn,2700)).toBe(2700);
+    const typed={...filledIn,weightKg:70};
+    expect(carryExpenditure(draftBaseline(profile,typed,68.4),typed,2700)).toBeNull();
+    expect(draftBaseline(null,filledIn,68.4)).toBeNull();
   });
 
   it('retains goal edits and scales activity edits',()=>{

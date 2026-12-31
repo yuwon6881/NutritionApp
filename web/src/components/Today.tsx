@@ -13,6 +13,7 @@ import {CheckInDialog} from './CheckInDialog';
 import {unitsFor} from '../lib/units';
 import {Button} from './ui/Button';
 import {DashboardSkeleton} from './ui/Skeleton';
+import {sendMark} from './ui/useMarkFlight';
 import {useOnlineStatus} from './ui/useOnlineStatus';
 import type {Detail} from './dashboard/DetailPage';
 import {GlanceTiles} from './dashboard/GlanceTiles';
@@ -54,6 +55,8 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
   const prompt=useMemo(()=>ringPrompt(state,date),[state,date]);
   const [goalOpen,setGoalOpen]=useState(false);
   const [goalRestore,setGoalRestore]=useState<HTMLElement|null>(null);
+  // The ring's filled circle goes along to Coach, where it marks the goal that is over.
+  const toNextGoal=(trigger:HTMLElement|null)=>{sendMark(trigger?.parentElement?.querySelector('.prompt-action > circle'));onCoach();};
   return <>
     <header className="page-heading dashboard-heading">
       <div>
@@ -90,7 +93,7 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
             onPrompt={trigger=>{
               if(prompt==='check-in'){setCheckInRestore(trigger);setCheckInOpen(true);}
               else if(goalDecision){setGoalRestore(trigger);setGoalOpen(true);}
-              else onCoach();
+              else toNextGoal(trigger);
             }}
           />
         </section>
@@ -99,7 +102,7 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
             onNext:standing==='complete'&&prompt!=='goal'?onCoach:undefined}}/>
       </div>
     </>}
-    {goalOpen&&goalDecision&&<Suspense fallback={null}><GoalReachedDialog open progress={goalProgress} metric={metric} store={store} onClose={()=>{setGoalOpen(false);goalRestore?.focus();}} onChooseGoal={onCoach}/></Suspense>}
+    {goalOpen&&goalDecision&&<Suspense fallback={null}><GoalReachedDialog open progress={goalProgress} metric={metric} store={store} onClose={()=>{setGoalOpen(false);goalRestore?.focus();}} onChooseGoal={()=>toNextGoal(goalRestore)}/></Suspense>}
     <CheckInDialog open={checkInOpen} store={store} restoreFocus={checkInRestore} onClose={()=>setCheckInOpen(false)}/>
   </>;
 }
