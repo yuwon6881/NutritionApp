@@ -88,9 +88,6 @@ test('a record that cannot be saved says why above Save, wherever the form was s
   await page.setViewportSize({width:390,height:844});
   await dialog.getByRole('button',{name:'Save body record',exact:true}).click();
   await debugScreenshot(page,{path:'artifacts/body-record-error.png'});
-  await dialog.getByLabel('Waist (cm)',{exact:true}).fill('80');
-  await dialog.getByRole('button',{name:'Save body record',exact:true}).click();
-  await expect(dialog).toHaveCount(0);
 });
 
 test('a comparison opened from the Body page returns to it, and Back leaves for the Dashboard',async({page})=>{

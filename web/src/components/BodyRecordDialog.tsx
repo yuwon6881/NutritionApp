@@ -89,6 +89,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
     setOmitTrend(false);
     setConfirmDelete(false);
     setError(undefined);
+    setPhotoError(undefined);
     reset();
     initialRef.current={date:record?.date??current,values:nextValues};
   },[open,record?.id,current,defaultUnit,reset]);
