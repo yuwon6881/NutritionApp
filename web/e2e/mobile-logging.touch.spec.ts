@@ -155,6 +155,36 @@ test('the search field shows that a search is in flight',async({page})=>{
   expect(await search.evaluate(input=>input===(window as unknown as {searchInput:Element}).searchInput)).toBe(true);
 });
 
+test('one tap empties the search after a food is added, ready for the next one',async({page})=>{
+  await page.route('**/api/foods/search?**',route=>route.fulfill({json:[{name:'Boiled egg',calories:155,protein:13,carbs:1.1,fat:11,fiber:0,source:'Open Food Facts',servingGrams:100,portions:[{label:'1 egg',grams:50}],code:null,basis:'per100g'}]}));
+  await openFoodLog(page);
+  await page.getByRole('button',{name:'Log food',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Log food',exact:true});
+  const search=dialog.getByLabel('Search term',{exact:true});
+  const clear=dialog.getByRole('button',{name:'Clear search',exact:true});
+  await expect(clear).toHaveCount(0);
+  await search.fill('egg');
+  const box=(await clear.boundingBox())!;
+  expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(43.99);
+  await dialog.getByRole('button',{name:'Add Boiled egg to batch',exact:true}).click();
+  await expect(dialog.getByText('Added Boiled egg',{exact:true})).toBeVisible();
+  // The added food stays in the batch; only the words and their results go.
+  await clear.click();
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
+  await expect(clear).toHaveCount(0);
+  await expect(dialog.getByRole('button',{name:'Boiled egg',exact:true})).toHaveCount(0);
+  await expect(dialog.getByRole('region',{name:/picks$|^Recent and frequent$/}).first()).toBeVisible();
+  await expect(dialog.getByText('Added Boiled egg',{exact:true})).toBeVisible();
+
+  await dialog.getByRole('button',{name:'Your foods',exact:true}).click();
+  await dialog.getByLabel('Find your food',{exact:true}).fill('no such food');
+  await expect(dialog.getByText('No matching saved foods',{exact:true})).toBeVisible();
+  await clear.click();
+  await expect(dialog.getByLabel('Find your food',{exact:true})).toHaveValue('');
+  await expect(dialog.getByText('No matching saved foods',{exact:true})).toHaveCount(0);
+});
+
 test('a reviewed provider food starts at its declared serving without shortcut chips',async({page})=>{
   await page.route('**/api/foods/search?**',route=>route.fulfill({json:[{name:'Boiled egg',calories:155,protein:13,carbs:1.1,fat:11,fiber:0,source:'Open Food Facts',servingGrams:100,portions:[{label:'1 egg',grams:50}],code:null,basis:'per100g'}]}));
   await openFoodLog(page);

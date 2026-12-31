@@ -340,9 +340,11 @@ test('phase pace and target-weight goals preserve learned maintenance',async({pa
   await page.getByRole('button',{name:'Choose next goal',exact:true}).click();
   await expect(page.getByRole('button',{name:'Complete goal',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Wait for trend',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Complete goal',exact:true}).click();
-  // Completing opens the next plan with a maintenance weight ready for confirmation.
+  // Completing asks which goal comes next; choosing maintenance has a weight ready for confirmation.
+  await page.getByRole('radio',{name:/^Maintenance/}).check({timeout:25000});
+  await page.getByRole('button',{name:'Next: Details'}).click();
   const maintenanceWeight=page.getByRole('spinbutton',{name:/What weight do you want to maintain/});
-  await expect(maintenanceWeight).toBeVisible({timeout:25000});
+  await expect(maintenanceWeight).toBeVisible();
   await expect(maintenanceWeight).toHaveValue(/^\d+(\.\d+)?$/);
 });
 

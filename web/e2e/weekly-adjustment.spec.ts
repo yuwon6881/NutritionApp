@@ -76,5 +76,5 @@ test('a finished maintenance phase asks for the next goal',async({page})=>{
   await page.getByRole('button',{name:'Choose next goal',exact:true}).click();
   await page.getByRole('button',{name:'Complete goal',exact:true}).click();
   await expect(page.locator('[data-step-heading]')).toHaveText('Goal');
-  await expect(page.getByRole('radio',{name:/^Maintenance/})).toBeChecked();
+  await expect(page.getByRole('radio',{checked:true})).toHaveCount(0);
 });

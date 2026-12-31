@@ -2,8 +2,7 @@ import {useLayoutEffect,useState} from 'react';
 import type {ProfileDraft} from './types';
 import type {NutritionStore} from './useNutritionStore';
 import {coachOpensAt} from './lib/coachPlace';
-import {profilesEqual} from './lib/profile';
-import {followSavedProfile,hasUnsavedEdits,isBehindSavedProfile,savedProfileOf,startProfileEdit,type ProfileEdit} from './lib/profileDraft';
+import {followSavedProfile,hasUnsavedEdits,isBehindSavedProfile,savedProfileOf,startProfileEdit,withStartingWeight,type ProfileEdit} from './lib/profileDraft';
 
 /**
  * The plan form's draft, kept in step with the saved profile. Coach can open from the on-device cache before the
@@ -37,12 +36,7 @@ export function useProfileEdit({store,paused,onReplaced}:{
   const setProfile=(change:ProfileDraft|((draft:ProfileDraft)=>ProfileDraft))=>
     setEdit(current=>({...current,draft:typeof change==='function'?change(current.draft):change}));
 
-  /** Fills in the latest weigh-in without counting as an edit, and never over a form that holds other edits. */
-  const prefillStartingWeight=(weightKg:number)=>setEdit(current=>{
-    if(saved.profile&&!profilesEqual({...current.draft,weightKg:saved.profile.weightKg},saved.profile))return current;
-    if(current.draft.weightKg===weightKg)return current;
-    return {...current,draft:{...current.draft,weightKg},start:{...current.start,weightKg}};
-  });
+  const prefillStartingWeight=(weightKg:number)=>setEdit(current=>withStartingWeight(current,saved,weightKg));
 
   return {
     profile:edit.draft,

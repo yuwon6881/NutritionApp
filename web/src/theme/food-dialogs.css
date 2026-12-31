@@ -15,6 +15,9 @@
   transition: background-color var(--motion-control) ease, border-color var(--motion-control) ease, box-shadow var(--motion-control) ease;
 }
 .food-modal .search-line .has-leading > input { padding-inline-start: 44px; }
+/* Typed text ends before the cross, and before the sign of a running search beside it. */
+.food-modal .search-line .has-leading:has(.search-clear) > input { padding-inline-end: 46px; }
+.food-modal .search-line .has-leading:has(.food-search-spinner) > input { padding-inline-end: 78px; }
 .food-modal .search-line .field input:focus,
 .food-modal .search-line .field input:focus-visible {
   background: var(--card);

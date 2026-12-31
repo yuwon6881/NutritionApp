@@ -1,5 +1,5 @@
 import {useMemo,type CSSProperties} from 'react';
-import {PencilLine,Plus,Search,Star} from 'lucide-react';
+import {PencilLine,Plus,Star} from 'lucide-react';
 import type {EnergyUnit,Entry,Food,FoodSearchResult} from '../types';
 import {savedFoodKind} from '../lib/savedFoodSearch';
 import {foodToSearchResult} from '../lib/logFood';
@@ -8,7 +8,7 @@ import {displayEnergy,energyLabel} from '../lib/units';
 import {measureOf} from '../lib/portions';
 import {Button} from './ui/Button';
 import {EmptyState} from './ui/EmptyState';
-import {Field} from './ui/Field';
+import {FoodSearchField} from './FoodSearchField';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {SelectField} from './ui/Select';
 import {useWindowTier} from './ui/useWindowTier';
@@ -142,7 +142,7 @@ export function LogFoodSavedFoods({
   return <>
     <h3 className="sr-only">Your foods</h3>
     <div className="search-line">
-      <Field id="log-food-search" name="query" className="field-search" leading={<Search size={18}/>} autoComplete="off" autoCorrect="off" spellCheck={false} label="Find your food" placeholder="Search your foods and recipes" value={query} onChange={event=>onQueryChange(event.target.value)}/>
+      <FoodSearchField id="log-food-search" label="Find your food" placeholder="Search your foods and recipes" value={query} onChange={onQueryChange}/>
     </div>
     {logging&&<div className="dialog-toolbar food-entry-shortcuts">
       {menu&&<SelectField className={`select-compact saved-filter-menu${filter==='all'?'':' is-filtered'}`} label="Foods to show" value={filter}

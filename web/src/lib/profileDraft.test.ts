@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {AppState,Mutation,Profile} from '../types';
-import {followSavedProfile,hasUnsavedEdits,isBehindSavedProfile,savedProfileOf,startProfileEdit,type ProfileEdit,type SavedProfile} from './profileDraft';
+import {followSavedProfile,hasUnsavedEdits,isBehindSavedProfile,savedProfileOf,startProfileEdit,withStartingWeight,type ProfileEdit,type SavedProfile} from './profileDraft';
 
 const cached={goal:'maintain',sex:'female',heightCm:170,weightKg:81,targetWeightKg:81} as Profile;
 const newer={...cached,goal:'lose',heightCm:171,targetWeightKg:null} as Profile;
@@ -80,14 +80,26 @@ describe('choosing the next goal',()=>{
   it('starts an untouched form over when a goal is completed or answered elsewhere',()=>{
     const opened=startProfileEdit(saved(cut,2));
     const asking=followSavedProfile(opened,saved(cut,2,{choosingNextGoal:true}),true);
-    expect(asking.draft).toMatchObject({goal:'maintain',phaseMode:'open',targetWeightKg:null});
+    expect(asking.draft).toMatchObject({goal:'',targetWeightKg:null});
     expect(hasUnsavedEdits(asking)).toBe(false);
     expect(followSavedProfile(asking,saved(newer,6),true).draft).toEqual(newer);
   });
 
-  it('keeps a finished maintenance plan in the form, since any goal may follow it',()=>{
-    const hold={...cached,goal:'maintain',targetWeightKg:75,phaseMode:'duration'} as Profile;
-    expect(startProfileEdit(saved(hold,2,{choosingNextGoal:true})).draft).toMatchObject({goal:'maintain',targetWeightKg:75,phaseMode:'duration'});
+  it('picks no goal for the person, whichever one is finished, and carries the rest over',()=>{
+    for(const goal of ['lose','gain','maintain'] as const){
+      const finished={...cached,goal,targetWeightKg:75,macroPreset:'high-protein'} as Profile;
+      const {draft}=startProfileEdit(saved(finished,2,{choosingNextGoal:true}));
+      expect(draft).toMatchObject({goal:'',targetWeightKg:null,macroPreset:'high-protein',heightCm:cached.heightCm});
+    }
+  });
+
+  it('starts the next goal from the latest weigh-in, and leaves a form with other edits alone',()=>{
+    const done=saved(cut,2,{choosingNextGoal:true});
+    const asking=withStartingWeight(startProfileEdit(done),done,74.6);
+    expect(asking.draft.weightKg).toBe(74.6);
+    expect(hasUnsavedEdits(asking)).toBe(false);
+    const edited=typed(startProfileEdit(done),{heightCm:166});
+    expect(withStartingWeight(edited,done,74.6)).toBe(edited);
   });
 
   it('reads completion only from a decision about the saved profile',()=>{

@@ -41,7 +41,8 @@ test('a goal reached by the scale takes the ring over in place, with today’s c
   await expect(figures(page)).toContainText('Left');
   await expect(figures(page)).toContainText('Target');
   await expect(page.getByRole('button',{name:'Goal reached, 100% done. Open Coach',exact:true})).toBeVisible();
-  // It stands exactly where the calories do, at every width.
+  // It stands exactly where the calories do, at every width, once the Dashboard's entrance is over.
+  await page.locator('.today-nutrition-card').evaluate(card=>Promise.all(card.getAnimations().map(animation=>animation.finished)).then(()=>undefined));
   const taken:Record<number,{x:number;y:number;width:number;height:number}>={};
   const widths=[320,390,768,1024,1440];
   const words=async()=>page.locator('.prompt-dial .energy-ring').evaluate(svg=>{
@@ -114,10 +115,14 @@ test('a completed cut keeps the ring until the next goal, and a due check-in sho
   await open(page,{user:'ring-completed',kg:()=>74.6});
   await next(page).click();
   await page.getByRole('button',{name:'Complete goal',exact:true}).click();
-  await expect(page.locator('[data-step-heading]')).toBeVisible();
+  await expect(page.locator('[data-step-heading]')).toHaveText('Goal');
   await page.goto('/');
   await next(page).click();
-  await expect(page.locator('[data-step-heading]')).toBeVisible();
+  await expect(page.locator('[data-step-heading]')).toHaveText('Goal');
+  await expect(page.getByRole('radio',{checked:true})).toHaveCount(0);
+  // The new plan starts from today's weight, not from the one the cut began at.
+  await page.getByRole('navigation',{name:'Jump to plan step'}).getByRole('button',{name:'Body'}).click();
+  await expect(page.getByLabel('Starting weight (kg)',{exact:true})).toHaveValue('74.6');
   await open(page,{user:'ring-check-in',kg:()=>78,planDaysAgo:14});
   await expect(page.locator('.prompt-dial[data-prompt="check-in"]')).toBeVisible();
   await expect(figures(page)).toHaveText('Logged620');

@@ -228,10 +228,10 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     setProfile(draft=>({...draft,targetWeightKg:maintenanceWeight}));
   };
 
-  const openPlan=(target:StepKey='body')=>{
+  const openPlan=(target:StepKey=opensAt.step)=>{
     if(locked.current||acceptance.current)return;
     invalidate();setReview(false);setError('');setMessage('');setMainTab('plan');
-    setStep(needsMaintenanceConfirmation&&stepOrder.indexOf(target)>stepOrder.indexOf('goal-details')?'goal-details':target);
+    setStep(stepIn(profile,needsMaintenanceConfirmation&&stepOrder.indexOf(target)>stepOrder.indexOf('goal-details')?'goal-details':target));
   };
 
   const discardEdits=()=>{
@@ -337,6 +337,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     <div className="coach-review-actions"><Button variant="tertiary" disabled={savingPending||!!acceptance.current||operation==='saving'||operation==='accepting'||operation==='updating'||operation==='refreshing'} onClick={()=>openPlan('review')}><ArrowLeft size={16}/>Back to edit</Button></div>
   </CoachLayout></section>:null;
 
+  // Until the next goal is picked, the plan to show is still the finished one.
+  const shownPlan=profile.goal?profile:state.profile??profile;
   const targetsTab=<div className="coach-targets">
     <div className="coach-targets-main">
     <CoachGoalCard state={store.state!} units={units} acceptedPlan={acceptedPlan} current={current} disabled={busy||!!acceptance.current} onEdit={()=>openPlan()}/>
@@ -358,7 +360,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
           <h2>Plan details</h2>
         </div>
       </div>
-      <PlanDetails profile={profile} weightKg={previewProfile.weightKg??profile.weightKg} macroLabel={presetLabel(storedSplit(profile)?profile.macroPreset??'custom':'auto')} age={derivedAge??profile.age} units={units} dailyCalories={acceptedPlan?.dailyCalories} disabled={busy||!!acceptance.current} onEditStep={target=>openPlan(target)}/>
+      <PlanDetails profile={shownPlan} weightKg={previewProfile.weightKg??profile.weightKg} macroLabel={presetLabel(storedSplit(profile)?profile.macroPreset??'custom':'auto')} age={derivedAge??profile.age} units={units} dailyCalories={acceptedPlan?.dailyCalories} disabled={busy||!!acceptance.current} onEditStep={target=>openPlan(target)}/>
     </section>
   </div>;
 

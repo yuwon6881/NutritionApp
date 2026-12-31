@@ -1,5 +1,5 @@
 import {lazy,Suspense,useEffect,useRef,useState} from 'react';
-import {Barcode, LoaderCircle, Search} from 'lucide-react';
+import {Barcode, LoaderCircle} from 'lucide-react';
 import type {EnergyUnit} from '../types';
 import {api,ApiError} from '../lib/api';
 import {Button} from './ui/Button';
@@ -11,6 +11,7 @@ import {Modal} from './ui/Modal';
 import {useSearchAsYouType,type SearchCache} from './useSearchAsYouType';
 import {nativeBarcodeScannerAvailable} from '../lib/barcode/nativeScannerAvailability';
 const NativeBarcodeScanner=lazy(()=>import('./NativeBarcodeScanner').then(module=>({default:module.NativeBarcodeScanner})));
+import {FoodSearchField} from './FoodSearchField';
 import {FoodSearchResults} from './FoodSearchResults';
 import type {UsualLine} from '../lib/recentFoods';
 
@@ -123,6 +124,15 @@ export function FoodPicker({
     }});
   };
 
+  const changeQuery=(next:string)=>{
+    requestId.current++;
+    setQuery(next);
+    if(!next.trim()||(tab==='search'&&next.trim().length<3)){
+      setResults([]);
+    }
+    if(!next)setError('');
+  };
+
   return <>
     {/* The method tab already names this panel; the heading remains for screen-reader structure. */}
     <h3 className="food-search-heading sr-only">{tab==='barcode'?'Packaged food':'Food search'}</h3>
@@ -151,41 +161,34 @@ export function FoodPicker({
       });
     }}>
       <div className="search-line">
-        <Field
+        {tab==='barcode'?<Field
           id="food-search-input"
           name="query"
-          key={tab}
-          validate={()=>!query.trim()?undefined:tab==='barcode'&&!/^[0-9]{8,14}$/.test(query)?'Enter an 8–14 digit barcode.':tab==='search'&&(query.trim().length<2||query.trim().length>100)?'Enter 2–100 characters.':undefined}
-          inputMode={tab==='barcode'?'numeric':undefined}
+          key="barcode"
+          validate={()=>!query.trim()||/^[0-9]{8,14}$/.test(query)?undefined:'Enter an 8–14 digit barcode.'}
+          inputMode="numeric"
           enterKeyHint="search"
           autoComplete="off"
-          // Brand and dish names are not dictionary words; autocorrect would rewrite the query.
-          autoCorrect="off"
-          spellCheck={false}
-          label={tab==='barcode'?'Barcode digits':searchLabel}
-          // Text search reads like a search bar: a glass and a prompt in the field, the label kept for assistive technology.
-          className={tab==='barcode'?undefined:'field-search'}
-          leading={tab==='barcode'?undefined:<Search size={18}/>}
-          placeholder={tab==='barcode'?'8–14 digits':searchLabel==='Search term'?'Search foods by name or brand':'Search ingredients by name or brand'}
-
+          label="Barcode digits"
+          placeholder="8–14 digits"
           value={query}
-          onChange={event=>{
-            requestId.current++;
-            const next=event.target.value;
-            setQuery(next);
-            if(!next.trim()||(tab==='search'&&next.trim().length<3)){
-              setResults([]);
-            }
-          }}
-          insideAction={searching?(
-            <span className="food-search-spinner" role="status" aria-label="Searching">
-              <LoaderCircle size={18} aria-hidden="true"/>
-            </span>
-          ):null}
-          // Text search runs as the person types (and on the keyboard's search key); barcode
-          // digits are looked up only when asked, because a partial code is never a product.
-          action={tab==='barcode'?<Button variant="secondary" type="submit" disabled={pending}>{busy?'Searching…':'Search'}</Button>:undefined}
-        />
+          onChange={event=>changeQuery(event.target.value)}
+          // Digits are looked up only when asked, because a partial code is never a product.
+          action={<Button variant="secondary" type="submit" disabled={pending}>{busy?'Searching…':'Search'}</Button>}
+        />:<FoodSearchField
+          id="food-search-input"
+          key="search"
+          validate={()=>query.trim()&&(query.trim().length<2||query.trim().length>100)?'Enter 2–100 characters.':undefined}
+          // Searches as the person types, and on the keyboard's search key.
+          enterKeyHint="search"
+          label={searchLabel}
+          placeholder={searchLabel==='Search term'?'Search foods by name or brand':'Search ingredients by name or brand'}
+          value={query}
+          onChange={changeQuery}
+          busy={searching&&<span className="food-search-spinner" role="status" aria-label="Searching">
+            <LoaderCircle size={18} aria-hidden="true"/>
+          </span>}
+        />}
       </div>
     </Form>
 

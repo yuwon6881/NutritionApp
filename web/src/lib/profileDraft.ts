@@ -35,7 +35,7 @@ export type SavedProfile={
   profile:Profile|null;
   revision:number;
   queued:boolean;
-  /** A completed phase opens the next plan instead of the finished one. */
+  /** A completed phase asks for the next goal instead of showing the finished one. */
   choosingNextGoal:boolean;
 };
 
@@ -61,13 +61,22 @@ export function savedProfileOf(state:AppState,queue:readonly Mutation[]):SavedPr
 }
 
 export function startProfileEdit(saved:SavedProfile):ProfileEdit{
-  const start=normalizeProfileSex<ProfileDraft>(saved.choosingNextGoal&&saved.profile&&saved.profile.goal!=='maintain'?{
-    ...saved.profile,goal:'maintain',phaseMode:'open',goalRatePercent:0,energyAdjustmentPercent:0,targetWeightKg:null
-  }:saved.profile??emptyProfile);
+  // The next goal is the person's to pick, so the form opens without one; the body, activity and macros carry over.
+  const start=normalizeProfileSex<ProfileDraft>(saved.choosingNextGoal&&saved.profile
+    ?{...saved.profile,goal:'',goalRatePercent:0,energyAdjustmentPercent:0,targetWeightKg:null}
+    :saved.profile??emptyProfile);
   return {draft:start,start,base:saved};
 }
 
 export const hasUnsavedEdits=(edit:ProfileEdit)=>!profilesEqual(edit.draft,edit.start);
+
+/** Fills in the latest weigh-in without counting as an edit, and never over a form that holds other edits. */
+export function withStartingWeight(edit:ProfileEdit,saved:SavedProfile,weightKg:number):ProfileEdit{
+  const {draft,start}=edit;
+  const sameButWeight=(other:ProfileDraft)=>profilesEqual({...draft,weightKg:other.weightKg},other);
+  if(saved.profile&&!sameButWeight(saved.profile)&&!sameButWeight(start)||draft.weightKg===weightKg)return edit;
+  return {...edit,draft:{...draft,weightKg},start:{...start,weightKg}};
+}
 
 /** Another device changed the profile after this form was built from it, so saving would not extend the newer one. */
 export function isBehindSavedProfile({base,submitted}:ProfileEdit,saved:SavedProfile):boolean{

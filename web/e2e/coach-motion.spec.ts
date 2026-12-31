@@ -96,7 +96,7 @@ test('maintenance asks for a weight and saves the edited target',async({page,con
   expect(JSON.parse(state.plans[0].resultJson).goalProgress.targetWeight).toBe(80.5);
 });
 
-test('completing a cut opens the prefilled maintenance question',async({page,context})=>{
+test('completing a cut asks which goal comes next, with none picked',async({page,context})=>{
   const state=await (await context.request.get('/api/state')).json();
   const phaseStart=new Date(Date.parse(state.end)-14*86400000).toISOString().slice(0,10);
   const cut={...profile,goal:'lose',phaseMode:'duration',phaseStart,durationWeeks:1,goalRatePercent:-0.5,energyAdjustmentPercent:15};
@@ -107,6 +107,29 @@ test('completing a cut opens the prefilled maintenance question',async({page,con
   await page.getByRole('button',{name:'Dashboard',exact:true}).click();
   await page.getByRole('button',{name:'Choose next goal',exact:true}).click();
   await page.getByRole('button',{name:'Complete goal',exact:true}).click();
+  const heading=page.locator('[data-step-heading]');
+  await expect(heading).toHaveText('Goal');
+  await expect(page.getByRole('radio')).toHaveCount(3);
+  await expect(page.getByRole('radio',{checked:true})).toHaveCount(0);
+  // Nothing after the goal opens before one is picked, by the button or by a shortcut.
+  await page.getByRole('button',{name:'Next: Details'}).click();
+  await page.getByRole('navigation',{name:'Jump to plan step'}).getByRole('button',{name:'Macros'}).click();
+  await expect(heading).toHaveText('Goal');
+  // Until then Targets shows the finished plan, and Edit plan returns to the choice.
+  await page.getByRole('button',{name:'Back to Targets',exact:true}).click();
+  await expect(page.locator('.plan-row').filter({hasText:'Goal'})).toContainText('Fat loss');
+  await page.getByRole('button',{name:'Edit macros',exact:true}).click();
+  await expect(heading).toHaveText('Goal');
+  await page.getByRole('button',{name:'Back to Targets',exact:true}).click();
+  await page.getByRole('button',{name:'Edit plan',exact:true}).click();
+  await expect(heading).toHaveText('Goal');
+  await page.getByRole('radio',{name:/^Bulking/}).check();
+  await step(page,'Goal details');
+  await expect(page.getByRole('slider',{name:'Target weight (kg)'})).toBeVisible();
+  // Changing the mind for maintenance still has the weight ready.
+  await step(page,'Goal');
+  await page.getByRole('radio',{name:/^Maintenance/}).check();
+  await step(page,'Goal details');
   await expect(page.getByRole('spinbutton',{name:'What weight do you want to maintain? (kg)'})).toHaveValue('81');
   const saved=await (await context.request.get('/api/state')).json();
   expect(JSON.parse(saved.plans[0].resultJson).effectiveGoal).toBe('lose');
