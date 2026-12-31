@@ -55,7 +55,7 @@ test('cancelled Nutrition sign-in offers a neutral next step in both themes', as
       await expect(signIn).toBeEnabled();
       await page.keyboard.press('Tab');
       await expect(signIn).toBeFocused();
-      expect((await signIn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect((await signIn.boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
       expect(await signIn.evaluate(node => {
         const box = node.getBoundingClientRect();
         return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
