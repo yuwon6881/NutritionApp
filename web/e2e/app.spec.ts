@@ -316,8 +316,9 @@ test('phase pace and target-weight goals preserve learned maintenance',async({pa
   await markNotLogging(shift(latest.end,-3));await markNotLogging(shift(latest.end,-2));
   await page.reload();await resolveMissingDays(page);await page.getByRole('button',{name:'Dashboard',exact:true}).click();
   await expect(page.getByRole('button',{name:'Choose next goal',exact:true})).toBeVisible();
-  // A finished goal is told by its own card; today's calories stay in the ring.
-  await expect(page.locator('.today-nutrition-card .energy-ring')).toBeVisible();
+  // A finished goal takes the calorie ring over, and today's calories stand beside it.
+  await expect(page.locator('.prompt-dial[data-prompt=goal]')).toBeVisible();
+  await expect(page.locator('.today-nutrition-card .day-figures')).toContainText('Target');
   await page.getByRole('button',{name:'Coach',exact:true}).click();
   await page.getByRole('button',{name:'History',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Goal history',exact:true})).toBeVisible();
@@ -328,8 +329,9 @@ test('phase pace and target-weight goals preserve learned maintenance',async({pa
   await expect(page.getByRole('button',{name:'Complete goal',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Wait for trend',exact:true}).click();
   await page.getByRole('dialog',{name:'Wait for trend weight'}).getByRole('button',{name:'Wait for trend',exact:true}).click();
-  // Waiting, the goal counts on by the trend, which the card names, and asks for nothing.
-  const waiting=page.getByRole('button',{name:/ kg to goal, \d+% done\. Open Coach$/});
+  // Waiting, the goal goes by the trend, which the card names. It is past the target too, on its last reading alone, so the
+  // card says how many more it takes instead of claiming 0 kg to go, and asks for nothing.
+  const waiting=page.getByRole('button',{name:'At target, 2 more weigh-ins to confirm, 99% done. Open Coach',exact:true});
   await expect(waiting).toContainText('Trend weight');
   await expect(page.getByRole('button',{name:'Choose next goal',exact:true})).toHaveCount(0);
   latest=await (await context.request.get('/api/state')).json();
@@ -363,8 +365,8 @@ test('accepted daily targets and offline cadence edits stay explicit',async({pag
   await page.goto('/');
   // The waiting proposal makes a check-in due: it replaces the ring, and no target is shown until it is reviewed.
   const todayCard=page.locator('.today-nutrition-card');
-  await expect(todayCard.getByRole('button',{name:'Review this week',exact:true})).toBeVisible();
-  await expect(todayCard.locator('.energy-ring')).toHaveCount(0);
+  await expect(todayCard.getByRole('button',{name:'Check in',exact:true})).toBeVisible();
+  await expect(todayCard.locator('.ring-value')).toHaveCount(0);await expect(todayCard.getByText('Target',{exact:true})).toHaveCount(0);
   expect(activeDaily).toBeGreaterThan(0);
   await resolveMissingDays(page);
   await page.getByRole('button',{name:'Dashboard',exact:true}).first().click();await page.getByRole('button',{name:/^Last 7 days: /}).click();const coachingCard=page.locator('.energy-progress-card');await coachingCard.scrollIntoViewIfNeeded();const cardTitle=coachingCard.locator('.swipe-carousel-title');

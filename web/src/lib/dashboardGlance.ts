@@ -62,6 +62,7 @@ export function goalLine(progress:GoalProgress,units:UnitPreferences,metric:Weig
   const percent=progress.percent??null;
   const outcome=goalOutcome(progress,metric);
   if(outcome)return {text:outcome,percent:100};
+  if(progress.weighInsToConfirm)return {text:`At target, ${plural(progress.weighInsToConfirm,'more weigh-in')} to confirm`,percent};
   if(progress.mode==='weight')return {text:progress.remaining==null?`Goal ${kg(progress.targetWeight)}`:`${kg(progress.remaining)} to goal`,percent};
   // Holding a weight is about staying in range, so the time through the phase is not its progress.
   if(progress.goal==='maintain'&&progress.targetWeight!=null){
@@ -106,7 +107,10 @@ export function goalGlance(progress:GoalProgress,units:UnitPreferences,{current,
   if(goalOutcome(progress,metric)){
     const until=(progress.mode==='duration'?progress.phaseEnd:null)??endedOn??progress.reachedOn??current;
     const length=phaseStart?daysBetween(phaseStart,until):0;
-    return {figure:text,unit:'',percent:null,ends:null,facts:[...sinceStart,...(length>0?[{label:'Length',value:lengthText(length)}]:[])]};
+    const ends=progress.mode==='weight'
+      ?progress.startWeight!=null&&progress.targetWeight!=null?[`Start ${kg(progress.startWeight)}`,`Target ${kg(progress.targetWeight)}`] as const:null
+      :phaseStart&&progress.phaseEnd?[`Started ${nearDate(phaseStart)}`,`Ended ${nearDate(progress.phaseEnd)}`] as const:null;
+    return {figure:text,unit:'',percent,ends,facts:[...sinceStart,...(length>0?[{label:'Length',value:lengthText(length)}]:[])]};
   }
   const facts=[
     // The scale is there already, so the weight that still has to follow it is named.
@@ -115,6 +119,8 @@ export function goalGlance(progress:GoalProgress,units:UnitPreferences,{current,
   ];
   if(progress.mode==='weight'){
     const ends=progress.startWeight!=null&&progress.targetWeight!=null?[`Start ${kg(progress.startWeight)}`,`Target ${kg(progress.targetWeight)}`] as const:null;
+    // There, but not confirmed: what is missing takes the place of what is left and when.
+    if(progress.weighInsToConfirm)return {figure:'At target',unit:'',percent,ends,facts:[...facts,{label:'To confirm',value:plural(progress.weighInsToConfirm,'weigh-in')}]};
     const finish=progress.optimisticFinish??progress.estimatedFinish;
     return {
       figure:displayWeight(progress.remaining??progress.targetWeight,units.weight,1),unit:progress.remaining==null?`${unit} goal`:`${unit} to go`,percent,ends,

@@ -99,6 +99,38 @@ public sealed class GoalPhaseTests
         Assert.Equal(5,emptyProg.Remaining);
         Assert.NotNull(emptyProg.OptimisticFinish);
     }
+    [Fact] public void A_goal_that_follows_the_trend_reports_the_scale_reaching_the_target_and_goes_on_counting()
+    {
+        var profile=P() with {PhaseMode="weight",TargetWeightKg=75,PhaseStartWeightKg=80,GoalRatePercent=-0.5};
+        var points=Weights(78.5);points[^1]=points[^1] with {Kg=74.8};
+        var waiting=new PhaseDecision {Decision="await-trend",ReachedBy="scale"};
+        // Following the trend is a setting, or a choice for this goal alone: both read the same way.
+        foreach(var progress in new[]{GoalPolicy.Evaluate(profile,points,Today,weightGoalMetric:"trend"),GoalPolicy.Evaluate(profile,points,Today,waiting),GoalPolicy.Evaluate(profile,points,Today,waiting,"trend")})
+        {
+            Assert.True(progress.ScaleReached);Assert.False(progress.TrendReached);
+            Assert.InRange(progress.Percent!.Value,1,99);Assert.True(progress.Remaining>1);
+        }
+        Assert.Contains("Waiting for trend weight",GoalPolicy.Evaluate(profile,points,Today,waiting).Explanation);
+        var scale=GoalPolicy.Evaluate(profile,points,Today);
+        Assert.Equal(100,scale.Percent);Assert.Equal(0,scale.Remaining);
+    }
+    [Fact] public void A_goal_reads_100_percent_only_once_enough_weigh_ins_confirm_it()
+    {
+        var profile=P() with {PhaseMode="weight",TargetWeightKg=75,PhaseStartWeightKg=80};
+        var two=GoalPolicy.Evaluate(profile,[new(Today.AddDays(-1),74.5),new(Today,74.5)],Today);
+        Assert.False(two.ScaleReached);Assert.Equal(0,two.Remaining);Assert.InRange(two.Percent!.Value,99,99.95);
+        Assert.Equal(100,GoalPolicy.Evaluate(profile,Weights(74.5),Today).Percent);
+    }
+    [Fact] public void Finish_date_is_measured_by_the_weight_the_goal_follows()
+    {
+        var profile=P() with {PhaseMode="weight",TargetWeightKg=75,PhaseStartWeightKg=80};
+        // Falling 0.1 kg a day the trend runs about a kilogram behind the scale.
+        var points=Enumerable.Range(0,28).Select(i=>new WeightPoint(Today.AddDays(i-27),78.7-i*.1)).ToArray();
+        var scale=GoalPolicy.Evaluate(profile,points,Today);
+        var trend=GoalPolicy.Evaluate(profile,points,Today,weightGoalMetric:"trend");
+        Assert.InRange(scale.EstimatedFinish!.Value.DayNumber-Today.DayNumber,10,11);
+        Assert.True(trend.EstimatedFinish>scale.EstimatedFinish);
+    }
     private static JsonElement ReachedFixture([System.Runtime.CompilerServices.CallerFilePath] string source="")
     {
         // The source path keeps the lookup working when tests build outside the repository.

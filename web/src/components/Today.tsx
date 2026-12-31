@@ -4,10 +4,11 @@ import type {NutritionStore} from '../useNutritionStore';
 import type {CoachResult} from '../types';
 import {longDate,today} from '../lib/format';
 import {currentGoal} from '../lib/currentGoal';
+import {goalOutcome} from '../lib/goalDecision';
 import {planForDate,targetsForDate} from '../lib/dailyTargets';
 
 const GoalReachedDialog=lazy(()=>import('./GoalReachedDialog').then(module=>({default:module.GoalReachedDialog})));
-import {openCheckIn} from '../lib/checkIn';
+import {ringPrompt} from '../lib/checkIn';
 import {CheckInDialog} from './CheckInDialog';
 import {unitsFor} from '../lib/units';
 import {Button} from './ui/Button';
@@ -46,13 +47,11 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
   const total=entries.reduce((s,e)=>s+e.calories,0);
 
   const targets=targetsForDate(planForDate(state,date),date);
-  // A reached goal waits for the person's decision before any check-in; the Goal card asks for it.
   const {progress:goalProgress,metric,standing,decision:phaseDecision}=useMemo(()=>currentGoal(state,date),[state,date]);
   const goalDecision=loaded&&standing==='reached';
   const online=useOnlineStatus();
-  // A due check-in takes the ring's place: the target may change, so remaining calories stay hidden.
-  const checkIn=openCheckIn(state,date);
-
+  // A goal that is over, else a due check-in, takes the calorie ring over until it is answered.
+  const prompt=useMemo(()=>ringPrompt(state,date),[state,date]);
   const [goalOpen,setGoalOpen]=useState(false);
   const [goalRestore,setGoalRestore]=useState<HTMLElement|null>(null);
   return <>
@@ -86,14 +85,18 @@ export function Today({store,onCoach,onOpen,onLogFood}:{store:NutritionStore;onC
             energyUnit={energyUnit}
             intro={intro}
             updating={store.checkingServer}
-            checkIn={checkIn.schedule}
-            checkInReady={checkIn.ready}
-            onOpenCheckIn={trigger=>{setCheckInRestore(trigger);setCheckInOpen(true);}}
+            prompt={prompt}
+            goalTitle={goalOutcome(goalProgress,metric)??undefined}
+            onPrompt={trigger=>{
+              if(prompt==='check-in'){setCheckInRestore(trigger);setCheckInOpen(true);}
+              else if(goalDecision){setGoalRestore(trigger);setGoalOpen(true);}
+              else onCoach();
+            }}
           />
         </section>
-        <GlanceTiles store={store} current={date} energyUnit={energyUnit} checkInDue={checkIn.ready} weight={weightProgress} onOpen={onOpen}
+        <GlanceTiles store={store} current={date} energyUnit={energyUnit} checkInDue={prompt==='check-in'} weight={weightProgress} onOpen={onOpen}
           goal={goalProgress&&{progress:goalProgress,metric,endedOn:standing==='complete'?phaseDecision?.date:null,
-            onNext:standing==='complete'?onCoach:goalDecision?trigger=>{setGoalRestore(trigger);setGoalOpen(true);}:undefined}}/>
+            onNext:standing==='complete'&&prompt!=='goal'?onCoach:undefined}}/>
       </div>
     </>}
     {goalOpen&&goalDecision&&<Suspense fallback={null}><GoalReachedDialog open progress={goalProgress} metric={metric} store={store} onClose={()=>{setGoalOpen(false);goalRestore?.focus();}} onChooseGoal={onCoach}/></Suspense>}

@@ -82,6 +82,11 @@ describe('the goal in one line',()=>{
     expect(goalLine(goal({complete:true}),defaultUnits)).toEqual({text:'Goal reached',percent:100});
     expect(goalLine(goal({mode:'duration',goal:'maintain',durationReached:true}),defaultUnits).text).toBe('Maintenance finished');
   });
+  it('says what a goal at its target still waits for',()=>{
+    const there=goal({remaining:0,percent:99.9,startWeight:84,targetWeight:78,weighInsToConfirm:1});
+    expect(goalLine(there,defaultUnits)).toEqual({text:'At target, 1 more weigh-in to confirm',percent:99.9});
+    expect(goalGlance({...there,weighInsToConfirm:2},defaultUnits,{current:'2026-01-29'})).toMatchObject({figure:'At target',unit:'',percent:99.9,facts:[{label:'To confirm',value:'2 weigh-ins'}]});
+  });
   it('goes on counting while the goal is judged by a trend that is not there yet',()=>{
     const waiting=goal({scaleReached:true,remaining:1.7,percent:71});
     expect(goalLine(waiting,defaultUnits,'trend')).toEqual({text:'1.7 kg to goal',percent:71});
@@ -111,10 +116,10 @@ describe('the goal as a card',()=>{
       facts:[{label:'Per week',value:'−0.4 kg'},{label:'Best-case finish',value:'Feb 15'}],
     });
   });
-  it('tells what came of a goal that is over, without a bar or a finish',()=>{
+  it('tells what came of a goal that is over, over a full bar and without a finish',()=>{
     const reached=goal({trendReached:true,remaining:0,percent:100,startWeight:84,trendWeight:77.8,targetWeight:78,reachedOn:`${year}-01-30`,optimisticFinish:`${year}-02-15`});
     expect(goalGlance(reached,defaultUnits,{...now,phaseStart:`${year-1}-11-14`})).toEqual({
-      figure:'Goal reached',unit:'',percent:null,ends:null,facts:[{label:'Since start',value:'−6.2 kg'},{label:'Length',value:'11 weeks'}],
+      figure:'Goal reached',unit:'',percent:100,ends:['Start 84 kg','Target 78 kg'],facts:[{label:'Since start',value:'−6.2 kg'},{label:'Length',value:'11 weeks'}],
     });
     // Once completed, its length stops at that day.
     expect(goalGlance({...reached,complete:true},defaultUnits,{...now,phaseStart:`${year}-01-20`,endedOn:`${year}-01-29`}).facts.at(-1)).toEqual({label:'Length',value:'9 days'});
@@ -136,7 +141,7 @@ describe('the goal as a card',()=>{
     expect(goalGlance(both,defaultUnits,{...at,metric:'trend'}).facts).toEqual([{label:'Since start',value:'+1.1 kg'}]);
     expect(goalGlance({...phase,trendWeight:null},defaultUnits,at).facts).toEqual([]);
     expect(goalGlance({...phase,startWeight:null},defaultUnits,{current:`${year}-03-04`})).toMatchObject({figure:'1',unit:'day left',facts:[]});
-    expect(goalGlance({...phase,durationReached:true},defaultUnits,{current:`${year}-03-20`,phaseStart:`${year}-01-08`})).toMatchObject({figure:'Bulking finished',unit:'',percent:null,facts:[{label:'Since start',value:'+1.1 kg'},{label:'Length',value:'8 weeks'}]});
+    expect(goalGlance({...phase,durationReached:true},defaultUnits,{current:`${year}-03-20`,phaseStart:`${year}-01-08`})).toMatchObject({figure:'Bulking finished',unit:'',percent:100,ends:['Started Jan 8','Ended Mar 5'],facts:[{label:'Since start',value:'+1.1 kg'},{label:'Length',value:'8 weeks'}]});
   });
   it('shows a held weight inside its range, whether or not the phase ends',()=>{
     const hold=goal({mode:'open',goal:'maintain',targetWeight:70,trendWeight:70.4});

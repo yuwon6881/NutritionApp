@@ -1,27 +1,4 @@
-/* Weekly check-in: orb control, calorie-change dialog, and Coach target summaries. */
-
-.check-in-orb{position:relative;width:88px;height:88px;display:grid;place-items:center;flex:0 0 auto}
-.check-in-orb-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
-.check-in-orb-ring circle{fill:none;stroke-width:5}
-.check-in-orb-track{stroke:var(--track)}
-/* pathLength=100 lets the draw-in start from an empty ring whatever the progress. */
-.check-in-orb-progress{stroke:var(--muted-foreground);stroke-linecap:round;stroke-dashoffset:0;transition:stroke-dasharray var(--motion-layout) var(--motion-ease),stroke var(--motion-control) ease;animation:checkInRingDraw 560ms var(--motion-ease) 80ms backwards}
-.check-in-orb.is-actionable .check-in-orb-progress{stroke:var(--primary)}
-@keyframes checkInRingDraw{from{stroke-dashoffset:var(--check-in-progress,0)}}
-
-/* Ordinary buttons take the control radius from a later stylesheet; this one follows its ring. */
-.check-in-orb .check-in-orb-button{border-radius:50%}
-.check-in-orb-button{position:relative;z-index:1;width:64px;min-width:64px;height:64px;min-height:64px;padding:0;display:grid;place-items:center;line-height:1}
-.check-in-orb-button:disabled{opacity:1}
-/* Filled softly inside its full ring: the one solid button on the page is the navigation's own Add. */
-.check-in-orb.is-actionable .check-in-orb-button{border-color:transparent;background:var(--primary-tint);color:var(--primary-ink);transition:background-color var(--motion-control) ease,box-shadow var(--motion-control) ease,transform var(--motion-control) var(--motion-ease)}
-/* Scale inside the ring instead of the shared lift, which would pull the control off-centre. */
-@media (hover:hover) and (pointer:fine){.check-in-orb.is-actionable .check-in-orb-button:hover:not(:disabled){transform:scale(1.05)}}
-.check-in-orb.is-actionable .check-in-orb-button:active:not(:disabled){transform:scale(.95)}
-.check-in-orb.is-waiting .check-in-orb-button,.check-in-orb.is-blocked .check-in-orb-button{background:var(--card);border-color:var(--border);color:var(--muted-foreground);cursor:default}
-.check-in-orb-count{display:grid;justify-items:center;gap:3px}
-.check-in-orb-count strong{font-size:var(--text-xl);line-height:1;font-variant-numeric:tabular-nums}
-.check-in-orb-count small{font-size:var(--text-xs);line-height:1;color:inherit}
+/* Weekly check-in: calorie-change dialog and Coach target summaries. The ring that opens it is in today-nutrition.css. */
 
 .check-in-loading{display:grid;justify-items:center;gap:12px;padding:34px 12px;text-align:center}
 .check-in-loading p{margin:0;font-size:var(--text-md);color:var(--muted-foreground)}
@@ -70,7 +47,7 @@
   .check-in-dialog-content .modal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){
-  .check-in-orb-progress,.check-in-dialog-content,.check-in-calorie-label,.check-in-calorie.is-revealed.is-counted .check-in-calorie-value .coach-number{animation:none}
+  .check-in-dialog-content,.check-in-calorie-label,.check-in-calorie.is-revealed.is-counted .check-in-calorie-value .coach-number{animation:none}
   .check-in-calorie-change{transition:none}
 }
 

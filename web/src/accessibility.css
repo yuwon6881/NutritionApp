@@ -10,7 +10,7 @@
 @media(max-width:1023px){
   .sidebar nav .button{font-size:var(--text-xs)}
 }
-.recent-food-energy small,.check-in-orb-count small,.circular-slider-bound .bound-tag{font-size:var(--text-xs)}
+.recent-food-energy small,.circular-slider-bound .bound-tag{font-size:var(--text-xs)}
 
 /* Windows High Contrast and other forced-colour modes: keep state visible without our palette. */
 @media (forced-colors:active){
@@ -18,6 +18,7 @@
   .food-time-card-selected,.food-time-card[data-dragging],.food-week-day[aria-current='date'],.nav-active,.segment-active{outline:3px solid Highlight;outline-offset:1px}
   .food-card-select-checkbox.checked{background:Highlight;border-color:Highlight}
   .trend-line,.trend-held-line,.coaching-maintenance-line,.ring-fill,.chart-crosshair{stroke:Highlight}
+  .prompt-dial .prompt-action>circle{fill:ButtonFace;stroke:ButtonText}.prompt-dial .prompt-action>text{fill:ButtonText}
   .coaching-target-line,.coaching-goal-line,.average-line,.maintenance-line,.scale-line{stroke:CanvasText}
   .ring-pending{stroke:GrayText}
   .day-energy-swatch.logged{background:Highlight}

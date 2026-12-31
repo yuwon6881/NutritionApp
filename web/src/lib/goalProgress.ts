@@ -19,6 +19,15 @@ function robustSlope(points:{date:string;kg:number}[]):number{
   return slopes.length%2===1?slopes[mid]:(slopes[mid-1]+slopes[mid])/2;
 }
 
+/** The weigh-ins a goal is measured by up to a date: the scale readings that count, and the trend drawn from them. */
+export function goalWeighIns(weights:readonly SignalPoint[],current:string){
+  const scale=countedWeighIns(weights).filter(point=>point.date<=current);
+  return {scale,trend:cleanTrend(scale.map(point=>({...point,context:null})),current)};
+}
+
+/** Only a goal that enough weigh-ins confirm reads as 100%, as on the server. */
+const UNCONFIRMED_PERCENT=99.9;
+
 /** The weight a goal is measured by now: the latest weigh-in, or the trend when the account follows that. Either stands in for the other; null with neither. */
 export function goalWeight({trendWeight,scaleWeight}:Pick<GoalProgress,'trendWeight'|'scaleWeight'>,metric:WeightGoalMetric):number|null{
   return (metric==='trend'?trendWeight??scaleWeight:scaleWeight??trendWeight)??null;
@@ -38,8 +47,7 @@ export function liveGoalProgress(
 ):GoalProgress|null{
   if(!profile)return null;
   const mode=profile.phaseMode??'open';
-  const raw=countedWeighIns(weights).filter(w=>w.date<=current);
-  const points=cleanTrend(raw.map(point=>({...point,context:null})),current);
+  const {scale:raw,trend:points}=goalWeighIns(weights,current);
   const trendWeight=points.at(-1)?.kg??null;
   const scaleWeight=raw.at(-1)?.kg??null;
   const startWeight=profile.phaseStartWeightKg??profile.weightKg??null;
@@ -70,22 +78,28 @@ export function liveGoalProgress(
     :0;
   const percent=Math.round(rawPercent*10)/10;
 
+  const past=(kg:number)=>profile.goal==='lose'?kg<=target:kg>=target;
   const last=points.slice(-3);
   // Same freshness rule as the server: at least three weigh-ins, the latest within three days, so
   // one or two readings never offer a completion the server would reject.
   const fresh=points.length>=3&&points.at(-1)!.date>=shift(current,-3);
   const trendReached=fresh
     &&days(last[0].date,last[2].date)>=2
-    &&last.every(w=>profile.goal==='lose'?w.kg<=target:w.kg>=target);
-  const scaleReached=raw.length>=3&&raw.at(-1)!.date>=shift(current,-3)&&(profile.goal==='lose'?raw.at(-1)!.kg<=target:raw.at(-1)!.kg>=target);
+    &&last.every(w=>past(w.kg));
+  const scaleReached=raw.length>=3&&raw.at(-1)!.date>=shift(current,-3)&&past(raw.at(-1)!.kg);
 
   const goalReached=weightGoalMetric==='trend'?trendReached:(scaleReached||trendReached);
   const complete=decision?.decision==='completed';
   const remaining=currentMetricWeight==null?null:(goalReached||complete)?0:Math.max(profile.goal==='lose'?currentMetricWeight-target:target-currentMetricWeight,0);
 
+  // At the target without being reached: the weigh-ins are too few, too old, or the trend has only just arrived.
+  const short=[...points].reverse().findIndex(w=>!past(w.kg));
+  const agreeing=weightGoalMetric!=='trend'?raw.length:short<0?points.length:short;
+  const weighInsToConfirm=remaining===0&&!goalReached&&!complete?Math.max(1,3-agreeing):null;
+
   // Optimistic finish date calculation
   let optimisticFinish:string|null=null;
-  if(goalReached||complete||(remaining!=null&&remaining<=0.001)){
+  if(goalReached||complete){
     optimisticFinish=current;
   }else if(remaining!=null&&remaining>0&&(profile.goal==='lose'||profile.goal==='gain')){
     const goalRatePercent=Math.abs(profile.goalRatePercent??(profile.goal==='lose'?0.5:0.15));
@@ -112,10 +126,10 @@ export function liveGoalProgress(
   const reachedBy=trendReached?'trend':scaleReached?'scale':null;
   const reachedOn=trendReached?points.at(-1)?.date??null:scaleReached?raw.at(-1)?.date??null:null;
 
-  return base(
-    profile,'weight',goalReached?100:percent,trendWeight,startWeight,target,remaining,null,
+  return {...base(
+    profile,'weight',goalReached?100:Math.min(percent,UNCONFIRMED_PERCENT),trendWeight,startWeight,target,remaining,null,
     false,scaleReached,trendReached,reachedBy,reachedOn,scaleWeight,decision?.decision==='await-trend',optimisticFinish
-  );
+  ),weighInsToConfirm};
 }
 
 function base(
@@ -160,7 +174,10 @@ function base(
   };
 }
 
-/** The accepted plan remains authoritative for completion; live data only raises reached flags. */
+/**
+ * The accepted plan remains authoritative for completion. Whether the target is reached goes by today's weigh-ins alone:
+ * the plan only recorded how that stood on the day it was accepted.
+ */
 export function mergeGoalProgress(accepted:GoalProgress|undefined,live:GoalProgress|null,decision?:PhaseDecision,metric:WeightGoalMetric='scale'):GoalProgress|null{
   if(!live){
     if(!accepted)return null;
@@ -176,12 +193,6 @@ export function mergeGoalProgress(accepted:GoalProgress|undefined,live:GoalProgr
     ...accepted,
     ...live,
     complete,
-    durationReached:accepted.durationReached||live.durationReached,
-    scaleReached:accepted.scaleReached||live.scaleReached,
-    trendReached:accepted.trendReached||live.trendReached,
-    reachedBy:live.reachedBy??accepted.reachedBy,
-    reachedOn:live.reachedOn??accepted.reachedOn,
-    awaitingTrend:decision?.decision==='await-trend'||live.awaitingTrend||accepted.awaitingTrend,
     phaseEnd:live.phaseEnd??accepted.phaseEnd,
     percent:newlyReached||complete?100:(live.percent??accepted.percent),
     remaining:newlyReached||complete?0:(live.remaining??accepted.remaining),

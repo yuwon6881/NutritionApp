@@ -22,7 +22,7 @@ import {FoodSelectionBar} from './FoodSelectionBar';
 import {FoodWeekStrip} from './FoodWeekStrip';
 import {FoodDaySummary} from './FoodDaySummary';
 import {planForDate,targetsForDate} from '../lib/dailyTargets';
-import {checkInDue as checkInDueHelper} from '../lib/checkIn';
+import {targetAwaitsCheckIn} from '../lib/checkIn';
 import {useDaySwipe} from './useDaySwipe';
 import {DiaryEmptyState} from './DiaryEmptyState';
 import {FoodDaySkeleton} from './ui/Skeleton';
@@ -70,7 +70,7 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
   },{waitForExit:false});
 
   const current=today(store.state!.profile?.timeZone);
-  const isCheckInDue=checkInDue??(store.state?.profile?checkInDueHelper(store.state,current):false);
+  const isCheckInDue=checkInDue??(store.state?.profile?targetAwaitsCheckIn(store.state,current,current):false);
   const online=useOnlineStatus();
   const currentUncached=showsDeviceOnlyToday({isToday:date===current,hasHistory:!!history.state,loading:history.loading,online});
   const state=history.state??(currentUncached?store.state:undefined);

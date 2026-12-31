@@ -88,13 +88,14 @@ export function DiarySettings({store}:{store:NutritionStore}){
   const {current,save}=useSettingsSave(store);
   const date=today(state.profile?.timeZone);
   const schedule=state.plans.some(plan=>!plan.deleted)?checkInSchedule(state,date):null;
+  const awaitingTrend=state.phaseDecisions?.some(item=>!item.deleted&&item.profileRevision===state.profileRevision&&item.decision==='await-trend');
   return <>
     <SettingRow label="Unlogged days" description={missingDayDescriptions[current.missingDayAction]}>
       <SegmentedControl<MissingDayAction> id="settings-missing-day-action" label="Unlogged days" value={current.missingDayAction} onChange={missingDayAction=>void save({missingDayAction})} options={[
         {value:'ask',label:'Ask'},{value:'fasting',label:'Fasting'},{value:'not_logged',label:'Not logging',ariaLabel:'Not logging'}
       ]}/>
     </SettingRow>
-    <SettingRow label="Weight goal basis" description={current.weightGoalMetric==='trend'?'Progress follows your smoothed trend weight.':'Progress follows your latest scale entry.'}>
+    <SettingRow label="Weight goal basis" description={current.weightGoalMetric==='trend'?'Progress follows your smoothed trend weight.':awaitingTrend?'This goal waits for your trend weight. Later goals follow the scale.':'Progress follows your latest scale entry.'}>
       <SegmentedControl<WeightGoalMetric> id="settings-weight-goal-metric" label="Weight goal basis" value={current.weightGoalMetric} onChange={weightGoalMetric=>void save({weightGoalMetric})} options={[
         {value:'scale',label:'Scale'},{value:'trend',label:'Trend'}
       ]}/>

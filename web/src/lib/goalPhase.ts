@@ -1,9 +1,10 @@
 import type {WeightGoalMetric} from '../types';
-import {trend} from './format';
+import {goalWeighIns} from './goalProgress';
 import {cleanTrend,type SignalPoint} from './weightSignal';
 
-type GoalWeightPoint={date:string;kg:number;deleted?:boolean};
+type GoalWeightPoint=SignalPoint&{deleted?:boolean};
 
+/** The weight a new goal starts from: the one it will be measured by, so a phase opens with nothing gained or lost. */
 export function resolveGoalStartWeight({
   fallbackKg,
   weights,
@@ -21,8 +22,7 @@ export function resolveGoalStartWeight({
     .filter(point=>!point.deleted&&point.date<=current&&Number.isFinite(point.kg))
     .sort((left,right)=>left.date.localeCompare(right.date));
   if(!points.length)return fallbackKg;
-  if(metric==='trend')return trend(points).at(-1)?.kg??points.at(-1)!.kg;
-  return points.at(-1)!.kg;
+  return goalWeighIns(points,current)[metric].at(-1)?.kg??points.at(-1)!.kg;
 }
 
 /**

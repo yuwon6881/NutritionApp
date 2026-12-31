@@ -29,11 +29,10 @@ test('a check-in lowers the target from real logs, counting down from the curren
   // The plan starts from 2,700 kcal. Losing 0.45 kg a week on 2,100 kcal means the true need is nearer 2,600.
   await openWithHistory(page,{profile:{weightKg:85,goal:'lose',maintenance:2700,goalRatePercent:-.5},calories:2100,kg:ago=>82.2+ago*.065});
   const before=await activeCalories(page);
-  const review=page.getByRole('button',{name:'Review this week',exact:true});
-  // The button sits inside a ring, so it stays a circle whatever radius other buttons take.
-  await expect(review).toHaveCSS('border-radius','50%');
-  const [ring,button]=[await page.locator('.check-in-orb').boundingBox(),await review.boundingBox()];
-  expect(button!.width/ring!.width).toBeGreaterThan(.65);
+  const review=page.getByRole('button',{name:'Check in',exact:true});
+  // The whole ring is the button.
+  const [ring,button]=[await page.locator('.prompt-dial .energy-ring').boundingBox(),await review.boundingBox()];
+  expect(button!.width/ring!.width).toBeGreaterThan(.95);
   await review.click();
   const dialog=page.getByRole('dialog',{name:'Weekly check-in'});
   await expect(dialog.getByText('Current daily calories',{exact:true})).toBeVisible();
@@ -61,7 +60,7 @@ test('maintenance shows the range everywhere and a check-in says why it leaves m
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
   }
-  await page.getByRole('button',{name:'Review this week',exact:true}).click();
+  await page.getByRole('button',{name:'Check in',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Weekly check-in'});
   await expect(dialog.locator('.check-in-context')).toContainText('A small deficit until you’re back in range.');
   await dialog.getByRole('button',{name:'Accept',exact:true}).click();

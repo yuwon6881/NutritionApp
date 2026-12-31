@@ -21,6 +21,17 @@ public record GoalProgress(string Mode, double? Percent, bool Complete, DateOnly
 
 public static class GoalPolicy
 {
+    /// Only a goal that enough weigh-ins confirm reads as 100%.
+    private const double UnconfirmedPercent = 99.9;
+
+    /// The weight a goal is judged by. Waiting for the trend is a choice for this goal, whatever the account uses otherwise.
+    public static string Metric(string? setting, PhaseDecision? decision)
+        => decision?.Decision == "await-trend" ? "trend" : setting ?? "scale";
+
+    /// Whether the person can end this goal now. A scale reading does not finish a goal that follows the trend.
+    public static bool CanComplete(GoalProgress progress, string metric)
+        => progress.Complete || progress.DurationReached || progress.TrendReached || (progress.ScaleReached && metric != "trend");
+
     public static GoalProgress Evaluate(Profile p, IReadOnlyList<WeightPoint> weights, DateOnly today,
         PhaseDecision? decision = null, string weightGoalMetric = "scale", IReadOnlyList<WeightPoint>? preparedTrend = null)
     {
@@ -33,6 +44,7 @@ public static class GoalPolicy
         var goalWeight = p.Goal == "maintain" || p.PhaseMode == "weight" ? p.TargetWeightKg : null;
         var complete = decision?.Decision == "completed";
         var awaitingTrend = decision?.Decision == "await-trend";
+        weightGoalMetric = Metric(weightGoalMetric, decision);
 
         var currentMetricWeight = weightGoalMetric == "trend"
             ? (current ?? scale ?? startWeight)
@@ -132,34 +144,33 @@ public static class GoalPolicy
                 ? "This goal is complete. Choose when you are ready to review the next phase."
                 : trendReached
                     ? "Your recent smoothed weights reached the target. Complete the goal when you are ready to review the next phase."
-                    : awaitingTrend
-                        ? "Your scale has reached the target. Waiting for trend weight keeps a short water shift from ending the phase."
-                        : "Your latest scale weight reached the target. Complete the goal now or wait for the trend weight to confirm it.";
+                    : "Your latest scale weight reached the target. Complete the goal now or wait for the trend weight to confirm it.";
             return Progress("weight", 100, goalReached || complete, null, null, null, explanation,
                 scaleReached: scaleReached, trendReached: trendReached, reachedBy: reachedBy,
                 reachedOn: reachedOn, scaleWeight: scale, optimisticFinish: today);
         }
 
         var recent = points.Where(w => w.Date >= today.AddDays(-28)).ToArray();
+        // The scale is there and the trend is not: the goal goes on counting by the trend.
+        GoalProgress UnderWay(DateOnly? finish, double? weekly, string estimate)
+            => Progress("weight", Math.Min(percentDone, UnconfirmedPercent), false, finish, null, weekly,
+                awaitingTrend && scaleReached
+                    ? "Your scale has reached the target. Waiting for trend weight keeps a short water shift from ending the phase."
+                    : estimate,
+                scaleReached: scaleReached, reachedBy: scaleReached ? "scale" : null, reachedOn: scaleReached ? points[^1].Date : null,
+                scaleWeight: scale, optimisticFinish: optFinish);
         var enough = recent.Length >= 6 && recent[^1].Date.DayNumber - recent[0].Date.DayNumber >= 14 && fresh;
         if (!enough)
-            return Progress("weight", percentDone, false, null, null, null,
-                "A finish estimate needs six weigh-ins spanning at least 14 days, including one within three days.",
-                scaleWeight: scale, optimisticFinish: optFinish);
+            return UnderWay(null, null, "A finish estimate needs six weigh-ins spanning at least 14 days, including one within three days.");
 
         var slope = Coach.Slope(recent);
-        var dailyRemaining = current is {} cur ? (target - cur) / slope : double.NaN;
+        var dailyRemaining = (target - currentMetricWeight) / slope;
         if (!double.IsFinite(dailyRemaining) || dailyRemaining <= 0 || Math.Abs(slope) < .001)
-            return Progress("weight", percentDone, false, null, null, slope * 7,
-                "Your observed trend is flat or moving away from this goal. No finish date can currently be estimated.",
-                scaleWeight: scale, optimisticFinish: optFinish);
+            return UnderWay(null, slope * 7, "Your observed trend is flat or moving away from this goal. No finish date can currently be estimated.");
         if (dailyRemaining > 730)
-            return Progress("weight", percentDone, false, null, null, slope * 7,
-                "At your recent pace the goal is more than two years away; a precise finish date would be misleading.",
-                scaleWeight: scale, optimisticFinish: optFinish);
-        return Progress("weight", percentDone, false, today.AddDays((int)Math.Ceiling(dailyRemaining)), null, slope * 7,
-            "Conditional estimate from the robust rate of recent recorded weights. It changes with your data and assumes the recent pace continues; it is not a promise or a fixed calorie-per-kilogram prediction.",
-            scaleWeight: scale, optimisticFinish: optFinish);
+            return UnderWay(null, slope * 7, "At your recent pace the goal is more than two years away; a precise finish date would be misleading.");
+        return UnderWay(today.AddDays((int)Math.Ceiling(dailyRemaining)), slope * 7,
+            "Conditional estimate from the robust rate of recent recorded weights. It changes with your data and assumes the recent pace continues; it is not a promise or a fixed calorie-per-kilogram prediction.");
     }
 
     // Kept for callers compiled against the pre-decision domain API. The boolean represents an

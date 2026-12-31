@@ -61,7 +61,10 @@ export function checkInDue(state:Pick<AppState,'plans'|'profileRevision'|'checkI
 
 export {weekStart as mondayWeekStart};
 
-/** A goal that is over comes before any check-in: first the person's decision, then the plan that follows it. */
+/**
+ * A goal that is over comes before any check-in: first the person's decision, then the plan that follows it. A finished
+ * maintenance phase holds nothing up once it is decided, since Coach carries on at maintenance.
+ */
 function goalComesFirst(state:AppState,current:string){
   const {standing,decision}=currentGoal(state,current);
   if(standing==='reached')return true;
@@ -85,4 +88,12 @@ export function openCheckIn(state:AppState,current:string):{schedule?:CheckInSch
   const schedule=checkInSchedule(state,current);
   const loaded=current>=state.start&&current<=state.end;
   return {schedule,ready:schedule.due&&loaded&&!goalComesFirst(state,current)};
+}
+
+/** What takes the calorie ring's place on the Dashboard: a goal that is over, else a check-in that is due, else nothing. */
+export type RingPrompt='goal'|'check-in'|null;
+
+export function ringPrompt(state:AppState,current:string):RingPrompt{
+  if(!state.profile||current<state.start||current>state.end)return null;
+  return goalComesFirst(state,current)?'goal':openCheckIn(state,current).ready?'check-in':null;
 }

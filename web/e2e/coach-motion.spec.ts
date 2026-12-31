@@ -176,7 +176,7 @@ test('directional navigation, interrupted exits, focus, layouts and reduced moti
   test.setTimeout(300000);
   await page.getByRole('button',{name:'Dashboard',exact:true}).click();
   // Between check-ins the Dashboard shows no check-in card; only a due check-in replaces the calorie ring.
-  await expect(page.locator('.check-in-orb[data-check-in-state="waiting"]')).toHaveCount(0);
+  await expect(page.locator('.prompt-dial')).toHaveCount(0);
   await page.getByRole('button',{name:'Coach',exact:true}).click();
   await page.getByRole('button',{name:'Edit plan',exact:true}).click();
   for(const [theme,width] of [['light',390],['light',768],['dark',1440]] as const){
@@ -279,7 +279,7 @@ test('weekly check-in opens immediately, waits in the modal, and retries',async(
   const update=await context.request.post('/api/sync',{headers,data:{id:randomUUID(),recordId:current.id,kind:'profile',expectedRevision:current.profileRevision,delete:false,data:current.profile}});
   expect(update.ok(),await update.text()).toBeTruthy();
   await page.reload();await page.getByRole('button',{name:'Dashboard',exact:true}).click();
-  await expect(page.locator('.check-in-orb[data-check-in-state="ready"]').first()).toBeVisible();
+  await expect(page.locator('.prompt-dial[data-prompt="check-in"]').first()).toBeVisible();
   let release!:()=>void;
   const gate=new Promise<void>(resolve=>{release=resolve;});
   let calls=0;
@@ -289,7 +289,7 @@ test('weekly check-in opens immediately, waits in the modal, and retries',async(
     if(calls===1)await gate;
     await route.fulfill({response});
   });
-  await page.getByRole('button',{name:'Review this week',exact:true}).click();
+  await page.getByRole('button',{name:'Check in',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Weekly check-in'});
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Preparing your check-in…',{exact:true})).toBeVisible();
@@ -303,7 +303,7 @@ test('weekly check-in opens immediately, waits in the modal, and retries',async(
 
   await page.unroute('**/api/coach/preview');
   await page.route('**/api/coach/preview',route=>route.fulfill({status:503,json:{message:'Preview temporarily unavailable.'}}));
-  await page.getByRole('button',{name:'Review this week',exact:true}).click();
+  await page.getByRole('button',{name:'Check in',exact:true}).click();
   const failed=page.getByRole('dialog',{name:'Weekly check-in'});
   await expect(failed.getByRole('alert')).toContainText('Could not prepare this check-in yet.');
   await expect(failed.getByRole('button',{name:'Retry',exact:true})).toBeVisible();
@@ -365,7 +365,7 @@ test('weekly check-in counts a changed target from the current value to the prop
     await route.fulfill({response,json:body});
   });
   await page.reload();await page.getByRole('button',{name:'Dashboard',exact:true}).click();
-  await page.getByRole('button',{name:'Review this week',exact:true}).click();
+  await page.getByRole('button',{name:'Check in',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Weekly check-in'});
   await expect(dialog.getByText('Current daily calories',{exact:true})).toBeVisible();
   await expect(dialog.locator('.check-in-calorie')).toHaveClass(/is-revealed/,{timeout:1500});
@@ -381,12 +381,12 @@ test('weekly check-in card and dialog settle across themes and responsive widths
   const edit=await context.request.post('/api/sync',{headers,data:{id:randomUUID(),recordId:state.id,kind:'profile',expectedRevision:state.profileRevision,data:state.profile}});
   expect(edit.ok(),await edit.text()).toBeTruthy();
   await page.reload();await page.getByRole('button',{name:'Dashboard',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Review this week',exact:true})).toBeVisible();
-  await expect(page.locator('.check-in-orb[data-check-in-state="ready"]').first()).toBeVisible();
+  await expect(page.getByRole('button',{name:'Check in',exact:true})).toBeVisible();
+  await expect(page.locator('.prompt-dial[data-prompt="check-in"]').first()).toBeVisible();
   for(const [theme,width] of [['light',390],['dark',768],['dark',1440]] as const){
     await page.setViewportSize({width,height:900});await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);await settled(page);
     await debugScreenshot(page,{path:`artifacts/check-in-${theme}-${width}-card.png`,fullPage:true});
-    const launcher=page.getByRole('button',{name:'Review this week',exact:true});await launcher.click();
+    const launcher=page.getByRole('button',{name:'Check in',exact:true});await launcher.click();
     const dialog=page.getByRole('dialog',{name:'Weekly check-in'});await expect(dialog).toBeVisible();await settled(page);
     // An unchanged target settles immediately; only a real change counts.
     await expect(dialog.locator('.check-in-calorie')).toHaveClass(/is-revealed/);

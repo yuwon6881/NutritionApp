@@ -11,9 +11,10 @@ export type CurrentGoal={
   decision?:PhaseDecision;
 };
 
-/** The goal of the accepted plan as it stands today, read the same way by the Dashboard, Coach and the check-in. */
+/** The goal as it stands today, read the same way by the Dashboard, Coach and the check-in. */
 export function currentGoal(state:AppState,current:string):CurrentGoal{
-  const accepted=state.plans.find(plan=>!plan.deleted);
+  // A plan accepted for an earlier profile says how that goal ended, not how the one saved since stands.
+  const accepted=state.plans.find(plan=>!plan.deleted&&plan.profileRevision===state.profileRevision);
   const plan:CoachResult|undefined=accepted?JSON.parse(accepted.resultJson):undefined;
   const decision=state.phaseDecisions?.find(item=>item.profileRevision===state.profileRevision&&!item.deleted);
   const metric=goalMetric(state.settings?.weightGoalMetric,decision);

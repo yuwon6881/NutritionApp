@@ -225,26 +225,26 @@ public sealed class CoachingService(AppDb db, ExpenditureTrajectoryService? traj
         Validation.Require(user.ProfileJson.Length > 0, "Complete your coaching profile first.");
         var profile = Json.Read<Profile>(user.ProfileJson);
         var today = Today(profile);
-        var current = await db.PhaseDecisions
-            .SingleOrDefaultAsync(d => d.ProfileRevision == user.ProfileRevision && !d.Deleted, ct);
+        // A withdrawn wait keeps its row, since each saved profile has one decision at most.
+        var saved = await db.PhaseDecisions.SingleOrDefaultAsync(d => d.ProfileRevision == user.ProfileRevision, ct);
+        var current = saved is { Deleted: false } ? saved : null;
+        var metric = GoalPolicy.Metric(user.WeightGoalMetric, current);
         // Later weigh-ins can confirm a marked day, so future-dated rows stay in the read.
         var progress = await WeightHistory.Compute(db, today.AddDays(-28), DateOnly.MaxValue,
-            weights => GoalWeights(profile, weights, today, current, user.WeightGoalMetric ?? "scale"), ct);
-        var reached = decision == "await-trend"
-            ? progress.ScaleReached
-            : progress.DurationReached || progress.ScaleReached || progress.TrendReached || progress.Complete;
+            weights => GoalWeights(profile, weights, today, current, metric), ct);
+        var reached = decision == "await-trend" ? progress.ScaleReached : GoalPolicy.CanComplete(progress, metric);
         Validation.Require(reached, "The matching goal milestone has not been reached yet.", 409);
         var reachedBy = decision == "await-trend"
             ? "scale"
             : progress.TrendReached ? "trend" : progress.DurationReached ? "duration" : "scale";
-        var next = current ?? new PhaseDecision { Id = id, UserId = user.Id };
+        var next = saved ?? new PhaseDecision { Id = id, UserId = user.Id };
         next.Date = today;
         next.ProfileRevision = user.ProfileRevision;
         next.ReachedBy = reachedBy;
         next.Decision = decision;
         next.Revision = ++user.Revision;
         next.Deleted = false;
-        if (current == null) db.PhaseDecisions.Add(next);
+        if (saved == null) db.PhaseDecisions.Add(next);
         db.Receipts.Add(new MutationReceipt { Id = id, UserId = user.Id, Hash = hash, Revision = user.Revision });
         await db.SaveChangesAsync(ct);
         await gate.Commit(ct);

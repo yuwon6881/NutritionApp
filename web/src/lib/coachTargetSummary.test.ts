@@ -79,6 +79,10 @@ describe('planHeadline', () => {
     expect(planHeadline({...weightGoal,scaleReached:true,remaining:1.7,estimatedFinish:null},'lose',units,'trend')).toBe('Lose 1.7 kg');
   });
 
+  it('says what a goal at its target still waits for', () => {
+    expect(planHeadline({...weightGoal,remaining:0,weighInsToConfirm:2},'lose',units)).toBe('At target · 2 more weigh-ins to confirm');
+  });
+
   it('names a timed phase by its end date',() => {
     const text=planHeadline({mode:'duration',percent:20,complete:false,estimatedFinish:null,phaseEnd:'2026-12-20',trendWeight:null,weeklyChange:null,explanation:''},'lose',units);
     expect(text).toMatch(/^Fat loss until /);

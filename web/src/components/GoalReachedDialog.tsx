@@ -30,7 +30,7 @@ export function GoalReachedDialog({open,progress,metric,store,onClose,onChooseGo
   if(!progress)return null;
   const scaleOnly=progress.scaleReached===true&&progress.trendReached!==true&&progress.durationReached!==true;
 
-  const decide=async(decision:'completed'|'await-trend')=>{
+  const decide=async(decision:'completed'|'await-trend',onSaved?:()=>Promise<unknown>)=>{
     if(pending)return;
     setError('');
     const id=decisionId.current??crypto.randomUUID();decisionId.current=id;
@@ -38,6 +38,7 @@ export function GoalReachedDialog({open,progress,metric,store,onClose,onChooseGo
       await run(async()=>{
         await api('/goal/complete',{id,revision:store.state!.revision,decision});
         decisionId.current=undefined;
+        await onSaved?.();
         await store.refresh();
       });
       setTrendStep(false);
@@ -46,12 +47,11 @@ export function GoalReachedDialog({open,progress,metric,store,onClose,onChooseGo
     }catch(ex){setError((ex as Error).message);}
   };
 
-  const waitForTrend=()=>{
-    if(rememberChoice&&settings){
-      void store.mutate({kind:'settings',recordId:store.state!.id,expectedRevision:settings.revision,data:{weightGoalMetric:'trend'},delete:false});
-    }
-    void decide('await-trend');
-  };
+  // The setting follows the decision: arriving first, it would move the account on and the decision would be turned away.
+  const waitForTrend=()=>void decide('await-trend',async()=>{
+    if(rememberChoice&&settings)
+      await store.mutate({kind:'settings',recordId:store.state!.id,expectedRevision:settings.revision,data:{weightGoalMetric:'trend'},delete:false});
+  });
 
   return <Modal open={open} onClose={trendStep?()=>setTrendStep(false):onClose} width="sm" mark={<Flag size={21}/>} tone={trendStep?'primary':'success'} title={trendStep?'Wait for trend weight':goalOutcome(progress,metric)??'Goal reached'}>
     <div>

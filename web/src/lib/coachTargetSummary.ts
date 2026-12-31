@@ -1,5 +1,5 @@
 import type {GoalProgress,UnitPreferences,WeightGoalMetric,WeightUnit} from '../types';
-import {nearDate} from './format';
+import {nearDate,plural} from './format';
 import {goalOutcome} from './goalDecision';
 import {goalLabel} from './goalHistory';
 import {displayWeight,weightLabel} from './units';
@@ -37,13 +37,13 @@ export function planHeadline(progress:GoalProgress|null,goal:string,units:UnitPr
   if(!progress)return name;
   const outcome=goalOutcome({...progress,goal:progress.goal??goal},metric);
   if(outcome)return outcome;
+  if(progress.weighInsToConfirm)return `At target · ${plural(progress.weighInsToConfirm,'more weigh-in')} to confirm`;
   if(progress.mode==='weight'&&progress.remaining!=null&&progress.remaining>0){
     const verb=(progress.goal??goal)==='gain'?'Gain':'Lose';
     const left=`${verb} ${displayWeight(progress.remaining,units.weight,1)} ${weightLabel(units.weight)}`;
     if(progress.optimisticFinish)return `${left} · Best-case finish ${nearDate(progress.optimisticFinish)}`;
     return progress.estimatedFinish?`${left} by ${nearDate(progress.estimatedFinish)}`:left;
   }
-
   const holding=progress.goal==='maintain'&&progress.targetWeight!=null
     ?`Maintain ${displayWeight(progress.targetWeight,units.weight,1)} ${weightLabel(units.weight)}`:name;
   if(progress.mode==='duration'&&progress.phaseEnd)return `${holding} until ${nearDate(progress.phaseEnd)}`;

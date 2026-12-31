@@ -118,7 +118,17 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
                 user.EnergyUnit = energyUnit;
                 user.HeightUnit = heightUnit;
                 user.MissingDayAction = missingDayAction;
-                if(user.WeightGoalMetric!=weightGoalMetric)user.WeightGoalMetricRevision=revision;
+                if(user.WeightGoalMetric!=weightGoalMetric)
+                {
+                    user.WeightGoalMetricRevision=revision;
+                    // Going back to the scale ends a wait for the trend, or the goal would go on following a weight Settings no longer names.
+                    if(weightGoalMetric=="scale")
+                        foreach(var wait in await db.PhaseDecisions.Where(d=>d.ProfileRevision==user.ProfileRevision&&d.Decision=="await-trend"&&!d.Deleted).ToListAsync(ct))
+                        {
+                            wait.Deleted=true;
+                            wait.Revision=revision;
+                        }
+                }
                 user.WeightGoalMetric = weightGoalMetric;
                 user.ProgressTab = progressTab;
                 user.WeightChartView = weightChartView;

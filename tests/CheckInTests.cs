@@ -203,6 +203,42 @@ public sealed class CheckInTests
     }
 
     [Fact]
+    public async Task Waiting_for_the_trend_works_when_the_trend_is_already_the_account_setting_and_ends_with_the_scale()
+    {
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new AppDb(new DbContextOptionsBuilder<AppDb>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var user = await NewUser(db);
+        user.ProfileJson = Json.Write(Json.Read<Profile>(user.ProfileJson) with
+        {
+            Goal = "lose", PhaseMode = "weight", PhaseStartWeightKg = 80, TargetWeightKg = 75, EnergyAdjustmentPercent = 15
+        });
+        // The setting can reach the server before the decision it was saved with.
+        user.WeightGoalMetric = "trend";
+        var today = ProfileClock.Today(user.ProfileJson);
+        db.Weights.AddRange(Enumerable.Range(1, 3).Select(ago => new Weight
+            { Id = Guid.NewGuid(), UserId = user.Id, Date = today.AddDays(-ago), Kg = ago == 1 ? 74.8 : 80 }));
+        await db.SaveChangesAsync();
+
+        var coach = new CoachingService(db, new ExpenditureTrajectoryService(db));
+        // A goal that follows the trend is not finished by the scale.
+        Assert.Equal(409, (await Assert.ThrowsAsync<DomainException>(() => coach.CompleteGoal(Guid.NewGuid(), user.Revision, "completed", default))).Status);
+        var waiting = await coach.CompleteGoal(Guid.NewGuid(), user.Revision, "await-trend", default);
+        Assert.Equal("scale", waiting.ReachedBy);
+        Assert.Equal(409, (await Assert.ThrowsAsync<DomainException>(() => coach.CompleteGoal(Guid.NewGuid(), user.Revision, "completed", default))).Status);
+
+        // Going back to the scale withdraws the wait, so the reading that reached the target counts again.
+        await new SyncService(db).Apply(new(Guid.NewGuid(), "settings", user.Id, user.CoachingSettingsRevision,
+            JsonSerializer.SerializeToElement(new { weightGoalMetric = "scale" }, Json.Options)), default);
+        Assert.Empty(await db.PhaseDecisions.Where(item => !item.Deleted).ToListAsync());
+        var completed = await coach.CompleteGoal(Guid.NewGuid(), user.Revision, "completed", default);
+        Assert.Equal("completed", completed.Decision);
+        Assert.False(completed.Deleted);
+        Assert.Equal(1, await db.PhaseDecisions.CountAsync());
+    }
+
+    [Fact]
     public async Task Preview_does_not_queue_behind_a_held_account_lock_once_the_trajectory_is_current()
     {
         await using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");

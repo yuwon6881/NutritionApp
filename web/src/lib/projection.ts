@@ -40,6 +40,9 @@ export function project(state:AppState,queue:Mutation[]):AppState{
     if(op.kind==='profile'){result.profile=op.data as Profile;continue;}
     if(op.kind==='settings'){
       const settings=op.data as Partial<CoachingSettings>;
+      // Going back to the scale ends a wait for the trend, as on the server.
+      if(settings.weightGoalMetric==='scale'&&result.settings?.weightGoalMetric==='trend')
+        result.phaseDecisions=result.phaseDecisions?.filter(item=>item.decision!=='await-trend'||item.profileRevision!==result.profileRevision);
       result.settings={...(result.settings??{checkInWeekday:1,revision:0}),...settings};
       continue;
     }

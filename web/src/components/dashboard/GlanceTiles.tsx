@@ -152,13 +152,14 @@ export type DashboardGoal={
   metric:WeightGoalMetric;
   /** The day it was completed, once it was. */
   endedOn?:string|null;
-  /** There once the goal is over: the way to the next one. */
-  onNext?:(trigger:HTMLElement)=>void;
+  /** The way to the next goal, once this one is over and the calorie ring does not ask for it. */
+  onNext?:()=>void;
 };
 
 /**
  * The goal: what is left, what has changed and the pace as rows, then the bar between both ends. The plan behind it is
- * on Coach. Once it is over the card tells what came of it, and the next goal takes the bar's place.
+ * on Coach. Once it is over the card tells what came of it over a full bar, while the calorie ring asks for the next goal;
+ * where the ring has gone back to calories, the card asks in the bar's place.
  */
 function GoalTile({goal:{progress,metric,endedOn,onNext},store,current,onOpen}:{goal:DashboardGoal;store:NutritionStore;current:string;onOpen:()=>void}){
   const units=unitsFor(store.state!.settings);
@@ -173,11 +174,11 @@ function GoalTile({goal:{progress,metric,endedOn,onNext},store,current,onOpen}:{
     <span className="glance-name">Goal</span>
     <h3 id="dashboard-goal-over" className="glance-figure glance-words"><strong>{figure}</strong><CircleCheck className="goal-check" size={22} aria-hidden="true"/></h3>
     {rows.length>0&&<span className="goal-facts">{rows}</span>}
-    <Button variant="secondary" fullWidth onClick={event=>onNext(event.currentTarget)}>Choose next goal</Button>
+    <Button variant="secondary" fullWidth onClick={onNext}>Choose next goal</Button>
   </section>;
   return <Button presentation="plain" className="panel glance-tile glance-goal" aria-label={`${text}${percent==null?'':`, ${wholePercent(percent)} done`}. Open Coach`} onClick={onOpen}>
     <span className="glance-name">Goal<ChevronRight size={16} aria-hidden="true"/></span>
-    <span ref={figureText} className={unit?'glance-figure':'glance-figure glance-words'}><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}{percent!=null&&<small className="goal-share">{wholePercent(percent)}</small>}{range&&<small className="goal-share">{range.label}</small>}</span>
+    <span ref={figureText} className={unit?'glance-figure':'glance-figure glance-words'}><strong>{figure}</strong>{unit&&<> <small>{unit}</small></>}{percent!=null&&percent<100&&<small className="goal-share">{wholePercent(percent)}</small>}{range&&<small className="goal-share">{range.label}</small>}</span>
     {rows.length>0&&<span className="goal-facts" aria-hidden="true">{rows}</span>}
     {range&&<RangeTrack {...range}/>}
     {percent!=null&&<span className="goal-track" aria-hidden="true">

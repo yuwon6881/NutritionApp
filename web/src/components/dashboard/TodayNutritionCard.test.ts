@@ -128,9 +128,7 @@ describe('Today: what is left, or what is logged',()=>{
         targets:{calories:2409,protein:133,carbs:289,fat:80},
         energyUnit:'kcal',
         intro:false,
-        checkIn:undefined,
-        checkInReady:false,
-        onOpenCheckIn:()=>{},
+        onPrompt:()=>{},
       })
     );
     expect(defaultHtml).toContain('data-view="remaining"');
@@ -149,9 +147,7 @@ describe('Today: what is left, or what is logged',()=>{
         targets:{calories:2409,protein:133,carbs:289,fat:80},
         energyUnit:'kcal',
         intro:false,
-        checkIn:undefined,
-        checkInReady:false,
-        onOpenCheckIn:()=>{},
+        onPrompt:()=>{},
       })
     );
     expect(currentHtml).toContain('data-view="current"');
