@@ -136,7 +136,7 @@ export function PhysiquePhotos({store,onExit}:{store:NutritionStore;onExit:()=>v
       {bodyError&&<CardFeedback title="Body history unavailable" message={bodyError} action={{label:'Retry history',onClick:()=>void loadBodyPage(true),disabled:bodyLoading}}/>}
       <section className="panel body-history-panel">
         <div className="section-heading"><div><h2>Records</h2></div>{bodyRecords.length>1&&<Button variant="secondary" onClick={()=>openCompare(0)}><ArrowLeftRight size={16} aria-hidden="true"/>Compare</Button>}</div>
-        {!bodyRecords.length&&!bodyError&&(bodyLoaded?<EmptyState size="card" title="No body records yet" description="Add a record to track measurements, body fat and progress photos over time." action={<Button variant="secondary" onClick={event=>openBodyEditor(undefined,event.currentTarget)}>Add body record</Button>}/>:<BodyListSkeleton kind="history" label="Loading Body history…"/>)}
+        {!bodyRecords.length&&!bodyError&&(bodyLoaded?<EmptyState size="card" title="No body records yet" description="Track measurements, body fat and photos over time." action={<Button variant="secondary" onClick={event=>openBodyEditor(undefined,event.currentTarget)}>Add body record</Button>}/>:<BodyListSkeleton kind="history" label="Loading Body history…"/>)}
         <div className="body-history-list">{bodyRecords.map((record,index)=><BodyHistoryRow key={record.id} record={record} weightUnit={weightUnit} onOpen={()=>openBodyViewer(index)} onEdit={trigger=>openBodyEditor(record,trigger)}/>)}</div>
         {bodyHasMore&&<div className="modal-actions"><Button variant="secondary" disabled={bodyLoading} onClick={()=>void loadBodyPage(false)}>{bodyLoading?'Loading…':'Load more'}</Button></div>}
       </section>
@@ -147,7 +147,7 @@ export function PhysiquePhotos({store,onExit}:{store:NutritionStore;onExit:()=>v
     view=<>
       <header className="page-heading photo-view-heading detail-heading"><PageTitle back="Back to Body history" onBack={()=>setPage('history')}><h2>Body record</h2></PageTitle><div className="record-actions"><Button variant="secondary" aria-label="Compare" disabled={bodyRecords.length<2} onClick={()=>openCompare(bodyIndex)}><ArrowLeftRight size={16} aria-hidden="true"/><span className="tab-label-full">Compare</span></Button><EditRecord disabled={!current} onClick={trigger=>openBodyEditor(current,trigger)}/></div></header>
       {bodyError&&<CardFeedback title="Body history unavailable" message={bodyError} action={{label:'Retry history',onClick:()=>void loadBodyPage(true),disabled:bodyLoading}}/>}
-      {current?<BodyRecordViewer records={bodyRecords} index={bodyIndex} angle={bodyViewerAngle} weightUnit={weightUnit} onAngle={setBodyViewerAngle} onNewer={()=>setBodyIndex(bodyIndex-1)} onOlder={()=>void goOlder(false)} hasMore={bodyHasMore} busy={bodyLoading}/>:<EmptyState size="card" title="No body records yet" description="Add a record to track measurements, body fat and progress photos over time."/>}
+      {current?<BodyRecordViewer records={bodyRecords} index={bodyIndex} angle={bodyViewerAngle} weightUnit={weightUnit} onAngle={setBodyViewerAngle} onNewer={()=>setBodyIndex(bodyIndex-1)} onOlder={()=>void goOlder(false)} hasMore={bodyHasMore} busy={bodyLoading}/>:<EmptyState size="card" title="No body records yet" description="Track measurements, body fat and photos over time."/>}
       {bodyDrafts.filter(draft=>draft.id===current?.id).map(draft=><BodyDraftNotice key={draft.mutationId} draft={draft} store={store}/>)}
     </>;
   }else if(page==='gallery'){

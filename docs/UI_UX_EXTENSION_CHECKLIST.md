@@ -47,6 +47,8 @@ Do not reimplement a button, field, form validator, select, date/time picker, mo
 
 ## 3. Implement the contract, not just the happy path
 
+Helper text is one short line on a phone, and only where a person would otherwise choose wrong or miss a consequence. Leave out what the controls, figures or title beside it already show, and say things in the person's words, never the system's ("deployment", "storage retention").
+
 For short derived date metadata, use `DatePicker hintPlacement="label"` and preserve its accessible description; keep longer guidance below the field. Coach age is derived from the selected birth date and displayed as “24 years old” beside the date label.
 
 Keep bundled font subsets as same-origin files in production CSS, including subsets below Vite's asset inlining threshold; the font CSP permits only same-origin resources.

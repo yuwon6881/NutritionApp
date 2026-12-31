@@ -26,7 +26,7 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     const dialog=page.getByRole('dialog',{name:'Delete weigh-in?',exact:true});
     await openDelete();
     await expect(dialog).toContainText('kg');
-    await expect(dialog).toContainText('five seconds');
+    await expect(dialog).toContainText('You can undo this right after deleting.');
     await expect(rows).toHaveCount(before);
     await debugScreenshot(page,{path:testInfo.outputPath('weigh-in-confirmation.png')});
     await expect(dialog.getByRole('button',{name:'Close dialog',exact:true})).toBeFocused();

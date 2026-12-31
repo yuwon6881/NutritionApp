@@ -137,7 +137,7 @@ export function RecipeEditor({
           <p data-validation-focus tabIndex={-1}>Ingredients · {draft.items.length}</p>
           <Button type="button" variant="secondary" onClick={onBeginIngredient}>Add ingredient</Button>
         </div>
-        {!draft.items.length&&<p className="recipe-ingredients-empty"><CookingPot size={22} aria-hidden="true"/>Add each ingredient by weight. Nutrition per serving is worked out from them.</p>}
+        {!draft.items.length&&<p className="recipe-ingredients-empty"><CookingPot size={22} aria-hidden="true"/>Add ingredients by weight.</p>}
         <ul className="recipe-list">
           {draft.items.map((item,index)=>{
             const itemCalories=item.food.calories!=null?Math.round(item.food.calories*item.grams/100):0;

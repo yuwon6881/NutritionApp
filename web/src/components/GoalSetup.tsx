@@ -10,7 +10,7 @@ import {displayEnergy,displayWeight,energyLabel,inputWeight,parseWeight,weightLa
 import {maintenanceBandKg} from '../lib/maintenanceGoal';
 import {goalLabel} from './Coach';
 import {goalWeightBounds,phaseEndDate,resolveGoalStartWeight} from '../lib/goalPhase';
-import {plainPercent,weeklyPaceMass,weeklyPaceText} from '../lib/coachPlanHelpers';
+import {signedPercent,weeklyPaceMass,weeklyPaceText} from '../lib/coachPlanHelpers';
 
 export function GoalPhaseSetup({
   profile,
@@ -43,7 +43,7 @@ export function GoalPhaseSetup({
   const targetWeight=Math.min(Math.max(requestedTarget,bounds.min),bounds.max);
   const bmi=profile.heightCm>0?profile.weightKg/Math.pow(profile.heightCm/100,2):null;
   const blockedReason=profileAge(profile,current)<18||profile.pregnancyOrBreastfeeding||profile.medicalNutrition
-    ?'Automated targets are unavailable for this profile. You can still keep a food and weight diary.'
+    ?'Targets aren’t available for this profile. You can still log food and weight.'
     :loss&&bmi!=null&&bmi<18.5?'Weight-loss coaching is unavailable at an underweight BMI.':null;
   const targetError=()=>{
     if(!paced)return undefined;
@@ -72,7 +72,7 @@ export function GoalPhaseSetup({
           value={inputWeight(requestedTarget||null,units.weight,2)}
           onChange={event=>set('targetWeightKg',event.target.value===''?0:parseWeight(event.target.value,units.weight))}
           validate={()=>requestedTarget>=20&&requestedTarget<=400?undefined:'Enter a valid maintenance weight.'}
-          hint={`Coach aims to keep your trend within ${displayWeight(maintenanceBandKg,units.weight,1)} ${weightLabel(units.weight)} of this weight.`}
+          hint={`Coach keeps your trend within ${displayWeight(maintenanceBandKg,units.weight,1)} ${weightLabel(units.weight)}.`}
         />}
         <SelectField id="goal-phase-mode" name="phaseMode" label="Track my goal by" value={mode} onChange={v=>{
           set('phaseMode',v);
@@ -119,12 +119,16 @@ export function GoalPhaseSetup({
           maxLabel={loss?'Start':'Max'}
           validate={targetError}
           onChange={value=>set('targetWeightKg',value)}
-          hint={`Within 20% of your starting weight (${displayWeight(startWeight,units.weight,1)} ${weightLabel(units.weight)})${loss?' and above BMI 18.5':''}.`}
+          hint={`Within 20% of ${displayWeight(startWeight,units.weight,1)} ${weightLabel(units.weight)}${loss?', and above BMI 18.5':''}.`}
         />}
       </>
     )}
   </div>;
 }
+
+// Kept outside the component so a drag compares against the same arrays.
+const lossRange:[number,number]=[-1,-0.5];
+const gainRange:[number,number]=[0.25,0.5];
 
 export function GoalPaceSetup({
   profile,
@@ -138,26 +142,18 @@ export function GoalPaceSetup({
   units:UnitPreferences;
 }){
   const loss=profile.goal==='lose';
-  const paced=profile.goal&&profile.goal!=='maintain';
+  const paced=profile.goal==='lose'||profile.goal==='gain'?profile.goal:null;
   const rate=profile.goalRatePercent??(loss?-0.5:profile.goal==='gain'?0.15:0);
   const current=today(profile.timeZone);
   const live=calculateLivePace(profile,undefined,acceptedExpenditure,current);
   const pace=weeklyPaceText(weeklyPaceMass(rate,profile.weightKg),units.weight);
   const bmi=profile.heightCm>0?profile.weightKg/Math.pow(profile.heightCm/100,2):null;
   const blockedReason=profileAge(profile,current)<18||profile.pregnancyOrBreastfeeding||profile.medicalNutrition
-    ?'Automated targets are unavailable for this profile. You can still keep a food and weight diary.'
+    ?'Targets aren’t available for this profile. You can still log food and weight.'
     :loss&&bmi!=null&&bmi<18.5?'Weight-loss coaching is unavailable at an underweight BMI.':null;
 
-  const paceStatus=paced
-    ?getPaceStatus(
-        profile.goal??'lose',
-        rate,
-        live.isFloored,
-        units.energy,
-        live.expenditure,
-        live.target
-      )
-    :undefined;
+  const paceStatus=paced?getPaceStatus(paced,rate):undefined;
+  const maintenance=`~${displayEnergy(live.expenditure,units.energy)} ${energyLabel(units.energy)}`;
 
   return <div className="goal-pace-setup">
     {blockedReason?<div className="live-calorie-card">
@@ -170,34 +166,28 @@ export function GoalPaceSetup({
         </div>
       </div>
       <div className="live-calorie-meta">
-        <span>Maintenance ~{displayEnergy(live.expenditure,units.energy)} {energyLabel(units.energy)}</span>
-        {paced&&<span className="live-delta">
-          {live.change<0?'−':'+'}{displayEnergy(Math.abs(live.change),units.energy)} {energyLabel(units.energy)} a day{pace&&` · ${rate<0?'−':'+'}${pace}`}
-        </span>}
+        <span>{live.change===0?'At':`${displayEnergy(Math.abs(live.change),units.energy)} ${live.change<0?'under':'over'}`} maintenance ({maintenance})</span>
       </div>
     </div>}
 
     {paced&&<Slider
       id="goal-rate"
       name="goalRatePercent"
-      label="Rate (% of body weight a week)"
+      label="Weekly weight change"
       min={loss?-1.5:0.05}
       max={loss?-0.1:0.75}
-      // 0.001% of bodyweight is about 1 kcal a day at common body weights.
+      // 0.001% of bodyweight is about 1 kcal a day at common body weights; a finger moves in rounder steps.
       step={0.001}
       pageStep={0.05}
+      dragStep={0.05}
+      nudgeStep={0.01}
       value={rate}
-      formatValue={v => `${v > 0 ? '+' : ''}${plainPercent(v)} a week`}
+      formatValue={v=>`${signedPercent(v)} of body weight a week`}
       onChange={v=>set('goalRatePercent',v)}
-      recommendedRange={loss?[-1.0,-0.5]:[0.25,0.5]}
-      recommendedLabel={loss?'0.5–1% a week':'0.25–0.5% a week'}
-      valueDisplay={paceStatus&&(
-        <div className="slider-value-group">
-          <span className={`slider-pace-badge ${paceStatus.tone}`}>{paceStatus.label}</span>
-          <span className="slider-current-badge">{rate>0?'+':''}{plainPercent(rate)} a week</span>
-        </div>
-      )}
-      hint={paceStatus?.hint}
+      recommendedRange={loss?lossRange:gainRange}
+      formatRecommended={signedPercent}
+      valueDisplay={<span className="pace-value"><strong>{signedPercent(rate)}</strong>{pace}</span>}
+      hint={paceStatus&&<><strong>{paceStatus.label}</strong> {paceStatus.hint}</>}
     />}
   </div>;
 }

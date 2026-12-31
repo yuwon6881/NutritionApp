@@ -41,12 +41,12 @@ export function Auth({onLogin:_onLogin,sessionExpired=false}:{onLogin?:(id:strin
           {sessionExpired&&!errorCode&&<CardFeedback
             tone="info"
             title="Session expired"
-            message="Sign in again to continue. Changes saved on this device are kept and sync after you sign in."
+            message="Changes saved on this device sync after you sign in."
           />}
           {errorCode&&<CardFeedback
             tone={errorCode==='access_denied'?'info':'error'}
             title={errorCode==='access_denied'?'Sign-in cancelled':'Sign-in could not be completed'}
-            message={errorCode==='access_denied'?'You’re still signed out. Sign in again when you’re ready to allow access to Nutrition.':centralAuthError(errorCode)}
+            message={errorCode==='access_denied'?'You’re still signed out.':centralAuthError(errorCode)}
           />}
           <Button className="auth-submit" variant="primary" type="button" disabled={starting} aria-busy={starting} onClick={()=>{
             if(navigationStarted.current)return;

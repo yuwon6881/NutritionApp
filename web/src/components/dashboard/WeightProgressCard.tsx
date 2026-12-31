@@ -81,7 +81,7 @@ export function WeightProgressCard({store,period,onPeriod,progress,view:controll
     {id:'both',ariaLabel:'Trend and scale',tab:'Both',content:chart('both')},
   ];
   const sampledNote=summary?.weight.statistics.count!=null&&summary.weight.statistics.count>series.length
-    ?`Showing ${series.length} of ${summary.weight.statistics.count} readings, including local highs and lows. Choose a shorter range for daily detail.`
+    ?`Showing ${series.length} of ${summary.weight.statistics.count} readings. Choose a shorter range to see them all.`
     :null;
   return <section className="panel dashboard-wide-card weight-progress-card" data-arrived={arrived} aria-labelledby="dashboard-weight-title" data-pending={pending||undefined}>
     <div className="dashboard-card-head">

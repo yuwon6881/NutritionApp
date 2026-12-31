@@ -1,0 +1,16 @@
+.slider-nudge { display: flex; align-items: center; gap: 12px; }
+
+.slider-ends { position: relative; height: 58px; margin-top: -8px; }
+/* The line joins the two ends, so the pair reads as one range. */
+.slider-ends-line { position: absolute; top: 21px; height: 2px; background: var(--border); }
+.slider-end { position: absolute; top: 0; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--foreground); cursor: pointer; transform: translateX(-50%); touch-action: manipulation; }
+.slider-end span { padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+.slider-end[aria-pressed="true"] span { border-color: var(--primary); background: var(--primary-tint); color: var(--primary-ink); }
+.slider-end:focus-visible { outline: none; }
+.slider-end:focus-visible span { outline: 2px solid var(--ring); outline-offset: 2px; }
+.slider-end:disabled { opacity: .5; cursor: not-allowed; }
+.slider-ends-caption { position: absolute; top: 40px; transform: translateX(-50%); color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.4; }
+
+@media (hover: hover) and (pointer: fine) { .slider-end:hover:not(:disabled) span { border-color: var(--primary); } }
+@media (max-width: 639px) { .slider-nudge { width: 100%; justify-content: space-between; } }
+@media (prefers-reduced-motion: reduce) { .slider-end span { transition: none; } }

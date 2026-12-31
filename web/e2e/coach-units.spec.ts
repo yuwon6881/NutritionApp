@@ -193,7 +193,7 @@ test.describe('Coach unit selection', () => {
 
     // Advance through pace to Step 5: Macros
     await page.getByRole('button', {name: /^Next: Pace/}).click();
-    const paceSlider=page.getByRole('slider', {name: 'Rate (% of body weight a week)' });
+    const paceSlider=page.getByRole('slider', {name: 'Weekly weight change' });
     await expect(paceSlider).toBeVisible();
     await page.getByRole('button', {name: /^Next: Macros/}).click();
 

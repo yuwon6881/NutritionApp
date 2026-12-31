@@ -280,7 +280,7 @@ test('the maintenance chart shades the days the estimate held',async({page})=>{
   const infoTrigger=card.getByRole('button',{name:'About maintenance estimates',exact:true});
   await expect(infoTrigger).toBeVisible();
   await infoTrigger.click();
-  await expect(page.getByRole('region',{name:'About maintenance estimates'})).toContainText('Estimates older than 90 days are historical.');
+  await expect(page.getByRole('region',{name:'About maintenance estimates'})).toContainText('Estimates older than 90 days stay as recorded.');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('region',{name:'About maintenance estimates'})).toHaveCount(0);
   await expect(infoTrigger).toBeFocused();

@@ -37,11 +37,11 @@ function validTimeZone(value:string){
 }
 
 function deviceSupportError(installed:boolean,status?:NotificationStatus,nativeConfigured=false){
-  if(status?.configured===false)return 'Push notifications are not configured for this Nutrition deployment yet.';
-  if(isNativeAndroid())return nativeConfigured?'':'Firebase push is not configured in this Android build yet.';
-  if(!isFirebasePushConfigured())return 'Push notifications are not configured for this app build yet.';
-  if(typeof Notification==='undefined'||!('PushManager' in window)||!('serviceWorker' in navigator))return 'This browser does not support web push notifications.';
-  if(iosDevice()&&!installed)return 'On iPhone and iPad, install Nutrition on the Home Screen before turning on notifications.';
+  if(status?.configured===false)return 'Notifications aren’t available here yet.';
+  if(isNativeAndroid())return nativeConfigured?'':'Notifications aren’t available in this version of the app.';
+  if(!isFirebasePushConfigured())return 'Notifications aren’t available in this version of the app.';
+  if(typeof Notification==='undefined'||!('PushManager' in window)||!('serviceWorker' in navigator))return 'This browser doesn’t support notifications.';
+  if(iosDevice()&&!installed)return 'On iPhone and iPad, add Nutrition to the Home Screen first.';
   return '';
 }
 
@@ -160,7 +160,7 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
         let granted=false;
         let permissionValue='';
         if(native){
-          if(!nativePushConfigured)throw new Error('Firebase push is not configured in this Android build yet.');
+          if(!nativePushConfigured)throw new Error('Notifications aren’t available in this version of the app.');
           const current=await checkNativeNotificationPermission();
           const next=current==='granted'?current:await requestNativeNotificationPermission();
           setPermission(next);
@@ -275,7 +275,7 @@ export function NotificationsSettings({store}:{store:NutritionStore}){
           :<Button variant="secondary" disabled={busy||!!supportError} onClick={()=>void enableThisDevice()}><Bell size={16} aria-hidden="true"/>{busy?'Updating…':enableLabel}</Button>}
       </SettingRow>}
       {pushBuildConfigured&&<SettingRow label="Food estimate finished"
-        description={status.thisDeviceSubscribed?'When you leave the app while a photo, label or description is being analyzed on this device.':'Turn on notifications on this device to use this.'}>
+        description={status.thisDeviceSubscribed?'When a scan from this device finishes after you leave the app.':'Turn on notifications on this device to use this.'}>
         <Checkbox id="nutrition-estimate-alerts" role="switch" aria-label="Notify me when a food estimate finishes" checked={estimateAlerts&&status.thisDeviceSubscribed} disabled={busy||!status.thisDeviceSubscribed} onChange={enabled=>{setEstimateAlertsEnabled(accountId,enabled);setEstimateAlerts(estimateAlertsEnabled(accountId));}}/>
       </SettingRow>}
       {!scheduleLoaded&&<SkeletonRegion label="Loading reminder settings…"><SkeletonSettingRows count={2}/></SkeletonRegion>}

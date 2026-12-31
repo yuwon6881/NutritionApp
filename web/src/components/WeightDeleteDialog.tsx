@@ -38,7 +38,7 @@ export function WeightDeleteDialog({weight,unit,restoreFocus,onClose,onDelete}:{
   };
   return <Modal open={open} title="Delete weigh-in?" mark={<Trash2 size={21}/>} width="sm" restoreFocus={restoreFocus} onClose={close} onCloseComplete={finishClose} preventDismiss={saving}
     description={`${displayWeight(weight.kg,unit,1)} ${weightLabel(unit)} · ${readoutDate(weight.date)}`}>
-    <p>This removes the weigh-in from your weight history. You can undo for five seconds after deleting.</p>
+    <p>You can undo this right after deleting.</p>
     {error&&<CardFeedback title="Weigh-in not deleted" message={error}/>}
     <div className="modal-actions">
       <Button disabled={saving} onClick={close}>Cancel</Button>

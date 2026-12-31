@@ -267,13 +267,13 @@ test('phase pace and target-weight goals preserve learned maintenance',async({pa
   await page.getByRole('button',{name:/^Next: Details/}).click();
   await page.getByRole('slider',{name:'Target weight (kg)'}).press('ArrowLeft');
   await page.getByRole('button',{name:/^Next: Pace/}).click();
-  await page.getByRole('slider',{name:'Rate (% of body weight a week)'}).press('End');
+  await page.getByRole('slider',{name:'Weekly weight change'}).press('End');
   // Page Down jumps 0.05%; arrows move the fine 0.001% step (about 1 kcal a day).
-  for(let i=0;i<5;i++)await page.getByRole('slider',{name:'Rate (% of body weight a week)'}).press('PageDown');
-  await expect(page.getByRole('slider',{name:'Rate (% of body weight a week)'})).toHaveAttribute('aria-valuenow','-0.35');
-  await page.getByRole('slider',{name:'Rate (% of body weight a week)'}).press('ArrowLeft');
-  await expect(page.getByRole('slider',{name:'Rate (% of body weight a week)'})).toHaveAttribute('aria-valuenow','-0.351');
-  await page.getByRole('slider',{name:'Rate (% of body weight a week)'}).press('ArrowRight');
+  for(let i=0;i<5;i++)await page.getByRole('slider',{name:'Weekly weight change'}).press('PageDown');
+  await expect(page.getByRole('slider',{name:'Weekly weight change'})).toHaveAttribute('aria-valuenow','-0.35');
+  await page.getByRole('slider',{name:'Weekly weight change'}).press('ArrowLeft');
+  await expect(page.getByRole('slider',{name:'Weekly weight change'})).toHaveAttribute('aria-valuenow','-0.351');
+  await page.getByRole('slider',{name:'Weekly weight change'}).press('ArrowRight');
   await page.getByRole('button',{name:/^Next: Macros/}).click();
   await page.getByRole('button',{name:'High protein',exact:true}).click();
   await page.getByRole('button',{name:/^Next: Distribution/}).click();

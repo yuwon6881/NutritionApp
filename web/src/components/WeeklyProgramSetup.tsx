@@ -154,7 +154,7 @@ export function WeeklyProgramSetup({
       {mode === 'even' && <DayTargets values={equal} average={averageDaily} energyUnit={energyUnit}/>}
 
       {mode === 'weekend' && <>
-        <p className="weekly-weekend-note">Saturday and Sunday each get 50% more than a weekday.</p>
+        <p className="weekly-weekend-note">Saturday and Sunday each get 50% more.</p>
         <DayTargets values={weekend} average={averageDaily} energyUnit={energyUnit}/>
       </>}
 
@@ -163,8 +163,8 @@ export function WeeklyProgramSetup({
           <div className="weekly-custom-toolbar">
             <p className="source weekly-program-hint">
               {locked.some(Boolean)
-                ? `${locked.filter(Boolean).length} day${locked.filter(Boolean).length > 1 ? 's' : ''} locked · Unlocked days adjust automatically to maintain your budget.`
-                : 'Unlocked days adjust automatically as you slide or type to keep your weekly budget exact.'}
+                ? `${locked.filter(Boolean).length} day${locked.filter(Boolean).length > 1 ? 's' : ''} locked · the rest adjust to fit`
+                : 'Changing a day adjusts the others to fit.'}
             </p>
             <div className="weekly-heading-actions">
               {locked.some(Boolean) && (

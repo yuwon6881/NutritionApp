@@ -46,9 +46,9 @@ export function EnergyProgressCard({store,period,onPeriod,progress:energy}:{stor
   ];
   const groupedEnergy=Boolean(energy.summary&&energy.summary.grouping.energy!=='daily');
   const infoNote=activeView==='maintenance'
-    ?{label:'About maintenance estimates',text:'Estimates older than 90 days are historical. Later diary edits do not recalculate them.'}
+    ?{label:'About maintenance estimates',text:'Estimates older than 90 days stay as recorded.'}
     :(activeView==='intake'||activeView==='balance')&&groupedEnergy
-      ?{label:'About grouped energy figures',text:'Intake uses logged days. Balance uses complete days with a maintenance estimate. Older estimates stay as recorded after 90 days.'}
+      ?{label:'About grouped energy figures',text:'Intake counts logged days. Balance counts complete days with a maintenance estimate.'}
       :null;
   return <section className="panel dashboard-wide-card energy-progress-card" data-arrived={arrived} aria-labelledby="dashboard-energy-title" data-pending={pending||undefined}>
     <div className="dashboard-card-head">

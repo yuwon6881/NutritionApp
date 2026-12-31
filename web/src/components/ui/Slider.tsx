@@ -1,6 +1,9 @@
 import {useRef,useCallback,type KeyboardEvent,type ReactNode} from 'react';
 import {FieldFrame} from './Form';
+import {RecommendedEnds,SliderNudge} from './SliderHelpers';
 import {usePointerGesture} from './usePointerGesture';
+import {dragValue,nudgeValue} from '../../lib/sliderSnap';
+import {hapticTick} from '../../lib/haptics';
 
 export interface SliderProps {
   id: string;
@@ -10,16 +13,21 @@ export interface SliderProps {
   min: number;
   max: number;
   step?: number;
-  /** Page Up/Down distance; defaults to five steps. Lets a fine step keep a coarse keyboard jump. */
+  /** Page Up/Down moves to the next multiple of this; five steps by default. Lets a fine step keep a coarse keyboard jump. */
   pageStep?: number;
+  /** Rounder distance for dragging, when `step` is finer than a finger can aim. */
+  dragStep?: number;
+  /** Shows − and + beside the value, each moving to the next multiple of this. */
+  nudgeStep?: number;
   hint?: ReactNode;
   ariaLabel?: string;
   valueDisplay?: ReactNode;
   formatValue?: (val: number) => string;
   onChange: (value: number) => void;
   className?: string;
+  /** Both ends catch a drag and can be pressed to go straight there. */
   recommendedRange?: [number, number];
-  recommendedLabel?: string;
+  formatRecommended?: (val: number) => string;
   showLabel?: boolean;
   disabled?: boolean;
 }
@@ -33,6 +41,8 @@ export function Slider({
   max,
   step = 0.05,
   pageStep,
+  dragStep,
+  nudgeStep,
   hint,
   ariaLabel,
   valueDisplay,
@@ -40,7 +50,7 @@ export function Slider({
   onChange,
   className = '',
   recommendedRange,
-  recommendedLabel,
+  formatRecommended,
   showLabel = true,
   disabled = false
 }: SliderProps) {
@@ -52,20 +62,24 @@ export function Slider({
     return Math.min(Math.max(snapped, min), max);
   }, [min, max, step]);
 
-  const updateFromPointer = useCallback((clientX: number) => {
+  const updateFromPointer = useCallback((clientX: number, initial: boolean) => {
     if (!trackRef.current) return;
     const rect = gesture.geometry.read();
     if(!rect)return;
     if (rect.width <= 0) return;
     const ratio = (clientX - rect.left) / rect.width;
     const rawValue = min + ratio * (max - min);
-    const nextValue = clampAndSnap(rawValue);
+    // Just under one step of reach: the ends are easy to hit and their neighbours can still be chosen.
+    const nextValue = dragStep
+      ? dragValue(rawValue, {min, max, step: dragStep, stops: recommendedRange, reach: dragStep * 0.9})
+      : clampAndSnap(rawValue);
     if (nextValue !== value) {
+      if (!initial && recommendedRange?.includes(nextValue)) hapticTick();
       onChange(nextValue);
     }
-  }, [min, max, clampAndSnap, value, onChange]);
+  }, [min, max, clampAndSnap, value, onChange, dragStep, recommendedRange]);
 
-  const gesture=usePointerGesture(trackRef,(x)=>updateFromPointer(x),!disabled);
+  const gesture=usePointerGesture(trackRef,(x,_y,initial)=>updateFromPointer(x,initial),!disabled);
   const isSliding=gesture.dragging;
 
   const valueRef = useRef(value);
@@ -86,10 +100,10 @@ export function Slider({
         next = clampAndSnap(current - step);
         break;
       case 'PageUp':
-        next = clampAndSnap(current + (pageStep ?? step * 5));
+        next = nudgeValue(current, 1, pageStep ?? step * 5, min, max);
         break;
       case 'PageDown':
-        next = clampAndSnap(current - (pageStep ?? step * 5));
+        next = nudgeValue(current, -1, pageStep ?? step * 5, min, max);
         break;
       case 'Home':
         next = min;
@@ -120,13 +134,16 @@ export function Slider({
     ? Math.min(Math.max(((recMaxVal - min) / (max - min)) * 100, 0), 100)
     : 0;
   const recWidth = recMaxPercent - recMinPercent;
+  const shownValue = valueDisplay ?? <span className="slider-current-badge">{formattedText}</span>;
 
   return (
     <FieldFrame label={label} className={`field slider-field ${className}`.trim()}>
       {showLabel && <div className="field-label-row">
         <span id={`${id}-label`} className="slider-label">{label}</span>
         <div className="slider-value-display">
-          {valueDisplay ?? <span className="slider-current-badge">{formattedText}</span>}
+          {nudgeStep
+            ? <SliderNudge label={label} step={nudgeStep} value={value} min={min} max={max} disabled={disabled} onChange={onChange}>{shownValue}</SliderNudge>
+            : shownValue}
         </div>
       </div>}
 
@@ -154,7 +171,6 @@ export function Slider({
               className="custom-slider-zone recommended"
               style={{left: `${recMinPercent}%`, width: `${recWidth}%`}}
               aria-hidden="true"
-              title={recommendedLabel ?? 'Recommended range'}
             />
           )}
           <div className="custom-slider-fill" style={{transform: `scaleX(${percent/100})`}} />
@@ -168,13 +184,13 @@ export function Slider({
       </div>
 
       {hasRec && (
-        <div className="slider-range-ticks" aria-hidden="true">
-          <span style={{left: `${recMinPercent}%`}} className="tick-mark" />
-          <span style={{left: `${recMaxPercent}%`}} className="tick-mark" />
-          <div className="tick-label-container" style={{left: `${recMinPercent + recWidth / 2}%`}}>
-            <span className="tick-label">{recommendedLabel ? `Recommended: ${recommendedLabel}` : 'Recommended'}</span>
-          </div>
-        </div>
+        <RecommendedEnds
+          ends={[{value: recMinVal, at: recMinPercent}, {value: recMaxVal, at: recMaxPercent}]}
+          current={value}
+          disabled={disabled}
+          format={formatRecommended ?? formatValue ?? String}
+          onChange={onChange}
+        />
       )}
 
       {hint && <small id={`${id}-hint`}>{hint}</small>}

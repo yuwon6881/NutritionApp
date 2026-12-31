@@ -214,7 +214,7 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
     {!store.error&&history.error&&<CardFeedback tone="warning" title={state?'Saved history shown.':'History unavailable'}
       message={currentUncached?`Only entries saved on this device are shown. ${history.error}`:history.error}
       action={{label:history.loading?'Reconnecting…':'Retry connection',onClick:history.retry,disabled:history.loading}}/>}
-    {!store.error&&!history.error&&currentUncached&&<CardFeedback tone="info" message="Only entries saved on this device are shown. Other entries will load when connected. You can keep logging today."/>}
+    {!store.error&&!history.error&&currentUncached&&<CardFeedback tone="info" message="Showing entries saved on this device. The rest load when you’re back online."/>}
     {!state&&history.error&&<DiaryEmptyState status="unavailable" unavailable/>}
     {!state&&!history.error&&<FoodDaySkeleton title={dayTitle}/>}
     {error&&<CardFeedback title="Diary action failed" message={error}/>}

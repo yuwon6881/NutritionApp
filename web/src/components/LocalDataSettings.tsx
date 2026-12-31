@@ -58,7 +58,7 @@ export function LocalDataSettings({accountId,onLogout}:{accountId:string;onLogou
 
   return <>
     <SettingRow className="setting-row-danger" label={<h3 className="setting-row-heading">Local Nutrition data</h3>}
-      description="Clears the offline copy and unsynced work, then signs you out.">
+      description="Clears unsynced work and signs you out.">
       <Button variant="destructive" disabled={busyPending} onClick={review}>Remove local data…</Button>
     </SettingRow>
     {error&&<CardFeedback title="Local data unavailable" message={error}/>}

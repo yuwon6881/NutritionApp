@@ -8,7 +8,9 @@
 .live-calorie-meta { grid-area: 2 / 1; align-self: start; display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--muted-foreground); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .goal-pace-setup .live-calorie-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 24px; }
 .goal-pace-setup .live-calorie-tag { align-self: start; color: var(--muted-foreground); font-size: var(--text-md); font-weight: 550; }
-.goal-pace-setup .live-calorie-meta { align-self: stretch; justify-content: space-between; }
+.goal-pace-setup .pace-value { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 8px; min-width: 0; color: var(--muted-foreground); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.goal-pace-setup .pace-value strong { color: var(--ink-strong); font-size: var(--text-lg); font-weight: var(--bold-lead); }
+.goal-pace-setup .slider-field > small strong { margin-right: 4px; color: var(--foreground); font-weight: 600; }
 
 .day-energy-preview { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
 .day-energy-preview-figures { flex: 1; min-width: 0; }

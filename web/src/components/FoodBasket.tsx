@@ -123,7 +123,7 @@ export function FoodBasket({
           :undefined}
       >
         <p data-validation-focus tabIndex={-1} className="food-basket-title">Foods</p>
-        {!arrived&&basket.lines.some(line=>line.source==='AI estimate')&&<p className="muted food-basket-hint">Portions from a photo or description are estimates. Check them before logging.</p>}
+        {!arrived&&basket.lines.some(line=>line.source==='AI estimate')&&<p className="muted food-basket-hint">Portions are estimates. Check them before logging.</p>}
 
         <div className="batch-food-list">
           {basket.lines.map(line=><BatchFoodRow key={line.key} line={line} energyUnit={units.energy} open={actionsKey===line.key} onOpen={open=>setActionsKey(open?line.key:undefined)} onEdit={()=>{setActionsKey(undefined);setEditingKey(line.key);}} onRemove={()=>{void basket.removeLine(line.key).then(()=>{setActionsKey(undefined);setAnnouncement('Removed '+line.name+' from batch.');}).catch(()=>setActionsKey(undefined));}}/>)}

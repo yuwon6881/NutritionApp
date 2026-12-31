@@ -47,9 +47,13 @@ export function weeklyPaceText(massKg: number | null | undefined, unit: WeightUn
 /** A percentage without padding zeros, to three decimals at most: 0.25%, 0.351%. */
 export const plainPercent = (percent: number): string => `${Number(percent.toFixed(3))}%`;
 
+/** The same with its direction, and a real minus sign: −0.5%, +0.25%. */
+export const signedPercent = (percent: number): string =>
+  `${percent < 0 ? '−' : percent > 0 ? '+' : ''}${plainPercent(Math.abs(percent))}`;
+
 /**
  * One plain sentence comparing the new daily calories with the accepted plan's, e.g.
- * "25 kcal a day more than your current plan (2,409 kcal)". The difference is taken from the
+ * "25 kcal a day more than now (2,409 kcal)". The difference is taken from the
  * rounded display values so it always agrees with the figures shown beside it.
  */
 export function calorieChangeLine(
@@ -64,8 +68,8 @@ export function calorieChangeLine(
   const prevDisplay = displayEnergy(previous, unit);
   const difference = Math.round(energyValue(next, unit) ?? 0) - Math.round(energyValue(previous, unit) ?? 0);
   if (difference === 0) {
-    return `Same daily calories as your current plan (${prevDisplay} ${label})`;
+    return `Same daily calories as now (${prevDisplay} ${label})`;
   }
   const direction = difference > 0 ? 'more' : 'less';
-  return `${number(Math.abs(difference))} ${label} a day ${direction} than your current plan (${prevDisplay} ${label})`;
+  return `${number(Math.abs(difference))} ${label} a day ${direction} than now (${prevDisplay} ${label})`;
 }

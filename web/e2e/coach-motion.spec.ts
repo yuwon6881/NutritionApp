@@ -153,7 +153,7 @@ test('body corrections refresh the live maintenance estimate and server proposal
   await page.getByLabel('Height (cm)',{exact:true}).fill('173');
   await page.getByLabel('Starting weight (kg)',{exact:true}).fill('66');
   await step(page,'Pace');
-  await expect(page.locator('.live-calorie-meta')).toContainText('Maintenance ~2,229 kcal');
+  await expect(page.locator('.live-calorie-meta')).toContainText('maintenance (~2,229 kcal)');
   await savePlan(page);
   await expect(page.getByRole('button',{name:'Accept this plan'})).toBeEnabled();
   const corrected=await (await context.request.get('/api/coach/preview')).json();

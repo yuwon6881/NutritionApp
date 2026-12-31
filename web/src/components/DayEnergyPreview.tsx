@@ -50,7 +50,7 @@ export function DayEnergyPreview({store,date,batchCalories}:{store:NutritionStor
     <div className="day-energy-preview-figures">
       <p className="day-energy-preview-heading">{heading}</p>
       {preview.logged==null||preview.after==null
-        ?<p className="day-energy-preview-note">Earlier entries for this day aren't on this device, so the day total is unknown.</p>
+        ?<p className="day-energy-preview-note">Day total unknown: earlier entries aren't on this device.</p>
         :<>
           <p className="day-energy-preview-total">
             <strong>{energy(preview.after)}</strong>

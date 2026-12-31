@@ -154,7 +154,7 @@ export function MobilePwaProvider({children}:{children:ReactNode}){
   const requestPersistentStorage=async()=>{
     const manager=navigator.storage;
     if(!manager||typeof manager.persist!=='function'){
-      setStorageMessage('This browser does not offer persistent storage for this app.');
+      setStorageMessage('This browser can’t protect the offline copy.');
       return false;
     }
     setStorageBusy(true);
@@ -163,11 +163,11 @@ export function MobilePwaProvider({children}:{children:ReactNode}){
       const granted=await manager.persist();
       await refreshStorage();
       setStorageMessage(granted
-        ?'The browser will prioritize keeping this app’s local data on this device.'
-        :'The browser manages storage retention for this app and did not grant persistent storage.');
+        ?'The browser will keep this app’s offline copy.'
+        :'The browser may clear the offline copy when space runs low.');
       return granted;
     }catch{
-      setStorageMessage('The browser could not update storage retention. Your synced account data remains available online.');
+      setStorageMessage('Storage could not be updated. Synced data stays available online.');
       return false;
     }finally{setStorageBusy(false);}
   };

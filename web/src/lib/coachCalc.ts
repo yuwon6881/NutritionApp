@@ -2,7 +2,6 @@ import type {ProfileDraft} from '../types';
 import {ageOn} from './age';
 import {activityFields} from './activityLevels';
 import {macroKeys,normalise,splitFromGrams,type MacroSplit} from './macros';
-import {plainPercent} from './coachPlanHelpers';
 import {allocateWeeklyCalories} from './dailyTargets';
 import {maintenanceRate} from './maintenanceGoal';
 
@@ -54,76 +53,22 @@ export interface LivePaceResult{
 
 export interface PaceStatus {
   label: string;
-  tone: 'gentle' | 'recommended' | 'aggressive' | 'floored';
   hint: string;
 }
 
-export function getPaceStatus(
-  goal: string,
-  rate: number,
-  isFloored: boolean,
-  energyUnit: 'kcal' | 'kj' = 'kcal',
-  expenditure?: number,
-  target?: number
-): PaceStatus {
+/** What a weekly rate means, in one word and a few more: short enough for one line on a phone. */
+export function getPaceStatus(goal: 'lose' | 'gain', rate: number): PaceStatus {
   const absRate = Math.abs(rate);
   if (goal === 'lose') {
-    if (absRate > 1.0) {
-      return {
-        label: 'Aggressive',
-        tone: 'aggressive',
-        hint: `${plainPercent(absRate)} a week raises the risk of muscle loss and fatigue.`,
-      };
-    }
-    if (absRate < 0.5) {
-      return {
-        label: 'Gentle',
-        tone: 'gentle',
-        hint: 'Below 0.5% a week: slower fat loss, but the easiest to keep to, with the least hunger and the most energy for training.',
-      };
-    }
-    return {
-      label: 'Recommended',
-      tone: 'recommended',
-      hint: 'Steady fat loss while keeping muscle.',
-    };
+    if (absRate > 1 + 1e-9) return {label: 'Aggressive', hint: 'Risks muscle loss'};
+    if (absRate < 0.5 - 1e-9) return {label: 'Gentle', hint: 'Slower, easiest to keep up'};
+    return {label: 'Recommended', hint: 'Steady, keeps muscle'};
   }
-
-  if (goal === 'gain') {
-    // Bands follow lean-bulk guidance of about 0.25–0.5% bodyweight a week (Iraki et al. 2019).
-    if (absRate > 0.5 + 1e-9) {
-      return {
-        label: 'Aggressive',
-        tone: 'aggressive',
-        hint: 'Above 0.5% a week: faster weight gain, but more of it is likely to be fat than muscle.',
-      };
-    }
-    if (absRate < 0.10) {
-      return {
-        label: 'Minimal',
-        tone: 'gentle',
-        hint: 'Below 0.1% a week: very little fat gain, but weight and muscle may barely change.',
-      };
-    }
-    if (absRate < 0.25 - 1e-9) {
-      return {
-        label: 'Conservative',
-        tone: 'gentle',
-        hint: '0.1–0.25% a week: suits experienced lifters, who gain muscle slowly, and keeps fat gain low.',
-      };
-    }
-    return {
-      label: 'Recommended',
-      tone: 'recommended',
-      hint: 'Enough to build muscle from training while limiting fat gain. Newer lifters can use the upper end.',
-    };
-  }
-
-  return {
-    label: 'Maintenance',
-    tone: 'recommended',
-    hint: 'Coach uses your trend weight to stay near your maintenance weight.',
-  };
+  // Bands follow lean-bulk guidance of about 0.25–0.5% bodyweight a week (Iraki et al. 2019).
+  if (absRate > 0.5 + 1e-9) return {label: 'Aggressive', hint: 'Likely to add more fat'};
+  if (absRate < 0.1 - 1e-9) return {label: 'Minimal', hint: 'Weight may barely change'};
+  if (absRate < 0.25 - 1e-9) return {label: 'Conservative', hint: 'Suits experienced lifters'};
+  return {label: 'Recommended', hint: 'Builds muscle, limits fat'};
 }
 
 export function calculateLivePace(

@@ -21,7 +21,7 @@ import {TargetFigures} from './coach/TargetFigures';
 import {CoachGoalCard} from './coach/CoachGoalCard';
 import {PlanDetails} from './coach/PlanDetails';
 import {PageTitle} from './ui/PageBack';
-import {defaultStartingWeightKg,calorieChangeLine,plainPercent} from '../lib/coachPlanHelpers';
+import {defaultStartingWeightKg,calorieChangeLine,signedPercent} from '../lib/coachPlanHelpers';
 import {allocateWeeklyCalories,normaliseDistribution} from '../lib/dailyTargets';
 import {CoachLayout,CoachWait,useCoachSteps} from './ui/CoachMotion';
 import {useCoachProposal} from '../useCoachProposal';
@@ -506,7 +506,6 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       </div>}
 
       {step==='macros'&&<div className="step-content">
-        <p className="step-description">Choose a macro pattern. Select Custom to set your own percentages.</p>
         <MacroSetup
           calories={live.target}
           split={split}
@@ -531,7 +530,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       </div>}
 
       {step==='macro-adjustments'&&<div className="step-content">
-        <p className="step-description">Adjust each macro when you want a different split. The total always stays at 100%.</p>
+        <p className="step-description">The total stays at 100%.</p>
         <MacroSetup
           calories={live.target}
           split={split}
@@ -552,7 +551,6 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       </div>}
 
       {step==='distribution'&&<div className="step-content">
-        <p className="step-description">Share the weekly budget evenly, put more on weekends, or set each day yourself.</p>
         <WeeklyProgramSetup
           key={startedOver}
           budget={live.weeklyCalories}
@@ -573,7 +571,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       </div>}
 
       {step==='review'&&<div className="step-content">
-        <p className="step-description">{isInitialSetup?'Check your choices, then create your estimate.':'Saving works out new targets. Your current plan stays until you accept them.'}</p>
+        <p className="step-description">{isInitialSetup?'Check your choices, then create your estimate.':'Nothing changes until you accept.'}</p>
         <section className="macro-review-summary" aria-label="Plan summary">
           {calorieChange&&<p className="coach-review-calorie-diff">{calorieChange}</p>}
           <div className="summary-metrics-grid">
@@ -582,7 +580,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
               <strong className="summary-metric-val">{goalLabel(profile.goal||'maintain')}</strong>
               {profile.goal==='maintain'&&<span className="summary-metric-sub">{displayWeight(maintenanceWeight,units.weight,1)} {weightLabel(units.weight)} target</span>}
               {profile.goalRatePercent && profile.goal !== 'maintain' ? (
-                <span className="summary-metric-sub">{profile.goalRatePercent > 0 ? '+' : ''}{plainPercent(profile.goalRatePercent)} a week</span>
+                <span className="summary-metric-sub">{signedPercent(profile.goalRatePercent)} a week</span>
               ) : null}
             </div>
             <div className="summary-metric-tile">
@@ -669,7 +667,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       onChange={value=>{setMessage('');setMainTab(value);}}/>}
 
     {message&&<p className="status-banner coach-success" role="status"><Check size={18} aria-hidden="true"/>{message}</p>}
-    {overtaken&&!busy&&<CardFeedback tone="warning" title="Plan changed on another device" message="Your unsaved edits started from the earlier plan. Saving them keeps the newer plan and holds your edits for review." action={{label:'Discard edits',onClick:discardEdits,disabled:!!acceptance.current}}/>}
+    {overtaken&&!busy&&<CardFeedback tone="warning" title="Plan changed on another device" message="Your edits started from the earlier plan. Saving keeps the newer plan and holds your edits for review." action={{label:'Discard edits',onClick:discardEdits,disabled:!!acceptance.current}}/>}
     {error&&operation!=='error'&&operation!=='refresh-error'&&<CardFeedback title="Coach update needs attention" message={error}/>}
 
     <MotionPanel

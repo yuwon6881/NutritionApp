@@ -5,15 +5,10 @@ import {adjustSplit,gramsFromSplit,macroEnergy,macroKeys,macroLabels,macroLimits
 import {Button} from './ui/Button';
 import {Slider} from './ui/Slider';
 
-const presetDescriptions:Record<string,string>={
-  auto:'Protein calculated from body weight and training, with balanced carbs and fat.',
-  balanced:'Even balance across protein, carbs, and fat.',
-  'high-protein':'Higher protein with moderate carbs and lower fat.',
-  'lower-carb':'Fewer carbs with more fat and moderate protein.',
-  keto:'Very low carbs with high fat and moderate protein.',
-  mediterranean:'Moderate carbs and fat with lower protein.',
-  'high-carb':'Higher carbs with moderate fat and lower protein.',
-  custom:'Custom distribution set to your chosen percentages.'
+// Every other pattern is told by its own bar and percentages.
+const presetDescriptions:Record<string,string|undefined>={
+  auto:'From your body weight and training',
+  custom:'Set your own percentages'
 };
 
 /**
@@ -78,7 +73,7 @@ export function MacroSetup({
                   {isSelected&&<div className="macro-preset-radio-inner"/>}
                 </div>
               </div>
-              <p className="macro-preset-desc">{presetDescriptions[preset.id]??''}</p>
+              {presetDescriptions[preset.id]&&<p className="macro-preset-desc">{presetDescriptions[preset.id]}</p>}
               <div className="macro-preset-bar" aria-hidden="true">
                 <div className="macro-bar-segment protein" style={{width:`${targetSplit.protein}%`}}/>
                 <div className="macro-bar-segment carbs" style={{width:`${targetSplit.carbs}%`}}/>

@@ -115,20 +115,16 @@ describe('coachCalc', ()=>{
     expect(gain.target).toBe(2634);
   });
 
-  it('determines pace status and contextual feedback for loss and gain', ()=>{
-    expect(getPaceStatus('lose', -0.3, false, 'kcal', 2263, 2050).tone).toBe('gentle');
-    expect(getPaceStatus('lose', -0.75, false, 'kcal', 2263, 1725).tone).toBe('recommended');
-    expect(getPaceStatus('lose', -0.95, false, 'kcal', 2263, 1575).tone).toBe('recommended');
-    expect(getPaceStatus('lose', -1.2, false, 'kcal', 2263, 1400).tone).toBe('aggressive');
-
-    expect(getPaceStatus('gain', 0.05, false).tone).toBe('gentle');
+  it('names what a pace means, with both recommended ends inside the range',()=>{
+    const names=(goal:'lose'|'gain',rates:number[])=>rates.map(rate=>getPaceStatus(goal,rate).label);
+    expect(names('lose',[-0.3,-0.499,-0.5,-0.75,-1,-1.001,-1.2])).toEqual(['Gentle','Gentle','Recommended','Recommended','Recommended','Aggressive','Aggressive']);
     // Lean-bulk guidance (Iraki et al. 2019; Helms) is about 0.25–0.5% bodyweight a week.
-    expect(getPaceStatus('gain', 0.15, false).label).toBe('Conservative');
-    expect(getPaceStatus('gain', 0.15, false).tone).toBe('gentle');
-    expect(getPaceStatus('gain', 0.25, false).tone).toBe('recommended');
-    expect(getPaceStatus('gain', 0.4, false).tone).toBe('recommended');
-    expect(getPaceStatus('gain', 0.5, false).tone).toBe('recommended');
-    expect(getPaceStatus('gain', 0.55, false).tone).toBe('aggressive');
+    expect(names('gain',[0.05,0.1,0.15,0.25,0.4,0.5,0.55])).toEqual(['Minimal','Conservative','Conservative','Recommended','Recommended','Recommended','Aggressive']);
+  });
+
+  it('keeps every pace note short enough for one line on a phone',()=>{
+    const notes=[-1.2,-0.7,-0.3].map(rate=>getPaceStatus('lose',rate)).concat([0.05,0.15,0.3,0.6].map(rate=>getPaceStatus('gain',rate)));
+    for(const {label,hint} of notes)expect(`${label} ${hint}`.length).toBeLessThanOrEqual(38);
   });
 
   it('flags carbsBlocked when protein and fat exceed the calorie target', ()=>{

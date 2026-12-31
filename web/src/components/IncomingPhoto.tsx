@@ -186,8 +186,8 @@ export function IncomingPhoto({ accountId, displayName, initialDate, blocked, on
     <DatePicker label="Diary date" value={date} onChange={setDate} disabled={busy}/>
     <SegmentedControl label="Use image as" value={mode} onChange={setMode}
       options={[{ value: 'photo', label: 'Meal photo', disabled: busy }, { value: 'label', label: 'Nutrition label', disabled: busy }]}/>
-    <p className="source">The image stays on this device until you request an estimate or label reading in the food editor.</p>
-    {replaces && <CardFeedback tone="warning" message="This date already has a saved scan draft. Replace it only if you no longer need it."/>}
+    <p className="source">The image stays on this device until you analyze it.</p>
+    {replaces && <CardFeedback tone="warning" message="This date already has a saved scan. Replacing it can’t be undone."/>}
     {error && <CardFeedback title="Photo not attached" message={error}/>}
     <div className="modal-actions">
       <Button variant="secondary" disabled={busy} onClick={() => void discard()}>{replaces ? 'Keep existing' : 'Discard'}</Button>

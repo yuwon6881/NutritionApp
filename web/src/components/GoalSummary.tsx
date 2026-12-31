@@ -49,7 +49,7 @@ export function GoalSummary({progress,units=defaultUnits,weightGoalMetric='scale
       <span className="sr-only">Now </span><strong>{displayWeight(currentWeight,units.weight,1)} <span className="unit">{unit}</span></strong><i aria-hidden="true"/>
     </p>}
     {progress.percent!=null&&!maintainsWeight&&<progress max="100" value={progress.percent} aria-label={progress.mode==='duration'?'Phase duration progress':'Weight goal progress'}/>}
-    {!hasFigures&&<p className="source goal-summary-note">No end date or target weight is set. Accepted targets stay in place until you accept a new plan.</p>}
+    {!hasFigures&&<p className="source goal-summary-note">No end date or target weight set.</p>}
     {ends&&<dl className={weight?'goal-ends of-weight':'goal-ends'}>
       {ends[0]&&<div><dt>{ends[0][0]}</dt><dd>{ends[0][1]}</dd></div>}
       {percent&&<div><dt className="sr-only">Progress</dt><dd>{percent}</dd></div>}

@@ -351,7 +351,7 @@ export function GoogleHealthSettings() {
         onClose={() => setDisconnectOpen(false)}
         title="Disconnect Google Health?"
         mark={<Unlink size={21}/>}
-        description="Access is revoked and local step and sync data is deleted. Uploaded Google copies and imported weigh-ins stay."
+        description="Steps and sync data are deleted here. Copies in Google and imported weigh-ins stay."
         width="sm"
       >
         <div className="disconnect-dialog">
