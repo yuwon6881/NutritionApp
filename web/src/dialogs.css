@@ -48,6 +48,8 @@
 /* The action row is the surface's bottom edge: content scrolls behind it, and a hairline says so. */
 .modal-body:has(.modal-actions) { padding-bottom: 0; }
 .modal-actions { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 20px calc(-1 * var(--modal-pad-x)) 0; padding: 14px var(--modal-pad-x) calc(20px + env(safe-area-inset-bottom)); border-top: 1px solid transparent; background: var(--card); transition: border-color var(--motion-control) ease; }
+/* The buttons' own room is enough under a message that explains them. */
+.form-error + .modal-actions { margin-top: 0; }
 .modal-surface[data-more] > .modal-content > .modal-body .modal-actions { border-top-color: var(--border); }
 .modal-actions > .button { min-height: 46px; padding-inline: 20px; font-weight: var(--bold-row); white-space: nowrap; }
 .modal-actions > .button.primary { min-width: 132px; }
