@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
+import {debugScreenshot} from './helpers/screenshots';
 
 const headers={Origin:process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088','X-Nutrition-Request':'1'};
 const timeZone='Asia/Kuala_Lumpur';
@@ -77,4 +78,33 @@ test('a finished maintenance phase asks for the next goal',async({page})=>{
   await page.getByRole('button',{name:'Complete goal',exact:true}).click();
   await expect(page.locator('[data-step-heading]')).toHaveText('Goal');
   await expect(page.getByRole('radio',{checked:true})).toHaveCount(0);
+
+  // Going on without one: the line under the choices says what to do, and all three are marked.
+  const message=page.getByText('Choose a goal to continue.',{exact:true});
+  await page.getByRole('button',{name:'Next: Details'}).click();
+  await expect(message).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(1);
+  await expect(page.getByRole('radio').first()).toBeFocused();
+  const goals=page.getByRole('radiogroup',{name:/^Choose one/});
+  await expect(goals).toHaveAttribute('aria-invalid','true');
+  await expect(goals).toHaveAccessibleDescription('Choose a goal to continue.');
+  for(const width of [320,390,768,1440])for(const theme of ['light','dark']){
+    await page.setViewportSize({width,height:844});
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    await page.getByRole('button',{name:'Next: Details'}).click();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`No sideways scroll at ${width}px`).toBe(true);
+    const cards=await page.locator('.goal-option').evaluateAll(all=>all.map(card=>({bottom:card.getBoundingClientRect().bottom,left:card.getBoundingClientRect().left,border:getComputedStyle(card).borderTopColor})));
+    const line=(await page.locator('.coach-step-stage .field-error').boundingBox())!;
+    const lowest=Math.max(...cards.map(card=>card.bottom));
+    expect(line.y-lowest,`Message sits right under the goals at ${width}px`).toBeGreaterThanOrEqual(4);
+    expect(line.y-lowest,`Message sits right under the goals at ${width}px`).toBeLessThanOrEqual(14);
+    expect(Math.abs(line.x-Math.min(...cards.map(card=>card.left)))).toBeLessThanOrEqual(1);
+    const actions=(await page.locator('.coach-step-stage .step-actions').boundingBox())!;
+    expect(line.y+line.height,`Message clears Back and Next at ${width}px`).toBeLessThanOrEqual(actions.y);
+    expect(new Set(cards.map(card=>card.border)).size).toBe(1);
+    await debugScreenshot(page,{path:`artifacts/goal-step-error-${width}-${theme}.png`});
+  }
+  await page.getByRole('radio',{name:/^Fat loss/}).check();
+  await expect(message).toHaveCount(0);
+  await expect(goals).not.toHaveAttribute('aria-invalid','true');
 });

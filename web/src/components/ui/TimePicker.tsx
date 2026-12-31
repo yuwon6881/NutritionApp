@@ -10,6 +10,7 @@ export interface TimePickerProps {
   disabled?: boolean;
   required?: boolean;
   hint?: string;
+  missing?: string;
   validate?: () => string | undefined;
   id?: string;
   name?: string;
@@ -23,6 +24,7 @@ export function TimePicker({
   disabled = false,
   required = false,
   hint,
+  missing,
   validate,
   id: idProp,
   name: nameProp,
@@ -55,6 +57,7 @@ export function TimePicker({
   return (
     <FieldFrame
       label={label}
+      missing={missing}
       validate={validate}
       className={`field time-picker-field ${className}`.trim()}
       ref={containerRef}

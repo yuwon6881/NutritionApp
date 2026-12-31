@@ -1,5 +1,6 @@
 import {Modal} from './ui/Modal';
 import {Button} from './ui/Button';
+import {FormError} from './ui/FormError';
 import {Checkbox} from './ui/Checkbox';
 
 interface GoogleHealthDisclosureProps {
@@ -92,11 +93,7 @@ export function GoogleHealthDisclosure({
           </div>
         )}
 
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+        <FormError title="Google Health not connected" message={error}/>
 
         <div className="modal-actions">
           <Button variant="tertiary" onClick={onClose} disabled={loading}>

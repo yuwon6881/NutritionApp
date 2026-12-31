@@ -10,6 +10,7 @@ import {numberFieldText} from '../../lib/numberFieldText';
 export function Field({
   label,
   hint,
+  missing,
   className = '',
   validate,
   action,
@@ -18,13 +19,14 @@ export function Field({
   leading,
   autoComplete = 'off',
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & {label: string; hint?: string; validate?:()=>string|undefined; action?: ReactNode; insideAction?: ReactNode; labelAction?: ReactNode; leading?: ReactNode}) {
+}: InputHTMLAttributes<HTMLInputElement> & {label: string; hint?: string; missing?: string; validate?:()=>string|undefined; action?: ReactNode; insideAction?: ReactNode; labelAction?: ReactNode; leading?: ReactNode}) {
   if (props.type === 'time') {
     return (
       <TimeInput
         {...props}
         label={label}
         hint={hint}
+        missing={missing}
         validate={validate}
         className={className}
         action={action}
@@ -68,7 +70,7 @@ export function Field({
     </div>
   ) : inputEl;
   return (
-    <FieldFrame label={label} validate={validate} className={`field ${className}`.trim()}>
+    <FieldFrame label={label} missing={missing} validate={validate} className={`field ${className}`.trim()}>
       {labelAction ? (
         <div className="field-label-row">
           <label htmlFor={id}>{label}</label>
@@ -87,7 +89,7 @@ export function Field({
  * A multi-line field that grows with its text and offers no drag handle; past maxHeight it scrolls.
  * The height is measured after each value change, before paint.
  */
-export function TextArea({label,hint,maxHeight=320,...props}:TextareaHTMLAttributes<HTMLTextAreaElement>&{label:string;hint?:string;maxHeight?:number}){
+export function TextArea({label,hint,missing,maxHeight=320,...props}:TextareaHTMLAttributes<HTMLTextAreaElement>&{label:string;hint?:string;missing?:string;maxHeight?:number}){
   const generated=useId();const id=props.id??generated;const name=props.name??props.id??id;
   const field=useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(()=>{
@@ -99,7 +101,7 @@ export function TextArea({label,hint,maxHeight=320,...props}:TextareaHTMLAttribu
     element.style.height=`${Math.min(needed,maxHeight)}px`;
     element.style.overflowY=needed>maxHeight?'auto':'hidden';
   },[props.value,maxHeight]);
-  return <FieldFrame label={label} className="field"><label htmlFor={id}>{label}</label><textarea {...props} ref={field} autoComplete={props.autoComplete ?? 'off'} id={id} name={name} aria-describedby={hint?`${id}-hint`:undefined}/>{hint&&<small id={`${id}-hint`}>{hint}</small>}</FieldFrame>;
+  return <FieldFrame label={label} missing={missing} className="field"><label htmlFor={id}>{label}</label><textarea {...props} ref={field} autoComplete={props.autoComplete ?? 'off'} id={id} name={name} aria-describedby={hint?`${id}-hint`:undefined}/>{hint&&<small id={`${id}-hint`}>{hint}</small>}</FieldFrame>;
 }
 
 export {Select, Select as SelectField} from './Select';

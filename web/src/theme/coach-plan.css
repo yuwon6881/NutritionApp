@@ -41,7 +41,7 @@
 .target-weight-value > span { color: var(--muted-foreground); font-size: var(--text-md); font-weight: 550; }
 .target-delta-badge { margin-top: 6px; color: var(--primary-ink); font-size: var(--text-sm); font-weight: 650; }
 /* A rejected answer scrolls into view with its message above the pinned Back and Next. */
-@media (max-width: 639px) { .coach-step-stage [data-validation-field] { scroll-margin-block: 80px 230px; } }
+@media (max-width: 639px) { .coach-step-stage :is([data-validation-field], .form-error, .field-error, .card-feedback) { scroll-margin-block: 80px 230px; } }
 
 /* Phones: the three macros keep one row, each name above its share and grams. */
 @media (max-width: 639px) {

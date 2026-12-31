@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Checkbox} from './ui/Checkbox';
 import {CardFeedback} from './ui/CardFeedback';
+import {FormError} from './ui/FormError';
 import {formatGoogleHealthTimestamp, setGoogleHealthWeightImport, type GoogleHealthWeightImportStatus} from '../lib/googleHealth';
 
 // Weigh-ins written to Google Health by a smart scale fill days that have no weigh-in here yet.
@@ -67,7 +68,7 @@ export function GoogleHealthWeightImportSetting({status, onRequestPermission, on
             : {label: 'Retry sync', onClick: onRetry, disabled: retrying}}
         />
       )}
-      {error && <p className="error" role="alert">{error}</p>}
+      <FormError title="Import setting not saved" message={error}/>
     </div>
   );
 }

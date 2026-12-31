@@ -10,6 +10,7 @@ import {Modal} from './ui/Modal';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {Form} from './ui/Form';
+import {FormError} from './ui/FormError';
 import {DatePicker} from './ui/DatePicker';
 import {Field} from './ui/Field';
 import {FileInput} from './ui/FileInput';
@@ -58,7 +59,9 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
   const [omitScale,setOmitScale]=useState(false);
   const [omitTrend,setOmitTrend]=useState(false);
   const [confirmDelete,setConfirmDelete]=useState(false);
-  const [error,setError]=useState('');
+  const [error,setError]=useState<{title?:string;message:string}>();
+  /** A photo that could not be used says so under the photos, not at the end of a long form. */
+  const [photoError,setPhotoError]=useState<{angle:PhysiqueAngle;message:string}>();
   const {busy,run,reset,pending:busyPending}=useAsyncAction();
   const initialRef=useRef({date,values});
   // Exact centimetres behind each field, and which fields the person typed in. Toggling units re-displays from
@@ -85,7 +88,8 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
     setOmitScale(false);
     setOmitTrend(false);
     setConfirmDelete(false);
-    setError('');
+    setError(undefined);
+    setPhotoError(undefined);
     reset();
     initialRef.current={date:record?.date??current,values:nextValues};
   },[open,record?.id,current,defaultUnit,reset]);
@@ -138,15 +142,15 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
     event.currentTarget.value='';
     if(!file){
       setSlots(curr=>curr.map(slot=>slot.angle===photoAngle?{...slot,imageBase64:undefined,fileName:undefined,changed:false}:slot));
-      setError('');
+      setPhotoError(undefined);
       return;
     }
-    setError('');
+    setPhotoError(undefined);
     try{
       const imageBase64=await run(()=>prepareImage(file,750000));
       setSlots(curr=>curr.map(s=>s.angle===photoAngle?{...s,imageBase64,fileName:file.name,changed:true,deleted:false}:s));
     }catch(ex){
-      setError((ex as Error).message);
+      setPhotoError({angle:photoAngle,message:(ex as Error).message});
     }
   };
 
@@ -176,11 +180,11 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
     const keepsPhoto=slots.some(slot=>slot.imageBase64||slot.existing&&!slot.deleted);
     const keepsMeasurement=allMeasurementKeys.some(key=>(key in measurements?measurements[key]:record?.measurements[key])!=null);
     if(photoSet&&!keepsPhoto||!photoSet&&!keepsPhoto&&!keepsMeasurement){
-      setError(photoSet?(record?'Use Delete photo set to remove its last view.':'Choose at least one photo before saving.'):
-        record?'Keep at least one measurement or photo, or delete the record.':'Add at least one measurement or photo before saving.');
+      setError({message:photoSet?(record?'Use Delete photo set to remove its last view.':'Choose at least one photo before saving.'):
+        record?'Keep at least one measurement or photo, or delete the record.':'Add at least one measurement or photo before saving.'});
       return;
     }
-    setError('');
+    setError(undefined);
     try{
       await run(async()=>{
         const weightContext=record||photoSet?undefined:await captureBodyContext(store,date);
@@ -192,7 +196,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
       });
       onClose();
     }catch(ex){
-      setError((ex as Error).message);
+      setError({title:photoSet?'Photo set not saved':'Body record not saved',message:(ex as Error).message});
     }
   };
 
@@ -200,7 +204,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
   const deleteLabel=photoSet?'Delete photo set':'Delete record';
   const deleteRecord=async()=>{
     if(!record||busyPending)return;
-    setError('');
+    setError(undefined);
     try{
       const removeViews=photoSet&&keepsMeasurements;
       const draft:BodyDraft={id:record.id,date:record.date,measurements:{},photos:[],photoSet,
@@ -210,7 +214,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
       setConfirmDelete(false);
       onClose();
     }catch(ex){
-      setError((ex as Error).message);
+      setError({title:photoSet?'Photo set not deleted':'Body record not deleted',message:(ex as Error).message});
     }
   };
 
@@ -218,7 +222,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
   return <Modal open={open} onClose={onClose} restoreFocus={restoreFocus} title={title} dirty={dirty} preventDismiss={busyPending} width={photoSet?'lg':'xl'} className={photoSet?'photo-upload-dialog':undefined}>
     <Form onSubmit={save} className="dialog-form body-record-form">
       <div className="body-record-form-top">
-        <DatePicker id="body-date" name="date" min="2000-01-01" max={current} required label={photoSet?'Photo date':'Record date'} value={date} onChange={setDate}/>
+        <DatePicker id="body-date" name="date" min="2000-01-01" max={current} required missing="Choose a date." label={photoSet?'Photo date':'Record date'} value={date} onChange={setDate}/>
         {!photoSet&&<div className="field body-unit-toggle-field">
           <span className="select-label">Circumference unit</span>
           <SegmentedControl<'cm'|'in'> id="body-circumference-unit" label="Circumference unit" value={unit} onChange={handleUnitToggle} options={[{value:'cm',label:'cm'},{value:'in',label:'in'}]}/>
@@ -254,6 +258,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
             </section>;
           })}
         </div>
+        <FormError title={photoError&&`${angleLabel(photoError.angle)} photo not added`} message={photoError?.message}/>
       </section>
 
       {!photoSet&&<section className="body-form-section body-context-section">
@@ -264,14 +269,14 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
         </div>
       </section>}
 
-      {error&&<p role="alert" className="error">{error}</p>}
+      <FormError title={error?.title} message={error?.message}/>
       <div className="modal-actions">
-        {record&&<Button type="button" variant="destructive" disabled={busyPending} onClick={()=>{setError('');setConfirmDelete(true);}}>{deleteLabel}</Button>}
+        {record&&<Button type="button" variant="destructive" disabled={busyPending} onClick={()=>{setError(undefined);setConfirmDelete(true);}}>{deleteLabel}</Button>}
         <Button type="submit" variant="primary" disabled={busyPending||Boolean(record&&!dirty)}>{busy?'Saving…':photoSet?'Save photo set':'Save body record'}</Button>
       </div>
     </Form>
     <Modal open={confirmDelete} onClose={()=>setConfirmDelete(false)} preventDismiss={busyPending} mark={<Trash2 size={21}/>} title={photoSet?'Delete photo set?':'Delete Body record?'} description={record?`${readableDate(record.date)} · ${photoSet&&keepsMeasurements?'Remove all photo views and keep the measurements.':'Remove the record and its private photo views.'}`:undefined} width="sm">
-      {error&&<p role="alert" className="error">{error}</p>}
+      <FormError title={error?.title} message={error?.message}/>
       <div className="modal-actions">
         <Button variant="secondary" disabled={busyPending} onClick={()=>setConfirmDelete(false)}>{photoSet?'Keep photo set':'Keep record'}</Button>
         <Button variant="destructive" disabled={busyPending} onClick={()=>void deleteRecord()}>{deleteLabel}</Button>

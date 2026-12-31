@@ -2,6 +2,7 @@ import {useState, useMemo} from 'react';
 import {allocateWeeklyCalories, adjustWeeklyCalories, equalDistribution, weekendDistribution, normaliseDistribution} from '../lib/dailyTargets';
 import {Button} from './ui/Button';
 import {Field} from './ui/Field';
+import {FieldError} from './ui/Form';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {Lock, Unlock, Check} from 'lucide-react';
 import type {EnergyUnit} from '../types';
@@ -144,8 +145,7 @@ export function WeeklyProgramSetup({
             </span>
           ) : (
             <span className="weekly-invalid-badge">
-              Remaining {displayEnergy(Math.abs(remaining), energyUnit)} {energyLabel(energyUnit)}
-              {remaining < 0 ? ' over' : ''}
+              {displayEnergy(Math.abs(remaining), energyUnit)} {energyLabel(energyUnit)} {remaining < 0 ? 'over' : 'left'}
             </span>
           )}
         </div>}
@@ -283,10 +283,9 @@ export function WeeklyProgramSetup({
       )}
 
       {!valid && (
-        <p className="error" role="alert">
-          Enter seven non-negative whole {energyLabel(energyUnit)} targets that total exactly{' '}
-          {displayEnergy(target, energyUnit)} {energyLabel(energyUnit)}.
-        </p>
+        <FieldError>
+          The seven days must add up to {displayEnergy(target, energyUnit)} {energyLabel(energyUnit)}.
+        </FieldError>
       )}
     </section>
   );

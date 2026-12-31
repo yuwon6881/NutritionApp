@@ -1,4 +1,5 @@
 import {Form} from './ui/Form';
+import {FormError} from './ui/FormError';
 import {useEffect,useState,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {CoachResult,Weight} from '../types';
@@ -98,18 +99,18 @@ export function WeightEntryDialog({open,store,date,onClose,initial,initialWeight
     <Form onSubmit={save} className="dialog-form">
       <div className="weight-entry-grid">
         <div className="weight-entry-group">
-          <Field id="weight-entry-kg" name="kg" enterKeyHint="done" label={`Weight (${weightLabel(units.weight)})`} type="number" min={bounds.min} max={bounds.max} step="0.01" required
+          <Field id="weight-entry-kg" name="kg" enterKeyHint="done" label={`Weight (${weightLabel(units.weight)})`} missing="Enter your weight." type="number" min={bounds.min} max={bounds.max} step="0.01" required
             hint={weighInHint(values.kg,previous,units.weight)}
             value={values.kg} onChange={event=>setValues(previous=>({...previous,kg:event.target.value,context:''}))}/>
         </div>
-        <DatePicker id="weight-entry-date" name="date" min="2000-01-01" label="Weigh-in date" value={values.date} max={current} required
+        <DatePicker id="weight-entry-date" name="date" min="2000-01-01" label="Weigh-in date" missing="Choose a date." value={values.date} max={current} required
           hint={replacesAnotherWeighIn?'Replaces the weigh-in on this date.':undefined} onChange={next=>setValues(previous=>({...previous,date:next,context:''}))}/>
       </div>
       {unusual&&<UnusualWeighInNote unusual={unusual} weightUnit={units.weight} energyUnit={units.energy} intake={intake} target={target} unloggedBefore={unloggedBefore}
         outcome={trendOutcome(parseWeight(values.kg,units.weight),values.date,values.context,state.weights,initial?.id)}
         value={values.context} onChange={context=>setValues(previous=>({...previous,context}))}/>}
       {initial?.source==='google_health'&&<p className="source">Edits stay in Nutrition. Google Health keeps its original.</p>}
-      {error&&<p role="alert" className="error">{error}</p>}
+      <FormError title="Weigh-in not saved" message={error}/>
       <div className="modal-actions"><Button type="submit" variant="primary" disabled={busyPending}>{busy?'Saving…':existing||initial?'Update weigh-in':'Save weigh-in'}</Button></div>
     </Form>
   </Modal>;

@@ -64,6 +64,7 @@ For each new interaction, define and render the states that apply:
 - offline/retained/pending work;
 - retryable error and conflict;
 - card-level errors and warnings use `CardFeedback` with a clear recovery action when one is available;
+- a form or dialog that could not finish says so with `FormError` above its buttons, visible from wherever Save was pressed, and a missing answer reads as a sentence (check labels that are questions or carry a unit);
 - a terminally rejected edit dropped with a brief non-blocking notice, never a blocking review surface;
 - compact protein/carbohydrate/fat values in food batch and diary rows at every responsive width, with unknown nutrients still visible;
 - recipe ingredient selection displaying live calorie/macro contribution cards, portion selection synchronized with grams, and live recipe-level nutrition preview cards;

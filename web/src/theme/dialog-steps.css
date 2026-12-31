@@ -150,7 +150,7 @@
 
 /* Recipes: the ingredient list is the recipe, so it reads as one before anything is in it. */
 .recipe-ingredients-heading > p { color: var(--ink-strong); font-size: var(--text-base); font-weight: var(--bold-row); }
-.recipe-ingredients-empty { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; padding: 16px; border-radius: 16px; background: var(--muted); font-size: var(--text-md); }
+.recipe-ingredients-empty { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; padding: 15px; border: 1px solid transparent; border-radius: 16px; background: var(--muted); font-size: var(--text-md); }
 .recipe-ingredients-empty > svg { flex: none; color: var(--primary-ink); }
 .recipe-yield { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 0 12px; }
 .recipe-ingredient-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 0; }
@@ -161,6 +161,13 @@
 /* The row already names the food; its field keeps the full label for assistive technology. */
 .recipe-ingredient-actions .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .recipe-ingredient-actions input { text-align: end; }
+/* Its message runs on under the unit and the remove button; the field alone is a word wide. */
+.recipe-ingredient-actions .field-error { width: max-content; max-width: 168px; }
+.recipe-ingredient-actions:has(.field-error) { align-items: flex-start; }
+.recipe-ingredient-actions:has(.field-error) > .recipe-ingredient-unit { line-height: 44px; }
+.recipe-ingredients > .field-error { margin: -8px 0 18px; }
+/* Two answers side by side keep their inputs level when only one has a message. */
+.recipe-yield:has(.field-error) { align-items: start; }
 .recipe-ingredient-unit { color: var(--muted-foreground); font-size: var(--text-md); }
 .recipe-nutrition-card { margin: 18px 0 20px; padding: 16px; border-radius: 16px; background: var(--muted); }
 .recipe-nutrition-card .section-heading { margin-bottom: 4px; }

@@ -35,6 +35,7 @@ import {draftEstimate,withGoal} from '../lib/nextGoal';
 import {goalLabel} from '../lib/goalHistory';
 import {GoalHistoryPanel} from './GoalHistoryPanel';
 import {CardFeedback} from './ui/CardFeedback';
+import {FormError} from './ui/FormError';
 import {MotionPanel} from './ui/Motion';
 import {ActivitySelection} from './ActivitySelection';
 import {activityFields,closestActivityLevel} from '../lib/activityLevels';
@@ -45,6 +46,7 @@ import {latestWeighIns} from '../lib/weighInList';
 import {GoalChoice} from './coach/GoalChoice';
 import {NextGoal} from './coach/NextGoal';
 import {PlanProgress,PlanStepMenu} from './coach/PlanSteps';
+import {useStepNotice} from './coach/useStepNotice';
 import {planAnswers} from '../lib/planAnswers';
 import {useWindowTier} from './ui/useWindowTier';
 
@@ -93,7 +95,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const [maintenanceConfirmed,setMaintenanceConfirmed]=useState(isMaintenanceConfirmed(state.profile));
   const [weeklyDraft,setWeeklyDraft]=useState<number[]>();
   const [customSplit,setCustomSplit]=useState<MacroSplit>(()=>storedSplit(profile)??balancedSplit());
-  const {step,go:setStep,stage}=useCoachSteps<StepKey>(opensAt.step,stepOrder,`${mainTab}-${review}`);
+  const {step,go,stage}=useCoachSteps<StepKey>(opensAt.step,stepOrder,`${mainTab}-${review}`);
   const reviewPanel=useRef<HTMLElement>(null);
   const nextGoalSeen=useRef(false);
   const expanded=useWindowTier()==='expanded';
@@ -139,6 +141,9 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     onAccepted:refreshed=>{setMessage('Plan active.');if(refreshed){setReview(false);setMainTab('targets');}}});
   const {proposal,operation:proposalOperation,setOperation,error,setError,setProposal,setWantsProposal,acceptProposal,retryRefresh:refreshTargets,
     loadProposal:requestProposal,invalidate,acceptance,locked,online}=proposalFlow;
+  // A notice belongs to the step it was raised in.
+  const setStep=(next:StepKey)=>{if(next!==step)setError('');go(next);};
+  const {holdAt,showProblem}=useStepNotice({step,stage,go:setStep,setError});
   const operation=saving?'saving':proposalOperation;
   const busy=savingPending||proposalFlow.busy;
 
@@ -152,7 +157,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   };
 
   const set=(key:keyof Profile,value:unknown)=>{
-    invalidate();
+    invalidate();setError('');
     if(key==='goal')setMaintenanceConfirmed(false);
     if(key!=='distributionShares')setWeeklyDraft(undefined);
     setProfile(p=>normalizeProfileSex({
@@ -235,15 +240,14 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   };
 
   const CARBS_BLOCKED_MESSAGE=carbsBlockedMessage(profile);
+  const carbsNoticeShown=live.carbsBlocked&&(step==='macros'||step==='review');
+  const GOAL_DETAILS_MESSAGE='The plan can’t go on with these details. Change the goal or its target.';
   const submitProfile=async()=>{
     if(locked.current||step!=='review')return;
-    if(!canAdvanceBody){setStep('body');setError('Review your body measurements and date of birth.');return;}
-    if(!canAdvanceActivity){setStep('activity');setError('Choose your usual activity.');return;}
-    if(!canAdvanceGoal){setStep('goal');setError('Choose a goal.');return;}
-    if(!canAdvanceGoalDetails||needsMaintenanceConfirmation){setStep('goal-details');setError('Review your phase details.');return;}
-    if(!canAdvancePace){setStep('pace');setError('Review your pace.');return;}
-    if(!weeklyValid){setError(`Your seven daily energy values must total exactly ${displayEnergy(Math.round(live.weeklyCalories),units.energy)} ${energyLabel(units.energy)}.`);return;}
-    if(live.carbsBlocked){setError(CARBS_BLOCKED_MESSAGE);return;}
+    const gate=openGateBefore('review');
+    if(gate){holdAt(gate[0],gate[2]);return;}
+    if(!weeklyValid){setStep('distribution');return;}
+    if(live.carbsBlocked){showProblem();return;}
     locked.current=true;setError('');
     try{
     const submittedProfile=prepareCoachingProfile(profile,current,currentGoalWeight);
@@ -272,26 +276,34 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const activeStepIndex=stepIndex>=0?stepIndex:0;
 
   const reviewGrams={protein:Math.round(live.protein),carbs:Math.round(live.carbs),fat:Math.round(live.fat)};
-  const weeklyError=`Your seven daily energy values must total exactly ${displayEnergy(Math.round(live.weeklyCalories),units.energy)} ${energyLabel(units.energy)}.`;
+  // Gate by step id, not position: Pace and Adjust come and go with the goal and macro preset.
+  const gates:[StepKey,boolean,string][]=[
+    ['body',canAdvanceBody,'Check your measurements and date of birth.'],
+    ['activity',canAdvanceActivity,'Choose your activity to continue.'],
+    ['goal',canAdvanceGoal,'Choose a goal to continue.'],
+    ['goal-details',canAdvanceGoalDetails&&(!needsMaintenanceConfirmation||step==='goal-details'),
+      canAdvanceGoalDetails?'Check the weight you want to maintain.':GOAL_DETAILS_MESSAGE],
+    ['pace',canAdvancePace,'Choose a weekly pace to continue.'],
+  ];
+  const openGateBefore=(target:StepKey)=>{
+    const place=(id:StepKey)=>steps.findIndex(item=>item.id===id);
+    return gates.find(([id,passes])=>!passes&&place(id)>=0&&place(id)<place(target));
+  };
   const canNavigateTo=(targetStep:StepKey)=>{
     const targetIndex=steps.findIndex(item=>item.id===targetStep);
     if(targetIndex<0)return false;
     if(targetIndex<=activeStepIndex){setError('');return true;}
     if(!validateFields(stage.current))return false;
-    // Gate by step id, not position: Pace and Adjust come and go with the goal and macro preset.
-    const gates:[StepKey,boolean,string][]=[
-      ['body',canAdvanceBody,'Review your body measurements and date of birth.'],
-      ['activity',canAdvanceActivity,'Choose your usual activity.'],
-      ['goal',canAdvanceGoal,'Choose a goal.'],
-      ['goal-details',canAdvanceGoalDetails&&(!needsMaintenanceConfirmation||step==='goal-details'),'Review your phase details.'],
-      ['pace',canAdvancePace,'Review your pace.'],
-    ];
-    for(const [gateStep,passes,message] of gates){
-      const gateIndex=steps.findIndex(item=>item.id===gateStep);
-      if(gateIndex>=0&&gateIndex<targetIndex&&!passes){setStep(gateStep);setError(message);return false;}
+    const gate=openGateBefore(targetStep);
+    if(gate){holdAt(gate[0],gate[2]);return false;}
+    if(live.carbsBlocked&&(targetStep==='distribution'||targetStep==='review')){
+      if(carbsNoticeShown)showProblem();else setError(CARBS_BLOCKED_MESSAGE);
+      return false;
     }
-    if(live.carbsBlocked&&(targetStep==='distribution'||targetStep==='review')){setError(CARBS_BLOCKED_MESSAGE);return false;}
-    if(targetStep==='review'&&!weeklyValid){setError(weeklyError);return false;}
+    if(targetStep==='review'&&!weeklyValid){
+      if(step==='distribution')showProblem();else setStep('distribution');
+      return false;
+    }
     if(needsMaintenanceConfirmation&&step==='goal-details')confirmMaintenanceWeight();
     setError('');
     return true;
@@ -372,13 +384,14 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
       <CoachLayout><div ref={stage} className="coach-step-stage" data-step={step}>
       <PlanProgress steps={stepRows} index={activeStepIndex} onJump={namesShown?jumpTo:undefined}/>
       <h3 tabIndex={-1} data-step-heading className={`coach-step-heading${namesShown||asksNextGoal?' sr-only':''}`}>{currentStepDef.label}</h3>
+      <FormError title={operation==='error'?'Plan not saved':undefined} message={error}/>
       {step==='body'&&<div className="step-content">
         <div className="form-grid">
-          <DatePicker id="coach-date-of-birth" name="dateOfBirth" validate={()=>derivedAge!=null&&(derivedAge<18||derivedAge>120)?'Coaching is available to adults aged 18 to 120.':undefined} label="Date of birth" required min="1900-01-01" max={current} value={profile.dateOfBirth??''} onChange={v=>set('dateOfBirth',v)} hint={derivedAge!=null?`${derivedAge} years old`:undefined} hintPlacement="label"/>
+          <DatePicker id="coach-date-of-birth" name="dateOfBirth" validate={()=>derivedAge!=null&&(derivedAge<18||derivedAge>120)?'Coaching is available to adults aged 18 to 120.':undefined} label="Date of birth" missing="Choose your date of birth." required min="1900-01-01" max={current} value={profile.dateOfBirth??''} onChange={v=>set('dateOfBirth',v)} hint={derivedAge!=null?`${derivedAge} years old`:undefined} hintPlacement="label"/>
           {units.height==='cm'?(
-            <Field id="coach-height" name="heightCm" label="Height (cm)" type="number" required min="80" max="250" step="0.1" value={profile.heightCm||''} onChange={e=>set('heightCm',Number(e.target.value)||0)} labelAction={<MiniUnitToggle<'cm'|'ft-in'> label="Height unit" value={units.height} onChange={v=>updateUnits({height:v})} options={[{value:'cm',label:'cm'},{value:'ft-in',label:'ft'}]}/>}/>
+            <Field id="coach-height" name="heightCm" label="Height (cm)" missing="Enter your height." type="number" required min="80" max="250" step="0.1" value={profile.heightCm||''} onChange={e=>set('heightCm',Number(e.target.value)||0)} labelAction={<MiniUnitToggle<'cm'|'ft-in'> label="Height unit" value={units.height} onChange={v=>updateUnits({height:v})} options={[{value:'cm',label:'cm'},{value:'ft-in',label:'ft'}]}/>}/>
           ):(
-            <FieldFrame label="Height (ft / in)" className="field">
+            <FieldFrame label="Height (ft / in)" missing="Enter your height in feet and inches." className="field">
               <div className="field-label-row">
                 <label htmlFor="coach-height-feet">Height (ft / in)</label>
                 <MiniUnitToggle<'cm'|'ft-in'> label="Height unit" value={units.height} onChange={v=>updateUnits({height:v})} options={[{value:'cm',label:'cm'},{value:'ft-in',label:'ft'}]}/>
@@ -433,8 +446,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
               </div>
             </FieldFrame>
           )}
-          <Field id="coach-weight" name="weightKg" label={`Starting weight (${weightLabel(units.weight)})`} type="number" required min={units.weight==='lb'?44.1:20} max={units.weight==='lb'?881.8:400} step="0.1" value={profile.weightKg?inputWeight(profile.weightKg,units.weight,1):''} onChange={e=>{const next=parseWeight(e.target.value,units.weight);set('weightKg',Number.isFinite(next)?next:0);}} labelAction={<MiniUnitToggle<'kg'|'lb'> label="Weight unit" value={units.weight} onChange={v=>updateUnits({weight:v})} options={[{value:'kg',label:'kg'},{value:'lb',label:'lb'}]}/>}/>
-          <SelectField id="coach-sex" name="sex" required label="Sex" value={profile.sex} onChange={v=>set('sex',v)}>
+          <Field id="coach-weight" name="weightKg" label={`Starting weight (${weightLabel(units.weight)})`} missing="Enter your starting weight." type="number" required min={units.weight==='lb'?44.1:20} max={units.weight==='lb'?881.8:400} step="0.1" value={profile.weightKg?inputWeight(profile.weightKg,units.weight,1):''} onChange={e=>{const next=parseWeight(e.target.value,units.weight);set('weightKg',Number.isFinite(next)?next:0);}} labelAction={<MiniUnitToggle<'kg'|'lb'> label="Weight unit" value={units.weight} onChange={v=>updateUnits({weight:v})} options={[{value:'kg',label:'kg'},{value:'lb',label:'lb'}]}/>}/>
+          <SelectField id="coach-sex" name="sex" required missing="Choose your sex." label="Sex" value={profile.sex} onChange={v=>set('sex',v)}>
             <option value="" disabled>Choose sex</option>
             <option value="male">Male</option>
             <option value="female">Female</option>
@@ -483,12 +496,16 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
           <Button type="button" size="md" variant="secondary" onClick={()=>setStep('goal')}><ArrowLeft size={16}/> Back</Button>
           {profile.goal==='maintain'?(
             <Button type="button" size="md" variant="primary" onClick={()=>{
-              if(validateFields(stage.current)&&canAdvanceGoalDetails){confirmMaintenanceWeight();setStep('macros');}
+              if(!canAdvanceGoalDetails)holdAt('goal-details',GOAL_DETAILS_MESSAGE);
+              else if(validateFields(stage.current)){confirmMaintenanceWeight();setStep('macros');}
             }}>
               Next: Macros <ArrowRight size={16}/>
             </Button>
           ):(
-            <Button type="button" size="md" variant="primary" onClick={()=>{if(validateFields(stage.current)&&canAdvanceGoalDetails)setStep('pace');}}>
+            <Button type="button" size="md" variant="primary" onClick={()=>{
+              if(!canAdvanceGoalDetails)holdAt('goal-details',GOAL_DETAILS_MESSAGE);
+              else if(validateFields(stage.current))setStep('pace');
+            }}>
               Next: Pace <ArrowRight size={16}/>
             </Button>
           )}
@@ -517,13 +534,10 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
           onChange={next=>setSplit(next,'custom')}
           onPreset={(id,next)=>setSplit(next,id==='auto'?null:id)}
         />
-        {live.carbsBlocked&&<div className="macro-error-notice" style={{marginTop:'12px'}}><CardFeedback message={CARBS_BLOCKED_MESSAGE}/></div>}
+        {live.carbsBlocked&&<CardFeedback compact message={CARBS_BLOCKED_MESSAGE}/>}
         <div className="step-actions">
           <Button type="button" size="md" variant="secondary" onClick={()=>setStep(profile.goal==='maintain'?'goal-details':'pace')}><ArrowLeft size={16}/> Back</Button>
-          <Button type="button" size="md" variant="primary" disabled={live.carbsBlocked} onClick={()=>{
-            if(live.carbsBlocked){setError(CARBS_BLOCKED_MESSAGE);return;}
-            setStep(selectedPresetId==='custom'?'macro-adjustments':'distribution');
-          }}>
+          <Button type="button" size="md" variant="primary" disabled={live.carbsBlocked} onClick={()=>setStep(selectedPresetId==='custom'?'macro-adjustments':'distribution')}>
             Next: {selectedPresetId==='custom'?'Adjust':'Distribution'} <ArrowRight size={16}/>
           </Button>
         </div>
@@ -564,7 +578,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
         />
         <div className="step-actions">
           <Button type="button" size="md" variant="secondary" onClick={()=>setStep(selectedPresetId==='custom'?'macro-adjustments':'macros')}><ArrowLeft size={16}/> Back</Button>
-          <Button type="button" size="md" variant="primary" onClick={()=>{if(weeklyValid)setStep('review');else setError(weeklyError);}}>
+          <Button type="button" size="md" variant="primary" onClick={()=>{if(weeklyValid)setStep('review');else showProblem();}}>
             Next: Review <ArrowRight size={16}/>
           </Button>
         </div>
@@ -643,7 +657,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
             energyUnit={units.energy}
           />
         </section>
-        {live.carbsBlocked&&<div className="macro-error-notice" style={{marginTop:'16px'}}><CardFeedback message={CARBS_BLOCKED_MESSAGE}/></div>}
+        {live.carbsBlocked&&<CardFeedback compact message={CARBS_BLOCKED_MESSAGE}/>}
         <div className="step-actions">
           <Button type="button" size="md" variant="secondary" onClick={()=>setStep('distribution')}><ArrowLeft size={16}/> Back</Button>
           <Button variant="primary" size="md" type="submit" disabled={busy||!weeklyValid||live.carbsBlocked}>
@@ -655,6 +669,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     </Form>
   </section>;
 
+  // While the plan is open, its steps say what is wrong with it.
+  const editingPlan=!review&&(isInitialSetup||mainTab==='plan');
   const historyTab=<GoalHistoryPanel plans={plans} history={store.state!.goalHistory} settings={settings} latestKg={latestKg}/>;
 
   return <>
@@ -668,7 +684,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
 
     {message&&<p className="status-banner coach-success" role="status"><Check size={18} aria-hidden="true"/>{message}</p>}
     {overtaken&&!busy&&<CardFeedback tone="warning" title="Plan changed on another device" message="Your edits started from the earlier plan. Saving keeps the newer plan and holds your edits for review." action={{label:'Discard edits',onClick:discardEdits,disabled:!!acceptance.current}}/>}
-    {error&&operation!=='error'&&operation!=='refresh-error'&&<CardFeedback title="Coach update needs attention" message={error}/>}
+    {error&&!editingPlan&&operation!=='error'&&operation!=='refresh-error'&&<CardFeedback title="Coach update needs attention" message={error}/>}
 
     <MotionPanel
       motionKey={isInitialSetup?(review?'review':'setup'):mainTab}

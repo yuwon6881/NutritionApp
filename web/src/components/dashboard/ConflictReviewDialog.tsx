@@ -5,8 +5,8 @@ import {discardPrompt,hasComparison,type ConflictReview} from '../../lib/conflic
 import {loadConflictReview} from '../../lib/loadConflictReview';
 import {longDate} from '../../lib/format';
 import {Button} from '../ui/Button';
-import {CardFeedback} from '../ui/CardFeedback';
 import {EmptyState} from '../ui/EmptyState';
+import {FormError} from '../ui/FormError';
 import {Modal} from '../ui/Modal';
 import {SkeletonBlock} from '../ui/Skeleton';
 
@@ -73,7 +73,7 @@ export function ConflictReviewDialog({conflicts,onResolve,onReapply,onClose,unit
     {conflicts.length===0
       ?<><EmptyState size="compact" title="All edits reviewed." description="Nothing on this device is waiting for an answer."/><div className="modal-actions"><Button variant="primary" onClick={onClose}>Done</Button></div></>
       :<div className="conflict-review-content">
-        {error&&<CardFeedback title="Could not update conflict" message={error}/>}
+        <FormError title="Change not saved" message={error}/>
         {groups.map(([date,items])=><section className="conflict-review-group" key={date} aria-label={date==='undated'?'Other changes':longDate(date)}>
           <h3>{date==='undated'?'Other changes':longDate(date)}</h3>
           <ul className="conflict-review-list">

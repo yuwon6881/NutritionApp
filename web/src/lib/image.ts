@@ -24,7 +24,7 @@ async function prepare(file:File,maxBytes:number):Promise<string> {
     });
   } catch(error) {
     if(error instanceof Error&&/fit|timed out/.test(error.message))throw error;
-    throw new Error('This photo format cannot be decoded here. Choose JPEG/PNG or take a new photo.');
+    throw new Error('This photo can’t be opened here. Choose a JPEG or PNG, or take a new photo.');
   } finally { finish(); }
 }
 

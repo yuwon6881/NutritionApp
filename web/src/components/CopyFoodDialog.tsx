@@ -7,6 +7,7 @@ import {Button} from './ui/Button';
 import {DatePicker} from './ui/DatePicker';
 import {Field} from './ui/Field';
 import {Form} from './ui/Form';
+import {FormError} from './ui/FormError';
 import {Modal} from './ui/Modal';
 import {useAsyncAction} from './ui/useAsyncAction';
 
@@ -43,7 +44,7 @@ export function CopyFoodDialog({open,entry,currentDate,onClose,onCopy,restoreFoc
     if(busyPending)return;
     const time=normalizeTime(destinationTime);
     if(!validDate){setError('Choose a date from 2000 through tomorrow.');return;}
-    if(time===undefined){setError('Choose a valid meal time (HH:mm), or leave it blank.');return;}
+    if(time===undefined){setError('Choose a valid meal time, or leave it blank.');return;}
     setError('');
     try{
       await run(async()=>{await onCopy(entry,destinationDate,time);});
@@ -86,7 +87,7 @@ export function CopyFoodDialog({open,entry,currentDate,onClose,onCopy,restoreFoc
         <DatePicker
           id="copy-food-date"
           name="destinationDate"
-          label="Copy to date"
+          label="Copy to date" missing="Choose a date."
           value={destinationDate}
           min="2000-01-01"
           max={latestDate}
@@ -101,9 +102,9 @@ export function CopyFoodDialog({open,entry,currentDate,onClose,onCopy,restoreFoc
           label="Copy to time (optional)"
           value={destinationTime}
           onChange={event=>{setDestinationTime(event.target.value);setError('');}}
-          validate={()=>destinationTime&&!normalizeTime(destinationTime)?'Choose a valid meal time (HH:mm).':undefined}
+          validate={()=>destinationTime&&!normalizeTime(destinationTime)?'Choose a valid meal time, or leave it blank.':undefined}
         />
-        {error&&<p className="error" role="alert">{error}</p>}
+        <FormError title="Not copied" message={error}/>
         <div className="modal-actions">
           <Button type="button" variant="secondary" onClick={onClose} disabled={busyPending}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={busyPending}>{busy?'Copying…':'Copy'}</Button>

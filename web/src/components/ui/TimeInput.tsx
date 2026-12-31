@@ -23,6 +23,7 @@ import {
 export interface TimeInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
   label: string;
   hint?: string;
+  missing?: string;
   validate?: () => string | undefined;
   action?: ReactNode;
   insideAction?: ReactNode;
@@ -34,6 +35,7 @@ export interface TimeInputProps extends Omit<InputHTMLAttributes<HTMLInputElemen
 export function TimeInput({
   label,
   hint,
+  missing,
   className = '',
   validate,
   action,
@@ -339,7 +341,7 @@ export function TimeInput({
   ) : controlEl;
 
   return (
-    <FieldFrame label={label} validate={validate} className={`field time-input-field ${className}`.trim()}>
+    <FieldFrame label={label} missing={missing} validate={validate} className={`field time-input-field ${className}`.trim()}>
       {labelAction ? (
         <div className="field-label-row">
           <label htmlFor={id} onClick={e => { e.preventDefault(); wrapperRef.current?.focus(); setActiveSegment('hour'); }}>

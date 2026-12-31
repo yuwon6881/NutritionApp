@@ -1,4 +1,5 @@
 import {Form} from './ui/Form';
+import {FormError} from './ui/FormError';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
 import type {Entry} from '../types';
@@ -56,8 +57,8 @@ export function CopyDayDialog({open,store,sourceDate,entries,onClose,restoreFocu
     width="sm"
   >
     <Form onSubmit={copy} className="dialog-form">
-      <DatePicker id="copy-to-date" name="destination" validate={()=>destination===sourceDate?'Choose a different date.':undefined} label="Copy to date" value={destination} min="2000-01-01" max={shiftDate(current,1)} required onChange={setDestination}/>
-      {error&&<p role="alert" className="error">{error}</p>}
+      <DatePicker id="copy-to-date" name="destination" validate={()=>destination===sourceDate?'Choose a different date.':undefined} label="Copy to date" missing="Choose a date." value={destination} min="2000-01-01" max={shiftDate(current,1)} required onChange={setDestination}/>
+      <FormError title="Day not copied" message={error}/>
       <div className="modal-actions"><Button type="submit" variant="primary" disabled={busyPending||!entries.length}>{busy?'Copying…':'Copy day'}</Button></div>
     </Form>
   </Modal>;

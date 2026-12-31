@@ -37,7 +37,7 @@ export function FoodAmountFields<T extends AmountDraft>({amount,onChange,onUnfin
   };
 
   return <>
-    <Field id="food-quantity" name="quantity" data-modal-autofocus={autoFocus?'':undefined} label="Quantity" type="number" min="0.001" max="100000" step="any" required
+    <Field id="food-quantity" name="quantity" data-modal-autofocus={autoFocus?'':undefined} label="Quantity" missing="Enter a quantity." type="number" min="0.001" max="100000" step="any" required
       validate={()=>foodAmountError(draft)} value={amountText(typed,draft.quantity,inputAmount(draft.quantity,3))} onChange={event=>changeQuantity(event.target.value)}/>
     <SelectField id="food-unit" name="unit" label="Unit" value={unitChoiceOf(draft)} onChange={changeUnit} options={unitOptionsOf(amount,false)}/>
     <ServingSizeFields value={servingSize} measure={measureOf(draft)} known={draft.unit==='serving'&&draft.portionGrams!=null}

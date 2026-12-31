@@ -1,6 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {seedMobileUser} from './helpers/seed';
 import {bodyRecords,mockBodyRecords} from './helpers/bodyRecords';
+import {debugScreenshot} from './helpers/screenshots';
 
 let session:Awaited<ReturnType<typeof seedMobileUser>>;
 
@@ -66,6 +67,27 @@ test('a photo-only record opens its available angle and keeps previous measureme
   await expect(page.getByLabel('Waist (cm)',{exact:true})).toHaveValue('83.5');
   await openNewestRecord(page);
   await expect(page.getByRole('img',{name:'Side physique photo from Sep 26, 2026'})).toBeVisible();
+});
+
+test('a record that cannot be saved says why above Save, wherever the form was scrolled',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/body');
+  await page.getByRole('button',{name:'Add body record',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Add body record',exact:true});
+  // Save stays pinned to the edge of the sheet, so it can be pressed with the end of the form out of sight.
+  await dialog.getByRole('button',{name:'Save body record',exact:true}).click();
+  const notice=dialog.getByRole('alert');
+  await expect(notice).toHaveText('Add at least one measurement or photo before saving.');
+  await expect(notice).toBeInViewport({ratio:1});
+  const box=async()=>({notice:(await notice.boundingBox())!,actions:(await dialog.locator('.modal-actions').boundingBox())!});
+  await expect.poll(async()=>{const {notice,actions}=await box();return notice.y+notice.height<=actions.y;}).toBe(true);
+  // One line of text stands level with its mark.
+  await page.setViewportSize({width:768,height:844});
+  const mark=(await notice.locator('.card-feedback-icon').boundingBox())!,text=(await notice.locator('p').boundingBox())!;
+  expect(Math.abs(mark.y+mark.height/2-(text.y+text.height/2))).toBeLessThanOrEqual(1.5);
+  await page.setViewportSize({width:390,height:844});
+  await dialog.getByRole('button',{name:'Save body record',exact:true}).click();
+  await debugScreenshot(page,{path:'artifacts/body-record-error.png'});
 });
 
 test('a comparison opened from the Body page returns to it, and Back leaves for the Dashboard',async({page})=>{

@@ -10,6 +10,7 @@ export function CardFeedback({
   message,
   detail,
   working = false,
+  compact = false,
   action,
   secondaryAction,
 }: {
@@ -20,6 +21,8 @@ export function CardFeedback({
   detail?: string;
   /** Something under way: the working line along the card's lower edge stands in for the tone's icon. */
   working?: boolean;
+  /** Inside a dialog or a form, where the card sits between fields and buttons. */
+  compact?: boolean;
   action?: {label: string; onClick: () => void; disabled?: boolean};
   /** A quiet alternative beside the action, such as dismissing the message. */
   secondaryAction?: {label: string; onClick: () => void};
@@ -31,7 +34,7 @@ export function CardFeedback({
     </Button>
   );
   return (
-    <div className={`card-feedback ${tone}${working ? ' is-working' : ''}`} role={tone === 'success' || tone === 'info' ? 'status' : 'alert'}>
+    <div className={`card-feedback ${tone}${working ? ' is-working' : ''}${compact ? ' is-compact' : ''}`} role={tone === 'success' || tone === 'info' ? 'status' : 'alert'}>
       {working ? <WorkingLine /> : <span className="card-feedback-icon" aria-hidden="true"><Icon size={18} /></span>}
       <div className="card-feedback-content">
         <div className="card-feedback-copy">
