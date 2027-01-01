@@ -2,6 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {signInApi} from './signIn';
 import {debugScreenshot} from './helpers/screenshots';
+import {todayInTestZone} from './helpers/seed';
 
 const headers={Origin:process.env.NUTRITION_TEST_URL??'http://127.0.0.1:5088','X-Nutrition-Request':'1'};
 const profile={dateOfBirth:'1996-03-14',age:30,heightCm:170,weightKg:81,sex:'female',activity:1.4,goal:'maintain',maintenance:2500,timeZone:'Asia/Kuala_Lumpur',phaseMode:'open',goalRatePercent:0,distributionShares:null,energyAdjustmentPercent:0};
@@ -154,7 +155,9 @@ async function changeGoal(page:Page){
 }
 
 test('body corrections refresh the live maintenance estimate and server proposal',async({page,context})=>{
-  const before={...profile,dateOfBirth:'2001-01-01',age:25,heightCm:180,weightKg:80,sex:'male',maintenance:null,activityLevel:'lifting',goal:'lose',goalRatePercent:-0.5,energyAdjustmentPercent:15,phaseMode:'duration',durationWeeks:8,phaseStart:new Date().toISOString().slice(0,10)};
+  // 25 on every day of the year, so the expected maintenance does not change with the calendar.
+  const dateOfBirth=`${Number(todayInTestZone().slice(0,4))-25}-01-01`;
+  const before={...profile,dateOfBirth,age:25,heightCm:180,weightKg:80,sex:'male',maintenance:null,activityLevel:'lifting',goal:'lose',goalRatePercent:-0.5,energyAdjustmentPercent:15,phaseMode:'duration',durationWeeks:8,phaseStart:new Date().toISOString().slice(0,10)};
   expect((await context.request.post('/api/auth/dev-seed',{headers,data:{username:'coach-body',profile:before,acceptPlan:true}})).ok()).toBeTruthy();
   const seeded=await (await context.request.get('/api/state')).json();
   await page.goto('/');
