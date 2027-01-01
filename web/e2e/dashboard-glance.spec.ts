@@ -70,12 +70,54 @@ for(const [width,theme] of [[320,'light'],[390,'dark'],[768,'light'],[900,'dark'
       for(const [index,row] of rows.slice(1).entries())expect(Math.abs(row.top-rows[index].bottom)).toBeLessThanOrEqual(1);
     }
     await expect(tile(page,'Energy').locator('.glance-bars > span')).toHaveCount(7);
-    // The average named beside the steps is the line across them.
-    await expect(tile(page,'Activity').locator('.glance-bars b')).toHaveCount(7);
+    // The average named beside the steps is the line across them, and the target is the line across the energy.
+    await expect(tile(page,'Activity').locator('.glance-target')).toHaveCount(1);
+    await expect(tile(page,'Energy').locator('.glance-target')).toHaveCount(1);
     await expect(tile(page,'Weight').locator('.sparkline polyline')).toBeVisible();
     await debugScreenshot(page,{path:testInfo.outputPath(`glance-${theme}-${width}.png`),fullPage:true,animations:'disabled'});
   });
 }
+
+test('a target that changed during the week is one line that steps between the two days',async({page},testInfo)=>{
+  // A bulk until three days ago, then a cut.
+  const plan=(start:string,end:string,calories:number)=>({start,end,calories,weeklyCalories:calories*7,dailyCalories:null,protein:null,carbs:null,fat:null});
+  await page.route('**/api/bootstrap',async route=>{
+    const headers={...route.request().headers()};
+    delete headers['if-none-match'];
+    const response=await route.fetch({headers});
+    await route.fulfill({response,json:{...await response.json(),acceptedTargetIntervals:[plan(daysAgo(30),daysAgo(3),2800),plan(daysAgo(2),daysAgo(-30),2000)]}});
+  });
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const line=tile(page,'Energy').locator('.glance-target path');
+  for(const [width,theme] of [[320,'dark'],[390,'light'],[768,'dark'],[1440,'light']] as const){
+    await page.setViewportSize({width,height:900});
+    await page.addInitScript(value=>localStorage.setItem('nutrition-theme',value),theme);
+    await page.goto('/');
+    await expect(line).toHaveCount(1);
+    await expect(line).toHaveAttribute('d',/^M[^M]+$/);
+    const drawn=await line.evaluate((path:SVGPathElement)=>{
+      const matrix=path.getScreenCTM()!;
+      const length=path.getTotalLength();
+      const points=Array.from({length:401},(_,index)=>path.getPointAtLength(length*index/400).matrixTransform(matrix));
+      const columns=[...path.closest('.glance-bars')!.querySelectorAll('.glance-column')].map(column=>{const {left,right,top,bottom}=column.getBoundingClientRect();return {left,right,top,bottom};});
+      // The line's height over each column: one level from edge to edge.
+      const levels=columns.map(({left,right})=>{const inside=points.filter(point=>point.x>=left&&point.x<=right).map(point=>point.y);return [Math.min(...inside),Math.max(...inside)];});
+      return {columns,levels,from:points[0].x,to:points.at(-1)!.x};
+    });
+    for(const [low,high] of drawn.levels)expect(high-low).toBeLessThanOrEqual(.5);
+    const [before,after]=[drawn.levels[3][0],drawn.levels[4][0]];
+    for(const [index,[level]] of drawn.levels.entries())expect(Math.abs(level-(index<4?before:after))).toBeLessThanOrEqual(.5);
+    // The higher target leaves its usual room above, the lower one stands in proportion, both over the same baseline.
+    const {top,bottom}=drawn.columns[0];
+    const plot=bottom-1-top;
+    expect(Math.abs(bottom-1-before-plot/1.2)).toBeLessThanOrEqual(.75);
+    expect(Math.abs(bottom-1-after-plot/1.2*2000/2800)).toBeLessThanOrEqual(.75);
+    // It covers the first and the last column whole.
+    expect(drawn.from).toBeLessThanOrEqual(drawn.columns[0].left);
+    expect(drawn.to).toBeGreaterThanOrEqual(drawn.columns[6].right);
+    await debugScreenshot(page,{path:testInfo.outputPath(`target-change-${theme}-${width}.png`),fullPage:true,animations:'disabled'});
+  }
+});
 
 test('on the narrowest phone every figure stays on one line with its unit',async({page})=>{
   await page.setViewportSize({width:320,height:844});

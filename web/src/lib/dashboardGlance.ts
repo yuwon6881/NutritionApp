@@ -1,4 +1,5 @@
 import type {GoalProgress,ProgressWeightPoint,UnitPreferences,WeightGoalMetric} from '../types';
+import {steppedPath} from './barChart';
 import {nearDate,number,plural} from './format';
 import {goalOutcome} from './goalDecision';
 import {goalWeight} from './goalProgress';
@@ -33,6 +34,14 @@ export function weekBars(week:readonly WeekDay[]):GlanceBar[]{
 export function stepBars(days:readonly {date:string;count:number|null}[],average:number|null):GlanceBar[]{
   const top=Math.max(1,...days.map(day=>day.count??0));
   return days.map(({date,count})=>({date,status:count==null?'missing':'known',height:(count??0)/top,target:average?average/top:null}));
+}
+
+/**
+ * The targets as one line over the columns, in a box one wide per day and 100 high. It is level through a day and steps
+ * straight up or down between two days where the target changed; a day without a target leaves a gap.
+ */
+export function targetLine(days:readonly {target?:number|null}[]):string{
+  return steppedPath(days.map(day=>day.target??null),1,target=>100*(1-target));
 }
 
 /** The least the line spans, so a weight that barely moved looks steady. */

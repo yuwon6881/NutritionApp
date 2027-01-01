@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import type {GoalProgress,ProgressWeightPoint} from '../types';
-import {goalGlance,goalLine,sparkline,stepBars,trendLine,weekBars,wholePercent} from './dashboardGlance';
+import {goalGlance,goalLine,sparkline,stepBars,targetLine,trendLine,weekBars,wholePercent} from './dashboardGlance';
 import {defaultUnits} from './units';
 import type {WeekDay} from './weekNutrition';
 
@@ -26,6 +26,27 @@ describe('the week as seven columns',()=>{
   });
   it('draws nothing out of scale when the week holds neither food nor targets',()=>{
     expect(weekBars([day('2026-11-02',null,null,'unknown')])).toEqual([{date:'2026-11-02',status:'unknown',height:0,target:null}]);
+  });
+});
+
+describe('the target as one line over the columns',()=>{
+  const line=(...targets:(number|null)[])=>targetLine(targets.map(target=>({target})));
+  it('runs level across the week while the target stays the same',()=>{
+    expect(line(.5,.5,.5)).toBe('M0 50 H1 V50 H2 V50 H3');
+  });
+  it('steps between the two days where the target changed, without a break',()=>{
+    expect(line(.75,.75,.5,.5)).toBe('M0 25 H1 V25 H2 V50 H3 V50 H4');
+    // Up and down in one week, and on the first and the last day.
+    expect(line(.5,.75,.25)).toBe('M0 50 H1 V25 H2 V75 H3');
+  });
+  it('leaves a day without a target out and never joins across it',()=>{
+    expect(line(.75,null,.5)).toBe('M0 25 H1 M2 50 H3');
+    expect(line(null,.5)).toBe('M1 50 H2');
+    expect(line(.5,null)).toBe('M0 50 H1');
+  });
+  it('draws no line without any target, as while the columns wait',()=>{
+    expect(line(null,null)).toBe('');
+    expect(targetLine([{},{}])).toBe('');
   });
 });
 

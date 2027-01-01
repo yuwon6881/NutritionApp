@@ -31,20 +31,19 @@
 
 /* Columns in the theme's own colour, on one line over their weekdays. A day with nothing known leaves its place
    empty; the bold letter is today. */
-.glance-bars { --gap: 8px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--gap); }
+.glance-bars { --gap: 8px; --plot: 56px; position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--gap); }
 .glance-bars > span { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; text-align: center; }
 /* Seven letters share the tile's width, so they stop growing where they would touch. */
 .glance-bars small { font-size: min(var(--text-xs), 16px); line-height: 1.2; }
 .glance-bars [data-today] small { color: var(--ink-strong); font-weight: 760; }
-.glance-column { --bar: 14px; position: relative; display: block; height: 56px; border-bottom: 1px solid var(--border); }
+.glance-column { --bar: 14px; position: relative; display: block; height: var(--plot); border-bottom: 1px solid var(--border); }
 /* Slim columns, so seven of them read as a rhythm and never as a block of colour. */
 .glance-bars i { position: absolute; inset-block: 0; inset-inline: max(0px, (100% - var(--bar)) / 2); border-radius: 4px 4px 1px 1px; background: var(--energy); transform: scaleY(var(--share)); transform-origin: center bottom; transition: transform var(--motion-layout) var(--motion-ease), background-color var(--motion-layout) ease; }
 .glance-bars [data-status=waiting] i { background: color-mix(in srgb, var(--foreground) 9%, transparent); }
-/* The target runs on across the gaps between days, and stops where the first and last column do. */
-.glance-bars b { position: absolute; inset-inline: calc(var(--gap) / -2); bottom: calc(var(--target) * 100%); height: 1.5px; background: color-mix(in srgb, var(--ink-strong) 45%, transparent); }
-
-.glance-bars > :first-child b { inset-inline-start: 0; }
-.glance-bars > :last-child b { inset-inline-end: 0; }
+/* The target is one line over the plot. Each day takes its column and half the gap on either side, so a change steps
+   in the middle of a gap, clear of both columns; the line stops where the first and last column do. */
+.glance-target { position: absolute; inset-block-start: 0; inset-inline-start: calc(var(--gap) / -2); width: calc(100% + var(--gap)); height: calc(var(--plot) - 1px); overflow: visible; clip-path: inset(-1px calc(var(--gap) / 2)); }
+.glance-target > path { fill: none; stroke: color-mix(in srgb, var(--ink-strong) 45%, transparent); stroke-width: 1.5; }
 
 .glance-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
 .glance-foot small { font-size: var(--text-xs); line-height: 1.2; }
@@ -134,8 +133,8 @@
   .glance > :is(.glance-week, .glance-weight, .glance-activity, .glance-workouts) { grid-template-columns: minmax(0, 1fr) minmax(0, 42%); align-items: center; gap: 2px 20px; }
   :is(.glance-week, .glance-weight, .glance-activity, .glance-workouts) :is(.glance-name, .glance-figure, .glance-note) { grid-column: 1; }
   .glance-tile > .glance-plot { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
-  .glance-bars { --gap: 6px; }
-  .glance-column, .glance .sparkline { height: 44px; }
+  .glance-bars { --gap: 6px; --plot: 44px; }
+  .glance .sparkline { height: 44px; }
   .glance-words { font-size: var(--text-lg); }
   .glance-workouts .glance-plot { display: grid; justify-items: end; gap: 8px; }
   .glance-workouts .workout-segments { width: 100%; }

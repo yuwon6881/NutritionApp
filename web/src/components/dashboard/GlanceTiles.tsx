@@ -2,7 +2,7 @@ import {useEffect,type CSSProperties,type ReactNode} from 'react';
 import {ChevronRight,CircleCheck} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {AppState,EnergyUnit,GoalProgress,ProgressPeriod,WeightGoalMetric} from '../../types';
-import {goalGlance,goalLine,stepBars,trendLine,weekBars,wholePercent} from '../../lib/dashboardGlance';
+import {goalGlance,goalLine,stepBars,targetLine,trendLine,weekBars,wholePercent} from '../../lib/dashboardGlance';
 import {number,shortDate} from '../../lib/format';
 import {calculateKnownDayAverage,getTodayStepCount,useGoogleHealth} from '../../lib/googleHealth';
 import {weekdayIndex} from '../../lib/loggingCalendar';
@@ -47,15 +47,19 @@ const share=(name:string,value:number)=>({[name]:value} as CSSProperties);
 const LETTERS=['M','T','W','T','F','S','S'];
 const letter=(date:string)=>LETTERS[weekdayIndex(date)];
 
-/** The last seven days as columns over their letters, today last. Outlines grow into the real heights once those are known. */
+/**
+ * The last seven days as columns over their letters, today last, with what they are held against as one line across them.
+ * Outlines grow into the real heights once those are known.
+ */
 function Columns({days,current}:{days:readonly {date:string;status:string;height:number;target?:number|null}[];current:string}){
-  return <span className="glance-bars">{days.map(day=><span key={day.date} data-status={day.status} data-today={day.date===current||undefined}>
-    <span className="glance-column">
-      <i style={share('--share',day.height)}/>
-      {day.target!=null&&<b style={share('--target',day.target)}/>}
-    </span>
-    <small>{letter(day.date)}</small>
-  </span>)}</span>;
+  const target=targetLine(days);
+  return <span className="glance-bars">
+    {days.map(day=><span key={day.date} data-status={day.status} data-today={day.date===current||undefined}>
+      <span className="glance-column"><i style={share('--share',day.height)}/></span>
+      <small>{letter(day.date)}</small>
+    </span>)}
+    {target&&<svg className="glance-target" viewBox={`0 0 ${days.length} 100`} preserveAspectRatio="none"><path d={target} vectorEffect="non-scaling-stroke"/></svg>}
+  </span>;
 }
 
 function WeekTile({state,current,energyUnit,checkInDue,onOpen}:{state:AppState;current:string;energyUnit:EnergyUnit;checkInDue:boolean;onOpen:()=>void}){

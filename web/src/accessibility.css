@@ -19,7 +19,7 @@
   .food-card-select-checkbox.checked{background:Highlight;border-color:Highlight}
   .trend-line,.trend-held-line,.coaching-maintenance-line,.ring-fill,.chart-crosshair{stroke:Highlight}
   .prompt-dial .prompt-action>circle{fill:ButtonFace;stroke:ButtonText}.prompt-dial .prompt-action>text{fill:ButtonText}
-  .coaching-target-line,.coaching-goal-line,.average-line,.maintenance-line,.scale-line{stroke:CanvasText}
+  .coaching-target-line,.coaching-goal-line,.average-line,.maintenance-line,.scale-line,.glance-target>path{stroke:CanvasText}
   .ring-pending{stroke:GrayText}
   .day-energy-swatch.logged{background:Highlight}
   .goal-now>i,.weigh-in-spot>i,.missed-days-left>i,.compare-overlay-divider{background:CanvasText!important}
