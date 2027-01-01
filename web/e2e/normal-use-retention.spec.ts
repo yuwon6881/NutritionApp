@@ -19,8 +19,10 @@ async function controlled(page:Page){
 test('two tabs retain offline edits across reload and drain both edits after reconnect',async({request,context,page})=>{
   const session=await seedMobileUser(request,'two-tab-retained',[]);await context.addCookies(session.cookies);
   await page.goto('/');await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
+  // The worker claims the tabs that are open when it starts, so a tab still loading at that moment would be missed.
+  await controlled(page);
   const second=await context.newPage();await second.goto('/');await expect(second.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
-  await controlled(page);await controlled(second);
+  await controlled(second);
   await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
   await context.setOffline(true);await weight(page,'81');await weight(second,'82');
   await expect.poll(()=>queueCount(page)).toBe(2);
