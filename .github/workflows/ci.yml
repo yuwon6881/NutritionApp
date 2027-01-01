@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, check/empty-food-search]
   pull_request:
-    branches: [master]
+    branches: [master, check/empty-food-search]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
