@@ -127,3 +127,21 @@ export function barcodeFoodPer100(data:FoodDraft,barcode:string):FoodDraft{
     barcode,
   };
 }
+
+/** The barcode food just saved per 100, as the search result its portion review opens with. */
+export function savedBarcodeResult(food:FoodDraft,barcode:string):FoodSearchResult{
+  return {
+    name:food.name,
+    calories:food.calories,
+    protein:food.protein,
+    fat:food.fat,
+    carbs:food.carbs,
+    fiber:food.fiber,
+    source:food.source,
+    servingGrams:100,
+    portions:parsePortions(food.portionsJson),
+    code:food.barcode??barcode,
+    basis:'per100g',
+    ...(food.measure==='ml'?{measure:'ml' as const}:{}),
+  };
+}

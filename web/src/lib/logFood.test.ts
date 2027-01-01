@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {barcodeFoodPer100,barcodeValue,foodToSearchResult,labelFoodDraft,labelManualEntryDraft} from './logFood';
+import {barcodeFoodPer100,barcodeValue,foodToSearchResult,labelFoodDraft,labelManualEntryDraft,savedBarcodeResult} from './logFood';
 import type {FoodDraft} from '../components/FoodEditor';
 
 const serving:FoodDraft={name:'Granola bar',calories:200,protein:4,carbs:30,fat:8,fiber:null,quantity:1,unit:'serving',portionLabel:'bar',portionGrams:40,portionsJson:'[]',source:'Manual',barcode:null,time:null} as unknown as FoodDraft;
@@ -23,6 +23,13 @@ describe('log food helpers',()=>{
   it('keeps the other servings defined for a barcode food beside the one it was read for',()=>{
     const food=barcodeFoodPer100({...serving,portionsJson:JSON.stringify([{label:'Bar',grams:38},{label:'box',grams:240}])},'5000159407236');
     expect(JSON.parse(food.portionsJson)).toEqual([{label:'bar',grams:40},{label:'box',grams:240}]);
+  });
+
+  it('offers a saved barcode food for review per 100 with its own servings and measure',()=>{
+    const food=barcodeFoodPer100({...serving,measure:'ml'},'5000159407236');
+    expect(savedBarcodeResult(food,'5000159407236')).toEqual({name:'Granola bar',calories:500,protein:10,fat:20,carbs:75,fiber:null,source:'Manual',
+      servingGrams:100,portions:[{label:'bar',grams:40}],code:'5000159407236',basis:'per100g',measure:'ml'});
+    expect(savedBarcodeResult({...food,barcode:null,measure:'g'},'96385074')).toMatchObject({code:'96385074'});
   });
 
   it('refuses a barcode serving without a weight instead of guessing',()=>{

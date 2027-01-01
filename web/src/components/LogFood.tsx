@@ -1,12 +1,12 @@
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
-import {Camera,Search,ScanBarcode,Zap,PencilLine,Star,ListChecks} from 'lucide-react';
+import {Camera,Search,ScanBarcode,Star,ListChecks} from 'lucide-react';
 import type {LogFoodProps} from './LogFoodProps';
 import type {Entry,Food} from '../types';
 import {prepareImage} from '../lib/image';
 import {api} from '../lib/api';
-import {barcodeFoodPer100,barcodeValue,foodToSearchResult,labelFoodDraft,labelManualEntryDraft} from '../lib/logFood';
+import {barcodeFoodPer100,foodToSearchResult,labelFoodDraft,labelManualEntryDraft,savedBarcodeResult} from '../lib/logFood';
 import {aiFoodLineKey,lineFromPer100,lineKey,type BasketLine} from '../lib/foodBasket';
-import {serializePortions,parsePortions} from '../lib/portions';
+import {parsePortions} from '../lib/portions';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
 import {useHeldView,useScanHandover} from './useHeldView';
@@ -16,6 +16,7 @@ import {RecipeEditor} from './RecipeEditor';
 import {useRecipeDraft} from './useRecipeDraft';
 import {QuickAdd} from './QuickAdd';
 import {FoodPicker} from './FoodPicker';
+import {FoodEntryShortcuts} from './FoodEntryShortcuts';
 import {FoodBasket} from './FoodBasket';
 import {mealTime,scanMealTime} from '../lib/foodDiary';
 import {openBatchLabel} from '../lib/foodScanSummary';
@@ -47,6 +48,7 @@ import './logfood.css';
 import './food-list.css';
 import {findSavedFood} from '../lib/savedFoods';
 import {withSavedFoods} from '../lib/savedFoodSearch';
+import {SEARCH_MAX_LENGTH} from '../lib/searchWords';
 import {useFoodScanDraft,type PendingBarcode} from './useFoodScanDraft';
 import {useFoodDetail} from './useFoodDetail';
 import {FoodDetailReview} from './FoodDetailReview';
@@ -116,7 +118,7 @@ export function LogFood({
       setPendingBarcode(undefined);
       setStepDirty(false);
       setTab(defaultTab);
-      setQuery(initialQuery??'');
+      setQuery((initialQuery??'').slice(0,SEARCH_MAX_LENGTH));
       setSavedFilter('all');
       setResults([]);
       setDraft(openedEntry());
@@ -200,6 +202,17 @@ export function LogFood({
     if(next!=='ai')setPendingBarcode(undefined);
     window.requestAnimationFrame(()=>selectionRef.current?.closest<HTMLElement>('.modal-body')?.scrollTo({top:0,left:0,behavior:'auto'}));
   };
+  // From a search of the person's own foods that found nothing: the same words, asked of every food.
+  const searchAllFoods=()=>{
+    selectTab('search');
+    setQuery(query.trim().slice(0,SEARCH_MAX_LENGTH));
+    selectionRef.current?.querySelector<HTMLElement>('.food-methods [data-selection-key="search"]')?.focus({preventScroll:true});
+  };
+  // A name comes from a search that found nothing, so leaving the form returns to that search.
+  const enterByHand=(name='')=>{
+    if(name)selectionScroll.current=selectionRef.current?.closest<HTMLElement>('.modal-body')?.scrollTop??0;
+    setSaveFood(false);setDraft({name,quantity:1,unit:'serving',time:newTime()});go('editor');
+  };
   const startRecipe=()=>{
     setSelectionPurpose('log');
     recipe.reset();
@@ -271,20 +284,7 @@ export function LogFood({
       setLabelNote('');
       if(barcodeContext){
         setPendingBarcode(undefined);
-        const result:SearchResult={
-          name:savedData.name,
-          calories:savedData.calories,
-          protein:savedData.protein,
-          fat:savedData.fat,
-          carbs:savedData.carbs,
-          fiber:savedData.fiber,
-          source:savedData.source,
-          servingGrams:100,
-          portions:parsePortions(savedData.portionsJson),
-          code:savedData.barcode??barcodeContext.code,
-          basis:'per100g',
-          ...(savedData.measure==='ml'?{measure:'ml' as const}:{}),
-        };
+        const result=savedBarcodeResult(savedData,barcodeContext.code);
         if(barcodeContext.purpose==='recipe'){
           setSelectionPurpose('recipe');
           chooseRecipe(result);
@@ -387,6 +387,7 @@ export function LogFood({
   const title=step==='batch'?`Batch (${basket.lines.length} ${basket.lines.length===1?'food':'foods'})`:step==='selection'?(selectionPurpose==='recipe'?'Choose ingredient':initialAi?'Scan food or label':'Log food'):step==='quick'?'Quick add':step==='recipe'?'New recipe':editing?'Edit food':saveFood?'Save custom food':'Review food';
   const descriptionText=step==='selection'?(date===today(zone)?`Today · ${shortDate(date)}`:longDate(date)):undefined;
   const hasSavedScanReview=scan.hasSavedReview;
+  const handEntry=selectionPurpose==='log'&&!editing;
 
   const selection=<div ref={selectionRef} className="dialog-step food-selection">
     {selectionPurpose==='recipe'&&<ModalBack label="Back to recipe" onClick={cancelRecipeIngredient}/>}
@@ -416,6 +417,7 @@ export function LogFood({
       onEdit={food=>{setSaveFood(food);setDraft({...food,quantity:100,unit:'g'});go('editor');}}
       onCustomFood={()=>{setSaveFood(true);setDraft({quantity:100,unit:'g'});go('editor');}}
       onNewRecipe={startRecipe}
+      onSearchAll={searchAllFoods}
     />}
     {(tab==='search'||tab==='barcode')&&!pendingBarcode&&<FoodPicker
       tab={tab} searchLabel={selectionPurpose==='recipe'?'Search ingredients':'Search term'}
@@ -426,8 +428,9 @@ export function LogFood({
       onBarcodeError={barcodeFailed}
       isSaved={food=>findSavedFood(store.state!.foods,food)?.favourite===true}
       onToggleSave={toggleFavourite} usualLine={usualFoodLine} onAdd={selectionPurpose==='log'?food=>quickBatch.add(lineForSearchResult(food,store.state!.entries)):undefined} run={run} open={open} step={step} energyUnit={energyUnit} searchCache={searchCache}
+      shortcuts={tab==='search'&&handEntry&&<FoodEntryShortcuts onQuickAdd={()=>go('quick')} onManualEntry={()=>enterByHand()}/>}
+      onAddByHand={handEntry?enterByHand:undefined}
     />}
-    {tab==='search'&&selectionPurpose==='log'&&!editing&&<div className="dialog-toolbar food-entry-shortcuts"><Button variant="tertiary" size="sm" onClick={()=>go('quick')}><Zap size={16} aria-hidden="true"/>Quick add</Button><Button variant="tertiary" size="sm" onClick={()=>{setSaveFood(false);setDraft({quantity:1,unit:'serving',time:newTime()});go('editor');}}><PencilLine size={16} aria-hidden="true"/>Manual entry</Button></div>}
     {tab==='search'&&selectionPurpose==='log'&&!pendingBarcode&&!query.trim()&&!searchRows.length&&<LogFoodRecents sections={recentSections} minutes={nowHours*60+nowMinutes} energyUnit={energyUnit} onPick={reviewRecent} onAdd={entry=>quickBatch.add(lineFromEntry(entry,store.state!.entries))}/>}
     {(tab==='ai'||pendingBarcode)&&<LogFoodAiForm
       date={date} busy={busy&&analysis.action==='analyze'} preparingPhoto={busy&&analysis.action==='prepare'} pending={busyPending} pendingBarcode={pendingBarcode} mode={mode}

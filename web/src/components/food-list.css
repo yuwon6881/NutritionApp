@@ -112,3 +112,6 @@
 .dialog-toolbar.food-entry-shortcuts > .button { width: auto; min-height: 44px; gap: 6px; padding-inline: 12px; color: var(--primary-ink); font-size: var(--text-md); font-weight: 600; }
 /* What "+" just added, with the way back. It stays above the end of the list while that scrolls. */
 .batch-added { position: sticky; z-index: 3; bottom: 0; margin-top: 12px; animation: logFoodRise var(--motion-panel) var(--motion-ease) both; }
+/* A search that found nothing says so close under its field, so the way on stays above an open keyboard. */
+.empty-state.food-no-match { padding: 18px 12px 12px; }
+@media (prefers-reduced-motion: no-preference) { .empty-state.food-no-match { animation: arrive var(--motion-panel) ease-out; } }

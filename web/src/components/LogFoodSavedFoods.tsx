@@ -2,6 +2,7 @@ import {useMemo,type CSSProperties} from 'react';
 import {PencilLine,Plus,Star} from 'lucide-react';
 import type {EnergyUnit,Entry,Food,FoodSearchResult} from '../types';
 import {savedFoodKind} from '../lib/savedFoodSearch';
+import {NO_MATCH_HINT} from '../lib/searchWords';
 import {foodToSearchResult} from '../lib/logFood';
 import type {UsualLine} from '../lib/recentFoods';
 import {displayEnergy,energyLabel} from '../lib/units';
@@ -16,8 +17,18 @@ import {FoodMacroSummary} from './FoodMacroSummary';
 import {RecentFoodCard} from './RecentFoodCard';
 import {AddFoodButton} from './AddFoodButton';
 import {LastPortionSummary} from './FoodSearchResults';
+import {TYPEAHEAD_MIN_LENGTH} from './useSearchAsYouType';
 
 export type SavedFilter='all'|'favourites'|'custom'|'recipes'|'recent';
+
+/** What each list says before it holds anything, and when a search in it finds nothing. */
+const EMPTY_LISTS:Record<SavedFilter,{none:string;hint?:string;noMatch:string}>={
+  all:{none:'No saved foods yet',noMatch:'No matching saved foods'},
+  favourites:{none:'No favourite foods yet',hint:'Star foods to find them quickly here.',noMatch:'No matching favourites'},
+  custom:{none:'No custom foods yet',noMatch:'No matching custom foods'},
+  recipes:{none:'No recipes yet',noMatch:'No matching recipes'},
+  recent:{none:'No recent foods',noMatch:'No matching recent foods'},
+};
 
 /** The "Your foods" tab: favourites, custom foods, recipes, other saved foods, and recent diary items. */
 export function LogFoodSavedFoods({
@@ -38,6 +49,7 @@ export function LogFoodSavedFoods({
   onEdit,
   onCustomFood,
   onNewRecipe,
+  onSearchAll,
 }:{
   purpose:'log'|'recipe';
   query:string;
@@ -58,6 +70,8 @@ export function LogFoodSavedFoods({
   onEdit:(food:Food)=>void;
   onCustomFood:()=>void;
   onNewRecipe:()=>void;
+  /** Asks the food search for the same words. */
+  onSearchAll:()=>void;
 }){
   const logging=purpose==='log';
   const filters:{value:SavedFilter;label:string}[]=[
@@ -74,10 +88,11 @@ export function LogFoodSavedFoods({
   const usual=useMemo(()=>new Map(savedFoods.map(food=>[food.id,usualLine(foodToSearchResult(food))])),[savedFoods,usualLine]);
   const recipes={has:(id:string)=>kinds.get(id)==='recipe'};
 
+  const words=query.trim().toLowerCase();
+  const named=(food:{name:string})=>food.name.toLowerCase().includes(words);
   const foods=savedFoods.filter(food=>{
     if(!logging&&recipes.has(food.id))return false;
-    const matchesQuery=!query.trim()||food.name.toLowerCase().includes(query.toLowerCase().trim());
-    if(!matchesQuery)return false;
+    if(!named(food))return false;
     if(filter==='favourites')return food.favourite;
     if(filter==='custom')return kinds.get(food.id)==='custom';
     if(filter==='recipes')return recipes.has(food.id);
@@ -128,7 +143,7 @@ export function LogFoodSavedFoods({
   </div>;
   // The overview is split into labelled groups, favourites first, so a starred food is not buried in one long
   // list. A favourite shows only under Favourites; the rest fall under what they are.
-  const sectioned=logging&&filter==='all'&&!query.trim();
+  const sectioned=logging&&filter==='all'&&!words;
   const favourites=sectioned?foods.filter(food=>food.favourite):[];
   const rest=sectioned?foods.filter(food=>!food.favourite):[];
   const customFoods=rest.filter(food=>kinds.get(food.id)==='custom');
@@ -138,6 +153,13 @@ export function LogFoodSavedFoods({
     <div className="recent-foods-heading"><h4 id={id}>{title}{count!=null&&` (${count})`}</h4></div>
     {items.map(foodRow)}
   </section>;
+
+  const recents=recentEntries.filter(named);
+  const empty=EMPTY_LISTS[filter];
+  const nothingHere=words
+    ?<EmptyState title={empty.noMatch} description={NO_MATCH_HINT}
+      action={words.length>=TYPEAHEAD_MIN_LENGTH&&<Button variant="secondary" onClick={onSearchAll}>Search all foods</Button>}/>
+    :<EmptyState title={empty.none} description={empty.hint}/>;
 
   return <>
     <h3 className="sr-only">Your foods</h3>
@@ -159,22 +181,14 @@ export function LogFoodSavedFoods({
       onChange={onFilterChange}
     />}
     {logging&&filter==='recent'
-      ?(recentEntries.length>0?recentGrid(recentEntries):<EmptyState title="No recent foods"/>)
+      ?(recents.length>0?recentGrid(recents):nothingHere)
       :<>
-        {logging&&filter==='all'&&!query.trim()&&recentEntries.length>0&&<section className="recent-foods-section" aria-labelledby="recent-section-heading">
+        {sectioned&&recentEntries.length>0&&<section className="recent-foods-section" aria-labelledby="recent-section-heading">
           <div className="recent-foods-heading"><h4 id="recent-section-heading">Recent items</h4>{recentEntries.length>4&&<Button variant="tertiary" size="sm" onClick={()=>onFilterChange('recent')}>See all {recentEntries.length}</Button>}</div>
           {recentGrid(recentEntries.slice(0,4))}
         </section>}
         {foods.length===0
-          ?(query.trim()
-            ?<EmptyState title="No matching saved foods" description="Try a different search."/>
-            :filter==='favourites'
-            ?<EmptyState title="No favourite foods yet" description="Star foods to find them quickly here."/>
-            :filter==='custom'
-            ?<EmptyState title="No custom foods yet"/>
-            :filter==='recipes'
-            ?<EmptyState title="No recipes yet"/>
-            :<EmptyState title="No saved foods yet"/>)
+          ?nothingHere
           :sectioned
           ?<>
             {group('favourite-foods-heading','Favourites',null,favourites)}

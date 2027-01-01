@@ -1,8 +1,9 @@
-import {lazy,Suspense,useEffect,useRef,useState} from 'react';
+import {lazy,Suspense,useEffect,useRef,useState,type ReactNode} from 'react';
 import {Barcode, LoaderCircle} from 'lucide-react';
 import type {EnergyUnit} from '../types';
 import {api,ApiError} from '../lib/api';
 import {Button} from './ui/Button';
+import {EmptyState} from './ui/EmptyState';
 import {Field} from './ui/Field';
 import {Form} from './ui/Form';
 import {BarcodeCamera} from './BarcodeCamera';
@@ -14,6 +15,7 @@ const NativeBarcodeScanner=lazy(()=>import('./NativeBarcodeScanner').then(module
 import {FoodSearchField} from './FoodSearchField';
 import {FoodSearchResults} from './FoodSearchResults';
 import type {UsualLine} from '../lib/recentFoods';
+import {NO_MATCH_HINT,quotedSearch,SEARCH_MAX_LENGTH} from '../lib/searchWords';
 
 type SearchResult = import('../types').FoodSearchResult;
 
@@ -49,6 +51,10 @@ export interface FoodPickerProps {
   energyUnit?:EnergyUnit;
   /** Search answers kept by the dialog, so coming back from a review spends no new call. */
   searchCache?:SearchCache;
+  /** Ways to add a food without a search; they keep their place when a search finds nothing. */
+  shortcuts?:ReactNode;
+  /** Opens a blank food under the searched name, offered when a search finds nothing. */
+  onAddByHand?:(name:string)=>void;
 }
 
 export function FoodPicker({
@@ -59,7 +65,7 @@ export function FoodPicker({
   setResults,
   busy,
   pending=busy,
-  error: _error,
+  error,
   setError,
   camera,
   setCamera,
@@ -77,10 +83,12 @@ export function FoodPicker({
   step,
   energyUnit='kcal',
   searchCache,
+  shortcuts,
+  onAddByHand,
 }:FoodPickerProps){
   const requestId=useRef(0);
   useEffect(()=>{requestId.current++;return()=>{requestId.current++;};},[tab,step,open]);
-  const {search,searching:typeaheadSearching}=useSearchAsYouType({
+  const {search,searching:typeaheadSearching,foundNothing}=useSearchAsYouType({
     enabled:tab==='search'&&open&&step==='selection',
     query,
     onResults:found=>{setError('');setResults(found);},
@@ -96,6 +104,8 @@ export function FoodPicker({
   },[]);
   // Typing and the keyboard's search key both search, so either one shows the same indicator.
   const searching=tab==='search'&&(typeaheadSearching||busy);
+  // A failed search keeps its own message, and the person's own foods can answer where the catalogue has none.
+  const noMatch=tab==='search'&&foundNothing&&!searching&&!error&&results.length===0?`No foods match ${quotedSearch(query)}`:'';
   const scanning=tab==='barcode'&&camera&&open&&step==='selection';
   const detected=(code:string)=>{
     setCamera(false);
@@ -178,9 +188,10 @@ export function FoodPicker({
         />:<FoodSearchField
           id="food-search-input"
           key="search"
-          validate={()=>query.trim()&&(query.trim().length<2||query.trim().length>100)?'Enter 2–100 characters.':undefined}
+          validate={()=>query.trim()&&(query.trim().length<2||query.trim().length>SEARCH_MAX_LENGTH)?'Enter 2–100 characters.':undefined}
           // Searches as the person types, and on the keyboard's search key.
           enterKeyHint="search"
+          maxLength={SEARCH_MAX_LENGTH}
           label={searchLabel}
           placeholder={searchLabel==='Search term'?'Search foods by name or brand':'Search ingredients by name or brand'}
           value={query}
@@ -205,8 +216,11 @@ export function FoodPicker({
     </Modal>}
 
     <p role="status" aria-live="polite" className="sr-only">
-      {!searching&&results.length>0?`${results.length} ${results.length===1?'result':'results'} found.`:''}
+      {!searching&&results.length>0?`${results.length} ${results.length===1?'result':'results'} found.`:noMatch&&`${noMatch}. ${NO_MATCH_HINT}`}
     </p>
     {results.length>0&&<FoodSearchResults results={results} energyUnit={energyUnit} usualLine={usualLine} isSaved={isSaved} onChoose={onChoose} onToggleSave={onToggleSave} onAdd={onAdd}/>}
+    {shortcuts}
+    {noMatch&&<EmptyState announce={false} className="food-no-match" title={noMatch} description={NO_MATCH_HINT}
+      action={onAddByHand&&<Button variant="secondary" onClick={()=>onAddByHand(query.trim())}>Add it yourself</Button>}/>}
   </>;
 }

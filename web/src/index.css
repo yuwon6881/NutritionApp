@@ -1229,7 +1229,7 @@ html,body{min-height:100dvh;-webkit-text-size-adjust:100%;overscroll-behavior-x:
 .empty-state-inline{padding:28px 12px}
 .empty-state-compact{flex-direction:row;text-align:left;justify-content:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:14px}
 .empty-state-copy{display:grid;gap:6px;max-width:36ch;min-width:0}
-.empty-state-title{margin:0;font-size:var(--text-lg);font-weight:650;letter-spacing:-.015em;line-height:1.35;color:var(--ink-strong)}
+.empty-state-title{margin:0;font-size:var(--text-lg);font-weight:650;letter-spacing:-.015em;line-height:1.35;color:var(--ink-strong);overflow-wrap:anywhere}
 .empty-state-description{margin:0;font-size:var(--text-md);line-height:1.5;text-wrap:balance;color:var(--muted-foreground)}
 .empty-state-compact .empty-state-title{font-size:var(--text-md)}
 /* The chart to come, faint and fading into the words above it. */
