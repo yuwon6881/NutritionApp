@@ -53,7 +53,7 @@ For short derived date metadata, use `DatePicker hintPlacement="label"` and pres
 
 Keep bundled font subsets as same-origin files in production CSS, including subsets below Vite's asset inlining threshold; the font CSP permits only same-origin resources.
 
-For held food-action and deletion feedback, reuse the themed `UndoToast` (`ToastCard` inside a dialog), wrapping message and 44 px secondary Undo action. Weigh-in deletion requires date/weight confirmation before queuing; verify Cancel, Escape/Back, focus restoration and the 8-second Undo window.
+For held food-action and deletion feedback, reuse the themed `UndoToast` (`DialogToast` inside a dialog), wrapping message and 44 px secondary Undo action. Below 1024 px check that it comes in at the top with a long name at 320 px, moves nothing, and covers no control that is likely pressed next. A form in the page (not in a dialog) that holds unsaved edits sets `data-pwa-dirty`, so an app update does not reload over it. Weigh-in deletion requires date/weight confirmation before queuing; verify Cancel, Escape/Back, focus restoration and the 8-second Undo window.
 
 For each new interaction, define and render the states that apply:
 

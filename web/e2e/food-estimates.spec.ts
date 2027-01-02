@@ -1,3 +1,4 @@
+import { forgetWorkers, offerAppUpdate } from './helpers/appUpdate';
 import { debugScreenshot } from './helpers/screenshots';
 import { waitSettled } from './helpers/boundary-support';
 import { test, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
@@ -147,8 +148,8 @@ test('a label waits for its amount, and a failed scan is opened and discarded', 
   await expect(page.getByRole('dialog').getByLabel('Food name', { exact: true })).toHaveValue('Oat milk');
 });
 
-test('the top bar keeps its height and its words at every width, and stays in view', async ({ page, context }) => {
-  test.setTimeout(120000);
+test('the top bar keeps its height and its words at every width, beside an app update too, and stays in view', async ({ page, context }) => {
+  test.setTimeout(150000);
   const scans = await stubScans(context);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
@@ -193,17 +194,35 @@ test('the top bar keeps its height and its words at every width, and stays in vi
       await debugScreenshot(bar(page), { path: test.info().outputPath(`bar-${colorScheme}-${width}.png`) });
     }
   }
+  // A new version of the app shares the bar: the food keeps its words, and a narrow phone shows the update as its mark.
+  const update = await offerAppUpdate(page);
+  // This browser's scrollbar takes 15 px that a phone's does not, so 335 is the room of a 320 px phone.
+  for (const width of [335, 360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await waitSettled(page);
+    expect((await bar(page).boundingBox())!.height, `bar height beside an update at ${width}`).toBe(heights.get(width === 335 ? 320 : width));
+    expect(await spot(page, 'Review 1 food').locator('span').evaluate(element => element.scrollWidth <= element.clientWidth), `whole words beside an update at ${width}`).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expect(update.getByText('Update', { exact: true })).toBeVisible({ visible: width > 384 });
+    const offered = (await update.boundingBox())!, food = (await spot(page, 'Review 1 food').boundingBox())!;
+    expect(Math.min(offered.width, offered.height), `a target at ${width}`).toBeGreaterThanOrEqual(43.99);
+    expect(food.x + food.width).toBeLessThanOrEqual(offered.x);
+    if (width < 640) expect(offered.x + offered.width).toBeLessThanOrEqual((await bar(page).getByRole('button', { name: 'Ask AI' }).boundingBox())!.x);
+    await debugScreenshot(bar(page), { path: test.info().outputPath(`bar-update-${width}.png`) });
+  }
   // On a phone the bar goes along as the page scrolls, with the line on its lower edge.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => window.scrollTo({ top: 200, behavior: 'instant' }));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   await expect(spot(page, 'Review 1 food')).toBeInViewport({ ratio: 1 });
+  await expect(update).toBeInViewport({ ratio: 1 });
   const edge = (await line(page).boundingBox())!, frame = (await bar(page).boundingBox())!;
   expect(Math.abs(edge.y + edge.height - frame.y - frame.height)).toBeLessThanOrEqual(1);
   expect(edge.width).toBeCloseTo(frame.width, 0);
   await spot(page, 'Review 1 food').click();
   await expect(page.getByRole('heading', { name: 'Batch (1 food)' })).toBeVisible();
   await debugScreenshot(page, { path: test.info().outputPath('batch-390.png') });
+  await forgetWorkers(page);
 });
 
 test('a manual entry saves exactly the amounts it shows while typing and after leaving each field', async ({ page, request }) => {

@@ -1,28 +1,41 @@
 import {expect,test} from '@playwright/test';
+import {forgetWorkers,offerAppUpdate} from './helpers/appUpdate';
+import {waitSettled} from './helpers/boundary-support';
+import {seedMobileUser} from './helpers/seed';
 import {signIn} from './signIn';
 
-test('Reload app navigates after a service-worker update',async({page})=>{
+test('Update reloads into the new version, and the page does not move when it is offered',async({page})=>{
+  // The browser may keep the old version alive for half a minute after the press.
+  test.setTimeout(120000);
   await signIn(page);
-  await page.evaluate(async()=>{
-    await navigator.serviceWorker.ready;
-    if(!navigator.serviceWorker.controller){
-      await new Promise(resolve=>{
-        navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});
-        if(navigator.serviceWorker.controller)resolve();
-      });
-    }
-    await navigator.serviceWorker.register(`/sw.js?update-test=${Date.now()}`,{scope:'/',type:'module'});
-  });
-  const reload=page.getByRole('button',{name:'Reload app',exact:true});
-  await expect(reload).toBeVisible({timeout:30000});
-  await expect(reload).toBeEnabled();
-  await Promise.all([page.waitForEvent('framenavigated',frame=>frame===page.mainFrame()),reload.click()]);
-  await expect(reload).toBeHidden();
+  await waitSettled(page);
+  const headingTop=()=>page.evaluate(()=>Math.round(document.querySelector('[data-page-heading]')!.getBoundingClientRect().top+window.scrollY));
+  const before=await headingTop();
+  const update=await offerAppUpdate(page);
+  await waitSettled(page);
+  expect(await headingTop()).toBe(before);
+  await Promise.all([page.waitForEvent('framenavigated',{predicate:frame=>frame===page.mainFrame(),timeout:60000}),update.click()]);
+  // The page is back under the new version. The app then registers its usual address, which this test offers as an update again.
+  await expect.poll(()=>page.evaluate(()=>navigator.serviceWorker.controller?.scriptURL)).toContain('update-test=');
   await page.waitForLoadState('networkidle');
-  await page.evaluate(async()=>{
-    const registrations=await navigator.serviceWorker.getRegistrations();
-    await Promise.all(registrations.map(r=>r.unregister()));
-  });
+  await forgetWorkers(page);
+});
+
+test('Update never reloads over a plan that is being edited',async({page,request,context})=>{
+  const session=await seedMobileUser(request,'app-update-user',[]);
+  await context.addCookies(session.cookies);
+  await page.goto('/coach');
+  await page.getByRole('button',{name:'Edit plan',exact:true}).click();
+  const height=page.getByLabel('Height (cm)',{exact:true});
+  await height.fill('165');
+  const update=await offerAppUpdate(page);
+  await page.evaluate(()=>{document.documentElement.dataset.samePage='yes';});
+  await update.click();
+  await expect(page.locator('.undo-toast')).toHaveText('Finish or close what you’re editing, then update.');
+  await expect(height).toHaveValue('165');
+  await expect(update).toBeEnabled();
+  expect(await page.evaluate(()=>document.documentElement.dataset.samePage)).toBe('yes');
+  await forgetWorkers(page);
 });
 
 test('navigation reload after a worker update settles preload without console warnings',async({page,context})=>{
@@ -51,8 +64,5 @@ test('navigation reload after a worker update settles preload without console wa
   expect(preloadEnabled).toBe(false);
   expect(preloadWarnings).toEqual([]);
   expect(workerWarnings).toEqual([]);
-  await page.evaluate(async()=>{
-    const registrations=await navigator.serviceWorker.getRegistrations();
-    await Promise.all(registrations.map(r=>r.unregister()));
-  });
+  await forgetWorkers(page);
 });
