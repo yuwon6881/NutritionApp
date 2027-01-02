@@ -26,8 +26,7 @@ export function FoodDetailReview({detail,onBack,onRetry,onManual}:{
     </>:<div className="food-detail-loading" aria-busy="true">
       <p className="food-detail-loading-status" role="status"><LoaderCircle size={18} aria-hidden="true"/>Loading nutrition and serving…</p>
       <div className="live-calorie-card" aria-hidden="true">
-        <div className="live-calorie-header"><SkeletonBlock width={64} height={12}/><SkeletonBlock width={112} height={32}/></div>
-        <SkeletonBlock width="80%" height={12}/>
+        <SkeletonBlock width={96} height={32}/><SkeletonBlock width={148} height={32}/>
       </div>
       <div className="form-grid food-detail-fields" aria-hidden="true">
         {['quantity','unit'].map(name=><div key={name}><SkeletonBlock width={70} height={12}/><SkeletonBlock height={44}/></div>)}

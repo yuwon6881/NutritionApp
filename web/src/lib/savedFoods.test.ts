@@ -48,3 +48,21 @@ describe('saved food identity and late responses',()=>{
     expect(mergeSavedFoods([{...food,revision:6}],[favourite],6)[0].favourite).toBe(false);
   });
 });
+
+describe('finding a saved food in a long library',()=>{
+  const at=(id:string,extra:Partial<Food>):Food=>({...food,id,...extra});
+  const ask=(name:string,source:string,code?:string)=>({name,source,code});
+
+  it('goes by barcode first, then by name and source, and takes the first of two',()=>{
+    const foods=[at('name',{name:'Milk'}),at('code',{name:'Other milk',barcode:'12345678'}),at('again',{name:' milk '})];
+    expect(findSavedFood(foods,ask('Milk','custom','12345678'))?.id).toBe('code');
+    expect(findSavedFood(foods,ask('MILK','custom'))?.id).toBe('name');
+    expect(findSavedFood(foods,ask('Milk','Open Food Facts'))).toBeUndefined();
+  });
+
+  it('skips a deleted food and reads a changed library afresh',()=>{
+    const gone=at('gone',{name:'Milk',deleted:true});
+    expect(findSavedFood([gone],ask('Milk','custom'))).toBeUndefined();
+    expect(findSavedFood([gone,at('new',{name:'Milk'})],ask('Milk','custom'))?.id).toBe('new');
+  });
+});

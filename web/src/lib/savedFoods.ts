@@ -13,11 +13,30 @@ export function favouriteMutation(foods:Food[],candidate:FoodSearchResult):Recor
     servingGrams:100,favourite:true,ingredientsJson:'[]',cookedYieldGrams:null}};
 }
 
+/** The first live food for each barcode and for each name and source, kept with the library it was read from. */
+type SavedFoodIndex={byBarcode:Map<string,Food>;byName:Map<string,Food>};
+const indexes=new WeakMap<readonly Food[],SavedFoodIndex>();
+const nameKey=(food:Pick<Food,'name'|'source'>)=>`${food.source}|${food.name.trim().toLowerCase()}`;
+
+function indexOf(foods:readonly Food[]):SavedFoodIndex{
+  const known=indexes.get(foods);
+  if(known)return known;
+  const index:SavedFoodIndex={byBarcode:new Map(),byName:new Map()};
+  for(const food of foods){
+    if(food.deleted)continue;
+    const barcode=barcodeValue(food.barcode);
+    if(barcode&&!index.byBarcode.has(barcode))index.byBarcode.set(barcode,food);
+    const key=nameKey(food);
+    if(!index.byName.has(key))index.byName.set(key,food);
+  }
+  indexes.set(foods,index);
+  return index;
+}
+
 export function findSavedFood(foods:readonly Food[],candidate:Pick<FoodSearchResult,'name'|'source'|'code'>):Food|undefined{
-  const active=foods.filter(food=>!food.deleted);
+  const {byBarcode,byName}=indexOf(foods);
   const barcode=barcodeValue(candidate.code);
-  return (barcode?active.find(food=>barcodeValue(food.barcode)===barcode):undefined)
-    ??active.find(food=>food.name.trim().toLowerCase()===candidate.name.trim().toLowerCase()&&food.source===candidate.source);
+  return (barcode?byBarcode.get(barcode):undefined)??byName.get(nameKey(candidate));
 }
 
 /** A response started before an acknowledged write cannot replace that newer record. */

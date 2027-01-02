@@ -65,14 +65,32 @@ const normalizeFoodName=(value:string)=>value.toLowerCase().replace(/[^\p{L}\p{N
 
 type NamedFood={name:string;source:string;measure?:Entry['measure']};
 
+const foodKey=(food:NamedFood,name:string)=>`${food.source}|${measureOf(food)}|${name}`;
+
+/** Every logged food's entries, newest first. Kept with the list it was read from, so a long library looks each food up once. */
+const loggedFoods=new WeakMap<readonly Entry[],Map<string,Entry[]>>();
+
+function loggedFoodsOf(entries:readonly Entry[]):Map<string,Entry[]>{
+  const known=loggedFoods.get(entries);
+  if(known)return known;
+  const foods=new Map<string,Entry[]>();
+  for(const entry of entries){
+    if(entry.deleted||isAiEstimateSource(entry.source))continue;
+    const name=normalizeFoodName(entry.name);
+    if(!name)continue;
+    const key=foodKey(entry,name);
+    const same=foods.get(key);
+    if(same)same.push(entry);else foods.set(key,[entry]);
+  }
+  for(const same of foods.values())same.sort((a,b)=>newerFirst(a,b)||(b.revision??0)-(a.revision??0));
+  loggedFoods.set(entries,foods);
+  return foods;
+}
+
 /** Entries of one food from one source, newest first; amounts are comparable only within one measure. */
-function entriesOf(food:NamedFood,entries:readonly Entry[]):Entry[]{
+function entriesOf(food:NamedFood,entries:readonly Entry[]):readonly Entry[]{
   const name=normalizeFoodName(food.name);
-  if(!name)return [];
-  const measure=measureOf(food);
-  return entries
-    .filter(entry=>entry.source===food.source&&!entry.deleted&&!isAiEstimateSource(entry.source)&&normalizeFoodName(entry.name)===name&&measureOf(entry)===measure)
-    .sort((a,b)=>newerFirst(a,b)||(b.revision??0)-(a.revision??0));
+  return name?loggedFoodsOf(entries).get(foodKey(food,name))??[]:[];
 }
 
 /** The servings these entries were logged in, so a size someone added once is still offered after they log by weight. */

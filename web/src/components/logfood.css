@@ -53,128 +53,25 @@
 /* Batch review: the total responds when a food joins or leaves. */
 .food-basket .live-calorie-value{animation:logFoodPop var(--motion-layout) var(--motion-ease) both}
 
-/*
- * Review food step: food name and live calories stay pinned while scrolling.
- * On phones (<640px), the pinned block is at most 72px tall with the food name
- * on one line (with ellipsis) and calories right-aligned on the same row.
- */
-:root {
-  --modal-pad-top: 22px;
+/* Review food step: the whole name heads it and scrolls away; what the amount comes to stays pinned while it is typed. */
+.food-modal .review-food-heading{margin-bottom:2px}
+.review-food-heading h3{overflow-wrap:anywhere}
+.review-food-pinned{
+  position:sticky;
+  top:0;
+  z-index:3;
+  margin:0 calc(-1 * var(--modal-pad-x,24px)) 16px;
+  padding:10px var(--modal-pad-x,24px);
+  border-bottom:1px solid var(--border);
+  background:var(--card);
 }
-@media (max-width: 639px) {
-  :root {
-    --modal-pad-top: 20px;
-  }
-}
-
-.review-food-pinned {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background: var(--card);
-  margin-inline: calc(-1 * var(--modal-pad-x, 24px));
-  padding-inline: var(--modal-pad-x, 24px);
-  padding-block: 10px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
-}
-
-.review-food-pinned .review-food-heading {
-  margin-bottom: 18px;
-}
-
-.review-food-pinned .review-food-heading h3 {
-  overflow-wrap: anywhere;
-}
-
-.review-food-pinned .live-calorie-card {
-  margin-bottom: 0;
-}
-
-@media (max-width: 639px) {
-  .food-modal .modal-body .review-food-pinned,
-  .review-food-pinned {
-    margin-inline: calc(-1 * var(--modal-pad-x, 22px));
-    padding-inline: var(--modal-pad-x, 22px);
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-    max-height: 72px;
-    box-sizing: border-box;
-  }
-
-  .review-food-pinned .review-food-heading {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin-bottom: 0;
-  }
-
-  .review-food-pinned .review-food-heading h3 {
-    margin: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: var(--text-lg);
-    line-height: 1.25;
-  }
-
-  .review-food-pinned .review-food-heading .source {
-    display: block;
-    margin-top: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: var(--text-xs);
-    line-height: 1.2;
-    color: var(--muted-foreground);
-  }
-
-  .review-food-pinned .live-calorie-card {
-    flex: 0 0 auto;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    padding: 0;
-    margin: 0;
-  }
-
-  .review-food-pinned .live-calorie-header {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    margin-bottom: 0;
-  }
-
-  .review-food-pinned .live-calorie-tag {
-    display: none;
-  }
-
-  .review-food-pinned .live-calorie-value {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    line-height: 1;
-  }
-
-  .review-food-pinned .live-calorie-value strong {
-    font-size: var(--text-2xl);
-    line-height: 1;
-    color: var(--primary-ink);
-  }
-
-  .review-food-pinned .live-calorie-value .unit {
-    font-size: var(--text-sm);
-    color: var(--muted-foreground);
-  }
-
-  .review-food-pinned .live-calorie-meta {
-    display: none;
-  }
-}
+/* One line on a phone. Large text or a wide number moves the macros under the calories, and the largest text wraps them too. */
+.review-food-pinned .live-calorie-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0}
+.review-food-pinned .live-calorie-value{flex:none}
+.review-food-pinned .live-calorie-meta{display:flex;flex:0 1 auto;flex-wrap:wrap;gap:4px 12px;margin:0}
+.review-food-pinned .live-calorie-meta>div{min-width:3.6em}
+.review-food-pinned .live-calorie-meta dt{font-size:var(--text-xs);line-height:1.35}
+.review-food-pinned .live-calorie-meta dd{margin:0;color:var(--ink-strong);font-size:var(--text-md);font-weight:600;line-height:1.35;white-space:nowrap}
 
 /* Batch review: the day as it would stand once the batch is logged. Logged food keeps the
    Dashboard ring colour; the batch is a lighter arc after it so the two read apart. */
@@ -197,3 +94,11 @@
 .log-food-skeleton-row{display:flex;align-items:center;gap:14px;min-height:68px;border-top:1px solid var(--border)}
 .log-food-skeleton-row:first-of-type{margin-top:12px;border-top:0}
 .log-food-skeleton-copy{display:grid;flex:1;gap:8px;min-width:0}
+
+/* A barcode being looked up, and a search without a connection: one quiet line under the field. */
+.barcode-looking-up,.food-search-offline{display:flex;align-items:center;gap:8px;margin:14px 0 0;color:var(--muted-foreground);font-size:var(--text-sm)}
+.barcode-looking-up{font-variant-numeric:tabular-nums}
+.barcode-looking-up>svg{animation:spin 900ms linear infinite}
+@media (prefers-reduced-motion:reduce){.barcode-looking-up>svg{animation:none}}
+/* Where the next rows of a long list are added, well before it is reached. */
+.list-end{height:1px}

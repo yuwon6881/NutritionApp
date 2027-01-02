@@ -1,16 +1,16 @@
-import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Camera,Search,ScanBarcode,Star,ListChecks} from 'lucide-react';
 import type {LogFoodProps} from './LogFoodProps';
 import type {Entry,Food} from '../types';
 import {prepareImage} from '../lib/image';
-import {api} from '../lib/api';
+import {lookUpBarcode} from '../lib/barcodeLookup';
 import {barcodeFoodPer100,foodToSearchResult,labelFoodDraft,labelManualEntryDraft,savedBarcodeResult} from '../lib/logFood';
 import {aiFoodLineKey,lineFromPer100,lineKey,type BasketLine} from '../lib/foodBasket';
 import {parsePortions} from '../lib/portions';
 import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
 import {useHeldView,useScanHandover} from './useHeldView';
-import {LogFoodSkeleton} from './LogFoodSkeleton';
+import {LogFoodReady} from './LogFoodReady';
 import {FoodEditor,type FoodDraft} from './FoodEditor';
 import {RecipeEditor} from './RecipeEditor';
 import {useRecipeDraft} from './useRecipeDraft';
@@ -35,19 +35,21 @@ import {useAsyncAction} from './ui/useAsyncAction';
 import {showUndo} from './ui/UndoToast';
 import {ToastCard} from './ui/ToastCard';
 import {UNDO_WINDOW_MS} from '../lib/heldMutations';
+import {useNotice} from './ui/useNotice';
+import {useOnlineStatus} from './ui/useOnlineStatus';
+import type {ListReach} from './ui/useGrowingList';
+import {useFoodSuggestions} from './useFoodSuggestions';
 import {unitsFor} from '../lib/units';
 import {LogFoodSavedFoods,type SavedFilter} from './LogFoodSavedFoods';
 import {LogFoodAiForm} from './LogFoodAiForm';
-import {LogFoodRecents} from './LogFoodRecents';
-import {entryForEditing,lineForSearchResult,lineFromEntry,rankRecentFoods,usualLine} from '../lib/recentFoods';
-import {recentFoodSections} from '../lib/recentFoodSections';
+import {LoggedFoods,LogFoodRecents} from './LogFoodRecents';
+import {entryForEditing,lineForSearchResult,lineFromEntry} from '../lib/recentFoods';
 import {longDate,shortDate,today} from '../lib/format';
 import {hapticTick} from '../lib/haptics';
 import {useFoodScanAnalysis} from './useFoodScanAnalysis';
 import './logfood.css';
 import './food-list.css';
 import {findSavedFood} from '../lib/savedFoods';
-import {withSavedFoods} from '../lib/savedFoodSearch';
 import {SEARCH_MAX_LENGTH} from '../lib/searchWords';
 import {useFoodScanDraft,type PendingBarcode} from './useFoodScanDraft';
 import {useFoodDetail} from './useFoodDetail';
@@ -86,6 +88,7 @@ export function LogFood({
   const [pendingBarcode,setPendingBarcode]=useState<PendingBarcode>();
   const [autoLabelCamera,setAutoLabelCamera]=useState(false);
   const [stepDirty,setStepDirty]=useState(false);
+  const [batchEditing,setBatchEditing]=useState<string>();
   const [tab,setTab]=useState(defaultTab);
   const [query,setQuery]=useState('');
   const [savedFilter,setSavedFilter]=useState<SavedFilter>('all');
@@ -95,7 +98,9 @@ export function LogFood({
   const [saveFood,setSaveFood]=useState<Food|true|false>(false);
   const [labelNote,setLabelNote]=useState('');
   const [arrival,setArrival]=useState<AiArrival|null>(null);
+  // A search, scan or lookup that failed says so in its own panel; a '+' or a star that failed says so over the list.
   const [error,setError]=useState('');
+  const [actionError,setActionError]=useNotice(UNDO_WINDOW_MS);
   const standaloneLabelScan=useRef<string|null>(null);
   const {busy,run:runAction,pending:busyPending,reset:resetAction}=useAsyncAction();
   const [camera,setCamera]=useState(false);
@@ -105,6 +110,8 @@ export function LogFood({
   // Leaving a review returns to the same query, answers, and scroll position.
   const searchCache=useRef(new Map<string,SearchResult[]>());
   const selectionScroll=useRef<number|null>(null);
+  const reach=useRef<ListReach|null>(null);
+  const online=useOnlineStatus();
   const energyUnit=unitsFor(store.state!.settings).energy;
 
   const wasOpen=useRef(false);
@@ -117,6 +124,7 @@ export function LogFood({
       recipe.reset();
       setPendingBarcode(undefined);
       setStepDirty(false);
+      setBatchEditing(undefined);
       setTab(defaultTab);
       setQuery((initialQuery??'').slice(0,SEARCH_MAX_LENGTH));
       setSavedFilter('all');
@@ -137,6 +145,8 @@ export function LogFood({
   const scan=useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore:saved=>{
     setPendingBarcode(saved?.pendingBarcode);
     if(saved){setTab('ai');return;}
+    // "Scan food or label" was the choice, so the camera is the next tap. A text handed over opens as the description it is.
+    if(initialAi&&!initialAiDescription)setMode('photo');
     if(initialAiDescription&&!appliedAiSeed.current){
       appliedAiSeed.current=true;
       setMode('description');
@@ -191,14 +201,14 @@ export function LogFood({
   // Foods arriving while the batch is on screen are already visible there.
   useEffect(()=>{if(step==='batch'&&basket.arrivals.length)basket.clearArrivals();},[step,basket.arrivals.length,basket.clearArrivals]);
   const toggleFavourite=(food:SearchResult)=>{
-    setError('');
-    void store.toggleFoodFavourite(food).catch(error=>setError(error instanceof Error?error.message:'Could not change the favourite.'));
+    setActionError('');
+    void store.toggleFoodFavourite(food).catch(error=>setActionError(error instanceof Error?error.message:'Could not change the favourite.'));
   };
-  const go=(next:FoodStep,keepSearch=false)=>{if(next==='selection'&&!keepSearch){setQuery('');setResults([]);setError('');selectionScroll.current=null;}setStepDirty(false);setStep(next);};
+  const go=(next:FoodStep,keepSearch=false)=>{if(next==='selection'&&!keepSearch){setQuery('');setResults([]);setError('');selectionScroll.current=null;reach.current=null;}setStepDirty(false);setBatchEditing(undefined);setStep(next);};
   const selectTab=(next:'search'|'saved'|'barcode'|'ai')=>{
     if(next!==tab)hapticTick('selection');
-    setSavedFilter('all');
-    setQuery('');setResults([]);setError('');setCamera(false);setTab(next);
+    setSavedFilter('all');reach.current=null;
+    setQuery('');setResults([]);setError('');setActionError('');setCamera(false);setTab(next);
     if(next!=='ai')setPendingBarcode(undefined);
     window.requestAnimationFrame(()=>selectionRef.current?.closest<HTMLElement>('.modal-body')?.scrollTo({top:0,left:0,behavior:'auto'}));
   };
@@ -238,29 +248,36 @@ export function LogFood({
   const recipeDirty=recipe.dirty;
   const newTime=()=>initialTime??mealTime(store.state!.profile?.timeZone);
 
-  const leaveEditor=()=>{standaloneLabelScan.current=null;if(saveFood){setSaveFood(false);setPendingBarcode(undefined);setLabelNote('');}setDraft(undefined);go('selection',selectionScroll.current!=null);};
+  const leaveEditor=()=>{
+    standaloneLabelScan.current=null;
+    // A label read for a barcode goes back to that barcode's own form, which still offers the reading.
+    if(saveFood){setSaveFood(false);setLabelNote('');}
+    const reading=scanDraftRef.current;
+    if(pendingBarcode&&reading?.status==='review')setDescription(reading.description);
+    setDraft(undefined);go('selection',selectionScroll.current!=null);
+  };
+  const leaveBarcodeLabel=()=>{setQuery(pendingBarcode?.code??'');setPendingBarcode(undefined);setTab('barcode');};
+  const leaveBatchEdit=()=>{setStepDirty(false);setBatchEditing(undefined);};
   // Back steps out of an inner step before it closes the sheet. A step with
   // unsaved input falls through to the Modal's own discard confirmation.
   const choosingIngredient=step==='selection'&&selectionPurpose==='recipe';
-  useBackLayer(open&&!editing&&!stepDirty&&!recipeDirty&&(step!=='selection'||choosingIngredient),()=>{
+  const labelForBarcode=step==='selection'&&!!pendingBarcode;
+  const inner=step!=='selection'||choosingIngredient||labelForBarcode;
+  const stepBack=()=>{
     if(step==='detail')leaveDetail();
+    else if(labelForBarcode)leaveBarcodeLabel();
     else if(choosingIngredient)cancelRecipeIngredient();
     else if(step==='recipe')cancelRecipe();
     else if(step==='editor')leaveEditor();
+    else if(step==='batch'&&batchEditing)leaveBatchEdit();
     else go('selection');
-  });
-  const cancel=()=>{
-    if(editing)onClose();
-    else if(step==='detail')leaveDetail();
-    else if(choosingIngredient)cancelRecipeIngredient();
-    else if(step==='recipe')cancelRecipe();
-    else if(step==='editor')leaveEditor();
-    else if(step!=='selection')go('selection');
-    else onClose();
   };
+  useBackLayer(open&&!editing&&!stepDirty&&!recipeDirty&&inner,stepBack);
+  const cancel=()=>{if(editing||!inner)onClose();else stepBack();};
   const discard=async(source:'close'|'cancel')=>{
     if(source==='cancel'&&step==='editor'&&!editing){leaveEditor();return;}
     if(source==='cancel'&&step==='quick'){go('selection');return;}
+    if(source==='cancel'&&step==='batch'){leaveBatchEdit();return;}
     if(source==='cancel'&&choosingIngredient){cancelRecipeIngredient();return;}
     // The batch stays: it is saved work that the Dashboard and Food Log keep offering until it is logged or cleared.
     const held=scanDraftRef.current;
@@ -325,12 +342,7 @@ export function LogFood({
       go('batch');
     }
   };
-  const resolveBarcode=async(code:string,signal?:AbortSignal,skipAvailabilityRetry=false):Promise<SearchResult>=>{
-    const normalized=code.trim();
-    const local=store.state!.foods.find(food=>!food.deleted&&food.barcode?.trim()===normalized);
-    if(local)return foodToSearchResult(local);
-    return api<SearchResult>('/foods/barcode/'+encodeURIComponent(normalized),undefined,'GET',{signal,skipAvailabilityRetry});
-  };
+  const resolveBarcode=(code:string,signal?:AbortSignal,skipAvailabilityRetry=false)=>lookUpBarcode(store.state!.foods,code,signal,skipAvailabilityRetry);
   const openReview=(line:BasketLine)=>{
     if(step==='selection')selectionScroll.current=selectionRef.current?.closest<HTMLElement>('.modal-body')?.scrollTop??0;
     setSaveFood(false);setDraft({...line,time:newTime()});go('editor');
@@ -342,7 +354,8 @@ export function LogFood({
     hapticTick('selection');
     openReview(lineFromEntry(entry,store.state!.entries));
   };
-  const quickBatch=useAddToBatch({basket,active:open&&step==='selection',mealTime:newTime,onError:setError});
+  const quickBatch=useAddToBatch({basket,active:open&&step==='selection',mealTime:newTime,onError:setActionError});
+  const addRecent=(entry:Entry)=>quickBatch.add(lineFromEntry(entry,store.state!.entries));
   const chooseRecipe=(food:SearchResult)=>{
     recipe.pickIngredient(food);
     setStep('recipe');
@@ -368,24 +381,16 @@ export function LogFood({
     go('detail');
     void detailLookup.load(food);
   };
-  const usualFoodLine=useCallback((food:SearchResult)=>usualLine(food,store.state!.entries),[store.state!.entries]);
-  const allSavedFoods=useMemo(()=>open?store.state!.foods.filter(food=>!food.deleted):[],[open,store.state!.foods]);
-  const zone=store.state!.profile?.timeZone;
-  const [nowHours,nowMinutes]=mealTime(zone).split(':').map(Number);
-  const recentEntries=useMemo(()=>open?rankRecentFoods(store.state!.entries,{date:today(zone),minutes:nowHours*60+nowMinutes}):[],
-    [open,store.state!.entries,zone,nowHours,nowMinutes]);
-  const recentSections=useMemo(()=>recentFoodSections(open?store.state!.entries:[],{date:today(zone),minutes:nowHours*60+nowMinutes}),
-    [open,store.state!.entries,zone,nowHours,nowMinutes]);
+  const suggestions=useFoodSuggestions({open,store,search:{active:tab==='search',query,results,includeRecipes:selectionPurpose==='log',unanswered:!online||!!error}});
+  const {savedFoods,recentEntries,recentSections,usualFoodLine,rows:searchRows}=suggestions;
   const barcodeFailed=(code:string)=>{
     setResults([]);setPendingBarcode({code,purpose:selectionPurpose});setCamera(false);
     setMode('label');setDescription('');setPhoto(null);setError('');setAutoLabelCamera(true);setTab(selectionPurpose==='recipe'?'barcode':'ai');
   };
-  // The person's own foods answer a search alongside the catalogue, and still do when it is unreachable.
-  const searchRows=useMemo(()=>tab==='search'?withSavedFoods(results,allSavedFoods,query,selectionPurpose==='log'):results,[tab,results,allSavedFoods,query,selectionPurpose]);
   const chooseSaved=(food:Food)=>chooseForPurpose(foodToSearchResult(food));
 
-  const title=step==='batch'?`Batch (${basket.lines.length} ${basket.lines.length===1?'food':'foods'})`:step==='selection'?(selectionPurpose==='recipe'?'Choose ingredient':initialAi?'Scan food or label':'Log food'):step==='quick'?'Quick add':step==='recipe'?'New recipe':editing?'Edit food':saveFood?'Save custom food':'Review food';
-  const descriptionText=step==='selection'?(date===today(zone)?`Today · ${shortDate(date)}`:longDate(date)):undefined;
+  const title=step==='batch'?`Batch (${basket.lines.length} ${basket.lines.length===1?'food':'foods'})`:step==='selection'?(selectionPurpose==='recipe'?'Choose ingredient':initialAi&&tab==='ai'?'Scan food or label':'Log food'):step==='quick'?'Quick add':step==='recipe'?'New recipe':editing?'Edit food':saveFood?'Save custom food':'Review food';
+  const descriptionText=step==='selection'?(date===today(store.state!.profile?.timeZone)?`Today · ${shortDate(date)}`:longDate(date)):undefined;
   const hasSavedScanReview=scan.hasSavedReview;
   const handEntry=selectionPurpose==='log'&&!editing;
 
@@ -405,11 +410,11 @@ export function LogFood({
       onQueryChange={setQuery}
       filter={savedFilter}
       onFilterChange={setSavedFilter}
-      savedFoods={allSavedFoods}
+      savedFoods={savedFoods}
       recentEntries={recentEntries}
       energyUnit={energyUnit}
       onPickRecent={reviewRecent}
-      onAddRecent={entry=>quickBatch.add(lineFromEntry(entry,store.state!.entries))}
+      onAddRecent={addRecent}
       usualLine={usualFoodLine}
       onAdd={food=>quickBatch.add(lineForSearchResult(foodToSearchResult(food),store.state!.entries))}
       onChoose={chooseSaved}
@@ -418,20 +423,22 @@ export function LogFood({
       onCustomFood={()=>{setSaveFood(true);setDraft({quantity:100,unit:'g'});go('editor');}}
       onNewRecipe={startRecipe}
       onSearchAll={searchAllFoods}
+      reach={reach}
     />}
     {(tab==='search'||tab==='barcode')&&!pendingBarcode&&<FoodPicker
       tab={tab} searchLabel={selectionPurpose==='recipe'?'Search ingredients':'Search term'}
       query={query} setQuery={setQuery} results={searchRows} setResults={setResults}
-      busy={busy} pending={busyPending} error={error} setError={setError} camera={camera} setCamera={setCamera}
+      busy={busy} pending={busyPending} error={error} setError={setError} online={online} camera={camera} setCamera={setCamera}
       onChoose={food=>void chooseSearch(food)}
-      lookup={async(kind,value)=>kind==='barcode'?resolveBarcode(value,undefined,true):api<SearchResult[]>('/foods/search?q='+encodeURIComponent(value))}
+      lookupBarcode={code=>resolveBarcode(code,undefined,true)}
       onBarcodeError={barcodeFailed}
       isSaved={food=>findSavedFood(store.state!.foods,food)?.favourite===true}
-      onToggleSave={toggleFavourite} usualLine={usualFoodLine} onAdd={selectionPurpose==='log'?food=>quickBatch.add(lineForSearchResult(food,store.state!.entries)):undefined} run={run} open={open} step={step} energyUnit={energyUnit} searchCache={searchCache}
+      onToggleSave={toggleFavourite} usualLine={usualFoodLine} onAdd={selectionPurpose==='log'?food=>quickBatch.add(lineForSearchResult(food,store.state!.entries)):undefined} run={run} open={open} step={step} energyUnit={energyUnit} searchCache={searchCache} reach={reach}
+      loggedBefore={suggestions.loggedBefore.length>0&&<LoggedFoods id="search-logged-heading" title="Logged before" entries={suggestions.loggedBefore} energyUnit={energyUnit} onPick={reviewRecent} onAdd={addRecent}/>}
       shortcuts={tab==='search'&&handEntry&&<FoodEntryShortcuts onQuickAdd={()=>go('quick')} onManualEntry={()=>enterByHand()}/>}
       onAddByHand={handEntry?enterByHand:undefined}
     />}
-    {tab==='search'&&selectionPurpose==='log'&&!pendingBarcode&&!query.trim()&&!searchRows.length&&<LogFoodRecents sections={recentSections} minutes={nowHours*60+nowMinutes} energyUnit={energyUnit} onPick={reviewRecent} onAdd={entry=>quickBatch.add(lineFromEntry(entry,store.state!.entries))}/>}
+    {tab==='search'&&selectionPurpose==='log'&&!pendingBarcode&&!query.trim()&&!searchRows.length&&<LogFoodRecents sections={recentSections} minutes={suggestions.minutes} energyUnit={energyUnit} onPick={reviewRecent} onAdd={addRecent}/>}
     {(tab==='ai'||pendingBarcode)&&<LogFoodAiForm
       date={date} busy={busy&&analysis.action==='analyze'} preparingPhoto={busy&&analysis.action==='prepare'} pending={busyPending} pendingBarcode={pendingBarcode} mode={mode}
       onModeChange={value=>{setError('');setMode(value);setPhoto(null);}}
@@ -443,15 +450,14 @@ export function LogFood({
       onSubmit={()=>void run(analysis.analyze)}
       onStartAnother={pendingBarcode?undefined:()=>void analysis.startAnother().then(()=>setError('')).catch(ex=>setError((ex as Error).message))}
       autoCapture={autoLabelCamera} onAutoCaptureDone={()=>setAutoLabelCamera(false)}
-      onBackToBarcode={()=>{setPendingBarcode(undefined);setTab('barcode');}}
+      onBackToBarcode={leaveBarcodeLabel}
     />}
-    {!(tab==='ai'||pendingBarcode)&&error&&<CardFeedback title={tab==='barcode'?'Barcode lookup failed':'Food lookup failed'} message={error}/>}
     </MotionPanel>
-    {quickBatch.added&&<ToastCard className="batch-added" message={`Added ${quickBatch.added.name}`} onUndo={()=>void quickBatch.undo()} onDismiss={quickBatch.dismiss}/>}
+    {actionError?<ToastCard className="batch-added" message={actionError} onDismiss={()=>setActionError('')}/>:quickBatch.added&&<ToastCard className="batch-added" message={`Added ${quickBatch.added.name}`} onUndo={()=>void quickBatch.undo()} onDismiss={quickBatch.dismiss}/>}
   </div>;
 
   const child=step==='batch'
-    ?<FoodBasket arrival={arrival&&arrival.mode!=='label'?arrival:null} basket={basket} store={store} date={date} onBack={()=>{selectTab('search');go('selection');}} onSaved={onSaved} initialTime={basket.time} onTimeChange={basket.setTime} onScanAnother={tab==='barcode'?()=>{selectTab('barcode');go('selection');setCamera(true);}:undefined}/>
+    ?<FoodBasket editingKey={batchEditing} onEditingChange={setBatchEditing} onDirtyChange={setStepDirty} arrival={arrival&&arrival.mode!=='label'?arrival:null} basket={basket} store={store} date={date} onBack={()=>{selectTab('search');go('selection');}} onSaved={onSaved} initialTime={basket.time} onTimeChange={basket.setTime} onScanAnother={tab==='barcode'?()=>{selectTab('barcode');go('selection');setCamera(true);}:undefined}/>
     :step==='detail'&&detailLookup.detail?<FoodDetailReview detail={detailLookup.detail} onBack={leaveDetail} onRetry={()=>void detailLookup.load(detailLookup.detail!.food)} onManual={selectionPurpose==='log'?()=>{
       const food=detailLookup.detail!.food;
       detailLookup.cancel();setSaveFood(false);setDraft({name:food.name,quantity:100,unit:'g',time:newTime()});go('editor');
@@ -481,14 +487,9 @@ export function LogFood({
   useEffect(()=>{previousStep.current=step;},[step]);
   const animatedChild=<MotionPanel motionKey={step==='detail'?'editor':step} direction={stepDirection} axis="fade">{shownChild}</MotionPanel>;
 
-  const historyUnavailable=history.error
-    ?<div className="dialog-step"><CardFeedback tone="warning" title="Diary date unavailable" message="This date is not on this device yet. Connect to load its history." action={{label:'Retry',onClick:history.retry}}/></div>
-    :<LogFoodSkeleton label="Opening this diary date…"/>;
-  const readyContent=!basket.ready?<LogFoodSkeleton label="Restoring your unfinished food batch…"/>:basket.storageError?<div className="dialog-step"><CardFeedback title="Could not save batch on this device" message={basket.storageError} action={{label:'Retry saving this batch',onClick:()=>void basket.retrySave().catch(()=>{})}}/>{animatedChild}</div>:animatedChild;
-  const resolvedContent=history.state?readyContent:historyUnavailable;
   const batchAction=step==='selection'&&!handingOver&&basket.lines.length>0?<Button className="batch-header-button" variant="secondary" aria-label={`View batch, ${basket.lines.length} ${basket.lines.length===1?'food':'foods'}`} onClick={()=>go('batch')}><ListChecks size={16} aria-hidden="true"/><span>Batch</span><span className="batch-header-separator" aria-hidden="true">·</span><span className="batch-header-count">{basket.lines.length}</span></Button>:undefined;
   // Closing resets the draft beneath the dialog; what was on screen leaves with it.
-  const shown=useHeldView({title,description:descriptionText,actions:batchAction,content:resolvedContent},!open);
+  const shown=useHeldView({title,description:descriptionText,actions:batchAction,content:<LogFoodReady history={history} basket={basket}>{animatedChild}</LogFoodReady>},!open);
   return <>
     <Modal open={open} onClose={onClose} onCancel={cancel} onDiscard={discard} restoreFocus={restoreFocus} title={shown.title} description={shown.description} headerActions={shown.actions} dirty={stepDirty||recipeDirty} width="lg" className="food-modal">{shown.content}</Modal>
   </>;

@@ -2,7 +2,7 @@ import {resetGoogleHealthState} from './lib/googleHealth';
 import {hasConnectIntent} from './lib/googleHealthConnectIntent';
 import {settingsSectionOnArrival,type SettingsSectionId} from './lib/settingsSections';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Utensils,LayoutDashboard,BookOpen,Plus,Scale,Camera,Zap,Compass,Settings as SettingsIcon,Sparkles,LogOut} from 'lucide-react';
+import {Utensils,LayoutDashboard,BookOpen,Plus,Scale,Camera,ScanBarcode,Zap,Compass,Settings as SettingsIcon,Sparkles,LogOut} from 'lucide-react';
 import type {AiUiAction} from './lib/api/ai';
 import {api,ApiError,clearApiCooldowns,setApiAccount} from './lib/api';
 import {getLocalDatabaseFailure} from './lib/local';
@@ -300,7 +300,8 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   const addOptions:ActionSheetOption[]=[
     {id:'food',label:'Log food',icon:<Utensils size={20}/>,onClick:()=>openFood(selectedEntryDate,undefined,'search',addReturnFocus)},
     {id:'weight',label:'Log weight',icon:<Scale size={20}/>,onClick:()=>openWeight(selectedEntryDate,undefined,addReturnFocus)},
-    {id:'scan',label:'Scan food or label',icon:<Camera size={20}/>,onClick:()=>openFood(selectedEntryDate,undefined,'barcode',addReturnFocus)},
+    {id:'scan',label:'Scan food or label',icon:<Camera size={20}/>,onClick:()=>openFood(selectedEntryDate,undefined,'ai',addReturnFocus)},
+    {id:'barcode',label:'Scan barcode',icon:<ScanBarcode size={20}/>,onClick:()=>openFood(selectedEntryDate,undefined,'barcode',addReturnFocus)},
     {id:'quick',label:'Quick add',icon:<Zap size={20}/>,onClick:()=>openFood(selectedEntryDate,undefined,'search',addReturnFocus,undefined,undefined,'quick')},
   ];
   // Back to the Dashboard by unwinding the entry the page pushed, so the Dashboard keeps its scroll.

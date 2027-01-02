@@ -11,7 +11,7 @@ import {PortionDefinitions,type PortionDefinitionDraft} from './PortionDefinitio
 import {FoodAmountFields} from './FoodAmountFields';
 import {amountNotice,chooseUnitOption,describeOwnServing,enteredForServing,servingChoices,startAmount,unitChoiceOf,unitOptionsOf,withBasis,withNutrient} from '../lib/foodAmount';
 import {measureOf,parsePortions,serializePortions,MAX_PORTION_LABEL} from '../lib/portions';
-import {energyLabel,energyValue,inputAmount,inputEnergy,parseEnergy} from '../lib/units';
+import {displayEnergy,energyLabel,energyValue,inputAmount,inputEnergy,parseEnergy} from '../lib/units';
 import {number} from '../lib/format';
 import {amountText,type TypedAmount} from '../lib/typedAmounts';
 import {useAsyncAction} from './ui/useAsyncAction';
@@ -61,6 +61,7 @@ export function FoodEditor({
   initial,
   onSave,
   onClose,
+  asksBeforeBack=false,
   banner,
   title='Review your food',
   onDirtyChange,
@@ -71,6 +72,8 @@ export function FoodEditor({
   onSave:(draft:FoodDraft)=>Promise<void>;
   /** Leaves for the step this came from; an entry opened on its own closes with its dialog instead. */
   onClose?:()=>void;
+  /** The header's arrow asks before changed values are dropped, as the device's Back does. */
+  asksBeforeBack?:boolean;
   /** Heads the form when the values were read for the person, e.g. from a label photo. */
   banner?:ReactNode;
   title?:string;
@@ -128,29 +131,25 @@ export function FoodEditor({
 
   return <div className="dialog-step editor">
     <Form onSubmit={save}>
-      {onClose&&<ModalBack onClick={onClose}/>}
+      {onClose&&<ModalBack guarded={asksBeforeBack} onClick={onClose}/>}
       {banner}
       {isProviderFood ? (
         <>
-          <div className="review-food-pinned">
-            <div className="review-food-heading">
-              <h3>{draft.name}</h3>
-              {!isFatSecretSource(draft.source)&&<small className="source">{draft.source}</small>}
-            </div>
-
-          <div className="live-calorie-card">
-            <div className="live-calorie-header">
-              <span className="live-calorie-tag">Calories</span>
-              <div className="live-calorie-value">
-                <strong>{inputEnergy(draft.calories, energyUnit, 0)}</strong> <span className="unit">{energyLabel(energyUnit)}</span>
-              </div>
-            </div>
-            <div className="live-calorie-meta">
-              <span className="live-macros">
-                Protein {number(draft.protein, 1)} g · Carbs {number(draft.carbs, 1)} g · Fat {number(draft.fat, 1)} g
-              </span>
-            </div>
+          <div className="review-food-heading">
+            <h3>{draft.name}</h3>
+            {!isFatSecretSource(draft.source)&&<small className="source">{draft.source}</small>}
           </div>
+          {/* What the amount below comes to stays in sight while it is typed. */}
+          <div className="review-food-pinned">
+            <div className="live-calorie-card">
+              <div className="live-calorie-value">
+                <strong>{displayEnergy(draft.calories,energyUnit)}</strong> <span className="unit">{energyLabel(energyUnit)}</span>
+              </div>
+              <dl className="live-calorie-meta">
+                {([['Protein',draft.protein],['Carbs',draft.carbs],['Fat',draft.fat]] as const).map(([label,grams])=>
+                  <div key={label}><dt>{label}</dt><dd>{grams==null?'—':`${number(grams,1)} g`}</dd></div>)}
+              </dl>
+            </div>
           </div>
 
           <div className="form-grid">
