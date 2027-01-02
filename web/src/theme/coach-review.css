@@ -22,9 +22,6 @@
 .summary-metric-label { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; }
 .summary-metric-val { color: var(--ink-strong); font-size: var(--text-xl); font-weight: var(--bold-lead); letter-spacing: -.02em; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .summary-metric-sub { color: var(--muted-foreground); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-/* A first plan's two recommended answers carry on under the figures as lines to change. */
-.macro-review-summary .plan-rows { margin: -24px 0 -8px; }
-.macro-review-summary .plan-row dd { font-size: var(--text-md); text-align: end; }
 @container (max-width: 515px) {
   .summary-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .summary-metric-tile { padding: 14px 8px 14px 16px; }

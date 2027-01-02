@@ -9,7 +9,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.RemoteViews;
 import android.widget.TextView;
-import java.util.TimeZone;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -75,21 +74,6 @@ public class NutritionWidgetStoreTest {
     }
 
     @Test
-    public void writesADiaryDateInWords() {
-        TimeZone device = TimeZone.getDefault();
-        try {
-            for (String zone : new String[] {"Pacific/Kiritimati", "Pacific/Niue"}) {
-                TimeZone.setDefault(TimeZone.getTimeZone(zone));
-                assertEquals("Jan 1", NutritionWidgetStore.readableDate("2027-01-01", "2027-01-02"));
-                assertEquals("Dec 31, 2026", NutritionWidgetStore.readableDate("2026-12-31", "2027-01-01"));
-            }
-        } finally {
-            TimeZone.setDefault(device);
-        }
-        assertEquals("not a date", NutritionWidgetStore.readableDate("not a date", "2027-01-01"));
-    }
-
-    @Test
     public void handlesCorruptedPreferencesGracefully() {
         context.getSharedPreferences("nutrition-widget", Context.MODE_PRIVATE)
             .edit().putString("summary", "{broken json").commit();
@@ -108,7 +92,7 @@ public class NutritionWidgetStoreTest {
         NutritionWidgetStore.save(context, "user-1", "2026-11-26", "1,800 kcal", "of 2,000 kcal", "P 120g", "");
         RemoteViews stale = NutritionWidgetProvider.buildRemoteViews(context, "2026-11-27");
         View staleView = stale.apply(context, parent);
-        assertEquals("Last synced Nov 26 \u00B7 Tap to update", ((TextView) staleView.findViewById(R.id.widget_subtext)).getText().toString());
+        assertTrue(((TextView) staleView.findViewById(R.id.widget_subtext)).getText().toString().contains("2026-11-26"));
         assertEquals(View.GONE, staleView.findViewById(R.id.widget_macros).getVisibility());
 
         NutritionWidgetStore.save(context, "user-1", "2026-11-27", "1,250 kcal", "of 2,000 kcal · 750 kcal left", "P 95g · C 120g · F 35g", "");

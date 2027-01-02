@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import type {ProfileDraft} from '../types';
-import {coachOpensAt,isBesideSetup,isMaintenanceConfirmed,planSteps,stepIn} from './coachPlace';
+import {coachOpensAt,isMaintenanceConfirmed,planSteps,stepIn} from './coachPlace';
 
 const plan=(change:Partial<ProfileDraft>)=>({goal:'lose',macroPreset:null,proteinPercent:null,carbsPercent:null,fatPercent:null,...change}) as ProfileDraft;
 
@@ -14,14 +14,6 @@ it('lists only the steps a plan has',()=>{
   expect(ids('lose',false)).toBe('body activity goal goal-details pace macros distribution review');
   expect(ids('maintain',false)).toBe('body activity goal goal-details macros distribution review');
   expect(ids('',true)).toBe('body activity goal goal-details pace macros macro-adjustments distribution review');
-});
-
-it('leaves the two steps with recommended values out of a first plan',()=>{
-  const ids=(...plan:Parameters<typeof planSteps>)=>planSteps(...plan).map(step=>step.id).join(' ');
-  expect(ids('lose',false,true)).toBe('body activity goal goal-details pace review');
-  expect(ids('gain',true,true)).toBe('body activity goal goal-details pace review');
-  expect(ids('maintain',false,true)).toBe('body activity goal goal-details review');
-  expect(planSteps('lose',true).filter(step=>isBesideSetup(step.id)).map(step=>step.label)).toEqual(['Macros','Adjust','Distribution']);
 });
 
 it('falls back from a step the plan does not have',()=>{

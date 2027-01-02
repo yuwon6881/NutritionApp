@@ -2,7 +2,6 @@ package com.nutritionapp.mobile;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Arrays;
@@ -53,25 +52,6 @@ final class NutritionWidgetStore {
         SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         if (isKnownTimeZone(timeZoneId)) format.setTimeZone(TimeZone.getTimeZone(timeZoneId));
         return format.format(Calendar.getInstance().getTime());
-    }
-
-    /**
-     * A diary date in words, as the app writes one: "Jan 1", with its year only where that is not this one. It is a
-     * calendar date, so it is read and written in the same zone and never shifts by a day.
-     */
-    static String readableDate(String date, String todayIso) {
-        TimeZone utc = TimeZone.getTimeZone("UTC");
-        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-        iso.setTimeZone(utc);
-        iso.setLenient(false);
-        try {
-            boolean thisYear = date.regionMatches(0, todayIso, 0, 4);
-            SimpleDateFormat words = new SimpleDateFormat(thisYear ? "MMM d" : "MMM d, yyyy", Locale.ENGLISH);
-            words.setTimeZone(utc);
-            return words.format(iso.parse(date));
-        } catch (ParseException failure) {
-            return date;
-        }
     }
 
     static String todayIso(Context context) {

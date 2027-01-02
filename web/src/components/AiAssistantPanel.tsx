@@ -40,13 +40,11 @@ export function AiAssistantPanel({ headerTarget, isOpen, onClose, onActions, inv
         <SquarePen size={16} aria-hidden="true" /><span>{chat.isResetting ? 'Resetting…' : 'New chat'}</span>
       </Button>,headerTarget)}
       <div className="ai-chat">
-        <AiLog messages={chat.messages} pendingReply={chat.pendingReply} actionBatches={chat.pendingActionBatches} loading={chat.isHydrating}>
+        <AiLog messages={chat.messages} pendingReply={chat.pendingReply} actionBatches={chat.pendingActionBatches}>
           {chat.isHydrating && <SkeletonRegion label="Loading conversation…"><SkeletonChat /></SkeletonRegion>}
           {isEmpty && <AiEmptyState disabled={disabled || Boolean(chat.error)} onPick={prompt => void chat.sendMessage(prompt)} />}
           {chat.messages.map((message, index) => <div key={index} className={`ai-chat-message ${message.role}`}>
             {message.role === 'assistant' && <AiAvatar />}
-            {/* Side and colour tell who is speaking; these words do for anyone who cannot see them. */}
-            <span className="sr-only">{message.role === 'assistant' ? 'Answer' : 'You asked'}</span>
             <div className="ai-chat-bubble"><AiMessageContent content={message.content} role={message.role} /></div>
           </div>)}
           {chat.pendingReply && <AiPendingReply reply={chat.pendingReply} />}

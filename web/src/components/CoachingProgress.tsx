@@ -98,10 +98,5 @@ export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:Nutri
         })}
       </BarChartFrame>
     </div>
-    <ul className="chart-legend is-spare" aria-label="Coaching chart key">
-      <li><span className="legend-line swatch-coaching-maintenance" aria-hidden="true"/>Maintenance</li>
-      <li><span className="legend-line swatch-coaching-target" aria-hidden="true"/>Target</li>
-      {hasGoal&&<li><span className="legend-line swatch-coaching-goal" aria-hidden="true"/>Suggested</li>}
-    </ul>
   </section>;
 }

@@ -45,13 +45,10 @@ function formatActionDetail(action: AiUiAction, units?: { energy: EnergyUnit; we
   return parts.join(' · ');
 }
 
-/** What the screens a batch would open are called. */
-export const suggestedScreens = (batch: AiActionBatch) => batch.actions.map(action => actionLabels[action.type]).join(', ');
-
 export function AiActionReview({ batch, disabled, onResolve, units }: Props) {
   return <section className="ai-chat-review" aria-label="Suggested screen">
     <span className="ai-chat-review-tag">Suggested screen</span>
-    <p className="ai-chat-review-title">{suggestedScreens(batch)}</p>
+    <p className="ai-chat-review-title">{batch.actions.map(action => actionLabels[action.type]).join(', ')}</p>
     {batch.actions.map((action, index) => {
       const detail = formatActionDetail(action, units);
       return detail ? <p className="ai-chat-action-detail" key={index}>{detail}</p> : null;

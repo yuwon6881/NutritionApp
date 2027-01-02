@@ -220,7 +220,7 @@ test.describe('quality of life workflows', () => {
     const shareDialog = page.getByRole('dialog', { name: 'Attach shared photo' });
     await expect(shareDialog).toBeVisible({ timeout: 30000 });
     await shareDialog.getByRole('button', { name: 'Attach photo', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Photo or label' })).toBeVisible({ timeout: 30000 });
+    await expect(page.getByRole('dialog', { name: 'Scan food or label' })).toBeVisible({ timeout: 30000 });
   });
 
   test('pwa share target stores an own-origin share but turns away another site\'s form', async ({ page, request, context, baseURL }) => {

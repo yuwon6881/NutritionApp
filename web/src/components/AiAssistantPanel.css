@@ -341,7 +341,7 @@
   align-items: flex-end;
   gap: 8px;
   padding: 6px 6px 6px 20px;
-  border: 1px solid var(--control-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius, 24px);
   background: var(--muted);
   transition: border-color var(--motion-control) ease, box-shadow var(--motion-control) ease;
@@ -349,6 +349,7 @@
 
 :root[data-theme=dark] .ai-chat-composer-box {
   background: var(--raised);
+  border-color: var(--border);
 }
 
 /* One focus outline: the box's own border, thickened in place, so no second ring sits beside it. */
@@ -382,8 +383,7 @@
   background: transparent;
   box-shadow: none;
   line-height: 1.5;
-  /* Below 16 px an iPhone zooms the page in to the field. */
-  font-size: var(--text-body);
+  font-size: var(--text-base);
   outline: none;
   resize: none;
   overflow-x: hidden;

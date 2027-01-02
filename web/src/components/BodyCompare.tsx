@@ -31,7 +31,7 @@ export interface BodyCompareProps{
 
 function CompareHeading({backLabel,onBack,children}:{backLabel:string;onBack:()=>void;children?:ReactNode}){
   return <header className="page-heading photo-view-heading body-compare-heading">
-    <PageTitle back={backLabel} onBack={onBack}><h1 data-page-heading tabIndex={-1}>Compare</h1></PageTitle>
+    <PageTitle back={backLabel} onBack={onBack}><h2>Compare</h2></PageTitle>
     {children&&<div className="body-compare-header-actions">{children}</div>}
   </header>;
 }

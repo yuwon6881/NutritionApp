@@ -115,7 +115,7 @@ test('Ask AI keeps action review until requested and preserves chat when reset f
   await expect(dialog.getByText('Your saved answer.')).toBeVisible();
   await dialog.getByLabel('Message', { exact: true }).fill('Open my history');
   await dialog.getByRole('button', { name: 'Send message', exact: true }).click();
-  await expect(dialog.getByRole('log').getByText('Open the existing screen to review.')).toBeVisible();
+  await expect(dialog.getByText('Open the existing screen to review.')).toBeVisible();
   await expect(dialog.getByText('Provisional text')).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Open', exact: true })).toBeVisible();
   expect(resolutions).toBe(0);
@@ -177,12 +177,12 @@ test('Ask AI restores a saved reply after an interrupted stream and retries a st
   }
   await expect(composer).toBeEnabled();
   await expect(composer).toHaveValue('');
-  await expect(dialog.getByRole('log').getByText('This answer was saved.', { exact: true })).toHaveCount(1);
+  await expect(dialog.getByText('This answer was saved.', { exact: true })).toHaveCount(1);
   await expect(dialog.getByRole('alert')).toHaveCount(0);
   await composer.fill('Show another answer');
   await send.click();
   await dialog.getByRole('button', { name: 'Retry message' }).click();
-  await expect(dialog.getByRole('log').getByText('Here is the follow-up.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Here is the follow-up.', { exact: true })).toBeVisible();
   await expect(dialog.getByText('Show another answer', { exact: true })).toHaveCount(1);
   await expect(composer).toHaveValue('');
   expect(attempts.map(attempt => attempt.conversationVersion)).toEqual([1, 2, 3]);

@@ -1,13 +1,177 @@
 import {FieldFrame} from './Form';
-import {useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent} from 'react';
+import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {Calendar, ChevronLeft, ChevronRight} from 'lucide-react';
-import {CalendarDropdown} from './CalendarDropdown';
+import {Calendar, Check, ChevronDown, ChevronLeft, ChevronRight} from 'lucide-react';
 import {useDismissablePopover} from './useDismissablePopover';
 import {useViewportAlign} from './useViewportAlign';
-import {dayForKey} from '../../lib/calendarKeys';
 import {readableDate} from '../../lib/format';
+import {revealInList} from '../../lib/revealInList';
 import {useProfileClock} from './ProfileClock';
+
+interface CalendarDropdownProps {
+  label: string;
+  value: number;
+  options: {value: number; label: string}[];
+  onChange: (value: number) => void;
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  id?: string;
+  name?: string;
+  className?: string;
+  selectClassName?: string;
+  menuClassName?: string;
+}
+
+function CalendarDropdown({
+  label,
+  value,
+  options,
+  onChange,
+  isOpen,
+  onToggle,
+  onClose,
+  id: idProp,
+  name: nameProp,
+  className = '',
+  selectClassName = '',
+  menuClassName = '',
+}: CalendarDropdownProps) {
+  const generatedId = useId();
+  const id = idProp ?? generatedId;
+  const name = nameProp ?? id;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [focusedIndex, setFocusedIndex] = useState(-1);
+
+  const selectedIndex = options.findIndex(o => o.value === value);
+  const selectedOption = options[selectedIndex];
+
+  useEffect(() => {
+    if (isOpen) {
+      setFocusedIndex(selectedIndex >= 0 ? selectedIndex : 0);
+      requestAnimationFrame(() => {
+        if (listRef.current) {
+          const selectedEl = listRef.current.querySelector('[aria-selected="true"]') as HTMLElement | null;
+          if (selectedEl) revealInList(listRef.current, selectedEl, 'center');
+        }
+      });
+    }
+  }, [isOpen, selectedIndex]);
+
+  useDismissablePopover(isOpen, [containerRef], onClose);
+
+  useEffect(() => {
+    if (isOpen && focusedIndex >= 0 && listRef.current) {
+      const el = listRef.current.children[focusedIndex] as HTMLElement | undefined;
+      if (el) revealInList(listRef.current, el);
+    }
+  }, [isOpen, focusedIndex]);
+
+  const handleSelect = (val: number) => {
+    onChange(val);
+    onClose();
+    triggerRef.current?.focus({preventScroll: true});
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!isOpen) {
+      if (e.key === 'ArrowDown' || e.key === 'Down' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        onToggle();
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowDown' || e.key === 'Down') {
+      e.preventDefault();
+      e.stopPropagation();
+      setFocusedIndex(prev => Math.min(options.length - 1, prev + 1));
+    } else if (e.key === 'ArrowUp' || e.key === 'Up') {
+      e.preventDefault();
+      e.stopPropagation();
+      setFocusedIndex(prev => Math.max(0, prev - 1));
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (focusedIndex >= 0 && focusedIndex < options.length) {
+        handleSelect(options[focusedIndex].value);
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+      triggerRef.current?.focus({preventScroll: true});
+    } else if (e.key === 'Tab') {
+      onClose();
+    }
+  };
+
+  return (
+    <div className={`calendar-dropdown-wrapper ${className}`.trim()} ref={containerRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`calendar-dropdown-trigger ${isOpen ? 'open' : ''}`}
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        onClick={onToggle}
+        onKeyDown={handleKeyDown}
+      >
+        <span className="calendar-dropdown-text">{selectedOption?.label ?? value}</span>
+        <ChevronDown size={14} className={`calendar-dropdown-chevron ${isOpen ? 'rotated' : ''}`} />
+      </button>
+
+      <select
+        id={id}
+        name={name}
+        className={`accessible-native-select ${selectClassName}`.trim()}
+        aria-label={label}
+        value={value}
+        onChange={e => onChange(Number(e.target.value))}
+        tabIndex={-1}
+      >
+        {options.map(opt => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+
+      {isOpen && (
+        <ul
+          ref={listRef}
+          className={`calendar-dropdown-menu ${menuClassName}`.trim()}
+          role="listbox"
+          aria-label={label}
+          tabIndex={-1}
+          onKeyDown={handleKeyDown}
+        >
+          {options.map((opt, idx) => {
+            const isSelected = opt.value === value;
+            const isFocused = idx === focusedIndex;
+            return (
+              <li
+                key={opt.value}
+                role="option"
+                aria-selected={isSelected}
+                className={`calendar-dropdown-option ${isSelected ? 'selected' : ''} ${isFocused ? 'focused' : ''}`}
+                onClick={() => handleSelect(opt.value)}
+                onMouseEnter={() => setFocusedIndex(idx)}
+              >
+                <span className="calendar-dropdown-label">{opt.label}</span>
+                {isSelected && <Check size={13} className="calendar-dropdown-check" />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export interface DatePickerProps {
   label: string;
@@ -182,45 +346,6 @@ export function DatePicker({
 
   const todayIso = clock.today();
 
-  // One day takes part in the Tab order: the one the arrow keys reached, else the chosen one, today, or the first to choose.
-  const [keyed, setKeyed] = useState<{iso: string} | null>(null);
-  const inView = (iso: string) => iso.startsWith(toIso(new Date(viewYear, viewMonth, 1)).slice(0, 8)) && (!min || iso >= min) && (!max || iso <= max);
-  const monthStart = toIso(new Date(viewYear, viewMonth, 1));
-  const tabDay = [keyed?.iso, value, todayIso, min && min > monthStart ? min : monthStart].find(iso => iso && inView(iso));
-  const placed = popoverPosition !== null;
-  const focusDay = () => {
-    const calendar = popoverRef.current;
-    (calendar?.querySelector<HTMLElement>('.calendar-day-btn[tabindex="0"]') ?? calendar?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus({preventScroll: true});
-  };
-  // The calendar takes the focus once it is placed, as any dialog does; until then it is hidden and cannot.
-  useEffect(() => { if (isOpen && placed) focusDay(); }, [isOpen, placed]);
-  useEffect(() => { if (!isOpen) setKeyed(null); }, [isOpen]);
-  // A day reached by key takes the focus once its month is drawn.
-  useEffect(() => { if (keyed) focusDay(); }, [keyed]);
-
-  const handleCalendarKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Tab') {
-      // Tab goes round inside the calendar and never closes it.
-      event.stopPropagation();
-      const stops = [...popoverRef.current!.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"])')];
-      const edge = event.shiftKey ? stops[0] : stops.at(-1);
-      if (document.activeElement !== edge) return;
-      event.preventDefault();
-      (event.shiftKey ? stops.at(-1) : stops[0])?.focus({preventScroll: true});
-      return;
-    }
-    const from = (event.target as HTMLElement).closest<HTMLElement>('.calendar-day-btn')?.dataset.day;
-    const next = from && dayForKey(from, event.key, event.shiftKey, min, max);
-    if (!next) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (next === from) return;
-    const day = parseIso(next);
-    setKeyed({iso: next});
-    setViewYear(day.getFullYear());
-    setViewMonth(day.getMonth());
-  };
-
   // Build grid of 42 cells (6 weeks)
   const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
   const cells: {day: number; currentMonth: boolean; iso: string}[] = [];
@@ -259,7 +384,7 @@ export function DatePicker({
   }
 
   return (
-    <FieldFrame label={label} missing={missing} validate={validate} className={`field date-picker-field ${className}`.trim()} ref={containerRef} onKeyDown={event=>{if(isOpen&&event.key==='Tab'){if(event.shiftKey)closeCalendar();else{event.preventDefault();focusDay();}return;}if(!activeDropdown&&isOpen&&event.key==='Escape'){event.preventDefault();event.stopPropagation();closeCalendar();}}}>
+    <FieldFrame label={label} missing={missing} validate={validate} className={`field date-picker-field ${className}`.trim()} ref={containerRef} onKeyDown={event=>{if(isOpen&&event.key==='Tab'){closeCalendar();return;}if(!activeDropdown&&isOpen&&event.key==='Escape'){event.preventDefault();event.stopPropagation();closeCalendar();}}}>
       <label htmlFor={id} className="date-picker-label" onClick={e => { e.preventDefault(); triggerRef.current?.focus(); setIsOpen(o => !o); }}>
         <span>{label}</span>
         {hint && hintPlacement === 'label' && <small id={`${id}-hint`}>{hint}</small>}
@@ -300,7 +425,7 @@ export function DatePicker({
         />
 
         {isOpen&&createPortal(
-          <div ref={popoverRef} className="custom-calendar-popover" role="dialog" aria-label={label} onKeyDown={handleCalendarKey}
+          <div ref={popoverRef} className="custom-calendar-popover" role="dialog" aria-label={label}
             style={{left:popoverPosition?.left??0,top:popoverPosition?.top??0,visibility:popoverPosition?'visible':'hidden'}}>
             <div className="calendar-header">
               <div className="calendar-nav-group">
@@ -362,8 +487,6 @@ export function DatePicker({
                     key={idx}
                     type="button"
                     disabled={isDisabled}
-                    data-day={cell.iso}
-                    tabIndex={cell.iso === tabDay ? 0 : -1}
                     aria-label={fullDateLabel(cell.iso)}
                     aria-pressed={isSelected}
                     aria-current={isToday ? 'date' : undefined}

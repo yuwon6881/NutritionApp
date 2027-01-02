@@ -10,7 +10,7 @@ async function verifyReviewLayout(page:Page, schedule:string) {
     await page.setViewportSize({width,height:900});
       await page.evaluate(value=>{document.documentElement.dataset.theme=value;},theme);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
-      const create=page.getByRole('button',{name:'Save profile',exact:true});
+      const create=page.getByRole('button',{name:'Create estimate',exact:true});
       await expect(create).toBeEnabled();
       // The step slides in, and boxes measured one after another would each catch it at a different place.
       await waitSettled(page);
@@ -191,17 +191,11 @@ test.describe('Coach unit selection', () => {
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await debugScreenshot(page,{path: 'artifacts/coach-step3-goal-dark.png', fullPage: false});
 
-    // The recommended macros and week fit, so a first plan goes from Pace to Review. Each is a line there to change.
+    // Advance through pace to Step 5: Macros
     await page.getByRole('button', {name: /^Next: Pace/}).click();
     const paceSlider=page.getByRole('slider', {name: 'Weekly weight change' });
     await expect(paceSlider).toBeVisible();
-    await expect(page.locator('.plan-step-count')).toHaveText('5 of 6');
-    await page.getByRole('button', {name: /^Next: Review/}).click();
-    const rows = page.locator('.macro-review-summary .plan-row');
-    await expect(rows).toHaveCount(2);
-    await expect(rows.nth(0)).toContainText('Coach default');
-    await expect(rows.nth(1)).toContainText('Same every day');
-    await page.getByRole('button', {name: 'Change macros', exact: true}).click();
+    await page.getByRole('button', {name: /^Next: Macros/}).click();
 
     // Verify macro preset card grid
     const presetGrid = page.locator('.macro-preset-grid');
@@ -218,40 +212,17 @@ test.describe('Coach unit selection', () => {
     const highProteinCard = cards.filter({hasText: 'High protein'});
     await highProteinCard.click();
     await expect(highProteinCard).toHaveClass(/selected/);
-    await expect(highProteinCard).toHaveAttribute('aria-pressed', 'true');
-    await expect(highProteinCard).toHaveAccessibleDescription(/Protein \d+%, \d+ g; Carbs \d+%, \d+ g; Fat \d+%, \d+ g$/);
+    await expect(highProteinCard).toHaveAttribute('aria-checked', 'true');
     expect(await customCard.locator('.macro-preset-stats').innerText()).toBe(customPreviewBefore);
 
     // Capture Step 4 screenshot
     await debugScreenshot(page,{path: 'artifacts/coach-step4-macros-dark.png', fullPage: false});
 
+    // Advance through Step 5 (Adjust) and Step 6 (Distribution)
+    await page.getByRole('button', {name: /^Next: Distribution/}).click();
     await page.getByRole('button', {name: /^Next: Review/}).click();
-    await expect(rows.nth(0)).toContainText('High protein');
-    await page.getByRole('button', {name: 'Change weekly split', exact: true}).click();
-    await page.getByRole('button', {name: 'Higher on weekends', exact: true}).click();
-    await page.getByRole('button', {name: /^Next: Review/}).click();
-    await expect(rows.nth(1)).toContainText('Higher on weekends');
-    for (const width of [320, 390, 768, 1440]) {
-      await page.setViewportSize({width, height: 900});
-      await waitSettled(page);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
-      for (const row of await rows.all()) {
-        expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-        const name = (await row.locator('dt').boundingBox())!, value = (await row.locator('.plan-row-value').boundingBox())!;
-        expect(value.x).toBeGreaterThanOrEqual(name.x + name.width);
-        expect(value.width).toBeGreaterThan(90);
-      }
-    }
 
-    // The plan starts with both answers, and editing it walks every step.
-    await page.getByRole('button', {name: 'Create estimate', exact: true}).click();
-    await page.getByRole('button', {name: 'Accept this plan', exact: true}).click({timeout: 30000});
-    await expect(page.getByText('Plan active.', {exact: true})).toBeVisible();
-    await page.getByRole('button', {name: 'Edit plan', exact: true}).click();
-    for (const step of ['Activity', 'Goal', 'Details', 'Pace', 'Macros', 'Distribution', 'Review'])
-      await page.getByRole('button', {name: `Next: ${step}`, exact: true}).click();
-
-    // Review summary checks
+    // Step 7: Review summary checks
     const reviewSummary = page.locator('.macro-review-summary');
     await expect(reviewSummary).toBeVisible();
 
@@ -270,13 +241,12 @@ test.describe('Coach unit selection', () => {
     const dayChips = reviewSummary.locator('.weekly-day-chip');
     await expect(dayChips).toHaveCount(7);
 
+    await verifyReviewLayout(page,'balanced');
+    await page.getByRole('button',{name:'Back',exact:true}).click();
+    await page.getByRole('button',{name:'Higher on weekends',exact:true}).click();
+    await page.getByRole('button',{name:/^Next: Review/}).click();
     await expect(reviewSummary.locator('.weekly-chip-badge')).toHaveCount(2);
     await verifyReviewLayout(page,'weekend');
-    await page.getByRole('button',{name:'Back',exact:true}).click();
-    await page.getByRole('button',{name:'Even every day',exact:true}).click();
-    await page.getByRole('button',{name:/^Next: Review/}).click();
-    await expect(reviewSummary.locator('.weekly-chip-badge')).toHaveCount(0);
-    await verifyReviewLayout(page,'balanced');
 
     // Capture Step 7 review screenshots in both dark and light themes
     await debugScreenshot(page,{path: 'artifacts/coach-step7-review-dark.png', fullPage: false});

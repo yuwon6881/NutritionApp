@@ -57,7 +57,7 @@ public class NutritionWidgetProvider extends AppWidgetProvider {
             views.setViewVisibility(R.id.widget_macros, View.GONE);
         } else if (!todayDate.equals(snapshot.date)) {
             views.setTextViewText(R.id.widget_calories, "Today\u2019s diary");
-            views.setTextViewText(R.id.widget_subtext, "Last synced " + NutritionWidgetStore.readableDate(snapshot.date, todayDate) + " \u00B7 Tap to update");
+            views.setTextViewText(R.id.widget_subtext, "Last synced " + snapshot.date + " \u00B7 Tap to update");
             views.setViewVisibility(R.id.widget_macros, View.GONE);
         } else {
             views.setTextViewText(R.id.widget_calories, snapshot.caloriesText);

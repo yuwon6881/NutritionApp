@@ -107,16 +107,7 @@ for(const [width,theme] of [[390,'light'],[1440,'dark']] as const){
     }
     const guidance=activeSlide(energy);
     await expect(guidance.locator('.coaching-gap-badge')).toContainText(/surplus|deficit|At maintenance/);
-    // The readout draws each line beside its figure; the narrowest phones have no room for that, so a key stands under the plot.
-    const key=guidance.getByRole('list',{name:'Coaching chart key',includeHidden:true});
-    await expect(key).toBeHidden();
-    const was=page.viewportSize()!;
-    await page.setViewportSize({width:360,height:800});
-    await expect(key).toBeVisible();
-    await expect(key.getByRole('listitem').first()).toHaveText('Maintenance');
-    await expect(key.getByRole('listitem').nth(1)).toHaveText('Target');
-    await page.setViewportSize(was);
-    await expect(energy.locator('.swipe-carousel-title')).toHaveText('Coaching');
+    await expect(guidance.locator('.chart-legend')).toHaveCount(0);
     await showView(energy,0);
     const energyStats=activeSlide(energy).locator('.energy-stats');
     await expect(energyStats.locator('dt')).toHaveText(['Average intake','Total balance','Complete days']);

@@ -57,10 +57,12 @@ test('batch multi-food logging: checkboxes, live totals rescaling, removal, atom
   await page.getByRole('button',{name:'Add to batch'}).click();
   await expect(page.getByRole('heading',{name:'Batch (1 food)'})).toBeVisible();
 
-  // Closing keeps the batch without asking, and the top bar reopens it.
+  // Closing keeps the batch without asking, and the Dashboard card reopens it.
   await page.getByRole('button',{name:'Close dialog',exact:true}).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.locator('.topbar').getByRole('button',{name:'Review 1 food',exact:true}).click();
+  const batchCard=page.getByRole('region',{name:'Food estimates'});
+  await expect(batchCard).toContainText('1 food ready to log');
+  await batchCard.getByRole('button',{name:'Review batch'}).click();
   await expect(page.getByRole('heading',{name:'Batch (1 food)'})).toBeVisible();
 
   // Add more food to return to selection
@@ -171,7 +173,7 @@ test('a closed dialog keeps the batch and only Clear batch empties it',async({pa
   await expect(page.locator('.batch-food')).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading',{name:'Dashboard'})).toBeVisible();
-  await expect(page.locator('.scan-spot')).toHaveCount(0);
+  await expect(page.getByRole('region',{name:'Food estimates'})).toHaveCount(0);
 
   await page.getByRole('button',{name:'Add entry',exact:true}).first().click();
   await page.getByRole('dialog',{name:'Add'}).getByRole('button',{name:'Log food'}).click();

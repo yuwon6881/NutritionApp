@@ -5,6 +5,7 @@ const root = resolve(import.meta.dirname, '..');
 const sourceRoot = resolve(root, 'web/src');
 const allowedLargeFiles = new Set([
   'web/src/components/Coach.tsx',
+  'web/src/components/ui/DatePicker.tsx',
   'web/src/index.css'
 ]);
 const failures = [];

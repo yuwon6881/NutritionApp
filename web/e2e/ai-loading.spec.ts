@@ -198,12 +198,12 @@ test('a meal photo finishes after the page closes and joins the batch once, with
 
   const reopened = await context.newPage();
   await reopened.goto('/');
-  const review = reopened.locator('.topbar').getByRole('button', { name: 'Review 1 food', exact: true });
-  await expect(review).toBeVisible();
-  await expect(reopened.getByText('Recovered rice bowl added to your batch', { exact: false })).toBeVisible();
+  const card = reopened.getByRole('region', { name: 'Food estimates' });
+  await expect(card).toContainText('1 food ready to log');
+  await expect(card).toContainText('Recovered rice bowl');
   await reopened.reload();
-  await expect(review).toBeVisible();
-  await review.click();
+  await expect(card).toContainText('1 food ready to log');
+  await card.getByRole('button', { name: 'Review batch' }).click();
   await expect(reopened.getByRole('heading', { name: 'Batch (1 food)' })).toBeVisible();
   await expect(reopened.getByText('Recovered rice bowl', { exact: true })).toBeVisible();
   expect(submitted).toBe(1);

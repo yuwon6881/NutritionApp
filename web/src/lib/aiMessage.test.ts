@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAiMessage, spokenAiMessage, type AiBulletItem } from './aiMessage';
+import { parseAiMessage, type AiBulletItem } from './aiMessage';
 
 const item = (text: string, children: string[] = [], leadIn = false): AiBulletItem => ({ text, children, leadIn });
 
@@ -82,10 +82,5 @@ describe('parseAiMessage', () => {
         { kind: 'bullets', items: [item('Recent benching also included:', [], true), item('Bench Press')] },
       ]);
     });
-  });
-
-  it('is said aloud without its marks, every item included', () => {
-    expect(spokenAiMessage('## This week\nYou averaged **2,050 kcal**.\n- Protein: `140 g`\n  - Mostly lunch\n\n3. Log dinner\n4. Weigh in'))
-      .toBe('This week\nYou averaged 2,050 kcal.\nProtein: 140 g\nMostly lunch\n3. Log dinner\n4. Weigh in');
   });
 });

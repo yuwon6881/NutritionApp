@@ -5,7 +5,6 @@ import type {NutritionStore} from '../useNutritionStore';
 import {Button} from './ui/Button';
 import {Modal} from './ui/Modal';
 import {CardFeedback} from './ui/CardFeedback';
-import {FormError} from './ui/FormError';
 import {DataFlow} from './DataFlow';
 import {SkeletonRegion,SkeletonSettingRows} from './ui/Skeleton';
 import {forgetConnectionReturn, rememberConnectionReturn} from '../lib/settingsSections';
@@ -27,7 +26,6 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
   const [disconnecting, setDisconnecting] = useState(false);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
   const [error, setError] = useState('');
-  const [disconnectError, setDisconnectError] = useState('');
   const [bannerNotice, setBannerNotice] = useState<{type: 'success' | 'error'; message: string} | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -73,14 +71,9 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
     window.location.href = `/api/auth/central/connect?theme=${activeTheme()}`;
   };
 
-  const openDisconnect = () => {
-    setDisconnectError('');
-    setDisconnectOpen(true);
-  };
-
   const handleConfirmDisconnect = async () => {
     setDisconnecting(true);
-    setDisconnectError('');
+    setError('');
     try {
       await api<void>('/integrations/connected/workout', undefined, 'DELETE');
       setGrant(undefined);
@@ -93,7 +86,7 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
         await store.refresh();
       }
     } catch (ex) {
-      setDisconnectError(ex instanceof ApiError ? ex.message : 'Workout could not be disconnected. Try again.');
+      setError(ex instanceof ApiError ? ex.message : 'Could not revoke Workout access.');
     } finally {
       setDisconnecting(false);
     }
@@ -170,7 +163,7 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
             ) : <span className="connected-app-status-empty" aria-hidden="true" />}
             <div className="actions">
               {grant && connectionState !== 'disconnected' && (
-                <Button variant="destructive" onClick={openDisconnect} disabled={busy}>
+                <Button variant="destructive" onClick={() => setDisconnectOpen(true)} disabled={busy}>
                   <Unlink size={15} aria-hidden="true" />
                   <span>Disconnect</span>
                 </Button>
@@ -202,7 +195,7 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
             </dl>}
 
             <div className="actions">
-              <Button variant="tertiary" onClick={openDisconnect} disabled={busy}>
+              <Button variant="tertiary" onClick={() => setDisconnectOpen(true)} disabled={busy}>
                 <Unlink size={15} aria-hidden="true" />
                 <span>Disconnect</span>
               </Button>
@@ -215,14 +208,12 @@ export function ConnectedApps({store}: {store?: NutritionStore}) {
       <Modal
         open={disconnectOpen}
         onClose={() => setDisconnectOpen(false)}
-        preventDismiss={disconnecting}
         title="Disconnect Workout?"
         mark={<Unlink size={21}/>}
         description="Workout training summaries stop and are cleared here."
         width="sm"
       >
         <div className="disconnect-dialog">
-          <FormError title="Still connected" message={disconnectError}/>
           <div className="modal-actions">
             <Button variant="tertiary" onClick={() => setDisconnectOpen(false)} disabled={disconnecting}>
               Keep connected

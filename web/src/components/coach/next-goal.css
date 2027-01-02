@@ -1,7 +1,7 @@
 /* A finished goal handing over to the next: what came of it over a hairline, then the ways on. */
 .finished-goal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px 12px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
-.finished-goal-mark, .mark-flight { border-radius: 50%; background: var(--success); }
-.finished-goal-mark { display: grid; place-items: center; width: 40px; height: 40px; color: var(--on-primary); }
+.finished-goal-mark, .mark-flight { border-radius: 50%; background: var(--goal-over); }
+.finished-goal-mark { --goal-over: var(--success); display: grid; place-items: center; width: 40px; height: 40px; color: var(--on-primary); }
 .finished-goal h4 { margin: 0; color: var(--ink-strong); font-size: var(--text-lg); font-weight: var(--bold-row); letter-spacing: -.02em; line-height: 1.25; }
 .finished-goal p { margin: 2px 0 0; color: var(--muted-foreground); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .finished-goal > strong { color: var(--ink-strong); font-size: var(--text-xl); font-weight: var(--bold-lead); letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -9,8 +9,11 @@
 .finished-goal-line .sparkline { height: 64px; margin-inline-end: 4px; }
 .finished-goal-line p { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; }
 
+/* White on the light theme's own green would be too faint to read, as in the calorie ring. */
+:root:not([data-theme=dark]) :is(.finished-goal-mark, .mark-flight) { --goal-over: color-mix(in srgb, var(--success) 82%, var(--ink-strong)); }
+
 /* The circle pressed on the Dashboard, on its way here. */
-.mark-flight { position: fixed; z-index: 120; pointer-events: none; }
+.mark-flight { --goal-over: var(--success); position: fixed; z-index: 120; pointer-events: none; }
 .finished-goal-mark[data-flight=out] { visibility: hidden; }
 
 @media (prefers-reduced-motion: no-preference) {
