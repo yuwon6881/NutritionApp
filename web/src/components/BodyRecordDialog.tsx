@@ -1,8 +1,7 @@
 import {Trash2} from 'lucide-react';
 import {useEffect,useRef,useState,type ChangeEvent,type FormEvent} from 'react';
 import type {NutritionStore} from '../useNutritionStore';
-import type {BodyDraft,BodyMeasurementKey,BodyRecord,BodyWeightContext,PhysiqueAngle,PhysiquePhoto} from '../types';
-import {api} from '../lib/api';
+import type {BodyDraft,BodyMeasurementKey,BodyRecord,PhysiqueAngle,PhysiquePhoto} from '../types';
 import {number,readableDate,today} from '../lib/format';
 import {Button} from './ui/Button';
 import {Checkbox} from './ui/Checkbox';
@@ -17,18 +16,7 @@ import {FileInput} from './ui/FileInput';
 import {prepareImage} from '../lib/image';
 import {unitsFor} from '../lib/units';
 import {allMeasurementKeys,angleLabel,angles,circumferenceUnitFor,fromCentimetres,measurementGroups,measurementLabel,photoContentUrl,toCentimetres} from '../lib/bodyMeasurements';
-import {cachedTrendOnOrBefore} from '../lib/cachedTrend';
-
-async function captureBodyContext(store:NutritionStore,date:string):Promise<BodyWeightContext>{
-  if(navigator.onLine){
-    try{return await api<BodyWeightContext>('/body-records/weight-context?date='+encodeURIComponent(date));}
-    catch{/* Fall back to retained local values */}
-  }
-  const state=store.state;
-  const scale=[...(state?.weights??[])].filter(w=>!w.deleted&&w.date<=date).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
-  const trend=cachedTrendOnOrBefore(store.local?.progress,date,store.local?.queue,store.local?.state.weights);
-  return {scaleKg:scale?.kg??null,scaleDate:scale?.date??null,trendKg:trend.trendKg,trendDate:trend.trendDate,capturedAt:new Date().toISOString(),calculationVersion:'coach-trend-half-life-7d-v1',provenance:'cached'};
-}
+import {cachedWeightContext} from '../lib/bodyWeightContext';
 
 type BodySlot={angle:PhysiqueAngle;id:string;existing?:PhysiquePhoto;imageBase64?:string;fileName?:string;changed:boolean;deleted:boolean};
 
@@ -187,7 +175,7 @@ export function BodyRecordDialog({open,record,previousRecord,photoSet=false,stor
     setError(undefined);
     try{
       await run(async()=>{
-        const weightContext=record||photoSet?undefined:await captureBodyContext(store,date);
+        const weightContext=record||photoSet?undefined:cachedWeightContext(store.local,date);
         await store.saveBodyDraft({
           id:record?.id??crypto.randomUUID(),date,measurements,photos,photoSet,removePhotoIds:removePhotoIds.length?removePhotoIds:undefined,
           mutationId:crypto.randomUUID(),photoMutationId:photos.length?crypto.randomUUID():undefined,
