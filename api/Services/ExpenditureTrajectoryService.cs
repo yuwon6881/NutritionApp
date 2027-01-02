@@ -78,6 +78,25 @@ public sealed class ExpenditureTrajectoryService(AppDb db)
         await gate.Commit(ct);
     }
 
+    /// <summary>
+    /// Food logged for today or tomorrow changes no estimate: a day is read only once it is over (`LoggingDay.Status`).
+    /// When today's snapshot holds everything up to <paramref name="before"/>, this moves it on to the new revision
+    /// instead of reading two months of food and weigh-ins to arrive at the same figure. False means that the caller
+    /// has to rebuild: the day has just begun, the snapshot is missing or behind, or the calculation has changed.
+    /// </summary>
+    internal async Task<bool> CarryTodayUnderLock(DateOnly from, long before, long sourceRevision, CancellationToken ct)
+    {
+        var user = await Account(ct);
+        if (string.IsNullOrWhiteSpace(user.ProfileJson)) return false;
+        var today = Today(Json.Read<Profile>(user.ProfileJson));
+        if (from < today) return false;
+        var newest = await db.ExpenditureEstimates.OrderByDescending(item => item.Date).FirstOrDefaultAsync(ct);
+        if (newest is null || newest.Date != today || newest.SourceRevision != before
+            || newest.AlgorithmVersion != ExpenditureTrajectory.AlgorithmVersion) return false;
+        newest.SourceRevision = sourceRevision;
+        return true;
+    }
+
     internal async Task RebuildFromUnderLock(DateOnly from, long sourceRevision, CancellationToken ct, bool profileChanged = false)
     {
         // The day totals and weights below are database queries; they cannot see entries or weigh-ins
@@ -233,7 +252,7 @@ public sealed class ExpenditureTrajectoryService(AppDb db)
         }).ToList();
     }
 
-    private static long SourceRevision(AppUser user)
+    internal static long SourceRevision(AppUser user)
         => user.TrajectoryRevision != 0 ? user.TrajectoryRevision : user.ProfileRevision;
 
     private static DateOnly Today(Profile profile)

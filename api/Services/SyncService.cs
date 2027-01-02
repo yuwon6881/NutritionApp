@@ -228,6 +228,7 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
         if(op.Kind=="entry"&&nutritionSync!=null)
             await nutritionSync.QueueMutationAsync(previousEntry,op,revision,ct);
         var movesTrajectory = op.Kind is "profile" or "entry" or "weight" or "day";
+        var trajectoryBefore = ExpenditureTrajectoryService.SourceRevision(user);
         if (movesTrajectory) user.TrajectoryRevision = revision;
         var result = new SyncWriteResult(revision);
         if (op.Kind is "weight" or "day")
@@ -236,7 +237,11 @@ public sealed partial class SyncService(AppDb db,StorageService? storage=null,Ex
             result = await SyncWriteResults.Capture(db, op, revision, ct);
         }
         if (movesTrajectory && trajectory != null)
-            await trajectory.RebuildFromUnderLock(trajectoryFrom ?? ProfileClock.Today(user.ProfileJson), revision, ct, op.Kind == "profile");
+        {
+            var from = trajectoryFrom ?? ProfileClock.Today(user.ProfileJson);
+            if (op.Kind != "entry" || !await trajectory.CarryTodayUnderLock(from, trajectoryBefore, revision, ct))
+                await trajectory.RebuildFromUnderLock(from, revision, ct, op.Kind == "profile");
+        }
         db.Receipts.Add(SyncWriteResults.Receipt(op, uid, hash, result));
         await db.SaveChangesAsync(ct); await gate.Commit(ct);
         if (op.Kind == "entry") result = result with { Entries = [db.Entries.Local.Single(entry => entry.Id == op.RecordId)] };
