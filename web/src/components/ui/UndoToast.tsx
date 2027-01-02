@@ -98,6 +98,8 @@ export function UndoToastHost() {
     toastWidth: number;
     axis: 'pending' | 'horizontal' | 'vertical';
   } | null>(null);
+  /** The glide back to its place after a short drag; a finger that returns takes over from it. */
+  const settling = useRef<Animation | null>(null);
 
   const dismiss = useCallback(() => {
     dismissToast();
@@ -179,6 +181,8 @@ export function UndoToastHost() {
     if ((e.target as HTMLElement).closest('button')) return;
     const node = toastRef.current;
     if (!node) return;
+    settling.current?.cancel();
+    settling.current = null;
     if (typeof node.setPointerCapture === 'function') {
       try {
         node.setPointerCapture(e.pointerId);
@@ -265,11 +269,14 @@ export function UndoToastHost() {
       }
       const direction = outcome === 'dismiss-right' ? 1 : -1;
       const exitDistance = drag.toastWidth + 80;
+      const leaving = current?.id;
       let finished = false;
       const finish = () => {
         if (finished) return;
         finished = true;
-        dismiss();
+        if (current?.id === leaving) dismiss();
+        // A notice that arrived meanwhile took this one's place, and stays.
+        else anim.cancel();
       };
       const anim = node.animate([
         { transform: node.style.transform || 'translate(-50%, 0)', opacity: node.style.opacity || '1' },
@@ -282,23 +289,15 @@ export function UndoToastHost() {
       anim.onfinish = finish;
       window.setTimeout(finish, 200);
     } else {
-      if (reduced || typeof node.animate !== 'function') {
-        node.style.removeProperty('transform');
-        node.style.removeProperty('opacity');
-        return;
-      }
-      const anim = node.animate([
-        { transform: node.style.transform || 'translate(-50%, 0)', opacity: node.style.opacity || '1' },
-        { transform: 'translate(-50%, 0)', opacity: '1' }
-      ], {
+      const from = { transform: node.style.transform || 'translate(-50%, 0)', opacity: node.style.opacity || '1' };
+      node.style.removeProperty('transform');
+      node.style.removeProperty('opacity');
+      if (reduced || typeof node.animate !== 'function') return;
+      // Without a fill: an animation that holds its last frame would outrank the next drag.
+      settling.current = node.animate([from, { transform: 'translate(-50%, 0)', opacity: '1' }], {
         duration: 160,
-        easing: 'cubic-bezier(.2,.8,.2,1)',
-        fill: 'forwards'
+        easing: 'cubic-bezier(.2,.8,.2,1)'
       });
-      anim.onfinish = () => {
-        node.style.removeProperty('transform');
-        node.style.removeProperty('opacity');
-      };
     }
   };
 

@@ -6,8 +6,10 @@ import {useFrameTask} from './ui/useFrameTask';
 
 /** The strip, fields, and popups own their own touches. Cards allow a day swipe until their hold begins. */
 const OWN_TOUCH='.food-week-strip,input,select,textarea,dialog,[role=dialog],[role=listbox],[role=slider]';
-/** A committed swipe slides the day out this far (as a share of its width) before the next one slides in. */
+/** The day a swipe opens slides in from this far to the side (as a share of its width). */
 const TRAVEL=.35;
+/** Longer than any day takes to draw. */
+const RECOVER_MS=600;
 
 interface Drag {
   pointerId:number;
@@ -21,9 +23,9 @@ interface Drag {
 
 /**
  * Touch swipe between days: dragging the day's content left opens the next day,
- * right the previous one. The content follows the finger, a committed swipe
- * slides it out and the new day in, and a short swipe settles back. Reduced
- * motion navigates without moving anything.
+ * right the previous one. The content follows the finger, lifting it opens the
+ * new day at once, sliding in from that side, and a short swipe settles back.
+ * Reduced motion navigates without moving anything.
  */
 export function useDaySwipe({enabled,date,canPrevious,canNext,onNavigate}:{
   enabled:boolean;
@@ -77,16 +79,13 @@ export function useDaySwipe({enabled,date,canPrevious,canNext,onNavigate}:{
   const commit=(direction:-1|1)=>{
     follow.cancel();
     hapticTick();
-    const node=content.current;
-    if(!node||reduced){clear();onNavigate(direction);return;}
+    if(!content.current||reduced){clear();onNavigate(direction);return;}
+    // The old day has already left with the finger; sending it further out would only hold up the new one.
     entering.current=direction;
-    const from=currentFrame();
-    animation.current?.cancel();
-    const leaving=node.animate([from,{transform:`translate3d(${-direction*node.offsetWidth*TRAVEL}px,0,0)`,opacity:'0'}],{...motionTiming('--motion-exit',140),fill:'forwards'});
-    animation.current=leaving;
-    leaving.onfinish=()=>onNavigate(direction);
-    // If the day could not change, bring the content back instead of leaving it hidden.
-    recover.current=window.setTimeout(()=>{entering.current=0;clear();},1200);
+    // If the day could not change, bring the content back instead of leaving it to one side.
+    window.clearTimeout(recover.current);
+    recover.current=window.setTimeout(()=>{entering.current=0;settle();},RECOVER_MS);
+    onNavigate(direction);
   };
 
   // The new day slides in from the side the finger moved away from.
