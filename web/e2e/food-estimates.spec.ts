@@ -187,6 +187,7 @@ test('the top bar keeps its height and its words at every width, and stays in vi
     await page.emulateMedia({ colorScheme });
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
+      await waitSettled(page);
       await fits(spot(page, 'Review 1 food').locator('span'), width);
       expect((await spot(page, 'Review 1 food').boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
       await debugScreenshot(bar(page), { path: test.info().outputPath(`bar-${colorScheme}-${width}.png`) });
