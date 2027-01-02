@@ -65,10 +65,11 @@
   border-bottom:1px solid var(--border);
   background:var(--card);
 }
-/* One line on a phone. Large text or a wide number moves the macros under the calories, still three abreast. */
+/* One line on a phone. Large text or a wide number moves the macros under the calories, and the largest text wraps them too. */
 .review-food-pinned .live-calorie-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0}
 .review-food-pinned .live-calorie-value{flex:none}
-.review-food-pinned .live-calorie-meta{display:grid;flex:0 1 auto;grid-template-columns:repeat(3,minmax(3.6em,auto));gap:0 12px;margin:0}
+.review-food-pinned .live-calorie-meta{display:flex;flex:0 1 auto;flex-wrap:wrap;gap:4px 12px;margin:0}
+.review-food-pinned .live-calorie-meta>div{min-width:3.6em}
 .review-food-pinned .live-calorie-meta dt{font-size:var(--text-xs);line-height:1.35}
 .review-food-pinned .live-calorie-meta dd{margin:0;color:var(--ink-strong);font-size:var(--text-md);font-weight:600;line-height:1.35;white-space:nowrap}
 

@@ -94,12 +94,14 @@ test('a library of hundreds of foods is drawn as it is scrolled, and keeps its p
   const target=dialog.getByRole('button',{name:'Saved food 150 Custom',exact:true});
   await expect(async()=>{await body.evaluate(node=>{node.scrollTop=node.scrollHeight;});expect(await target.count()).toBe(1);}).toPass();
   await target.scrollIntoViewIfNeeded();
-  const before=await body.evaluate(node=>node.scrollTop);
+  // Read as the tap lands: bringing the row to where it can be tapped may scroll a little further.
+  await body.evaluate(node=>node.addEventListener('click',()=>{node.dataset.tappedAt=String(node.scrollTop);},{capture:true,once:true}));
   await target.click();
   await expect(page.getByRole('dialog',{name:'Review food',exact:true})).toBeVisible();
   await page.goBack();
   await expect(target).toBeInViewport();
-  expect(Math.abs(await body.evaluate(node=>node.scrollTop)-before)).toBeLessThan(4);
+  const [now,tapped]=await body.evaluate(node=>[node.scrollTop,Number(node.dataset.tappedAt)]);
+  expect(Math.abs(now-tapped),`at ${now}, tapped at ${tapped}`).toBeLessThan(4);
   // The search still looks through all of them.
   await dialog.getByLabel('Find your food',{exact:true}).fill('food 399');
   await expect(rows).toHaveCount(1);
