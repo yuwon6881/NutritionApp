@@ -16,7 +16,8 @@ import {DatePicker} from './ui/DatePicker';
 import {GoalPaceSetup,GoalPhaseSetup} from './GoalSetup';
 import {MacroSetup} from './MacroSetup';
 import {WeeklyProgramSetup} from './WeeklyProgramSetup';
-import {WeeklyScheduleReview} from './coach/WeeklyScheduleReview';
+import {getWeeklyScheduleSubtitle,WeeklyScheduleReview} from './coach/WeeklyScheduleReview';
+import {PlanRows} from './coach/PlanRows';
 import {TargetFigures} from './coach/TargetFigures';
 import {CoachGoalCard} from './coach/CoachGoalCard';
 import {PlanDetails} from './coach/PlanDetails';
@@ -26,7 +27,7 @@ import {allocateWeeklyCalories,normaliseDistribution} from '../lib/dailyTargets'
 import {CoachLayout,CoachWait,useCoachSteps} from './ui/CoachMotion';
 import {useCoachProposal} from '../useCoachProposal';
 import {useProfileEdit} from '../useProfileEdit';
-import {coachOpensAt,isMaintenanceConfirmed,planSteps,stepIn,type StepKey} from '../lib/coachPlace';
+import {coachOpensAt,isBesideSetup,isMaintenanceConfirmed,planSteps,stepIn,type StepKey} from '../lib/coachPlace';
 import {MiniUnitToggle} from './ui/MiniUnitToggle';
 import {cmFromHeightParts,displayEnergy,displayHeight,displayWeight,energyLabel,heightPartsFromCm,inputEnergy,inputWeight,parseEnergy,parseWeight,unitsFor,weightLabel} from '../lib/units';
 import {useAsyncAction} from './ui/useAsyncAction';
@@ -95,6 +96,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const [maintenanceConfirmed,setMaintenanceConfirmed]=useState(isMaintenanceConfirmed(state.profile));
   const [weeklyDraft,setWeeklyDraft]=useState<number[]>();
   const [customSplit,setCustomSplit]=useState<MacroSplit>(()=>storedSplit(profile)??balancedSplit());
+  const [besideFrom,setBesideFrom]=useState<StepKey>('review');
   const {step,go,stage}=useCoachSteps<StepKey>(opensAt.step,stepOrder,`${mainTab}-${review}`);
   const reviewPanel=useRef<HTMLElement>(null);
   const nextGoalSeen=useRef(false);
@@ -270,9 +272,13 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
     finally{locked.current=false;}
   };
 
-  const steps=planSteps(profile.goal,selectedPresetId==='custom');
-  const currentStepDef=steps.find(s=>s.id===step)??steps[0];
-  const stepIndex=steps.findIndex(s=>s.id===step);
+  const customMacros=selectedPresetId==='custom';
+  const steps=planSteps(profile.goal,customMacros,isInitialSetup);
+  const currentStepDef=planSteps(profile.goal,customMacros).find(s=>s.id===step)??steps[0];
+  // A first plan opens Macros and Distribution from a line on Review, and from the step before it only when the
+  // recommended macros do not fit the calories. Meanwhile it stands where they were opened.
+  const beside=isInitialSetup&&isBesideSetup(step);
+  const stepIndex=steps.findIndex(s=>s.id===(beside?besideFrom:step));
   const activeStepIndex=stepIndex>=0?stepIndex:0;
 
   const reviewGrams={protein:Math.round(live.protein),carbs:Math.round(live.carbs),fat:Math.round(live.fat)};
@@ -288,6 +294,31 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const openGateBefore=(target:StepKey)=>{
     const place=(id:StepKey)=>steps.findIndex(item=>item.id===id);
     return gates.find(([id,passes])=>!passes&&place(id)>=0&&place(id)<place(target));
+  };
+  const beforeMacros:StepKey=profile.goal==='maintain'?'goal-details':'pace';
+  const afterGoal:StepKey=isInitialSetup&&!live.carbsBlocked?'review':'macros';
+  const openBeside=(target:StepKey)=>{setBesideFrom(step);setStep(target);};
+  const goPastGoal=()=>{
+    if(afterGoal==='macros'&&isInitialSetup)openBeside('macros');
+    else setStep(afterGoal);
+  };
+  /** On from Macros, Adjust or Distribution: to the next of them, or back to the review they were opened for. */
+  const leaveMacros=()=>{
+    if(step==='macros'&&live.carbsBlocked)showProblem();
+    else setStep(step==='macros'&&customMacros?'macro-adjustments':isInitialSetup?'review':'distribution');
+  };
+  const leaveDistribution=()=>{if(weeklyValid)setStep('review');else showProblem();};
+  const submitStep=()=>{
+    if(step==='review'){void submitProfile();return;}
+    if(beside){if(step==='distribution')leaveDistribution();else leaveMacros();return;}
+    const nextStep=steps[activeStepIndex+1]?.id;
+    if(isInitialSetup&&nextStep==='review'&&live.carbsBlocked){
+      const gate=openGateBefore('review');
+      if(gate)holdAt(gate[0],gate[2]);
+      else{if(needsMaintenanceConfirmation)confirmMaintenanceWeight();goPastGoal();}
+      return;
+    }
+    if(nextStep&&canNavigateTo(nextStep))setStep(nextStep);
   };
   const canNavigateTo=(targetStep:StepKey)=>{
     const targetIndex=steps.findIndex(item=>item.id===targetStep);
@@ -377,10 +408,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
         :!namesShown&&<PlanStepMenu steps={stepRows} index={activeStepIndex} onJump={jumpTo}/>}
     </div>
 
-    <Form onSubmit={e=>{e.preventDefault();if(step==='review')void submitProfile();else {
-      let nextStep=steps[activeStepIndex+1]?.id;
-      if(nextStep&&canNavigateTo(nextStep))setStep(nextStep);
-    }}}>
+    <Form onSubmit={e=>{e.preventDefault();submitStep();}}>
       <CoachLayout><div ref={stage} className="coach-step-stage" data-step={step}>
       <PlanProgress steps={stepRows} index={activeStepIndex} onJump={namesShown?jumpTo:undefined}/>
       <h3 tabIndex={-1} data-step-heading className={`coach-step-heading${namesShown||asksNextGoal?' sr-only':''}`}>{currentStepDef.label}</h3>
@@ -497,9 +525,9 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
           {profile.goal==='maintain'?(
             <Button type="button" size="md" variant="primary" onClick={()=>{
               if(!canAdvanceGoalDetails)holdAt('goal-details',GOAL_DETAILS_MESSAGE);
-              else if(validateFields(stage.current)){confirmMaintenanceWeight();setStep('macros');}
+              else if(validateFields(stage.current)){confirmMaintenanceWeight();goPastGoal();}
             }}>
-              Next: Macros <ArrowRight size={16}/>
+              Next: {afterGoal==='review'?'Review':'Macros'} <ArrowRight size={16}/>
             </Button>
           ):(
             <Button type="button" size="md" variant="primary" onClick={()=>{
@@ -516,8 +544,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
         <GoalPaceSetup profile={previewProfile} set={set} acceptedExpenditure={draftExpenditure} units={units}/>
         <div className="step-actions">
           <Button type="button" size="md" variant="secondary" onClick={()=>setStep('goal-details')}><ArrowLeft size={16}/> Back</Button>
-          <Button type="button" size="md" variant="primary" onClick={()=>{if(validateFields(stage.current))setStep('macros');}}>
-            Next: Macros <ArrowRight size={16}/>
+          <Button type="button" size="md" variant="primary" onClick={()=>{if(validateFields(stage.current))goPastGoal();}}>
+            Next: {afterGoal==='review'?'Review':'Macros'} <ArrowRight size={16}/>
           </Button>
         </div>
       </div>}
@@ -536,9 +564,9 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
         />
         {live.carbsBlocked&&<CardFeedback compact message={CARBS_BLOCKED_MESSAGE}/>}
         <div className="step-actions">
-          <Button type="button" size="md" variant="secondary" onClick={()=>setStep(profile.goal==='maintain'?'goal-details':'pace')}><ArrowLeft size={16}/> Back</Button>
-          <Button type="button" size="md" variant="primary" disabled={live.carbsBlocked} onClick={()=>setStep(selectedPresetId==='custom'?'macro-adjustments':'distribution')}>
-            Next: {selectedPresetId==='custom'?'Adjust':'Distribution'} <ArrowRight size={16}/>
+          <Button type="button" size="md" variant="secondary" onClick={()=>setStep(beside?besideFrom:beforeMacros)}><ArrowLeft size={16}/> Back</Button>
+          <Button type="button" size="md" variant="primary" disabled={live.carbsBlocked} onClick={leaveMacros}>
+            Next: {customMacros?'Adjust':beside?'Review':'Distribution'} <ArrowRight size={16}/>
           </Button>
         </div>
       </div>}
@@ -558,8 +586,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
         <p className="source macro-selection-note">Starting pattern: <strong>{presetLabel(selectedPresetId)}</strong></p>
         <div className="step-actions">
           <Button type="button" size="md" variant="secondary" onClick={()=>setStep('macros')}><ArrowLeft size={16}/> Back</Button>
-          <Button type="button" size="md" variant="primary" onClick={()=>{if(validateFields(stage.current))setStep('distribution');}}>
-            Next: Distribution <ArrowRight size={16}/>
+          <Button type="button" size="md" variant="primary" onClick={()=>{if(validateFields(stage.current))leaveMacros();}}>
+            Next: {beside?'Review':'Distribution'} <ArrowRight size={16}/>
           </Button>
         </div>
       </div>}
@@ -577,8 +605,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
           }}
         />
         <div className="step-actions">
-          <Button type="button" size="md" variant="secondary" onClick={()=>setStep(selectedPresetId==='custom'?'macro-adjustments':'macros')}><ArrowLeft size={16}/> Back</Button>
-          <Button type="button" size="md" variant="primary" onClick={()=>{if(weeklyValid)setStep('review');else showProblem();}}>
+          <Button type="button" size="md" variant="secondary" onClick={()=>setStep(beside?'review':customMacros?'macro-adjustments':'macros')}><ArrowLeft size={16}/> Back</Button>
+          <Button type="button" size="md" variant="primary" onClick={leaveDistribution}>
             Next: Review <ArrowRight size={16}/>
           </Button>
         </div>
@@ -624,6 +652,10 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
             </div>
           </div>
 
+          {isInitialSetup?<PlanRows<StepKey> rows={[
+            {step:'macros',label:'Macros',value:`${presetLabel(selectedPresetId)} · ${macroKeys.map(key=>`${reviewGrams[key]} g ${macroLabels[key].toLowerCase()}`).join(' · ')}`},
+            {step:'distribution',label:'Weekly split',value:answers.distribution||getWeeklyScheduleSubtitle(weeklyValues,profile.distributionShares)},
+          ]} name={row=>`Change ${row.label.toLowerCase()}`} onPick={openBeside}/>:<>
           <div className="macro-summary-section">
             <div className="macro-summary-section-head">
               <h4>{unevenWeek?'Average daily macros':'Daily macros'}</h4>
@@ -656,10 +688,11 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
             shares={profile.distributionShares}
             energyUnit={units.energy}
           />
+          </>}
         </section>
         {live.carbsBlocked&&<CardFeedback compact message={CARBS_BLOCKED_MESSAGE}/>}
         <div className="step-actions">
-          <Button type="button" size="md" variant="secondary" onClick={()=>setStep('distribution')}><ArrowLeft size={16}/> Back</Button>
+          <Button type="button" size="md" variant="secondary" onClick={()=>setStep(isInitialSetup?beforeMacros:'distribution')}><ArrowLeft size={16}/> Back</Button>
           <Button variant="primary" size="md" type="submit" disabled={busy||!weeklyValid||live.carbsBlocked}>
             {operation==='saving'?'Saving…':isInitialSetup?'Create estimate':'Save profile'}
           </Button>

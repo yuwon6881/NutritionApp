@@ -58,6 +58,7 @@ export function LogFoodAiForm({
   photo,
   onPhotoFile,
   onClearPhoto,
+  onDiscard,
   hasSavedReview,
   scanDraft,
   storageError,
@@ -83,6 +84,8 @@ export function LogFoodAiForm({
   photo:string|null;
   onPhotoFile:(file:File)=>void;
   onClearPhoto?:()=>void;
+  /** Lets go of a scan that failed, which also takes it out of the top bar. */
+  onDiscard?:()=>void;
   hasSavedReview:boolean;
   scanDraft:FoodScanDraft|null;
   storageError:string;
@@ -188,6 +191,7 @@ export function LogFoodAiForm({
   const failed = inputMatchesDraft && scanDraft?.status === 'failed' && !!scanDraft.error;
   const interrupted = failed && scanDraft?.error === 'Upload interrupted. Try again.';
   const activeError = busy ? '' : (error || (failed ? scanDraft!.error! : ''));
+  const discard = failed && onDiscard ? {label: 'Discard', onClick: onDiscard} : undefined;
   const photoInputLabel = mode === 'label' ? 'Photograph the nutrition label' : 'Photograph your food';
   const failedTitle = mode === 'label' ? 'Could not read label'
     : mode === 'photo' ? 'Could not analyze photo'
@@ -289,12 +293,13 @@ export function LogFoodAiForm({
         {storageError && <CardFeedback tone="error" title="Could not save on this device" message={storageError} />}
         {!storageError && activeError && (
           interrupted && !error
-            ? <CardFeedback tone="warning" title="Upload interrupted" message="Your photo is saved on this device. Retry to resume." />
+            ? <CardFeedback tone="warning" title="Upload interrupted" message="Your photo is saved on this device. Retry to resume." secondaryAction={discard} />
             : <CardFeedback
                 tone="error"
                 title={failedTitle}
                 message={activeError}
                 action={!interrupted && onQuickAdd ? { label: 'Quick add', onClick: onQuickAdd } : undefined}
+                secondaryAction={discard}
               />
         )}
         {photoMode && !photo && !awaitingPhoto && isMobile && <div className="ai-capture-inline"><AiCaptureButtons pending={pending} primary={false} onCamera={triggerCamera} onGallery={triggerGallery}/></div>}

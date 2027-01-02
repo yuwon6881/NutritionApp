@@ -27,10 +27,11 @@ for(let n=0;n<60;n++)test(`reload ${n}`,async({page})=>{
   const reload=page.getByRole('button',{name:'Reload app',exact:true});
   await reload.waitFor({state:'visible',timeout:15000});
   log.push(`${at()} button visible; open requests: ${[...open.values()].join(', ')||'none'}`);
+  await page.waitForTimeout(3000);
   const navigated=page.waitForEvent('framenavigated',{predicate:f=>f===page.mainFrame(),timeout:9000}).then(()=>true,()=>false);
   await reload.click({timeout:8000}).then(()=>log.push(`${at()} clicked`),e=>log.push(`${at()} click failed ${String(e).slice(0,300)}`));
   if(await navigated){console.log(`RELOAD ${n} ok after ${at()}`);return;}
-  const state=await Promise.race([page.evaluate(async()=>{
+  const state:unknown=await Promise.race([page.evaluate(async()=>{
     const r=await navigator.serviceWorker.getRegistration();const s=(w:ServiceWorker|null|undefined)=>w?`${w.state} ${w.scriptURL.split('/').pop()}`:'none';
     return {active:s(r?.active),waiting:s(r?.waiting),installing:s(r?.installing),controller:s(navigator.serviceWorker.controller),log:(window as unknown as {swlog:string[]}).swlog,notice:document.querySelector('.pwa-update-notice')?.textContent,now:Math.round(performance.now()),text:document.body.innerText.slice(0,80)};
   }),new Promise(resolve=>setTimeout(()=>resolve('page does not answer'),4000))]);

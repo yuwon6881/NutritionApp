@@ -36,7 +36,7 @@ export function batchMessage(item: { names: string[]; calories: number }, unit: 
   return `${foodNames(item.names)} · ${totalEnergy(item.calories, unit)}`;
 }
 
-/** What the Dashboard and Food Log still have to offer the person: things to act on first, running work last. */
+/** What the top bar still has to offer the person: things to act on first, running work last. */
 export function scanInboxItems(scans: StoredFoodScan[], batches: DatedFoodBatch[]): ScanInboxItem[] {
   const items: ScanInboxItem[] = [];
   for (const { draft } of scans) {
@@ -54,4 +54,18 @@ export function scanInboxItems(scans: StoredFoodScan[], batches: DatedFoodBatch[
   const running = scans.filter(({ draft }) => draft.status === 'submitted').length;
   if (running) items.push({ kind: 'running', key: 'running', count: running });
   return items;
+}
+
+export type ScanAction = Exclude<ScanInboxItem, { kind: 'running' }>;
+
+/** The few words the top bar has room for. */
+export function scanActionLabel(item: ScanAction): string {
+  if (item.kind === 'batch') return `Review ${item.count} ${item.count === 1 ? 'food' : 'foods'}`;
+  if (item.kind === 'label') return 'Review label';
+  return `${item.scan.mode === 'description' ? 'Estimate' : 'Scan'} ${item.kind === 'failed' ? 'failed' : 'not sent'}`;
+}
+
+/** The same thing with its detail, where several are listed one under the other. */
+export function scanActionDetail(item: ScanAction, unit: EnergyUnit): string {
+  return item.kind === 'batch' ? batchMessage(item, unit) : item.message;
 }

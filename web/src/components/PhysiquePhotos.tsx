@@ -57,6 +57,14 @@ export function PhysiquePhotos({store,onExit}:{store:NutritionStore;onExit:()=>v
   const galleryScroll=useRef<number>(undefined);
   const historyScroll=useRef<number>(undefined);
 
+  // The title takes the focus whenever another view opens, as it does on every page: what was pressed is gone by then.
+  const shown=useRef(page);
+  useEffect(()=>{
+    if(shown.current===page)return;
+    shown.current=page;
+    document.querySelector<HTMLElement>('[data-page-heading]')?.focus({preventScroll:true});
+  },[page]);
+
   useEffect(()=>{
     const top=page==='gallery'?galleryScroll.current:page==='history'?historyScroll.current:0;
     if(top==null)return;
@@ -132,7 +140,7 @@ export function PhysiquePhotos({store,onExit}:{store:NutritionStore;onExit:()=>v
     </>;
   }else if(page==='history'){
     view=<>
-      <header className="page-heading photo-view-heading detail-heading"><PageTitle back="Back to Body" onBack={()=>setPage('home')}><h2>Body history</h2></PageTitle>{(bodyRecords.length>0||!bodyLoaded||bodyError)&&<Button className="heading-add" aria-label="Add body record" onClick={event=>openBodyEditor(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/><span>Add<span className="tab-label-full"> body record</span></span></Button>}</header>
+      <header className="page-heading photo-view-heading detail-heading"><PageTitle back="Back to Body" onBack={()=>setPage('home')}><h1 data-page-heading tabIndex={-1}>Body history</h1></PageTitle>{(bodyRecords.length>0||!bodyLoaded||bodyError)&&<Button className="heading-add" aria-label="Add body record" onClick={event=>openBodyEditor(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/><span>Add<span className="tab-label-full"> body record</span></span></Button>}</header>
       {bodyError&&<CardFeedback title="Body history unavailable" message={bodyError} action={{label:'Retry history',onClick:()=>void loadBodyPage(true),disabled:bodyLoading}}/>}
       <section className="panel body-history-panel">
         <div className="section-heading"><div><h2>Records</h2></div>{bodyRecords.length>1&&<Button variant="secondary" onClick={()=>openCompare(0)}><ArrowLeftRight size={16} aria-hidden="true"/>Compare</Button>}</div>
@@ -145,14 +153,14 @@ export function PhysiquePhotos({store,onExit}:{store:NutritionStore;onExit:()=>v
   }else if(page==='body-viewer'){
     const current=bodyRecords[bodyIndex];
     view=<>
-      <header className="page-heading photo-view-heading detail-heading"><PageTitle back="Back to Body history" onBack={()=>setPage('history')}><h2>Body record</h2></PageTitle><div className="record-actions"><Button variant="secondary" aria-label="Compare" disabled={bodyRecords.length<2} onClick={()=>openCompare(bodyIndex)}><ArrowLeftRight size={16} aria-hidden="true"/><span className="tab-label-full">Compare</span></Button><EditRecord disabled={!current} onClick={trigger=>openBodyEditor(current,trigger)}/></div></header>
+      <header className="page-heading photo-view-heading detail-heading"><PageTitle back="Back to Body history" onBack={()=>setPage('history')}><h1 data-page-heading tabIndex={-1}>Body record</h1></PageTitle><div className="record-actions"><Button variant="secondary" aria-label="Compare" disabled={bodyRecords.length<2} onClick={()=>openCompare(bodyIndex)}><ArrowLeftRight size={16} aria-hidden="true"/><span className="tab-label-full">Compare</span></Button><EditRecord disabled={!current} onClick={trigger=>openBodyEditor(current,trigger)}/></div></header>
       {bodyError&&<CardFeedback title="Body history unavailable" message={bodyError} action={{label:'Retry history',onClick:()=>void loadBodyPage(true),disabled:bodyLoading}}/>}
       {current?<BodyRecordViewer records={bodyRecords} index={bodyIndex} angle={bodyViewerAngle} weightUnit={weightUnit} onAngle={setBodyViewerAngle} onNewer={()=>setBodyIndex(bodyIndex-1)} onOlder={()=>void goOlder(false)} hasMore={bodyHasMore} busy={bodyLoading}/>:<EmptyState size="card" title="No body records yet" description="Track measurements, body fat and photos over time."/>}
       {bodyDrafts.filter(draft=>draft.id===current?.id).map(draft=><BodyDraftNotice key={draft.mutationId} draft={draft} store={store}/>)}
     </>;
   }else if(page==='gallery'){
     view=<>
-      <header className="page-heading photo-view-heading detail-heading"><PageTitle back="Back to Body" onBack={()=>setPage('home')}><h2>Gallery</h2></PageTitle>{(sets.length>0||!loaded||error)&&<Button className="heading-add" aria-label="Add photo set" onClick={event=>openUpload(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/><span>Add<span className="tab-label-full"> photo set</span></span></Button>}</header>
+      <header className="page-heading photo-view-heading detail-heading"><PageTitle back="Back to Body" onBack={()=>setPage('home')}><h1 data-page-heading tabIndex={-1}>Gallery</h1></PageTitle>{(sets.length>0||!loaded||error)&&<Button className="heading-add" aria-label="Add photo set" onClick={event=>openUpload(undefined,event.currentTarget)}><Plus size={18} aria-hidden="true"/><span>Add<span className="tab-label-full"> photo set</span></span></Button>}</header>
       {error&&<CardFeedback title="Photo gallery unavailable" message={error} action={{label:'Retry gallery',onClick:()=>void loadPage(true),disabled:photoLoading}}/>}
       <section className="panel physique-gallery-panel">
         <div className="section-heading"><div><h2>Photo sets</h2></div>{sets.length>0&&<Button variant="secondary" aria-label="Step through sets" onClick={()=>openViewer()}><Images size={16} aria-hidden="true"/><span className="tab-label-full">Step through sets</span><span className="tab-label-short">Step through</span></Button>}</div>
@@ -165,7 +173,7 @@ export function PhysiquePhotos({store,onExit}:{store:NutritionStore;onExit:()=>v
     </>;
   }else if(page==='viewer'){
     view=<>
-      <header className="page-heading photo-view-heading detail-heading"><PageTitle back="Back to Gallery" onBack={()=>setPage('gallery')}><h2>Photo sets</h2></PageTitle>{sets[viewerIndex]&&<EditRecord onClick={trigger=>openBodyEditor(sets[viewerIndex],trigger)}/>}</header>
+      <header className="page-heading photo-view-heading detail-heading"><PageTitle back="Back to Gallery" onBack={()=>setPage('gallery')}><h1 data-page-heading tabIndex={-1}>Photo sets</h1></PageTitle>{sets[viewerIndex]&&<EditRecord onClick={trigger=>openBodyEditor(sets[viewerIndex],trigger)}/>}</header>
       {error&&<CardFeedback title="Photo gallery unavailable" message={error} action={{label:'Retry gallery',onClick:()=>void loadPage(true),disabled:photoLoading}}/>}
       {sets.length?<BodyRecordViewer gallery records={sets} index={viewerIndex} angle={viewerAngle} weightUnit={weightUnit} hasMore={hasMore} busy={photoLoading} onAngle={setViewerAngle} onOlder={()=>void goOlder(true)} onNewer={()=>setPhotoIndex(viewerIndex-1)}/>:<EmptyState size="card" title="No photo sets yet" description="Add a photo set from the gallery."/>}
       {bodyDrafts.filter(draft=>draft.id===sets[viewerIndex]?.id).map(draft=><BodyDraftNotice key={draft.mutationId} draft={draft} store={store}/>)}
