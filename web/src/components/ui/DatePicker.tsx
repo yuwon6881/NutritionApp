@@ -264,7 +264,9 @@ export function DatePicker({
     const left=Math.max(12,Math.min(anchorRect.left,viewportWidth-popoverWidth-12));
     const below=anchorRect.bottom+6;
     const above=anchorRect.top-6-popoverHeight;
-    const top=below+popoverHeight<=viewportHeight-12||above<12?Math.max(12,below):above;
+    const beside=below+popoverHeight<=viewportHeight-12||above<12?below:above;
+    // On a screen with room neither below nor above, it covers the field rather than run off the edge.
+    const top=Math.max(12,Math.min(beside,viewportHeight-popoverHeight-12));
     setPopoverPosition(hostRect
       ?{left:left-hostRect.left,top:top-hostRect.top}
       :{left:left+window.scrollX,top:top+window.scrollY});

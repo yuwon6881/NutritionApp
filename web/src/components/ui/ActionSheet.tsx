@@ -35,7 +35,8 @@ export function ActionSheet({
     pendingAction.current=option.onClick;
     onClose();
   };
-  return <Modal open={isOpen} onClose={onClose} onCloseComplete={()=>{
+  // The choice opens while the sheet is still on its way out, so the tap is answered at once.
+  return <Modal open={isOpen} onClose={onClose} onLeft={()=>{
     const action=pendingAction.current;
     pendingAction.current=null;
     action?.();

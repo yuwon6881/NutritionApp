@@ -14,7 +14,7 @@ import {BodyCompare,BodyCompareSkeleton} from './BodyCompare';
 import {BodyRecordDialog} from './BodyRecordDialog';
 import {MeasurementsCard,PhotosCard} from './body/BodySummary';
 import {BodyRecordViewer} from './body/BodyRecordViewer';
-import {BodyDraftNotice,BodyHistoryRow,BodyListSkeleton,PhotoDraftNotice,PhotoSetRow} from './body/BodyListRows';
+import {BodyDraftNotice,BodyHistoryRow,BodyListSkeleton,PhotoDraftNotice,PhotoSetRow,sendingDrafts} from './body/BodyListRows';
 import {useBodyPages} from './body/useBodyPages';
 import './body/body.css';
 
@@ -180,7 +180,7 @@ export function PhysiquePhotos({store,onExit}:{store:NutritionStore;onExit:()=>v
         <MeasurementsCard records={bodyRecords} loaded={bodyLoaded} error={bodyError} onRetry={()=>void loadBodyPage(true)} weightUnit={weightUnit} onAdd={trigger=>openBodyEditor(undefined,trigger)} onHistory={()=>setPage('history')}/>
         <PhotosCard records={sets} loaded={loaded} error={error} onRetry={()=>void loadPage(true)} hasMore={hasMore} onAdd={trigger=>openUpload(undefined,trigger)} onGallery={()=>setPage('gallery')}/>
       </div>
-      {retained>0&&<p className="source body-hub-status">{retained} {retained===1?'change':'changes'} waiting to sync.</p>}
+      {retained>0&&!sendingDrafts(store)&&<p className="source body-hub-status">{retained} {retained===1?'change':'changes'} waiting to sync.</p>}
       {drafts.map(draft=><PhotoDraftNotice key={draft.versionId??draft.id} draft={draft} store={store}/>)}
       {bodyDrafts.map(draft=><BodyDraftNotice key={draft.mutationId} draft={draft} store={store}/>)}
     </>;

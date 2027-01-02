@@ -53,10 +53,8 @@ const ActivityCards=lazyCard({
   load:()=>import('./ActivityCards').then(module=>module.ActivityCards),
 });
 
-/** Fetches the pages' code while the Dashboard is idle, so a tile opens on its cards and not on their outlines. */
-export function preloadDetails(){
-  for(const card of [WeekNutritionCard,HabitCalendar,WeightProgressCard,WeightHistoryCard,EnergyProgressCard,ActivityCards])card.preload();
-}
+/** The pages' cards, whose code is fetched while the Dashboard is idle, so a tile opens on its cards and not on their outlines. */
+export const detailCards=[WeekNutritionCard,HabitCalendar,WeightProgressCard,WeightHistoryCard,EnergyProgressCard,ActivityCards];
 
 type DetailProps={store:NutritionStore;onBack:()=>void;onSettings?:()=>void;onLogWeight?:(trigger?:HTMLElement|null)=>void};
 

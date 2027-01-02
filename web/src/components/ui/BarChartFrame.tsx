@@ -19,10 +19,10 @@ export function BarChartFrame({viewport,height,axis,label,plotProps,children}:{
   plotProps?:React.SVGProps<SVGSVGElement>;
   children:ReactNode;
 }){
-  const {edges,contentWidth,scrollerProps}=viewport;
+  const {edges,contentWidth,scrollable,scrollerProps}=viewport;
   return <div className="bar-chart-frame">
     <svg className="bar-chart-axis" width={BAR_AXIS_WIDTH} height={height} viewBox={`0 0 ${BAR_AXIS_WIDTH} ${height}`} aria-hidden="true">{axis}</svg>
-    <div className={`bar-chart-scroller${edges.back?' can-back':''}${edges.forward?' can-forward':''}`} {...scrollerProps}>
+    <div className={`bar-chart-scroller${scrollable?'':' is-whole'}${edges.back?' can-back':''}${edges.forward?' can-forward':''}`} {...scrollerProps}>
       {contentWidth>0&&<svg className="bar-chart-plot" width={contentWidth} height={height} viewBox={`0 0 ${contentWidth} ${height}`} role="img" aria-label={label} {...plotProps}>{children}</svg>}
     </div>
   </div>;

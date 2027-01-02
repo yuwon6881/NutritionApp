@@ -76,6 +76,6 @@ export function lazyCard<P extends object>({name,load,outline=null,title}:{
     return <FailedCard title={title} retrying={phase==='retrying'} triedAgain={triedAgain}
       onRetry={()=>{setPhase('retrying');void open().then(()=>setTriedAgain(true));}}/>;
   }
-  LazyCard.preload=()=>{if(!Loaded)void fetchCode().catch(()=>{});};
+  LazyCard.preload=():Promise<void>=>Loaded?Promise.resolve():fetchCode().catch(()=>{});
   return LazyCard;
 }

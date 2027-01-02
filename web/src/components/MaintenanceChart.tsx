@@ -46,7 +46,7 @@ export function MaintenanceChart({points,energyUnit,rangeStart,rangeEnd}:{points
   const axisY=(value:number)=>base-(value-low)/Math.max(1e-9,high-low)*(base-TOP);
   const y=(kcal:number)=>axisY(energyValue(kcal,energyUnit)!);
   const knownIndices=days.flatMap((day,index)=>day.kcal==null?[]:[index]);
-  const scrub=useChartScrub(knownIndices.map(x),{tapToSelect:true});
+  const scrub=useChartScrub(knownIndices.map(x),{tapToSelect:viewport.scrollable});
   const selectedIndex=knownIndices[scrub.index]??-1;
   const selected=days[selectedIndex];
   useRevealBar(viewport,Math.max(0,selectedIndex));

@@ -47,7 +47,7 @@ export function GoogleHealthProgressChart({
   onOpenSettings,
 }: GoogleHealthProgressChartProps) {
   const viewport = useBarViewport(days.length);
-  const scrub = useChartScrub(days.map((_, index) => viewport.slot * (index + .5)), {tapToSelect: true});
+  const scrub = useChartScrub(days.map((_, index) => viewport.slot * (index + .5)), {tapToSelect: viewport.scrollable});
   useRevealBar(viewport, scrub.index);
   const readoutId = useId();
 

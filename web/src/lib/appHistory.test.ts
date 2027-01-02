@@ -1,5 +1,5 @@
-import {describe,expect,it,vi} from 'vitest';
-import {createBackCoordinator,hardwareBackAction,GUARD_KEY,MODAL_KEY,PAGE_KEY,DEPTH_KEY,isLayerEntry,modalStack,withModalEntry,type HistoryPort,type HistoryState} from './appHistory';
+import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
+import {afterHistoryBack,createBackCoordinator,hardwareBackAction,GUARD_KEY,MODAL_KEY,PAGE_KEY,DEPTH_KEY,isLayerEntry,modalStack,withModalEntry,type HistoryPort,type HistoryState} from './appHistory';
 
 /** Minimal session history: back() is asynchronous like the browser's. */
 function fakeHistory(initial:HistoryState={[PAGE_KEY]:'today',[DEPTH_KEY]:0}){
@@ -220,5 +220,43 @@ describe('dialog entries',()=>{
   it('re-pushing an open dialog does not duplicate it',()=>{
     const entry=withModalEntry(withModalEntry({},'a'),'a');
     expect(modalStack(entry)).toEqual(['a']);
+  });
+});
+
+describe('stepping back before something else opens',()=>{
+  const fakeWindow=()=>{
+    const listeners=new Set<()=>void>();
+    const back=vi.fn();
+    vi.stubGlobal('window',{setTimeout,clearTimeout,history:{back},
+      addEventListener:(_:string,listener:()=>void)=>listeners.add(listener),removeEventListener:(_:string,listener:()=>void)=>listeners.delete(listener)});
+    return {back,pop:()=>[...listeners].forEach(listener=>listener())};
+  };
+  beforeEach(()=>{vi.useFakeTimers();});
+  afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();});
+
+  it('waits for the step to land, and for its other listeners',()=>{
+    const {back,pop}=fakeWindow();
+    const then=vi.fn();
+    afterHistoryBack(then);
+    expect(back).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(100);
+    expect(then).not.toHaveBeenCalled();
+    pop();
+    expect(then).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(0);
+    pop();vi.runAllTimers();
+    expect(then).toHaveBeenCalledOnce();
+  });
+
+  it('goes on when no step ever lands, and can be dropped',()=>{
+    fakeWindow();
+    const then=vi.fn();
+    afterHistoryBack(then);
+    vi.runAllTimers();
+    expect(then).toHaveBeenCalledOnce();
+    const dropped=vi.fn();
+    afterHistoryBack(dropped)();
+    vi.runAllTimers();
+    expect(dropped).not.toHaveBeenCalled();
   });
 });

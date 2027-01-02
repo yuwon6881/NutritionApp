@@ -1,4 +1,4 @@
-import {beforeEach,expect,it,vi} from 'vitest';
+import {beforeEach,describe,expect,it,vi} from 'vitest';
 import type {BodyDraft,LocalData,PhysiqueDraft} from '../types';
 import {api,ApiError} from './api';
 import {uploadPendingDrafts} from './nutritionDraftUpload';
@@ -65,4 +65,30 @@ it('records a photo conflict for review instead of retrying it',async()=>{
   await uploadPendingDrafts(r.options);
   const saved=(r.get().photoDrafts??[])[0];
   expect(saved?.error).toBe('Changed elsewhere');expect(saved?.retryAt).toBeUndefined();
+});
+
+describe('the weight beside a new Body record',()=>{
+  const cached={scaleKg:80.2,scaleDate:'2026-09-09',trendKg:80.5,trendDate:'2026-09-09',capturedAt:null,calculationVersion:null,provenance:'cached'};
+  const sent=()=>(vi.mocked(api).mock.calls.at(-1)![1] as {data:{weightContext:unknown}}).data.weightContext;
+
+  it('is asked of the server once, before the record is first sent, and stays as it was sent',async()=>{
+    const confirmed={...cached,trendKg:80.4,provenance:'server'};
+    const r=runner([{...draft,weightContext:cached}]);
+    vi.mocked(api).mockResolvedValueOnce(confirmed).mockRejectedValueOnce(new ApiError('Lost response',503));
+    await uploadPendingDrafts(r.options);
+    expect(vi.mocked(api).mock.calls[0][0]).toBe('/body-records/weight-context?date=2026-09-10');
+    expect(sent()).toEqual(confirmed);
+    r.set(r.get().bodyDrafts!.map(item=>({...item,retryAt:0})));
+    vi.mocked(api).mockResolvedValueOnce({revision:1});await uploadPendingDrafts(r.options);
+    expect(api).toHaveBeenCalledTimes(3);expect(sent()).toEqual(confirmed);expect(r.get().bodyDrafts).toEqual([]);
+  });
+
+  it('keeps this device’s own when the server cannot say, or knows of no weigh-in as recent',async()=>{
+    for(const answer of [()=>Promise.reject(new ApiError('Unavailable',503)),()=>Promise.resolve({...cached,scaleKg:81,scaleDate:'2026-09-02',provenance:'server'})]){
+      const r=runner([{...draft,weightContext:cached}]);
+      vi.mocked(api).mockImplementationOnce(answer as never).mockResolvedValueOnce({revision:1});
+      await uploadPendingDrafts(r.options);
+      expect(sent()).toEqual(cached);
+    }
+  });
 });

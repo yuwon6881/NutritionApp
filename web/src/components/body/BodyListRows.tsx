@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {AlertTriangle,CloudOff,Eye,ImageUp,Pencil,Ruler} from 'lucide-react';
+import {AlertTriangle,CloudOff,CloudUpload,Eye,ImageUp,Pencil,Ruler} from 'lucide-react';
 import type {NutritionStore} from '../../useNutritionStore';
 import type {BodyDraft,BodyRecord,PhysiqueAngle,PhysiqueDraft,PhysiquePhoto} from '../../types';
 import {number,readableDate} from '../../lib/format';
@@ -40,19 +40,23 @@ export function BodyHistoryRow({record,weightUnit,onOpen,onEdit}:{record:BodyRec
   </article>;
 }
 
+/** True while drafts are on their way: nothing is waiting for a connection then, and there is nothing left to take back. */
+export const sendingDrafts=(store:NutritionStore)=>store.sync.phase==='syncing'&&(store.sync.kind==='body'||store.sync.kind==='photo');
+
 export function BodyDraftNotice({draft,store}:{draft:BodyDraft;store:NutritionStore}){
   const count=Object.values(draft.measurements).filter(value=>value!=null).length;
   const kind=draft.photoSet?'photo set':'Body record';
   const detail=draft.action==='delete'?'Delete pending':draft.photoSet?draft.photos.map(photo=>angleLabel(photo.angle)).join(', ')||'Photo set changes':count+' measurement'+(count===1?'':'s')+(draft.photos.length?' · '+draft.photos.length+' photo'+(draft.photos.length===1?'':'s'):'');
-  const Icon=draft.error?AlertTriangle:CloudOff;
+  const sending=!draft.error&&sendingDrafts(store);
+  const Icon=draft.error?AlertTriangle:sending?CloudUpload:CloudOff;
   return <div className={`card-feedback ${draft.error?'warning':'info'} body-draft-notice`} role={draft.error?'alert':'status'}>
     <span className="card-feedback-icon" aria-hidden="true"><Icon size={18}/></span>
     <div className="card-feedback-content">
       <div className="card-feedback-copy">
         <strong>{readableDate(draft.date)} · {detail}</strong>
-        <p>{draft.error??'Saved locally; syncing when connected.'}</p>
+        <p>{draft.error??(sending?'Saved on this device and on its way to the server.':'Saved locally; syncing when connected.')}</p>
       </div>
-      <div className="actions">{draft.error&&<Button size="sm" variant="secondary" onClick={()=>void store.retryBody(draft.mutationId)}>Retry {kind}</Button>}<Button size="sm" variant="tertiary" onClick={()=>void store.removeBodyDraft(draft.mutationId)}>Discard local {kind}</Button></div>
+      {!sending&&<div className="actions">{draft.error&&<Button size="sm" variant="secondary" onClick={()=>void store.retryBody(draft.mutationId)}>Retry {kind}</Button>}<Button size="sm" variant="tertiary" onClick={()=>void store.removeBodyDraft(draft.mutationId)}>Discard local {kind}</Button></div>}
     </div>
   </div>;
 }

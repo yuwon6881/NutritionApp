@@ -1,6 +1,7 @@
 import type {BodyDraft,BodyDraftStep,LocalData} from '../types';
 import {api} from './api';
 import {renewAccountDispatch} from './accountWork';
+import {confirmWeightContext} from './bodyWeightContext';
 
 type Commit=(change:(data:LocalData)=>LocalData)=>Promise<void>;
 function nextStep(draft:BodyDraft,index:number,revision:number):BodyDraftStep|undefined{
@@ -20,7 +21,9 @@ function nextStep(draft:BodyDraft,index:number,revision:number):BodyDraftStep|un
 }
 
 /** Each exact request is durable before dispatch; completed phases are never sent again. */
-export async function dispatchBodyDraft(draft:BodyDraft,commit:Commit,isAlive:()=>boolean,accountId?:string):Promise<void>{
+export async function dispatchBodyDraft(retained:BodyDraft,commit:Commit,isAlive:()=>boolean,accountId?:string):Promise<void>{
+  let draft=retained;
+  const headers=accountId?{'X-Nutrition-Account':accountId}:undefined;
   const update=(change:(item:BodyDraft)=>BodyDraft)=>commit(current=>({...current,
     bodyDrafts:(current.bodyDrafts??[]).map(item=>item.mutationId===draft.mutationId?change(item):item)
   }));
@@ -37,6 +40,7 @@ export async function dispatchBodyDraft(draft:BodyDraft,commit:Commit,isAlive:()
   for(let index=0;isAlive();index++){
     let step:BodyDraftStep|undefined=steps[index];
     if(!step){
+      if(index===0&&draft.action!=='delete')draft={...draft,weightContext:await confirmWeightContext(draft,headers)};
       step=nextStep(draft,index,revision);
       if(!step)break;
       steps.push(step);
@@ -44,7 +48,7 @@ export async function dispatchBodyDraft(draft:BodyDraft,commit:Commit,isAlive:()
     }
     if(step.revision==null){
       if(accountId&&!await renewAccountDispatch(accountId))return;
-      const result=await api<{revision:number}>(step.path,step.input,undefined,accountId?{headers:{'X-Nutrition-Account':accountId}}:undefined);
+      const result=await api<{revision:number}>(step.path,step.input,undefined,headers&&{headers});
       step={...step,revision:result.revision};steps[index]=step;
       await update(item=>({...item,steps:[...steps],serverRevision:result.revision,retryAt:undefined}));
     }

@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {api} from '../../lib/api';
-import {readSavedBodyPage,saveBodyPage} from '../../lib/savedBodyPage';
+import {openedBodyPage,readSavedBodyPage,saveBodyPage} from '../../lib/savedBodyPage';
 import type {BodyPage,BodyRecord} from '../../types';
 
 // The last answers for one account: the Body page opens on what the Dashboard already showed, and both check for
@@ -9,7 +9,7 @@ let kept:{account:string;all?:BodyPage;photos?:BodyPage}|null=null;
 
 export function useBodyPages(enabled:boolean,account:string,photosOnly=false){
   const list=photosOnly?'photos':'all';
-  const [page,setPage]=useState<BodyPage|undefined>(()=>kept?.account===account?kept[list]:undefined);
+  const [page,setPage]=useState<BodyPage|undefined>(()=>(kept?.account===account?kept[list]:undefined)??(photosOnly?undefined:openedBodyPage(account)));
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(false);
   const current=useRef(page);

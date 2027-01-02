@@ -1,7 +1,9 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 vi.mock('./local',()=>({readLocal:vi.fn(async()=>undefined)}));
+vi.mock('./savedBodyPage',()=>({openSavedBodyPage:vi.fn(async()=>{}),forgetOpenedBodyPage:vi.fn()}));
 import {readLocal} from './local';
 import {hydrateAccount,clearAccountHydration,getHydratedAccount} from './accountHydration';
+import {forgetOpenedBodyPage,openSavedBodyPage} from './savedBodyPage';
 beforeEach(()=>{clearAccountHydration();vi.clearAllMocks();});
 it('shares startup hydration only for the active account',async()=>{
   const first=hydrateAccount('alice');
@@ -27,4 +29,12 @@ it('exposes the finished read synchronously for that account only',async()=>{
   expect(getHydratedAccount(undefined)).toBeUndefined();
   clearAccountHydration('alice');
   expect(getHydratedAccount('alice')).toBeUndefined();
+});
+it('opens the saved Body records with the diary, and forgets them on signing out only',async()=>{
+  await hydrateAccount('alice');
+  expect(openSavedBodyPage).toHaveBeenCalledWith('alice');
+  clearAccountHydration('alice');
+  expect(forgetOpenedBodyPage).not.toHaveBeenCalled();
+  clearAccountHydration();
+  expect(forgetOpenedBodyPage).toHaveBeenCalledOnce();
 });

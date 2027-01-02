@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {TriangleAlert,X} from 'lucide-react';
 import {Button} from './Button';
-import {GUARD_KEY,MODAL_KEY,modalStack,readState,withModalEntry} from '../../lib/appHistory';
+import {afterHistoryBack,GUARD_KEY,MODAL_KEY,modalStack,readState,withModalEntry} from '../../lib/appHistory';
 import {isEditable} from '../../lib/virtualKeyboard';
 import {ModalBackSlot,ModalLeave,ModalMark,type ModalTone} from './modalParts';
 import {useModalSurface} from './useModalSurface';
@@ -32,6 +32,8 @@ export interface ModalProps {
   tone?:ModalTone;
   /** Fires once after the close transition has completed. */
   onCloseComplete?:()=>void;
+  /** Fires once the closing dialog has left browser history, a few frames into its exit: from then on another dialog may open over it. */
+  onLeft?:()=>void;
   className?:string;
   children:ReactNode;
 }
@@ -66,6 +68,7 @@ export function Modal({
   mark,
   tone='danger',
   onCloseComplete,
+  onLeft,
   className='',
   children,
 }:ModalProps){
@@ -81,6 +84,7 @@ export function Modal({
   const lastEditorFocus=useRef<HTMLElement|null>(null);
   const wasConfirming=useRef(false);
   const onCloseCompleteRef=useRef(onCloseComplete);
+  const onLeftRef=useRef(onLeft);
   const titleId=useId();
   const descriptionId=useId();
   const historyToken=useId();
@@ -95,7 +99,7 @@ export function Modal({
   const requestCloseRef=useRef<(source?:'close'|'cancel')=>void>(()=>{});
   const historyEntry=useRef(false);
 
-  useEffect(()=>{onCloseCompleteRef.current=onCloseComplete;},[onCloseComplete]);
+  useEffect(()=>{onCloseCompleteRef.current=onCloseComplete;onLeftRef.current=onLeft;},[onCloseComplete,onLeft]);
   useEffect(()=>{onCloseRef.current=onClose;},[onClose]);
   useEffect(()=>{onCancelRef.current=onCancel;},[onCancel]);
   useEffect(()=>{onDiscardRef.current=onDiscard;},[onDiscard]);
@@ -232,7 +236,8 @@ export function Modal({
   useEffect(()=>{
     if(open||typeof window==='undefined'||!historyEntry.current)return;
     historyEntry.current=false;
-    window.history.back();
+    if(!onLeftRef.current){window.history.back();return;}
+    return afterHistoryBack(()=>onLeftRef.current?.());
   },[open]);
 
   // A dialog unmounted while open (rendered behind a condition) never runs its

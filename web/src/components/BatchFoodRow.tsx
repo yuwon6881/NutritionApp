@@ -8,7 +8,7 @@ import {FoodMacroSummary} from './FoodMacroSummary';
 import {FoodPortion} from './FoodPortion';
 import {isExpandedWindow} from '../lib/breakpoints';
 import {useWindowTier} from './ui/useWindowTier';
-import {swipeOffset,settlesOpen} from '../lib/swipeReveal';
+import {releaseVelocity,settlesOpen,swipeOffset,type SwipeSample} from '../lib/swipeReveal';
 
 const REVEAL_WIDTH=156;
 
@@ -35,6 +35,7 @@ export const BatchFoodRow=memo(function BatchFoodRow({
     startY:number;
     axis?:'x'|'y';
     dx:number;
+    samples:SwipeSample[];
   }|undefined>(undefined);
   const suppressClick=useRef(false);
   const [dragOffset,setDragOffset]=useState<number|null>(null);
@@ -76,6 +77,7 @@ export const BatchFoodRow=memo(function BatchFoodRow({
             startX:event.clientX,
             startY:event.clientY,
             dx:0,
+            samples:[{x:event.clientX,t:event.timeStamp}],
           };
         }}
         onPointerMove={event=>{
@@ -95,6 +97,7 @@ export const BatchFoodRow=memo(function BatchFoodRow({
 
           if(g.axis!=='x')return;
           g.dx=dx;
+          g.samples.push({x:event.clientX,t:event.timeStamp});
           suppressClick.current=true;
           setDragOffset(swipeOffset(dx,open,REVEAL_WIDTH));
         }}
@@ -106,7 +109,7 @@ export const BatchFoodRow=memo(function BatchFoodRow({
               event.currentTarget.releasePointerCapture(event.pointerId);
             }catch{}
             const finalOffset=swipeOffset(g.dx,open,REVEAL_WIDTH);
-            onOpen(settlesOpen(finalOffset,REVEAL_WIDTH));
+            onOpen(settlesOpen(finalOffset,REVEAL_WIDTH,releaseVelocity(g.samples,event.timeStamp)));
           }
           gesture.current=undefined;
           setDragOffset(null);

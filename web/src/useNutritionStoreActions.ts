@@ -64,7 +64,8 @@ export function useNutritionStoreActions(
         };
       });
       markSyncQueued('body');
-      await runPendingDrafts();
+      // Saved on this device is saved: the upload carries on behind, and the Body page says how it went.
+      void runPendingDrafts();
     },
     retryBody: async (id: string) => {
       await commit(current => ({
