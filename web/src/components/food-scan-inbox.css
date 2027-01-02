@@ -1,14 +1,25 @@
-/* Estimates that finish while the person is elsewhere: one compact card each, its next step tinted. One still
-   running carries the working line along its lower edge. */
-.food-scan-inbox { display: grid; gap: 10px; margin-bottom: 16px; }
-.food-scan-inbox .card-feedback { position: relative; align-items: center; margin: 0; padding: 14px 16px; overflow: hidden; border-radius: var(--radius); animation: dialogRise var(--motion-layout) var(--motion-ease); }
-.food-scan-inbox .card-feedback-icon { width: 40px; height: 40px; flex-basis: 40px; border-radius: 13px; }
-.food-scan-inbox .card-feedback-copy { gap: 1px; }
-.food-scan-inbox .card-feedback strong { font-size: var(--text-base); font-weight: var(--bold-row); }
-.food-scan-inbox .card-feedback p { line-height: 1.45; }
-.food-scan-inbox .card-feedback :is(.card-feedback-content > .button, .card-feedback-actions > .button:last-child) { border-color: transparent; background: var(--primary-tint); color: var(--primary-ink); }
+/* Food estimates in the top bar. Everything here fits inside the bar's own height, so the page never moves. */
+.topbar > .working-line { position: absolute; inset: auto 0 0; height: 2px; border-radius: 0; background: none; }
+.topbar > .scan-spot-running { overflow: hidden; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+/* Empty, it stays in the page to be announced from, and takes no room. */
+.topbar > .scan-spot-running:empty { position: absolute; }
+/* A thumb's height to press, and a smaller pill to look at. */
+.topbar > .button.scan-spot { flex: 0 1 auto; min-width: 0; min-height: 44px; margin-block: -6px; padding: 0; border: 0; background: none; animation: scanSpotIn var(--motion-layout) var(--motion-ease); }
+.scan-spot > span { display: block; min-width: 0; padding: 6px 12px; overflow: hidden; border-radius: 999px; background: var(--primary-tint); color: var(--primary-ink); font-size: var(--text-sm); font-weight: var(--bold-row); line-height: 20px; text-overflow: ellipsis; white-space: nowrap; transition: background-color var(--motion-control) ease; }
+.scan-spot[data-tone=error] > span { background: color-mix(in srgb, var(--destructive) 10%, var(--card)); color: var(--destructive); }
+@keyframes scanSpotIn { from { opacity: 0; transform: scale(.94); } }
+@media (hover: hover) and (pointer: fine) {
+  .scan-spot:hover > span { background: color-mix(in srgb, var(--primary) 20%, var(--card)); }
+  .scan-spot[data-tone=error]:hover > span { background: color-mix(in srgb, var(--destructive) 18%, var(--card)); }
+}
+@media (min-width: 1024px) {
+  .topbar { position: relative; }
+}
+/* The button keeps its words. Where the app's name no longer fits beside it, the name drops to a second row that the
+   brand does not show, and the mark stays. */
 @media (max-width: 639px) {
-  .food-scan-inbox .card-feedback { align-items: flex-start; }
-  .food-scan-inbox .card-feedback-content { gap: 10px; }
-  .food-scan-inbox .card-feedback .button, .food-scan-inbox .card-feedback-actions { justify-self: start; }
+  .topbar > .topbar-brand { flex: 1 1 24px; flex-wrap: wrap; align-content: flex-start; row-gap: 4em; min-width: 24px; height: max(24px, 1.5em); overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar > .button.scan-spot { animation: none; }
 }

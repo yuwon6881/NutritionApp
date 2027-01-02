@@ -348,6 +348,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
         <span className="topbar-brand" aria-hidden="true"><Brand size={24}/><span>Nutrition</span></span>
         {/* The Dashboard says on its own card that its saved figures are being checked. */}
         <TopbarActivity active={store.isActivityActive&&!(page==='today'&&!!store.state&&store.checkingServer)}/>
+        {store.state&&authReady&&!needsProfile&&<FoodScanInbox key={user} accountId={user} zone={store.state.profile?.timeZone} energyUnit={unitsFor(store.state.settings).energy} onOpen={(date,step)=>openFood(date,undefined,step==='scan'?'ai':'search',null,undefined,undefined,step)}/>}
         {needsProfile&&<Button variant="tertiary" size="icon" className="topbar-signout" aria-label="Sign out" title="Sign out" onClick={()=>void onLogout()}><LogOut size={20} aria-hidden="true"/></Button>}
         <Button disabled={needsProfile} variant="tertiary" size="icon" className="topbar-ai" aria-label="Ask AI" title="Ask AI" onClick={()=>setAiOpen(true)}><Sparkles size={20} aria-hidden="true"/></Button>
       </div>
@@ -356,7 +357,6 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
       <PwaUpdateNotice/>
       <ConnectionFeedback message={store.error} drain={store.drain} refresh={store.refresh}/>
       {store.state&&<ConflictReview key={store.state.id} store={store}/>}
-      {store.state&&authReady&&!needsProfile&&<FoodScanInbox key={user} accountId={user} zone={store.state.profile?.timeZone} energyUnit={unitsFor(store.state.settings).energy} show={page==='today'||page==='food'} onOpen={(date,step)=>openFood(date,undefined,step==='scan'?'ai':'search',null,undefined,undefined,step)}/>}
       {!store.state?<OpeningDiary page={outline} online={online} onSignOut={()=>void onLogout()}/>:<Suspense fallback={<PageSkeleton page={needsProfile?'coach':outline} label="Opening this page…"/>}><MotionScene sceneKey={needsProfile?'coach':page} depth={behindTile?1:0}>
         {pageContent}
       </MotionScene></Suspense>}

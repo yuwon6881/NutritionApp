@@ -29,7 +29,7 @@ export function useFoodScanInbox(accountId:string,zone:string|undefined,events:S
     let stopped=false;
     let running=false;
     let again=false;
-    // Only a change seen while the app is open is announced; older results just keep their card.
+    // Only a change seen while the app is open is announced; older results are only listed.
     const statuses=new Map<string,FoodScanDraft['status']>();
     const undeliverable=new Set<string>();
     setItems([]);
