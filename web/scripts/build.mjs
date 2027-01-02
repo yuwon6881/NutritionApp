@@ -56,7 +56,8 @@ const KIB = 1024;
 // One shared look for field and dialog errors, with a plain sentence for each, adds 4 KiB to the offline allowance.
 // Long food lists drawn as they scroll, a food search that answers offline, and Back steps inside dialogs add 5 KiB to the offline allowance.
 // Pages prepared one at a time, and Body records saved before their upload, add 2 KiB to the offline allowance.
-const budgets = { firstLoad: 470 * KIB, precache: 1451 * KIB };
+// A chart that follows the finger and a date picker for a phone on its side add 1 KiB to the offline allowance.
+const budgets = { firstLoad: 470 * KIB, precache: 1452 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
