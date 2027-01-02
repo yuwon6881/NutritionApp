@@ -11,7 +11,7 @@ import {PortionDefinitions,type PortionDefinitionDraft} from './PortionDefinitio
 import {FoodAmountFields} from './FoodAmountFields';
 import {amountNotice,chooseUnitOption,describeOwnServing,enteredForServing,servingChoices,startAmount,unitChoiceOf,unitOptionsOf,withBasis,withNutrient} from '../lib/foodAmount';
 import {measureOf,parsePortions,serializePortions,MAX_PORTION_LABEL} from '../lib/portions';
-import {energyLabel,energyValue,inputAmount,inputEnergy,parseEnergy} from '../lib/units';
+import {displayEnergy,energyLabel,energyValue,inputAmount,inputEnergy,parseEnergy} from '../lib/units';
 import {number} from '../lib/format';
 import {amountText,type TypedAmount} from '../lib/typedAmounts';
 import {useAsyncAction} from './ui/useAsyncAction';
@@ -143,7 +143,7 @@ export function FoodEditor({
           <div className="review-food-pinned">
             <div className="live-calorie-card">
               <div className="live-calorie-value">
-                <strong>{inputEnergy(draft.calories,energyUnit,0)}</strong> <span className="unit">{energyLabel(energyUnit)}</span>
+                <strong>{displayEnergy(draft.calories,energyUnit)}</strong> <span className="unit">{energyLabel(energyUnit)}</span>
               </div>
               <dl className="live-calorie-meta">
                 {([['Protein',draft.protein],['Carbs',draft.carbs],['Fat',draft.fat]] as const).map(([label,grams])=>
