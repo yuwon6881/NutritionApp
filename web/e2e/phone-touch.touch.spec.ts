@@ -104,14 +104,15 @@ test('a short, quick flick on a batch food opens its actions',async({page})=>{
   const box=(await row.locator('.batch-food-summary').boundingBox())!;
   const from={x:box.x+box.width-90,y:box.y+25};
   // Well under half of the actions' width, in a few quick moves: the speed is what opens them.
-  const flick=(by:number)=>withTouch(page,async send=>{
-    await send('touchStart',from);
-    for(const share of [.4,.7,1])await send('touchMove',{x:from.x+by*share,y:from.y});
+  const flick=(by:number,start:{x:number;y:number})=>withTouch(page,async send=>{
+    await send('touchStart',start);
+    for(const share of [.4,.7,1])await send('touchMove',{x:start.x+by*share,y:start.y});
     await send('touchEnd');
   });
   // The speed is the machine's as much as the finger's, so a flick that a busy one sent slowly is tried again.
-  await expect(async()=>{await flick(-64);await expect(row).toHaveClass(/actions-open/,{timeout:1000});}).toPass({timeout:15000});
-  await expect(async()=>{await flick(64);await expect(row).not.toHaveClass(/actions-open/,{timeout:1000});}).toPass({timeout:15000});
+  await expect(async()=>{await flick(-64,from);await expect(row).toHaveClass(/actions-open/,{timeout:1000});}).toPass({timeout:15000});
+  // The open row has moved off its actions (156 px), so the finger that closes it starts on what is left of the food.
+  await expect(async()=>{await flick(64,{...from,x:from.x-156});await expect(row).not.toHaveClass(/actions-open/,{timeout:1000});}).toPass({timeout:15000});
 });
 
 test('the swiped-to day is there as soon as the finger lifts',async({page})=>{
