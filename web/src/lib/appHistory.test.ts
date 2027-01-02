@@ -32,7 +32,7 @@ describe('back coordinator',()=>{
     coordinator.pushPage('food');
     expect(push).toHaveBeenLastCalledWith({[PAGE_KEY]:'food',[DEPTH_KEY]:1},'','/food-log');
     const remove=coordinator.register(()=>{});
-    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({[GUARD_KEY]:true}),'');
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({[GUARD_KEY]:1}),'');
     remove();
   });
   it('arms one guard for nested layers and consumes them innermost first',()=>{
@@ -113,6 +113,54 @@ describe('back coordinator',()=>{
     history.userBack(()=>coordinator.handlePop());
     expect(layer).not.toHaveBeenCalled();
     expect(GUARD_KEY in (history.port.state as HistoryState)).toBe(true);
+  });
+
+  it('gives a step of a dialog its own Back when the dialog was opened over another layer',()=>{
+    const history=fakeHistory();
+    const coordinator=createBackCoordinator(history.port);
+    const pop=()=>{coordinator.handlePop();};
+    const selection=vi.fn();
+    const removeSelection=coordinator.register(selection);
+    const openDialog=()=>history.port.pushState(withModalEntry(history.port.state as HistoryState,'move'),'');
+    openDialog();
+    const dialogEntry=history.port.state;
+    const step=vi.fn();
+    let removeStep=coordinator.register(step);
+    step.mockImplementation(()=>removeStep());
+
+    // Back leaves the step alone, and the dialog's own entry is the current one again.
+    history.userBack(pop);
+    expect(step).toHaveBeenCalledOnce();
+    expect(selection).not.toHaveBeenCalled();
+    expect(history.port.state).toEqual(dialogEntry);
+
+    // The step's own way out removes only its guard.
+    removeStep=coordinator.register(step);
+    removeStep();
+    history.flush(pop);
+    expect(history.port.state).toEqual(dialogEntry);
+    expect(selection).not.toHaveBeenCalled();
+
+    // The dialog is next, then the selection under it.
+    history.userBack(pop);
+    expect(selection).not.toHaveBeenCalled();
+    selection.mockImplementation(()=>removeSelection());
+    history.userBack(pop);
+    expect(selection).toHaveBeenCalledOnce();
+    expect(history.entries()).toHaveLength(1);
+  });
+
+  it('unwinds to the page when a dialog, its step and the layer under it close together',()=>{
+    const history=fakeHistory();
+    const coordinator=createBackCoordinator(history.port);
+    const removeSelection=coordinator.register(()=>{});
+    history.port.pushState(withModalEntry(history.port.state as HistoryState,'move'),'');
+    const removeStep=coordinator.register(()=>{});
+    removeStep();
+    removeSelection();
+    history.port.back();
+    history.flush(()=>{coordinator.handlePop();});
+    expect(history.entries()).toEqual([{[PAGE_KEY]:'today',[DEPTH_KEY]:0}]);
   });
 
   it('stacks page entries with increasing depth and replaces a guard instead of stacking on it',()=>{

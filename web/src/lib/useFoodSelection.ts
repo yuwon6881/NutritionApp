@@ -1,5 +1,6 @@
-import {useState,useCallback,useEffect} from 'react';
+import {useState,useCallback} from 'react';
 import {useBackLayer} from './useBackLayer';
+import {useEscapeToLeave} from './useEscapeToLeave';
 
 export interface FoodSelectionState {
   selectedIds:Set<string>;
@@ -13,7 +14,8 @@ export interface FoodSelectionState {
   isSelected:(id:string)=>boolean;
 }
 
-export function useFoodSelection():FoodSelectionState{
+/** `covered` while another mode stands over the selection, such as its copied foods: Escape belongs to that one first. */
+export function useFoodSelection(covered=false):FoodSelectionState{
   const [selectedIds,setSelectedIds]=useState<Set<string>>(()=>new Set());
   const [isSelecting,setIsSelecting]=useState(false);
 
@@ -57,16 +59,7 @@ export function useFoodSelection():FoodSelectionState{
 
   useBackLayer(isSelecting,exitSelection);
 
-  useEffect(()=>{
-    if(!isSelecting)return;
-    const handleKeyDown=(e:KeyboardEvent)=>{
-      if(e.key==='Escape'&&!e.defaultPrevented&&!document.querySelector('[role="dialog"]')){
-        exitSelection();
-      }
-    };
-    window.addEventListener('keydown',handleKeyDown);
-    return()=>window.removeEventListener('keydown',handleKeyDown);
-  },[isSelecting,exitSelection]);
+  useEscapeToLeave(isSelecting&&!covered,exitSelection);
 
   return {
     selectedIds,

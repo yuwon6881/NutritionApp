@@ -63,6 +63,8 @@ export function TimeInput({
   const [pickerOpen, setPickerOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const nativeInputRef = useRef<HTMLInputElement>(null);
+  // Typing digits into a part needs a keyboard, which a phone does not show here; a finger opens the picker instead.
+  const touched = useRef(false);
 
   const clearBuffer = () => {
     setBuffer('');
@@ -97,6 +99,10 @@ export function TimeInput({
   const handleSegmentClick = (segment: TimeSegment, e: React.MouseEvent) => {
     e.stopPropagation();
     if (disabled) return;
+    if (touched.current) {
+      togglePicker();
+      return;
+    }
     wrapperRef.current?.focus();
     clearBuffer();
     setActiveSegment(segment);
@@ -117,11 +123,14 @@ export function TimeInput({
     }
   };
 
+  // The browser's own time list ignores the theme, so the shared themed popover opens instead.
+  const togglePicker = () => {
+    if (!disabled) setPickerOpen(open => !open);
+  };
+
   const handleClockClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (disabled) return;
-    // The browser's own time list ignores the theme, so the shared themed popover opens instead.
-    setPickerOpen(open => !open);
+    togglePicker();
   };
 
   const closePicker = (restoreFocus = true) => {
@@ -261,6 +270,8 @@ export function TimeInput({
       onFocus={handleWrapperFocus}
       onBlur={handleWrapperBlur}
       onKeyDown={handleKeyDown}
+      onPointerDownCapture={e => { touched.current = e.pointerType === 'touch' || e.pointerType === 'pen'; }}
+      onClick={() => { if (touched.current) togglePicker(); }}
     >
       <div className="time-segments">
         <span

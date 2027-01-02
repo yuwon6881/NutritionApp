@@ -5,8 +5,10 @@
  * - page entries (`__nutritionPage`, `__nutritionDepth`) pushed by top-level navigation;
  * - one entry per open Modal (`__nutritionModal`, owned by ui/Modal), listing every dialog
  *   open beneath it so a stale nested entry is never read as leaving an outer dialog;
- * - at most one guard entry (`__nutritionGuard`) while any lighter layer — selection
- *   mode, a dialog step, a popover — wants Back. Layers are consumed innermost first.
+ * - a guard entry (`__nutritionGuard`, counting the guards up to it) while any lighter layer — selection
+ *   mode, a dialog step, a popover — wants Back: one for the page's layers and one for each dialog's own,
+ *   so a step of a dialog opened over selection mode still gets its Back before the dialog does. Layers
+ *   are consumed innermost first.
  *
  * Page entries carry shareable paths. Modal and guard entries keep the current URL.
  */
@@ -37,6 +39,11 @@ export function modalStack(state:HistoryState):string[]{
 /** The entry a dialog pushes over `state`: it becomes the innermost open dialog. */
 export function withModalEntry(state:HistoryState,token:string):HistoryState{
   return {...state,[MODAL_KEY]:token,[MODAL_STACK_KEY]:[...modalStack(state).filter(item=>item!==token),token]};
+}
+
+/** How many guards stand at or beneath an entry; a dialog's entry copies the count of what it opened over. */
+function guardCount(state:HistoryState){
+  return Number(state[GUARD_KEY]??0);
 }
 
 export function readState(port:HistoryPort):HistoryState{
@@ -80,8 +87,10 @@ export interface BackCoordinator {
 }
 
 export function createBackCoordinator(port:HistoryPort):BackCoordinator{
-  const handlers:Array<()=>void>=[];
-  let guarded=false;
+  /** `over` is the dialog a layer belongs to, or '' for the page's own. */
+  const handlers:Array<{run:()=>void;over:string}>=[];
+  /** The `over` of every guard in history, outermost first. */
+  let guards:string[]=[];
   let removingGuard=false;
   let settled:Array<()=>void>=[];
 
@@ -92,19 +101,22 @@ export function createBackCoordinator(port:HistoryPort):BackCoordinator{
     actions.forEach(action=>action());
   };
 
-  const pushGuard=()=>{
-    port.pushState({...readState(port),[GUARD_KEY]:true},'');
-    guarded=true;
+  const pushGuard=(over:string)=>{
+    guards.push(over);
+    port.pushState({...readState(port),[GUARD_KEY]:guards.length},'');
   };
 
   // A layer can register while an earlier guard removal is still travelling
   // through history; that pop re-adds the guard instead of racing it.
   const sync=()=>{
     if(removingGuard)return;
-    if(handlers.length&&!guarded)pushGuard();
-    else if(!handlers.length&&guarded){
-      guarded=false;
-      if(GUARD_KEY in readState(port)){
+    const layer=handlers.at(-1);
+    const guard=guards.at(-1);
+    if(layer&&!guards.includes(layer.over))pushGuard(layer.over);
+    else if(guard!==undefined&&!handlers.some(handler=>handler.over===guard)){
+      const inHistory=guardCount(readState(port))>=guards.length;
+      guards.pop();
+      if(inHistory){
         removingGuard=true;
         port.back();
       }
@@ -112,11 +124,12 @@ export function createBackCoordinator(port:HistoryPort):BackCoordinator{
   };
 
   return {
-    register(handler){
+    register(run){
+      const handler={run,over:modalStack(readState(port)).at(-1)??''};
       handlers.push(handler);
       sync();
       return()=>{
-        const index=handlers.lastIndexOf(handler);
+        const index=handlers.indexOf(handler);
         if(index>=0)handlers.splice(index,1);
         sync();
       };
@@ -128,15 +141,15 @@ export function createBackCoordinator(port:HistoryPort):BackCoordinator{
         flushSettled();
         return true;
       }
-      const state=readState(port);
+      const left=guardCount(readState(port));
       // A Modal entry above the guard was popped; the Modal handles its own entry.
-      if(GUARD_KEY in state||!guarded)return false;
-      guarded=false;
-      const top=handlers.at(-1);
-      top?.();
+      if(left>=guards.length)return false;
+      guards=guards.slice(0,left);
+      handlers.at(-1)?.run();
       // A handler that keeps its layer (a protected step) or reveals another keeps Back armed.
       // Removing a layer inside the handler may already have re-armed through sync().
-      if(handlers.length&&!guarded)pushGuard();
+      const layer=handlers.at(-1);
+      if(layer&&!guards.includes(layer.over))pushGuard(layer.over);
       return true;
     },
     pushPage(page){
@@ -145,7 +158,7 @@ export function createBackCoordinator(port:HistoryPort):BackCoordinator{
       if(GUARD_KEY in state){
         // Replacing the guard keeps Back from returning to a layer that is about to unmount.
         port.replaceState(entry,'',pathFor(page));
-        guarded=false;
+        guards=[];
       }else port.pushState(entry,'',pathFor(page));
     },
     replacePage(page,updateUrl=false){
@@ -153,7 +166,7 @@ export function createBackCoordinator(port:HistoryPort):BackCoordinator{
       // key must not make the fresh page look like it has a layer open.
       const state=readState(port);
       port.replaceState({[PAGE_KEY]:page,[DEPTH_KEY]:pageDepth(state)},'',updateUrl?pathFor(page):undefined);
-      guarded=false;
+      guards=[];
     },
     hasLayers:()=>handlers.length>0,
     afterLayersSettle(action){

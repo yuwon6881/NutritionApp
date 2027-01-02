@@ -10,6 +10,7 @@ import {Field} from './ui/Field';
 import {Form} from './ui/Form';
 import {FormError} from './ui/FormError';
 import {useAsyncAction} from './ui/useAsyncAction';
+import {useBackLayer} from '../lib/useBackLayer';
 
 export interface MoveFoodDialogProps {
   open:boolean;
@@ -91,10 +92,21 @@ export function MoveFoodDialog({
   };
 
   const dirty=mode==='custom'&&(destinationDate!==initial.current.date||destinationTime!==initial.current.time);
+  const backToOptions=()=>{
+    setMode('options');
+    setDestinationDate(initial.current.date);
+    setDestinationTime(initial.current.time);
+    setKeepOriginalTimes(hasMultipleTimes);
+    setError('');
+  };
+  // The date and time are a step of this dialog, so Back returns to the choices; once something is changed the dialog asks first.
+  useBackLayer(open&&mode==='custom'&&!dirty,backToOptions);
 
   return <Modal
     open={open}
     onClose={onClose}
+    onCancel={mode==='custom'?backToOptions:onClose}
+    onDiscard={source=>{if(source==='cancel')backToOptions();else onClose();}}
     restoreFocus={restoreFocus}
     title={mode==='custom'?'Choose date and time':title}
     width="sm"
@@ -165,7 +177,7 @@ export function MoveFoodDialog({
           />}
           <FormError title="Not moved" message={error}/>
           <div className="modal-actions">
-            <Button type="button" variant="secondary" onClick={()=>setMode('options')} disabled={busyPending}>Back</Button>
+            <Button type="button" variant="secondary" onClick={backToOptions} disabled={busyPending}>Back</Button>
             <Button type="submit" variant="primary" disabled={busyPending}>{busy?'Moving…':'Move'}</Button>
           </div>
         </Form>
