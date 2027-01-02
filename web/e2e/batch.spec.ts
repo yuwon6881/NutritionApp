@@ -190,7 +190,8 @@ test('quick add logs directly when batch is empty and joins the batch when foods
   await page.getByRole('button',{name:'Add entry',exact:true}).first().click();
   await page.getByRole('dialog',{name:'Add'}).getByRole('button',{name:'Log food'}).click();
   await expect(page.getByRole('heading',{name:'Log food'})).toBeVisible();
-  await page.getByRole('button',{name:'Quick add',exact:true}).click();
+  // The Add menu, which has a Quick add of its own, is still on its way out.
+  await page.getByRole('dialog',{name:'Log food'}).getByRole('button',{name:'Quick add',exact:true}).click();
   const emptyQuickDialog=page.getByRole('dialog',{name:'Quick add',exact:true});
   await expect(emptyQuickDialog.getByLabel('Meal time',{exact:true})).toBeVisible();
   await emptyQuickDialog.getByLabel('Calories (kcal)',{exact:true}).fill('180');

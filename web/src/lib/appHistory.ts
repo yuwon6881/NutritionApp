@@ -58,23 +58,59 @@ export function isLayerEntry(state:HistoryState){
 
 /** Longer than any browser takes to step back; only a page that refuses to move waits this long. */
 const BACK_LANDS_WITHIN_MS=300;
+/** True from the first step asked for until history has come to rest and everything that waited has run. */
+let travelling=false;
+/** Steps asked for and not sent yet. */
+let steps=0;
+let sent=false;
+let restTimer=0;
+let waiting:Array<()=>void>=[];
+
+const rest=()=>{
+  travelling=false;sent=false;
+  window.removeEventListener('popstate',landed);
+  const ready=waiting;
+  waiting=[];
+  ready.forEach(run=>run());
+};
+const send=()=>{
+  if(sent||!steps)return;
+  const by=steps;
+  steps=0;sent=true;
+  window.addEventListener('popstate',landed);
+  window.clearTimeout(restTimer);
+  restTimer=window.setTimeout(landed,BACK_LANDS_WITHIN_MS);
+  window.history.go(-by);
+};
+const landed=()=>{
+  if(!sent)return;
+  sent=false;
+  window.clearTimeout(restTimer);
+  if(steps)send();
+  // After every other listener has seen where the step ended.
+  else restTimer=window.setTimeout(rest,0);
+};
 
 /**
- * Steps back and runs `then` once every listener has seen that step, so that a dialog opened by it adds its own entry to the
- * page below and not to the one that is leaving. Returns a function that drops `then`.
+ * Takes the current entry out of history. Everything that leaves in one update goes in a single move, because a browser may
+ * drop all but one of several `back()` calls in a row. That lands a moment later, so whatever opens meanwhile goes through
+ * `whenHistoryRests`.
  */
-export function afterHistoryBack(then:()=>void):()=>void{
-  let timer=0;
-  const finish=(delay:number)=>{
-    window.clearTimeout(timer);
-    window.removeEventListener('popstate',landed);
-    timer=window.setTimeout(then,delay);
-  };
-  const landed=()=>finish(0);
-  window.addEventListener('popstate',landed);
-  timer=window.setTimeout(()=>finish(0),BACK_LANDS_WITHIN_MS);
-  window.history.back();
-  return()=>{window.clearTimeout(timer);window.removeEventListener('popstate',landed);};
+export function stepBack():void{
+  travelling=true;steps+=1;
+  if(sent)return;
+  window.clearTimeout(restTimer);
+  queueMicrotask(send);
+}
+
+/**
+ * Runs `run` once no step back is on its way, at once when none is. A dialog that added its entry sooner would see that
+ * very entry leave, take it for the person's Back, and close again. Returns a function that drops `run`.
+ */
+export function whenHistoryRests(run:()=>void):()=>void{
+  if(!travelling){run();return()=>{};}
+  waiting.push(run);
+  return()=>{waiting=waiting.filter(item=>item!==run);};
 }
 
 export function pageDepth(state:HistoryState){
@@ -107,7 +143,8 @@ export interface BackCoordinator {
   afterLayersSettle(action:()=>void):void;
 }
 
-export function createBackCoordinator(port:HistoryPort):BackCoordinator{
+/** `whenRests` holds back a new layer's guard while history is still on its way somewhere; see `whenHistoryRests`. */
+export function createBackCoordinator(port:HistoryPort,whenRests:(run:()=>void)=>()=>void=run=>{run();return()=>{};}):BackCoordinator{
   /** `over` is the dialog a layer belongs to, or '' for the page's own. */
   const handlers:Array<{run:()=>void;over:string}>=[];
   /** The `over` of every guard in history, outermost first. */
@@ -146,12 +183,17 @@ export function createBackCoordinator(port:HistoryPort):BackCoordinator{
 
   return {
     register(run){
-      const handler={run,over:modalStack(readState(port)).at(-1)??''};
-      handlers.push(handler);
-      sync();
+      const handler={run,over:''};
+      const drop=whenRests(()=>{
+        handler.over=modalStack(readState(port)).at(-1)??'';
+        handlers.push(handler);
+        sync();
+      });
       return()=>{
+        drop();
         const index=handlers.indexOf(handler);
-        if(index>=0)handlers.splice(index,1);
+        if(index<0)return;
+        handlers.splice(index,1);
         sync();
       };
     },
@@ -201,7 +243,12 @@ let browserCoordinator:BackCoordinator|null=null;
 
 export function backCoordinator():BackCoordinator{
   if(!browserCoordinator){
-    browserCoordinator=createBackCoordinator(window.history);
+    browserCoordinator=createBackCoordinator({
+      get state(){return window.history.state as unknown;},
+      pushState:(state,unused,url)=>window.history.pushState(state,unused,url),
+      replaceState:(state,unused,url)=>window.history.replaceState(state,unused,url),
+      back:stepBack,
+    },whenHistoryRests);
     window.addEventListener('popstate',()=>{browserCoordinator?.handlePop();});
   }
   return browserCoordinator;

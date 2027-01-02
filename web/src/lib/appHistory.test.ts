@@ -1,5 +1,5 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
-import {afterHistoryBack,createBackCoordinator,hardwareBackAction,GUARD_KEY,MODAL_KEY,PAGE_KEY,DEPTH_KEY,isLayerEntry,modalStack,withModalEntry,type HistoryPort,type HistoryState} from './appHistory';
+import {createBackCoordinator,hardwareBackAction,GUARD_KEY,MODAL_KEY,PAGE_KEY,DEPTH_KEY,isLayerEntry,modalStack,stepBack,whenHistoryRests,withModalEntry,type HistoryPort,type HistoryState} from './appHistory';
 
 /** Minimal session history: back() is asynchronous like the browser's. */
 function fakeHistory(initial:HistoryState={[PAGE_KEY]:'today',[DEPTH_KEY]:0}){
@@ -150,6 +150,22 @@ describe('back coordinator',()=>{
     expect(history.entries()).toHaveLength(1);
   });
 
+  it('places a layer over the dialog it opened with, also when both had to wait for history',()=>{
+    const history=fakeHistory();
+    const waiting:Array<()=>void>=[];
+    const coordinator=createBackCoordinator(history.port,run=>{waiting.push(run);return()=>{waiting.splice(waiting.indexOf(run),1);};});
+    const step=vi.fn();
+    coordinator.register(step);
+    coordinator.register(vi.fn())();
+    expect(waiting).toHaveLength(1);
+    expect(history.entries()).toHaveLength(1);
+    history.port.pushState(withModalEntry(history.port.state as HistoryState,'food'),'');
+    waiting.forEach(run=>run());
+    expect(history.entries()).toHaveLength(3);
+    history.userBack(()=>coordinator.handlePop());
+    expect(step).toHaveBeenCalledOnce();
+  });
+
   it('unwinds to the page when a dialog, its step and the layer under it close together',()=>{
     const history=fakeHistory();
     const coordinator=createBackCoordinator(history.port);
@@ -226,37 +242,66 @@ describe('dialog entries',()=>{
 describe('stepping back before something else opens',()=>{
   const fakeWindow=()=>{
     const listeners=new Set<()=>void>();
-    const back=vi.fn();
-    vi.stubGlobal('window',{setTimeout,clearTimeout,history:{back},
+    const go=vi.fn();
+    vi.stubGlobal('window',{setTimeout,clearTimeout,history:{go},
       addEventListener:(_:string,listener:()=>void)=>listeners.add(listener),removeEventListener:(_:string,listener:()=>void)=>listeners.delete(listener)});
-    return {back,pop:()=>[...listeners].forEach(listener=>listener())};
+    return {go,pop:()=>[...listeners].forEach(listener=>listener())};
   };
-  beforeEach(()=>{vi.useFakeTimers();});
-  afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();});
+  beforeEach(()=>{vi.useFakeTimers({toFake:['setTimeout','clearTimeout']});});
+  afterEach(async()=>{await Promise.resolve();vi.runAllTimers();vi.useRealTimers();vi.unstubAllGlobals();});
 
-  it('waits for the step to land, and for its other listeners',()=>{
-    const {back,pop}=fakeWindow();
-    const then=vi.fn();
-    afterHistoryBack(then);
-    expect(back).toHaveBeenCalledOnce();
-    vi.advanceTimersByTime(100);
-    expect(then).not.toHaveBeenCalled();
-    pop();
-    expect(then).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(0);
-    pop();vi.runAllTimers();
-    expect(then).toHaveBeenCalledOnce();
+  it('runs at once while nothing is on its way',()=>{
+    fakeWindow();
+    const run=vi.fn();
+    whenHistoryRests(run);
+    expect(run).toHaveBeenCalledOnce();
   });
 
-  it('goes on when no step ever lands, and can be dropped',()=>{
+  it('waits for the step to land, and for its other listeners',async()=>{
+    const {go,pop}=fakeWindow();
+    const run=vi.fn();
+    stepBack();
+    whenHistoryRests(run);
+    await Promise.resolve();
+    expect(go.mock.calls).toEqual([[-1]]);
+    vi.advanceTimersByTime(100);
+    expect(run).not.toHaveBeenCalled();
+    pop();
+    expect(run).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(0);
+    expect(run).toHaveBeenCalledOnce();
+    pop();vi.runAllTimers();
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it('leaves everything that closes together in one move, and keeps the order of what waits',async()=>{
+    const {go,pop}=fakeWindow();
+    const order:string[]=[];
+    stepBack();
+    whenHistoryRests(()=>order.push('dialog'));
+    stepBack();
+    whenHistoryRests(()=>order.push('its step'));
+    await Promise.resolve();
+    expect(go.mock.calls).toEqual([[-2]]);
+    // Landing there takes one more layer with it, before anything that waits.
+    stepBack();
+    pop();vi.advanceTimersByTime(0);
+    expect(order).toEqual([]);
+    expect(go.mock.calls).toEqual([[-2],[-1]]);
+    pop();vi.advanceTimersByTime(0);
+    expect(order).toEqual(['dialog','its step']);
+  });
+
+  it('goes on when no step ever lands, and can be dropped',async()=>{
     fakeWindow();
-    const then=vi.fn();
-    afterHistoryBack(then);
-    vi.runAllTimers();
-    expect(then).toHaveBeenCalledOnce();
+    const run=vi.fn();
     const dropped=vi.fn();
-    afterHistoryBack(dropped)();
+    stepBack();
+    whenHistoryRests(run);
+    whenHistoryRests(dropped)();
+    await Promise.resolve();
     vi.runAllTimers();
+    expect(run).toHaveBeenCalledOnce();
     expect(dropped).not.toHaveBeenCalled();
   });
 });
