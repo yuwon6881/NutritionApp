@@ -56,6 +56,27 @@ export function isLayerEntry(state:HistoryState){
   return MODAL_KEY in state||GUARD_KEY in state;
 }
 
+/** Longer than any browser takes to step back; only a page that refuses to move waits this long. */
+const BACK_LANDS_WITHIN_MS=300;
+
+/**
+ * Steps back and runs `then` once every listener has seen that step, so that a dialog opened by it adds its own entry to the
+ * page below and not to the one that is leaving. Returns a function that drops `then`.
+ */
+export function afterHistoryBack(then:()=>void):()=>void{
+  let timer=0;
+  const finish=(delay:number)=>{
+    window.clearTimeout(timer);
+    window.removeEventListener('popstate',landed);
+    timer=window.setTimeout(then,delay);
+  };
+  const landed=()=>finish(0);
+  window.addEventListener('popstate',landed);
+  timer=window.setTimeout(()=>finish(0),BACK_LANDS_WITHIN_MS);
+  window.history.back();
+  return()=>{window.clearTimeout(timer);window.removeEventListener('popstate',landed);};
+}
+
 export function pageDepth(state:HistoryState){
   return typeof state[DEPTH_KEY]==='number'?state[DEPTH_KEY] as number:0;
 }
