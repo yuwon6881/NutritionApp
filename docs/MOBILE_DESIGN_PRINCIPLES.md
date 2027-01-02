@@ -38,7 +38,7 @@ Phones are the primary surface. This document narrows `UI_UX_DESIGN_PRINCIPLES.m
 | Push notifications | **Only for the weekly check-in reminder.** An "estimate ready" notification was rejected: AI scans take seconds, the draft is saved and resumes on return, and a new local-notification permission would cost more trust than it earns. | Settings |
 | Live Updates / Xiaomi HyperOS island (Focus notifications) | **Not used.** They need native ongoing-notification code for long-running tasks (rides, timers). No NutritionApp task runs long enough to justify one. Revisit only for a genuinely long background job. | — |
 | Share target (share a photo into the app) | **Used.** Android `ACTION_SEND` (`IncomingImageActivity`) and installed PWA `manifest.share_target` (`POST /share-target` -> `pwa_incoming` IDB) route shared meal/label photos to the same account/date confirmation modal before explicit AI analysis. | Incoming photo |
-| Home-screen widget (Android) | **Used.** `NutritionWidgetProvider` / `NutritionWidgetStore` show today's cached calorie/macro summary with one-tap Log food, Scan, and Weight shortcuts through `NativeShortcutStore`, cleared on sign-out. | Android launcher |
+| Home-screen widget (Android) | **Used.** `NutritionWidgetProvider` / `NutritionWidgetStore` show today's cached calorie/macro summary, dated in words when it is from another day, with one-tap Log food, Scan, and Weight shortcuts through `NativeShortcutStore`, cleared on sign-out. | Android launcher |
 
 Add a platform feature only when it removes a step, prevents an error, or confirms something the person cannot otherwise perceive. Never add one for novelty.
 

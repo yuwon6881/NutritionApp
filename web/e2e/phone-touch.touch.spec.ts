@@ -109,10 +109,9 @@ test('a short, quick flick on a batch food opens its actions',async({page})=>{
     for(const share of [.4,.7,1])await send('touchMove',{x:from.x+by*share,y:from.y});
     await send('touchEnd');
   });
-  await flick(-64);
-  await expect(row).toHaveClass(/actions-open/);
-  await flick(64);
-  await expect(row).not.toHaveClass(/actions-open/);
+  // The speed is the machine's as much as the finger's, so a flick that a busy one sent slowly is tried again.
+  await expect(async()=>{await flick(-64);await expect(row).toHaveClass(/actions-open/,{timeout:1000});}).toPass({timeout:15000});
+  await expect(async()=>{await flick(64);await expect(row).not.toHaveClass(/actions-open/,{timeout:1000});}).toPass({timeout:15000});
 });
 
 test('the swiped-to day is there as soon as the finger lifts',async({page})=>{

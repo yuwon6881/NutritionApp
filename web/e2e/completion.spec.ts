@@ -239,5 +239,9 @@ test('a protein override exceeding the energy budget blocks plan progression',as
   for(const next of ['Activity','Goal','Details','Macros'])
     await page.getByRole('button',{name:`Next: ${next}`,exact:true}).click();
   await expect(page.getByText('Protein and fat exceed the calorie target. Review your protein override.',{exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Next: Distribution',exact:true})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Next: Review',exact:true})).toBeDisabled();
+  // A first plan stops at Macros only because these do not fit; once they do, Review is next.
+  await page.getByRole('button',{name:'Balanced',exact:true}).click();
+  await page.getByRole('button',{name:'Next: Review',exact:true}).click();
+  await expect(page.locator('[data-step-heading]')).toHaveText('Review');
 });

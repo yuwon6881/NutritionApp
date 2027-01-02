@@ -63,12 +63,13 @@ test('private app: create profile, accept targets, log food and weight, retain o
   const maintenanceDuration=page.getByRole('slider',{name:'How long should this phase run?'});
   await maintenanceDuration.press('Home');
   await maintenanceDuration.press('ArrowRight',{ presses:3 });
-  await page.getByRole('button',{name:/^Next: Macros/}).click();
+  // The recommended macros and an even week fit, so a first plan goes on to Review and offers each as a line to change.
+  await page.getByRole('button',{name:/^Next: Review/}).click();
+  await page.getByRole('button',{name:'Change macros',exact:true}).click();
   await page.getByRole('button',{name:'Keto',exact:true}).click();
   await page.getByRole('button',{name:'Coach default',exact:true}).click();
   const previewGrams=await page.getByRole('button',{name:'Coach default',exact:true}).locator('.macro-stat small').allTextContents();
   const previewShares=await page.getByRole('button',{name:'Coach default',exact:true}).locator('.macro-stat strong').allTextContents();
-  await page.getByRole('button',{name:/^Next: Distribution/}).click();
   await page.getByRole('button',{name:/^Next: Review/}).click();
   await page.getByRole('button',{name:'Create estimate',exact:true}).click();
   await expect(page.getByRole('button',{name:'Accept this plan'})).toBeEnabled({timeout:30000});
@@ -80,7 +81,7 @@ test('private app: create profile, accept targets, log food and weight, retain o
   }
   await page.getByRole('button',{name:'Back to edit',exact:true}).click();
   await expect(page.locator('[data-step-heading]')).toHaveText('Review');
-  await expect(page.locator('.macro-chip-meta')).toHaveText(previewGrams.map(value=>new RegExp(`^${value} `)));
+  for(const grams of previewGrams)await expect(page.locator('.plan-row').first()).toContainText(`${grams} `);
   await page.reload();
   await expect(page.getByRole('heading',{name:'Set up profile',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Dashboard',exact:true})).toBeDisabled();
