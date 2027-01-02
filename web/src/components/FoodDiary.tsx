@@ -15,6 +15,8 @@ import {SegmentedControl} from './ui/SegmentedControl';
 import {unitsFor} from '../lib/units';
 import {CardFeedback} from './ui/CardFeedback';
 import {useFoodSelection} from '../lib/useFoodSelection';
+import {useBackLayer} from '../lib/useBackLayer';
+import {useEscapeToLeave} from '../lib/useEscapeToLeave';
 import {useAfterLayersSettle} from '../lib/useAfterLayersSettle';
 import {useFoodClipboard,createPasteMutations} from '../lib/useFoodClipboard';
 import {useLingering} from './ui/useLingering';
@@ -49,14 +51,23 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
   const menuRef=useRef<HTMLDivElement>(null);
   useDismissablePopover(isMenuOpen,[menuAnchorRef,menuRef],()=>setIsMenuOpen(false));
 
-  const selection=useFoodSelection();
   const clipboard=useFoodClipboard();
+  const copying=clipboard.count>0;
+  const selection=useFoodSelection(copying);
   const isSelectionActive=selection.isSelecting||clipboard.count>0;
   const isSelectionLeaving=useLingering(isSelectionActive);
   const exitSelectionAndCopy=()=>{
     clipboard.clear();
     selection.exitSelection();
   };
+  // Copied foods stand over the selection they came from, so Back gives that selection back before it leaves it.
+  const backFromCopy=()=>{
+    clipboard.clear();
+    if(!entries.some(entry=>selection.isSelected(entry.id)))selection.exitSelection();
+    else if(!selection.isSelecting)selection.enterSelection();
+  };
+  useBackLayer(copying,backFromCopy);
+  useEscapeToLeave(copying,backFromCopy);
   // Leaving selection mode removes its Back guard; the edit dialog opens once that has settled.
   // Editing from selection opens the dialog first: the chosen card keeps its selected look until the
   // dialog covers it, so nothing is seen sliding back before the editor appears.
@@ -298,14 +309,7 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
             setBulkCopying(clipboard.clipboard.entries);
           }
         }}
-        onBackFromCopy={()=>{
-          clipboard.clear();
-          if(selectedEntries.length===0){
-            selection.exitSelection();
-          }else if(!selection.isSelecting){
-            selection.enterSelection();
-          }
-        }}
+        onBackFromCopy={backFromCopy}
         onDone={exitSelectionAndCopy}
       />}
       <FoodTimeline
@@ -337,11 +341,9 @@ export function FoodDiary({store,date,setDate,onLog,onEdit,onCopyDay,checkInDue}
     {bulkCopying&&bulkCopying[0]&&<CopyFoodDialog
       open
       onClose={()=>setBulkCopying(null)}
-      entry={bulkCopying[0]}
+      entries={bulkCopying}
       currentDate={current}
-      onCopy={async(_,destDate,destTime)=>{
-        await pasteEntriesTo(bulkCopying,destDate,destTime);
-      }}
+      onCopy={pasteEntriesTo}
       restoreFocus={selectionRestoreFocus}
     />}
     {bulkMoving&&<MoveFoodDialog
