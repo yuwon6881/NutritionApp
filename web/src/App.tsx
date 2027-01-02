@@ -1,7 +1,7 @@
 import {resetGoogleHealthState} from './lib/googleHealth';
 import {hasConnectIntent} from './lib/googleHealthConnectIntent';
 import {settingsSectionOnArrival,type SettingsSectionId} from './lib/settingsSections';
-import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Utensils,LayoutDashboard,BookOpen,Plus,Scale,Camera,ScanBarcode,Zap,Compass,Settings as SettingsIcon,Sparkles,LogOut} from 'lucide-react';
 import type {AiUiAction} from './lib/api/ai';
 import {api,ApiError,clearApiCooldowns,setApiAccount} from './lib/api';
@@ -19,12 +19,12 @@ import {ProfileClockProvider} from './components/ui/ProfileClock';
 import {ConnectionFeedback} from './components/ui/ConnectionFeedback';
 import {ActionSheet,type ActionSheetOption} from './components/ui/ActionSheet';
 import {Auth} from './components/Auth';
-import {lazyCard} from './components/ui/LazyCard';
-import {AiAssistantLauncher,warmAiAssistant} from './components/AiAssistantLauncher';
+import {BodyPhotos,Coach,CopyDayDialog,FoodDiary,FoodScanInbox,IncomingPhoto,LogFood,Settings,warmPages,WeightEntryDialog} from './components/appPages';
+import {AiAssistantLauncher} from './components/AiAssistantLauncher';
 import {Today} from './components/Today';
 import {OpeningDiary} from './components/OpeningDiary';
 import {useOnlineStatus} from './components/ui/useOnlineStatus';
-import {DetailPage,isDetail,preloadDetails,type Detail} from './components/dashboard/DetailPage';
+import {DetailPage,isDetail,type Detail} from './components/dashboard/DetailPage';
 import {ConflictReview} from './components/dashboard/ConflictReview';
 import {useAutomaticMissedDays} from './useAutomaticMissedDays';
 import {MotionScene,SelectionIndicator} from './components/ui/Motion';
@@ -47,23 +47,9 @@ import {captureNutritionShortcut,clearPendingNutritionShortcut} from './lib/nutr
 import {useReadyNutritionShortcut} from './components/useReadyNutritionShortcut';
 import type {QuickAddPrefill} from './components/QuickAdd';
 import type {FoodOpenStep} from './components/LogFoodProps';
-import {loadSplitModule} from './lib/splitModules';
 import {unitsFor} from './lib/units';
 
 const PWA_SHARE_READY='nutrition-pwa-share-ready';
-
-// The Dashboard is in the first bundle; the other views are fetched while it is idle and precached for offline use.
-const WeightEntryDialog=lazy(()=>import('./components/WeightEntryDialog').then(module=>({default:module.WeightEntryDialog})));
-const CopyDayDialog=lazy(()=>import('./components/CopyDayDialog').then(module=>({default:module.CopyDayDialog})));
-const FoodScanInbox=lazyCard({name:'FoodScanInbox',load:()=>import('./components/FoodScanInbox').then(module=>module.FoodScanInbox)});
-const IncomingPhoto=lazy(()=>import('./components/IncomingPhoto').then(module=>({default:module.IncomingPhoto})));
-const FoodDiary=lazyCard({name:'FoodDiary',title:'Food Log',outline:<PageSkeleton page="food" label="Opening Food Log…"/>,load:()=>import('./components/FoodDiary').then(module=>module.FoodDiary)});
-const Coach=lazyCard({name:'Coach',title:'Coach',outline:<PageSkeleton page="coach" label="Opening Coach…"/>,load:()=>import('./components/Coach').then(module=>module.Coach)});
-const BodyPhotos=lazyCard({name:'PhysiquePhotos',title:'Body',outline:<PageSkeleton page="detail" label="Opening Body…"/>,load:()=>import('./components/PhysiquePhotos').then(module=>module.PhysiquePhotos)});
-const Settings=lazy(()=>import('./components/Settings').then(module=>({default:module.Settings})));
-// The food dialog mounts on first use; its chunk is warmed once the app is idle.
-const loadLogFood=()=>loadSplitModule('LogFood',()=>import('./components/LogFood'));
-const LogFood=lazy(()=>loadLogFood().then(module=>({default:module.LogFood})));
 
 // Energy, weight, activity and body are the pages behind the Dashboard's tiles: each has its own
 // history entry but no dock item, so the Dashboard stays highlighted while one is open.
@@ -95,10 +81,7 @@ function Workspace({user,authReady,onLogout,onUsable,onSessionExpired}:{user:str
   if(foodOpen)foodMounted.current=true;
   useEffect(()=>{
     if(!store.state)return;
-    const warm=()=>{FoodDiary.preload();preloadDetails();BodyPhotos.preload();Coach.preload();void loadLogFood().catch(()=>{});void warmAiAssistant().catch(()=>{});};
-    if(typeof window.requestIdleCallback==='function'){const id=window.requestIdleCallback(warm,{timeout:4000});return()=>window.cancelIdleCallback(id);}
-    const timer=window.setTimeout(warm,2000);
-    return()=>window.clearTimeout(timer);
+    return warmPages();
   },[!!store.state]);
   const [foodDate,setFoodDate]=useState(today());
   const [foodInitialTime,setFoodInitialTime]=useState<string>();
