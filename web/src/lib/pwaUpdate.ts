@@ -1,7 +1,3 @@
-export type PwaUpdateNoticeState=
-  | {kind:'none'}
-  | {kind:'activated';canReload:boolean};
-
 export function hasUncommittedPwaWork(hasOpenDialog:boolean,hasDirtyInlineForm:boolean):boolean{
   return hasOpenDialog||hasDirtyInlineForm;
 }
@@ -17,7 +13,11 @@ export function deferredRouteToApply(route:string|null,deferred:boolean,workInPr
   return deferred&&workInProgress?null:route;
 }
 
-export function getPwaUpdateNoticeState(reloadPending:boolean,editorOpen:boolean):PwaUpdateNoticeState{
-  if(reloadPending)return {kind:'activated',canReload:!editorOpen};
-  return {kind:'none'};
+/**
+ * What Update does: nothing while work is open, otherwise hand over to the version that waits, or reload into the one
+ * that has already taken over (another tab can have changed it).
+ */
+export function updateStep(versionWaits:boolean,workOpen:boolean):'hold'|'activate'|'reload'{
+  if(workOpen)return 'hold';
+  return versionWaits?'activate':'reload';
 }

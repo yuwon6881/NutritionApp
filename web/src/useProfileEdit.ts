@@ -38,8 +38,11 @@ export function useProfileEdit({store,paused,onReplaced}:{
 
   const prefillStartingWeight=(weightKg:number)=>setEdit(current=>withStartingWeight(current,saved,weightKg));
 
+  const edited=hasUnsavedEdits(edit);
   return {
     profile:edit.draft,
+    /** The form holds edits that only it knows of. */
+    edited,
     setProfile,
     prefillStartingWeight,
     startedOver,
@@ -52,7 +55,7 @@ export function useProfileEdit({store,paused,onReplaced}:{
     baseRevision:edit.base.revision,
     basedOn:edit.submitted??edit.base.profile,
     /** Typed edits that a newer saved profile has overtaken. */
-    overtaken:isBehindSavedProfile(edit,saved)&&hasUnsavedEdits(edit),
+    overtaken:isBehindSavedProfile(edit,saved)&&edited,
     submit:(submitted:ProfileDraft)=>setEdit(current=>({...current,draft:submitted,submitted})),
     discard:()=>replace(startProfileEdit(saved))
   };

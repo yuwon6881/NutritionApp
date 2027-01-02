@@ -2,7 +2,7 @@ import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from 
 import {App} from '@capacitor/app';
 import {isFirebasePushConfigured} from '../../lib/push/firebaseConfig';
 import {onForegroundMessage} from '../../lib/push/firebaseMessaging';
-import {deferredRouteToApply,getPwaUpdateNoticeState,hasUncommittedPwaWork} from '../../lib/pwaUpdate';
+import {deferredRouteToApply,hasUncommittedPwaWork,updateStep} from '../../lib/pwaUpdate';
 import {registerAppServiceWorker,waitForAppServiceWorker} from '../../lib/registerAppServiceWorker';
 import {isNativeApp} from '../../lib/nativeApp';
 import {getOrCreatePushDeviceId} from '../../lib/push/deviceId';
@@ -12,7 +12,7 @@ import {ApiError} from '../../lib/api';
 import {listenForNativePushActions,isNativeAndroid} from '../../lib/push/nativeNotifications';
 import {parseNutritionReminderPayload,safePushRoute} from '../../lib/push/pushPayload';
 import {listenForAppLinks} from '../../lib/appLinks';
-import {CardFeedback} from './CardFeedback';
+import {showNotice} from './UndoToast';
 
 interface StorageSnapshot {
   supported:boolean;
@@ -24,11 +24,11 @@ interface StorageSnapshot {
 interface MobilePwaContextValue {
   installed:boolean;
   online:boolean;
-  waiting:boolean;
-  editorOpen:boolean;
-  reloadPending:boolean;
-  applyUpdate:()=>void;
-  reloadApp:()=>void;
+  /** A new version is on the device and starts with the next reload. */
+  updateReady:boolean;
+  /** Update was pressed and the browser is changing versions, which can take it half a minute. */
+  updating:boolean;
+  updateApp:()=>void;
   storage:StorageSnapshot;
   refreshStorage:()=>Promise<void>;
   requestPersistentStorage:()=>Promise<boolean>;
@@ -48,6 +48,9 @@ function standaloneMode(){
     || (navigator as Navigator&{standalone?:boolean}).standalone===true;
 }
 
+/** Work that a reload would lose: an open dialog, or a form in the page that says it holds unsaved edits. */
+const workIsOpen=()=>hasUncommittedPwaWork(!!document.querySelector('dialog[open]'),!!document.querySelector('[data-pwa-dirty="true"]'));
+
 async function readStorage():Promise<StorageSnapshot>{
   const manager=navigator.storage;
   if(!manager||typeof manager.estimate!=='function')return {supported:false,persistent:null};
@@ -62,8 +65,8 @@ export function MobilePwaProvider({children}:{children:ReactNode}){
   const [installed,setInstalled]=useState(()=>standaloneMode());
   const [online,setOnline]=useState(()=>navigator.onLine);
   const [waitingWorker,setWaitingWorker]=useState<ServiceWorker|null>(null);
-  const [editorOpen,setEditorOpen]=useState(false);
   const [reloadPending,setReloadPending]=useState(false);
+  const [updating,setUpdating]=useState(false);
   const [storage,setStorage]=useState<StorageSnapshot>({supported:false,persistent:null});
   const [storageBusy,setStorageBusy]=useState(false);
   const [storageMessage,setStorageMessage]=useState('');
@@ -72,6 +75,8 @@ export function MobilePwaProvider({children}:{children:ReactNode}){
   const [serviceWorkerRetry,setServiceWorkerRetry]=useState(0);
   const watchedRegistrations=useRef(new WeakSet<ServiceWorkerRegistration>());
   const initialController=useRef(false);
+  const updatingRef=useRef(false);
+  updatingRef.current=updating;
 
   const refreshStorage=async()=>{
     try{setStorage(await readStorage());}
@@ -85,13 +90,10 @@ export function MobilePwaProvider({children}:{children:ReactNode}){
     const onOffline=()=>setOnline(false);
     const displayMode=window.matchMedia('(display-mode: standalone)');
     const updateInstalled=()=>setInstalled(standaloneMode());
-    const updateEditorOpen=()=>setEditorOpen(hasUncommittedPwaWork(
-      !!document.querySelector('dialog[open]'),!!document.querySelector('[data-pwa-dirty="true"]')
-    ));
-    const observer=new MutationObserver(updateEditorOpen);
-    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open','data-pwa-dirty']});
-
     const onControllerChange=()=>{
+      // The change can come long after the press, so work begun meanwhile keeps the page and the button.
+      if(updatingRef.current&&updateStep(false,workIsOpen())==='reload'){window.location.reload();return;}
+      setUpdating(false);
       setWaitingWorker(null);
       if(initialController.current)setReloadPending(true);
       else initialController.current=true;
@@ -137,10 +139,8 @@ export function MobilePwaProvider({children}:{children:ReactNode}){
         setServiceWorkerStatus('failed');
       });
     }
-    updateEditorOpen();
 
     return()=>{
-      observer.disconnect();
       window.removeEventListener('appinstalled',onInstalled);
       window.removeEventListener('online',onOnline);
       window.removeEventListener('offline',onOffline);
@@ -172,21 +172,16 @@ export function MobilePwaProvider({children}:{children:ReactNode}){
     }finally{setStorageBusy(false);}
   };
 
-  const applyUpdate=()=>waitingWorker?.postMessage({type:'SKIP_WAITING'});
-  const reloadApp=()=>{
-    const blocked=hasUncommittedPwaWork(!!document.querySelector('dialog[open]'),!!document.querySelector('[data-pwa-dirty="true"]'));
-    // Recheck at click time, and make a newly opened editor visible in the notice rather
-    // than silently ignoring an enabled reload action before the observer has run.
-    setEditorOpen(blocked);
-    if(blocked)return;
-    if(waitingWorker){
-      const onActivated=()=>window.location.reload();
-      navigator.serviceWorker.addEventListener('controllerchange',onActivated,{once:true});
-      applyUpdate();
-    }else window.location.reload();
+  // A version that arrives while an older one is being changed to is told as well.
+  useEffect(()=>{if(updating)waitingWorker?.postMessage({type:'SKIP_WAITING'});},[updating,waitingWorker]);
+  const updateApp=()=>{
+    const step=updateStep(!!waitingWorker,workIsOpen());
+    if(step==='hold')showNotice('Finish or close what you’re editing, then update.');
+    else if(step==='activate')setUpdating(true);
+    else window.location.reload();
   };
   const value:MobilePwaContextValue={
-    installed,online,waiting:!!waitingWorker,editorOpen,reloadPending,applyUpdate,reloadApp,
+    installed,online,updateReady:reloadPending||!!waitingWorker,updating,updateApp,
     storage,refreshStorage,requestPersistentStorage,storageBusy,storageMessage,
     serviceWorkerStatus,serviceWorkerError,retryServiceWorker,appVersion:__APP_VERSION__
   };
@@ -199,28 +194,13 @@ export function useMobilePwa(){
   return value;
 }
 
-export function PwaUpdateNotice(){
-  const pwa=useMobilePwa();
-  const state=getPwaUpdateNoticeState(pwa.reloadPending||pwa.waiting,pwa.editorOpen);
-  if(state.kind==='none')return null;
-  return <div className="pwa-update-notice">
-    <CardFeedback
-      tone="info"
-      title="App update ready to use."
-      message={state.canReload?'Reload when your current work is saved.':'Save or close your current work before reloading.'}
-      action={{label:'Reload app',disabled:!state.canReload,onClick:pwa.reloadApp}}
-    />
-  </div>;
-}
-
 export function ForegroundNotificationHandler({userId,authReady}:{userId:string|null|undefined;authReady:boolean}){
   const current=useRef({userId,authReady});
   const pendingRoute=useRef<string|null>(null);
 
   const openPendingRoute=(deferred=false)=>{
     if(!pendingRoute.current||!current.current.userId||!current.current.authReady)return;
-    const workOpen=hasUncommittedPwaWork(!!document.querySelector('dialog[open]'),!!document.querySelector('[data-pwa-dirty="true"]'));
-    const route=deferredRouteToApply(pendingRoute.current,deferred,workOpen);
+    const route=deferredRouteToApply(pendingRoute.current,deferred,workIsOpen());
     pendingRoute.current=null;
     if(!route)return;
     window.history.replaceState(window.history.state,'',route);

@@ -1208,8 +1208,10 @@ html,body{min-height:100dvh;-webkit-text-size-adjust:100%;overscroll-behavior-x:
 @media(max-width:639px){:root{--topbar-height:56px}}
 .topbar-brand,.sidebar-account{display:none}
 @media(max-width:639px){
-  .topbar>.topbar-brand{display:inline-flex;align-items:center;gap:8px;margin-right:auto;font-size:var(--text-body);font-weight:650;letter-spacing:-.035em;text-transform:none;color:var(--ink-strong)}
-  .topbar>.topbar-brand>span{font-size:inherit;letter-spacing:inherit}
+  /* A button in the bar keeps its words. Where the app's name no longer fits beside it, the name drops to a second row
+     that the brand does not show, and the mark stays. */
+  .topbar>.topbar-brand{display:inline-flex;flex:1 1 24px;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:4em 8px;min-width:24px;height:24px;overflow:hidden;overflow:clip;overflow-clip-margin:12px;margin-right:auto;font-size:var(--text-body);font-weight:650;letter-spacing:-.035em;text-transform:none;color:var(--ink-strong)}
+  .topbar>.topbar-brand>span{font-size:inherit;letter-spacing:inherit;line-height:1}
 }
 @media(min-width:640px){
   .topbar{min-height:var(--topbar-height);margin-bottom:0;border-bottom:0}

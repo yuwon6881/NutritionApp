@@ -3,23 +3,6 @@
 .topbar > .scan-spot-running { overflow: hidden; color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
 /* Empty, it stays in the page to be announced from, and takes no room. */
 .topbar > .scan-spot-running:empty { position: absolute; }
-/* A thumb's height to press, and a smaller pill to look at. */
-.topbar > .button.scan-spot { flex: 0 1 auto; min-width: 0; min-height: 44px; margin-block: -6px; padding: 0; border: 0; background: none; animation: scanSpotIn var(--motion-layout) var(--motion-ease); }
-.scan-spot > span { display: block; min-width: 0; padding: 6px 12px; overflow: hidden; border-radius: 999px; background: var(--primary-tint); color: var(--primary-ink); font-size: var(--text-sm); font-weight: var(--bold-row); line-height: 20px; text-overflow: ellipsis; white-space: nowrap; transition: background-color var(--motion-control) ease; }
-.scan-spot[data-tone=error] > span { background: color-mix(in srgb, var(--destructive) 10%, var(--card)); color: var(--destructive); }
-@keyframes scanSpotIn { from { opacity: 0; transform: scale(.94); } }
-@media (hover: hover) and (pointer: fine) {
-  .scan-spot:hover > span { background: color-mix(in srgb, var(--primary) 20%, var(--card)); }
-  .scan-spot[data-tone=error]:hover > span { background: color-mix(in srgb, var(--destructive) 18%, var(--card)); }
-}
 @media (min-width: 1024px) {
   .topbar { position: relative; }
-}
-/* The button keeps its words. Where the app's name no longer fits beside it, the name drops to a second row that the
-   brand does not show, and the mark stays. */
-@media (max-width: 639px) {
-  .topbar > .topbar-brand { flex: 1 1 24px; flex-wrap: wrap; align-content: flex-start; row-gap: 4em; min-width: 24px; height: max(24px, 1.5em); overflow: hidden; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .topbar > .button.scan-spot { animation: none; }
 }

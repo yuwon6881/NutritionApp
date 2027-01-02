@@ -8,7 +8,7 @@ import {longDate,today} from '../lib/format';
 import {hapticTick} from '../lib/haptics';
 import {useFoodScanInbox} from './useFoodScanInbox';
 import {ActionSheet} from './ui/ActionSheet';
-import {Button} from './ui/Button';
+import {TopbarPill} from './ui/TopbarPill';
 import {showAction} from './ui/UndoToast';
 import {WorkingLine} from './ui/WorkingLine';
 import './food-scan-inbox.css';
@@ -58,10 +58,10 @@ export function FoodScanInbox({accountId,zone,energyUnit,onOpen}:{
   return <>
     <span className={actions.length?'sr-only':'scan-spot-running'} role="status">{running>0&&<>Analyzing{running>1&&<> {running}<span className="sr-only"> scans</span></>}</>}</span>
     {running>0&&<WorkingLine/>}
-    {only&&<Button ref={button} variant="tertiary" className="scan-spot" data-tone={actions.every(item=>item.kind==='failed')?'error':undefined}
+    {only&&<TopbarPill ref={button} className="scan-spot" tone={actions.every(item=>item.kind==='failed')?'error':'accent'}
       aria-label={several?undefined:dated(only)} aria-haspopup={several?'dialog':undefined} onClick={()=>several?setListing(true):act(only)}>
-      <span>{several?`${actions.length} to review`:scanActionLabel(only)}</span>
-    </Button>}
+      {several?`${actions.length} to review`:scanActionLabel(only)}
+    </TopbarPill>}
     {/* Outside the bar, whose own button sizes would reach into the list. */}
     {createPortal(<ActionSheet isOpen={listing} onClose={()=>setListing(false)} restoreFocus={button.current} title="Food to review" subtitle=""
       options={actions.map(item=>{const Icon=icons[item.kind];return {id:item.key,label:dated(item),description:scanActionDetail(item,energyUnit),icon:<Icon size={20}/>,onClick:()=>act(item)};})}/>,document.body)}

@@ -1,18 +1,18 @@
 import {describe,it,expect} from 'vitest';
-import {deferredRouteToApply,getPwaUpdateNoticeState,hasUncommittedPwaWork} from './pwaUpdate';
+import {deferredRouteToApply,hasUncommittedPwaWork,updateStep} from './pwaUpdate';
 import {parseNutritionReminderPayload} from './push/pushPayload';
 
 describe('safe PWA update recovery',()=>{
-  it('shows an explicit reload action after activation instead of reloading sibling tabs',()=>{
-    expect(getPwaUpdateNoticeState(true,false)).toEqual({kind:'activated',canReload:true});
-    expect(getPwaUpdateNoticeState(true,true)).toEqual({kind:'activated',canReload:false});
-    expect(getPwaUpdateNoticeState(false,false)).toEqual({kind:'none'});
+  it('changes to the waiting version first, and only reloads where it has already taken over',()=>{
+    expect(updateStep(true,false)).toBe('activate');
+    expect(updateStep(false,false)).toBe('reload');
   });
 
-  it('blocks the reload action for dirty inline reminder settings as well as open dialogs',()=>{
-    expect(hasUncommittedPwaWork(false,true)).toBe(true);
-    expect(getPwaUpdateNoticeState(true,hasUncommittedPwaWork(false,true)))
-      .toEqual({kind:'activated',canReload:false});
+  it('never reloads over an open dialog or a form in the page with unsaved edits',()=>{
+    for(const versionWaits of [true,false]){
+      expect(updateStep(versionWaits,hasUncommittedPwaWork(true,false))).toBe('hold');
+      expect(updateStep(versionWaits,hasUncommittedPwaWork(false,true))).toBe('hold');
+    }
     expect(hasUncommittedPwaWork(false,false)).toBe(false);
   });
 

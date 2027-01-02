@@ -1,0 +1,12 @@
+/* Its word is enough on its own. Beside a food estimate on a narrow phone, or with large text, the mark stands in for it. */
+.update-pill-mark { display: none; }
+.update-pill[aria-disabled=true] > span { color: var(--muted-foreground); }
+@media (max-width: 24em) {
+  /* A round mark inside a thumb's target. */
+  .topbar > .scan-spot ~ .button.update-pill { flex: none; justify-content: center; width: 44px; }
+  .topbar:has(> .scan-spot ~ .update-pill) { gap: 8px; }
+  .topbar:has(> .scan-spot ~ .update-pill) > .topbar-activity { margin-right: 0; }
+  .scan-spot ~ .update-pill > span { padding: 8px; }
+  .scan-spot ~ .update-pill .update-pill-mark { display: block; }
+  .scan-spot ~ .update-pill .update-pill-words { display: none; }
+}

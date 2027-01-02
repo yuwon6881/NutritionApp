@@ -58,7 +58,8 @@ const KIB = 1024;
 // Pages prepared one at a time, and Body records saved before their upload, add 2 KiB to the offline allowance.
 // A chart that follows the finger and a date picker for a phone on its side add 1 KiB to the offline allowance.
 // Arrow keys in the calendar, answers spoken once, a six-step first setup and estimates in the top bar add 6 KiB to the offline allowance.
-const budgets = { firstLoad: 470 * KIB, precache: 1458 * KIB };
+// Messages pushed up and away under the top bar, and the app update offered from it, add 1 KiB to the offline allowance.
+const budgets = { firstLoad: 470 * KIB, precache: 1459 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

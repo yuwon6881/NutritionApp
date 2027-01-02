@@ -64,7 +64,7 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const state=store.state!;
   const [review,setReview]=useState(false);
   const {busy:saving,run:runSave,pending:savingPending}=useAsyncAction();
-  const {profile,setProfile,prefillStartingWeight,filledInWeightKg,startedOver,baseRevision,basedOn,overtaken,opensAt,choosingNextGoal,submit,discard}=useProfileEdit({
+  const {profile,edited,setProfile,prefillStartingWeight,filledInWeightKg,startedOver,baseRevision,basedOn,overtaken,opensAt,choosingNextGoal,submit,discard}=useProfileEdit({
     store,paused:review||savingPending,onReplaced:(next,previous)=>{
       setWeeklyDraft(undefined);
       setMaintenanceConfirmed(isMaintenanceConfirmed(next.base.profile));
@@ -707,7 +707,8 @@ export function Coach({store,onboarding=false}:{store:NutritionStore;onboarding?
   const historyTab=<GoalHistoryPanel plans={plans} history={store.state!.goalHistory} settings={settings} latestKg={latestKg}/>;
 
   return <>
-    <header className="page-heading">
+    {/* A plan being written lives in the page, so an app update must not reload over it. */}
+    <header className="page-heading" data-pwa-dirty={review||editingPlan&&edited?'true':undefined}>
       <div><h1 data-page-heading tabIndex={-1}>Coach</h1></div>
     </header>
 
