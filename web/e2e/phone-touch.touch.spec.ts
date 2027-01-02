@@ -72,7 +72,7 @@ test('a notice let go too early can be dragged again, and away',async({page})=>{
   await page.getByRole('dialog',{name:'Add',exact:true}).getByRole('button',{name:'Quick add',exact:true}).click();
   const quick=page.getByRole('dialog',{name:'Quick add',exact:true});
   await quick.getByLabel('Calories (kcal)',{exact:true}).fill('50');
-  await quick.getByRole('button',{name:'Add entry',exact:true}).click();
+  await quick.getByRole('button',{name:'Add calories',exact:true}).click();
   await expect(quick).toHaveCount(0);
   const notice=page.locator('.undo-toast');
   await expect(notice).toBeVisible();
@@ -102,11 +102,16 @@ test('a short, quick flick on a batch food opens its actions',async({page})=>{
   await dialog.getByRole('button',{name:'View batch, 1 food',exact:true}).click();
   const row=page.getByRole('dialog',{name:'Batch (1 food)',exact:true}).locator('.batch-food');
   const box=(await row.locator('.batch-food-summary').boundingBox())!;
-  const from={x:box.x+box.width-60,y:box.y+25};
-  // Well under half of the actions' width: the speed is what opens them.
-  await swipe(page,from,{x:from.x-48,y:from.y});
+  const from={x:box.x+box.width-90,y:box.y+25};
+  // Well under half of the actions' width, in a few quick moves: the speed is what opens them.
+  const flick=(by:number)=>withTouch(page,async send=>{
+    await send('touchStart',from);
+    for(const share of [.4,.7,1])await send('touchMove',{x:from.x+by*share,y:from.y});
+    await send('touchEnd');
+  });
+  await flick(-64);
   await expect(row).toHaveClass(/actions-open/);
-  await swipe(page,from,{x:from.x+48,y:from.y});
+  await flick(64);
   await expect(row).not.toHaveClass(/actions-open/);
 });
 
@@ -140,5 +145,5 @@ test(`the date picker fits a phone ${name}`,async({page})=>{
   }
   if(width>=560)expect(await picker.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
   await picker.getByRole('button',{name:'Choose month',exact:true}).click();
-  await expect(picker.getByRole('option',{name:'January',exact:true})).toBeVisible();
+  await expect(picker.getByRole('listbox',{name:'Choose month',exact:true}).getByRole('option',{name:'January',exact:true})).toBeVisible();
 });
