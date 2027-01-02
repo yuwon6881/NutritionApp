@@ -11,6 +11,8 @@ import {Field,TimePicker} from './ui/Field';
 import {DayEnergyLine} from './DayEnergyPreview';
 import {energyLabel,inputAmount,inputEnergy,parseEnergy,unitsFor} from '../lib/units';
 import {hapticTick} from '../lib/haptics';
+import {UNDO_WINDOW_MS} from '../lib/heldMutations';
+import {showUndo} from './ui/UndoToast';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {QUICK_ADD_SOURCE} from '../lib/nutrients';
 
@@ -94,7 +96,7 @@ export function QuickAdd({
         })));
         hapticTick('selection');
       }else{
-        await run(()=>store.mutate({
+        const id=await run(()=>store.mutate({
           kind:'entry',
           recordId:crypto.randomUUID(),
           expectedRevision:0,
@@ -114,7 +116,8 @@ export function QuickAdd({
             fiber:null,
             source:QUICK_ADD_SOURCE,
           },
-        }));
+        },{holdMs:UNDO_WINDOW_MS}));
+        showUndo(`Logged ${entryName}`,()=>store.undo([id]),undefined,()=>void store.releaseHeld([id]));
         hapticTick('success');
         onDone();
       }
