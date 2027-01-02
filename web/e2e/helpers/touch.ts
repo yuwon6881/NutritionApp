@@ -62,4 +62,4 @@ export async function swipe(page:Page,from:Point,to:Point){
   });
 }
 
-export {centerOf};
+export {centerOf,withTouch};
