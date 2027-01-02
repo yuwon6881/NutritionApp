@@ -1,7 +1,7 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import type {BodyPage,BodyRecord} from '../types';
 import {resetDatabaseConnectionForTests} from './local';
-import {readSavedBodyPage,saveBodyPage} from './savedBodyPage';
+import {forgetOpenedBodyPage,openedBodyPage,openSavedBodyPage,readSavedBodyPage,saveBodyPage} from './savedBodyPage';
 import {memoryDatabase} from './testDatabase';
 
 const page=(waistCm:number,over:Partial<BodyPage>={})=>({accountId:'a',records:[{id:'r1',date:'2026-12-20',measurements:{waistCm}} as BodyRecord],nextCursor:null,hasMore:false,...over}) as BodyPage;
@@ -29,5 +29,15 @@ describe('the Body records kept on this device',()=>{
   it('count as none when what is stored cannot be read as a list',async()=>{
     memory.rows('meta').set('body:a',{records:null});
     expect(await readSavedBodyPage('a')).toBeUndefined();
+  });
+
+  it('are at hand without waiting once they were opened at start, for that account only',async()=>{
+    await saveBodyPage('a',page(79.5));
+    expect(openedBodyPage('a')).toBeUndefined();
+    await openSavedBodyPage('a');
+    expect(openedBodyPage('a')).toEqual(page(79.5));
+    expect(openedBodyPage('b')).toBeUndefined();
+    forgetOpenedBodyPage();
+    expect(openedBodyPage('a')).toBeUndefined();
   });
 });

@@ -40,7 +40,6 @@
 
 /* Static skeletons (no shimmer): shapes of the content they replace. */
 /* Tinted from the foreground so placeholders stay visible on cards in both themes (muted is nearly the card colour in dark). */
-.dashboard-skeleton .skeleton-heading{margin:0 0 28px}
 .dashboard-skeleton-macro-label{text-transform:capitalize}
 /* Page-shaped skeletons (PageSkeletons.tsx): heading, tabs, tiles and rows in the page's own arrangement. */
 /* Shared loading shapes (Skeleton.tsx, ChartSkeletons.tsx): figures, a chart, setting rows and chat bubbles hold their final height. */

@@ -1,4 +1,5 @@
 import {useState,type CSSProperties,type ReactNode} from 'react';
+import {longDate,today} from '../../lib/format';
 
 const BREATH_MS=1800;
 
@@ -30,7 +31,8 @@ export const waitingColumns=(dates:readonly string[])=>dates.map((date,index)=>(
 export function DashboardSkeleton({label,heading=true}:{label:string;heading?:boolean}){
   return <div className="dashboard-skeleton" aria-busy="true">
     <p className="sr-only" role="status">{label}</p>
-    {heading&&<SkeletonBlock width="46%" height={34} className="skeleton-heading"/>}
+    {/* The page's name and the day are known before its figures, and hold the height the real heading has. */}
+    {heading&&<div className="page-heading dashboard-heading" aria-hidden="true"><div><h1>Dashboard</h1><p className="dashboard-date"><span>{longDate(today())}</span></p></div></div>}
     <div className="dashboard-cards dashboard-home" aria-hidden="true">
       <div className="dashboard-today"><div className="panel today-nutrition-card">
         <div className="energy-today"><svg className="energy-ring" viewBox="0 0 120 120"><circle className="ring-track" cx="60" cy="60" r="49.5"/></svg><div className="day-figures"><div><SkeletonBlock width={56} height={12}/></div><div><SkeletonBlock width={56} height={12}/></div></div></div>

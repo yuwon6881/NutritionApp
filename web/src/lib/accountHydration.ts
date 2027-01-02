@@ -1,12 +1,14 @@
 import type {LocalData} from '../types';
 import {readLocal} from './local';
+import {forgetOpenedBodyPage,openSavedBodyPage} from './savedBodyPage';
 
 let active: {account: string; promise: Promise<LocalData | undefined>; value?: LocalData} | undefined;
 
 /** Reuse only the initial read while App hands the active account to its workspace. */
 export function hydrateAccount(account: string): Promise<LocalData | undefined> {
   if (active?.account === account) return active.promise;
-  const promise = readLocal(account, false).then(data => {
+  // Two small reads side by side: both are on screen in the first frame.
+  const promise = Promise.all([readLocal(account, false),openSavedBodyPage(account)]).then(([data]) => {
     // Identity check: a newer read for the same or another account must not be overwritten.
     if (active?.promise === promise) active.value = data;
     return data;
@@ -22,5 +24,7 @@ export function getHydratedAccount(account: string | undefined): LocalData | und
 }
 
 export function clearAccountHydration(account?:string): void {
+  // Signing out. The workspace lets go of its own read alone, because the Dashboard may open after another page.
+  if(account===undefined)forgetOpenedBodyPage();
   if(account===undefined||active?.account===account)active=undefined;
 }

@@ -26,7 +26,7 @@ export function OpeningDiary({page,online,onSignOut}:{page:SkeletonPage;online:b
       </div>
     </section>:<p className="sr-only" role="status">{detail}</p>}
     <div className="opening-diary-outline" aria-hidden="true">
-      {page==='today'?<DashboardSkeleton label="" heading={false}/>:<PageSkeleton page={page} label=""/>}
+      {page==='today'?<DashboardSkeleton label=""/>:<PageSkeleton page={page} label=""/>}
     </div>
     <div className="actions opening-diary-actions"><Button variant="tertiary" onClick={onSignOut}>Back to sign in</Button></div>
   </div>;
