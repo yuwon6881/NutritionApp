@@ -18,6 +18,7 @@ const HEADING = /^#{1,6}\s+(.+)$/;
 const BULLET = /^[-*•]\s+(.+)$/;
 const NUMBERED = /^(\d+)[.)]\s+(.+)$/;
 const LEAD_IN = /:\s*(\*\*)?$/;
+const EMPHASIS = /\*\*([^*\r\n]+?)\*\*|`([^`\r\n]+?)`/g;
 const TAB_WIDTH = 4;
 
 function indentOf(raw: string): number {
@@ -76,4 +77,16 @@ export function parseAiMessage(content: string): AiMessageBlock[] {
     afterBlank = false;
   }
   return blocks;
+}
+
+/** A reply as it is said aloud: the words of every block, without the marks that only style them. */
+export function spokenAiMessage(content: string): string {
+  return parseAiMessage(content).flatMap(block => {
+    switch (block.kind) {
+      case 'heading': return [block.text];
+      case 'paragraph': return block.lines;
+      case 'bullets': return block.items.flatMap(item => [item.text, ...item.children]);
+      case 'numbered': return block.items.map((item, index) => `${block.start + index}. ${item}`);
+    }
+  }).join('\n').replace(EMPHASIS, (_, bold: string | undefined, code: string | undefined) => bold ?? code ?? '');
 }

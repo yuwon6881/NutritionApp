@@ -5,15 +5,18 @@ import {Button} from './ui/Button';
 import {CardFeedback} from './ui/CardFeedback';
 import {FormError} from './ui/FormError';
 import {Modal} from './ui/Modal';
+import {Spoken} from './ui/Spoken';
 import {CoachWait} from './ui/CoachMotion';
 import {useCoachProposal} from '../useCoachProposal';
 import {unitsFor} from '../lib/units';
-import {CheckInCalorieChange} from './CheckInCalorieChange';
+import {CheckInCalorieChange,calorieChangeText} from './CheckInCalorieChange';
 import {contextAdjustmentSummary} from '../lib/weighInEvidence';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {confirmLabel} from '../lib/checkInLabels';
 import {checkInReason} from '../lib/checkInSummary';
 import {CheckInDetails} from './CheckInDetails';
+
+const REFRESH_FAILED='Your plan is active. The latest view could not be loaded.';
 
 export interface CheckInDialogProps {
   open:boolean;
@@ -65,8 +68,8 @@ export function CheckInDialog({open,store,onClose,restoreFocus}:CheckInDialogPro
   return <Modal open={open} onClose={onClose} restoreFocus={restoreFocus} width="md" title="Weekly check-in">
     {!proposal&&(error||operation==='error')?<CardFeedback title="Could not prepare this check-in" message="Your targets stay as they are. Try again shortly."
       action={{label:'Retry',onClick:()=>void loadProposal(),disabled:!online||pending}}/>
-    :!proposal?<div className="check-in-loading" role="status">
-      <p>{operation==='refresh-error'?'Your plan is active. The latest view could not be loaded.':'Preparing your check-in…'}</p>
+    :!proposal?<div className="check-in-loading">
+      <p>{operation==='refresh-error'?REFRESH_FAILED:'Preparing your check-in…'}</p>
       {operation==='calculating'&&<CoachWait label="Calculating calories…" active/>}
       {operation==='refreshing'&&<CoachWait label="Refreshing calories…" active/>}
     </div>:<div className="check-in-dialog-content">
@@ -83,5 +86,6 @@ export function CheckInDialog({open,store,onClose,restoreFocus}:CheckInDialogPro
         </Button>
       </div>
     </div>}
+    <Spoken text={proposal?calorieChangeText(previous,proposed,units.energy):operation==='refresh-error'?REFRESH_FAILED:''}/>
   </Modal>;
 }

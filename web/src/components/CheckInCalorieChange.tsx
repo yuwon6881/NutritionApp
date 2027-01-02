@@ -43,17 +43,26 @@ function useCalorieCount(previous:number|null|undefined,proposed:number|null|und
   return {display,revealed,counts};
 }
 
+const energyText=(value:number|null|undefined,unit:EnergyUnit)=>`${displayEnergy(value,unit)} ${energyLabel(unit)}`;
+
+/** The change in one sentence: what a screen reader says and finds in place of the count. */
+export function calorieChangeText(previous:number|null|undefined,proposed:number|null|undefined,unit:EnergyUnit):string{
+  const final=proposed??previous;
+  if(final==null)return '';
+  const head=`New daily calories ${energyText(final,unit)}.`;
+  if(previous==null||proposed==null)return head;
+  const delta=proposed-previous;
+  return delta===0?`${head} Unchanged.`:`${head} ${delta>0?'Up':'Down'} ${energyText(Math.abs(delta),unit)} from ${energyText(previous,unit)}.`;
+}
+
 export function CheckInCalorieChange({previous,proposed,unit}:{previous:number|null|undefined;proposed:number|null|undefined;unit:EnergyUnit}){
   const {display,revealed,counts}=useCalorieCount(previous,proposed);
   const label=energyLabel(unit);
-  const final=proposed??previous;
   const delta=previous!=null&&proposed!=null?proposed-previous:null;
   const direction:Direction=delta==null?'none':delta>0?'up':delta<0?'down':'same';
   const amount=delta==null?'':`${displayEnergy(Math.abs(delta),unit)} ${label}`;
   const summary=direction==='up'?`Up ${amount}`:direction==='down'?`Down ${amount}`:'Unchanged';
   const Icon=direction==='up'?ArrowUp:direction==='down'?ArrowDown:null;
-  // Announce the settled result once; the per-frame count stays out of the accessibility tree.
-  const announcement=final==null?'':`New daily calories ${displayEnergy(final,unit)} ${label}. ${direction==='none'?'':`${summary}.`}`;
   return <div className={`check-in-calorie direction-${direction}${revealed?' is-revealed':''}${counts?' is-counted':''}`} data-check-in-calorie>
     <span className="check-in-calorie-label" key={revealed?'new':'current'} aria-hidden="true">{revealed?'New daily calories':'Current daily calories'}</span>
     <div className="check-in-calorie-value" aria-hidden="true">
@@ -63,6 +72,6 @@ export function CheckInCalorieChange({previous,proposed,unit}:{previous:number|n
       <span className="check-in-calorie-delta">{Icon&&<Icon size={15} strokeWidth={2.4} aria-hidden="true"/>}{summary}</span>
       {direction!=='same'&&<small>Was {displayEnergy(previous,unit)} {label}</small>}
     </div>}
-    <p className="sr-only" role="status">{revealed?announcement:''}</p>
+    <p className="sr-only">{calorieChangeText(previous,proposed,unit)}</p>
   </div>;
 }
