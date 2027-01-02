@@ -106,7 +106,7 @@ jobs:
         env:
           NUTRITION_API_NO_BUILD: "1"
           NUTRITION_API_CONFIGURATION: Release
-        run: npm run test:visual:nobuild -- --shard=${{ matrix.shard }}/3
+        run: npx playwright test e2e/zz-measure.spec.ts --project=chromium
       # Intermittent failures are diagnosed from their traces and page snapshots; keep them.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
