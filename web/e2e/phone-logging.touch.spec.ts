@@ -154,6 +154,14 @@ test('Back from Move’s date and time returns to the choices',async({page})=>{
   await page.goBack();
   await expect(choices).toHaveCount(0);
   await expect(bar(page)).toContainText('1 selected');
+  // Leaving by a button leaves no empty Back behind, from the choices or from the step after them.
+  await bar(page).getByRole('button',{name:'Move selected food',exact:true}).click();
+  await choices.getByRole('button',{name:/Date and time/}).click();
+  await custom.getByRole('button',{name:'Close dialog',exact:true}).click();
+  await expect(custom).toHaveCount(0);
+  await page.goBack();
+  await expect(bar(page)).toBeHidden();
+  await expect(page.getByRole('heading',{name:'Food Log',exact:true,level:1})).toBeVisible();
 });
 
 test('Quick add can be taken back',async({page})=>{

@@ -1,7 +1,7 @@
-import {useCallback,useEffect,useId,useRef,useState,type ReactNode} from 'react';
+import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {TriangleAlert,X} from 'lucide-react';
 import {Button} from './Button';
-import {afterHistoryBack,GUARD_KEY,MODAL_KEY,modalStack,readState,withModalEntry} from '../../lib/appHistory';
+import {modalStack,readState,stepBack,whenHistoryRests,withModalEntry} from '../../lib/appHistory';
 import {isEditable} from '../../lib/virtualKeyboard';
 import {ModalBackSlot,ModalLeave,ModalMark,type ModalTone} from './modalParts';
 import {useModalSurface} from './useModalSurface';
@@ -209,8 +209,10 @@ export function Modal({
   // rules.
   useEffect(()=>{
     if(!open||typeof window==='undefined'||historyEntry.current)return;
-    window.history.pushState(withModalEntry(readState(window.history),historyToken),'');
-    historyEntry.current=true;
+    return whenHistoryRests(()=>{
+      window.history.pushState(withModalEntry(readState(window.history),historyToken),'');
+      historyEntry.current=true;
+    });
   },[historyToken,open]);
 
   // Kept separate from the push so a dirty or protected change re-subscribes
@@ -233,20 +235,21 @@ export function Modal({
     return()=>window.removeEventListener('popstate',onPopState);
   },[dirty,historyToken,open,preventDismiss]);
 
-  useEffect(()=>{
+  // A layout effect runs before any effect of a dialog that opens in the same update, so that one waits for this entry to leave.
+  useLayoutEffect(()=>{
     if(open||typeof window==='undefined'||!historyEntry.current)return;
     historyEntry.current=false;
-    if(!onLeftRef.current){window.history.back();return;}
-    return afterHistoryBack(()=>onLeftRef.current?.());
+    stepBack();
+    return whenHistoryRests(()=>onLeftRef.current?.());
   },[open]);
 
   // A dialog unmounted while open (rendered behind a condition) never runs its
-  // close path. Remove its entry so a later Back does not land on it.
+  // close path. Remove its entry so a later Back does not land on it. A guard of its
+  // own above that entry leaves in the same update, one step for each.
   useEffect(()=>()=>{
     if(typeof window==='undefined'||!historyEntry.current)return;
     historyEntry.current=false;
-    const state=readState(window.history);
-    if(state[MODAL_KEY]===historyToken&&!(GUARD_KEY in state))window.history.back();
+    if(modalStack(readState(window.history)).includes(historyToken))stepBack();
   },[historyToken]);
 
   const onKeyDown=(event:React.KeyboardEvent<HTMLDialogElement>)=>{
