@@ -26,12 +26,13 @@
   html[data-keyboard='open'] .main-content{padding-bottom:16px}
 }
 
-/* Brief messages share one look, wherever they stand: thumb height, a quiet card, one way back. */
+/* Brief messages share one look, wherever they stand: a quiet card, one way back, and a swipe to be rid of it. */
 .toast-card{
   display:flex;align-items:center;gap:12px;min-height:var(--touch-target);
   padding:10px 12px;border:1px solid var(--border);border-radius:14px;
-  background:var(--card);color:var(--foreground);box-shadow:var(--shadow);
+  background:var(--card);color:var(--foreground);box-shadow:var(--shadow-raised);
   font-size:var(--text-md);line-height:1.5;
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;
 }
 .toast-card-icon{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border-radius:10px;background:var(--primary-tint);color:var(--primary-ink)}
 .toast-card-message{
@@ -43,16 +44,21 @@
 @media (hover:hover) and (pointer:fine){
   .toast-card-dismiss:hover{color:var(--foreground);background:var(--muted)}
 }
-/* The page's own message: above the bottom navigation on compact and medium layouts, and swiped away sideways. */
-.undo-toast{
-  position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:150;
-  width:min(460px,calc(100vw - 32px));
-  touch-action:pan-y;
-  user-select:none;-webkit-user-select:none;
-}
+/* The page's own message, at the foot of a wide window. */
+.undo-toast{position:fixed;inset:auto 0 24px;z-index:150;width:min(460px,calc(100vw - 32px));margin-inline:auto}
+/* On phones and tablets it comes in under the top bar, clear of the thumb, the navigation and the selection bar. */
+@keyframes toastIn{from{opacity:0;transform:translateY(-12px)}}
 @media (max-width:1023px){
-  .undo-toast{bottom:calc(84px + env(safe-area-inset-bottom))}
-  html[data-keyboard='open'] .undo-toast{bottom:12px}
+  .toast-card{touch-action:none;animation:toastIn var(--motion-panel) var(--motion-ease)}
+  .undo-toast{inset-block:calc(env(safe-area-inset-top) + var(--topbar-height) + 8px) auto}
+}
+@media (min-width:640px) and (max-width:1023px){
+  .undo-toast{inset-inline-start:88px}
+}
+/* The words need the room of the mark, so a long name takes fewer lines and less of the page. */
+@media (max-width:639px){
+  .toast-card{padding-inline:16px 6px}
+  .toast-card-icon{display:none}
 }
 
 /* Diary cards: hold selects or drags; there is no sideways swipe. */

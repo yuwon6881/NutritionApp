@@ -1,18 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { UNDO_WINDOW_MS } from '../../lib/heldMutations';
-import {
-  calculateSwipeOpacity,
-  calculateSwipeOutcome,
-  classifyGestureAxis,
-  formatToastMessage,
-  MAX_TOAST_MESSAGE_LENGTH,
-} from '../../lib/toastSwipe';
-import { useReducedMotion } from './Motion';
+import { formatToastMessage, MAX_TOAST_MESSAGE_LENGTH } from '../../lib/toastSwipe';
 import { ToastCard } from './ToastCard';
+import { useToastSwipe } from './useToastSwipe';
 
 /**
- * One undo notice at a time, announced politely and placed above the bottom
- * navigation. It closes when its window ends or when swiped/dismissed; a newer
+ * One undo notice at a time, announced politely and placed under the top bar
+ * on phones and tablets, at the foot of a wide window. It closes when its window ends or when swiped/dismissed; a newer
  * notice replaces an older one, whose operation then simply completes.
  */
 interface UndoNotice {
@@ -88,33 +82,21 @@ export function UndoToastHost() {
   const [notice, setNotice] = useState<UndoNotice | null>(current);
   const [result, setResult] = useState('');
   const toastRef = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
-
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    startTime: number;
-    toastWidth: number;
-    axis: 'pending' | 'horizontal' | 'vertical';
-  } | null>(null);
-  /** The glide back to its place after a short drag; a finger that returns takes over from it. */
-  const settling = useRef<Animation | null>(null);
-
   const dismiss = useCallback(() => {
     dismissToast();
   }, []);
+  const { isHeld, handlers } = useToastSwipe({ card: toastRef, shown: notice?.id ?? result, onDismiss: dismiss });
 
   /** Runs once the time is up and no finger rests on the notice, so a touch at that moment only delays its end. */
   const whenReleased = useCallback((run: () => void, delay: number) => {
     let timer = 0;
     const check = () => {
-      if (dragRef.current === null) run();
+      if (!isHeld()) run();
       else timer = window.setTimeout(check, HELD_RECHECK_MS);
     };
     timer = window.setTimeout(check, delay);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [isHeld]);
 
   useEffect(() => {
     listeners.add(setNotice);
@@ -142,15 +124,6 @@ export function UndoToastHost() {
   }, [result, whenReleased]);
 
   useEffect(() => {
-    const node = toastRef.current;
-    if (node) {
-      node.style.removeProperty('transform');
-      node.style.removeProperty('opacity');
-    }
-    dragRef.current = null;
-  }, [notice?.id, result]);
-
-  useEffect(() => {
     if (!notice && !result) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -176,142 +149,6 @@ export function UndoToastHost() {
     }
   };
 
-  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    if ((e.target as HTMLElement).closest('button')) return;
-    const node = toastRef.current;
-    if (!node) return;
-    settling.current?.cancel();
-    settling.current = null;
-    if (typeof node.setPointerCapture === 'function') {
-      try {
-        node.setPointerCapture(e.pointerId);
-      } catch {
-        // Pointer capture may fail in synthetic test environments.
-      }
-    }
-    dragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      startTime: Date.now(),
-      toastWidth: node.offsetWidth || 320,
-      axis: 'pending',
-    };
-  };
-
-  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    const dx = e.clientX - drag.startX;
-    const dy = e.clientY - drag.startY;
-
-    if (drag.axis === 'pending') {
-      const axis = classifyGestureAxis(dx, dy);
-      if (axis === 'pending') return;
-      if (axis === 'vertical') {
-        if (
-          typeof e.currentTarget.hasPointerCapture === 'function' &&
-          e.currentTarget.hasPointerCapture(e.pointerId)
-        ) {
-          try {
-            e.currentTarget.releasePointerCapture(e.pointerId);
-          } catch {
-            // ignore
-          }
-        }
-        dragRef.current = null;
-        return;
-      }
-      drag.axis = 'horizontal';
-    }
-
-    if (drag.axis !== 'horizontal') return;
-
-    const node = toastRef.current;
-    if (!node) return;
-    const opacity = calculateSwipeOpacity(dx, drag.toastWidth);
-    node.style.transform = `translate(calc(-50% + ${dx}px), 0)`;
-    node.style.opacity = `${opacity}`;
-  };
-
-  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-    if (
-      typeof e.currentTarget.hasPointerCapture === 'function' &&
-      e.currentTarget.hasPointerCapture(e.pointerId)
-    ) {
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {
-        // ignore
-      }
-    }
-    const node = toastRef.current;
-    if (!node) return;
-
-    if (drag.axis !== 'horizontal') {
-      node.style.removeProperty('transform');
-      node.style.removeProperty('opacity');
-      return;
-    }
-
-    const dx = e.clientX - drag.startX;
-    const dt = Date.now() - drag.startTime;
-    const outcome = calculateSwipeOutcome(dx, dt, drag.toastWidth);
-
-    if (outcome === 'dismiss-left' || outcome === 'dismiss-right') {
-      if (reduced || typeof node.animate !== 'function') {
-        dismiss();
-        return;
-      }
-      const direction = outcome === 'dismiss-right' ? 1 : -1;
-      const exitDistance = drag.toastWidth + 80;
-      const leaving = current?.id;
-      let finished = false;
-      const finish = () => {
-        if (finished) return;
-        finished = true;
-        if (current?.id === leaving) dismiss();
-        // A notice that arrived meanwhile took this one's place, and stays.
-        else anim.cancel();
-      };
-      const anim = node.animate([
-        { transform: node.style.transform || 'translate(-50%, 0)', opacity: node.style.opacity || '1' },
-        { transform: `translate(calc(-50% + ${direction * exitDistance}px), 0)`, opacity: '0' }
-      ], {
-        duration: 160,
-        easing: 'cubic-bezier(.2,.8,.2,1)',
-        fill: 'forwards'
-      });
-      anim.onfinish = finish;
-      window.setTimeout(finish, 200);
-    } else {
-      const from = { transform: node.style.transform || 'translate(-50%, 0)', opacity: node.style.opacity || '1' };
-      node.style.removeProperty('transform');
-      node.style.removeProperty('opacity');
-      if (reduced || typeof node.animate !== 'function') return;
-      // Without a fill: an animation that holds its last frame would outrank the next drag.
-      settling.current = node.animate([from, { transform: 'translate(-50%, 0)', opacity: '1' }], {
-        duration: 160,
-        easing: 'cubic-bezier(.2,.8,.2,1)'
-      });
-    }
-  };
-
-  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-    const node = toastRef.current;
-    if (node) {
-      node.style.removeProperty('transform');
-      node.style.removeProperty('opacity');
-    }
-  };
-
   if (!notice && !result) return null;
 
   const action = notice?.action;
@@ -323,10 +160,7 @@ export function UndoToastHost() {
       onUndo={notice?.onUndo && (() => void undo())}
       action={action && { label: action.label, run: () => { dismiss(); action.run(); } }}
       onDismiss={dismiss}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
+      {...handlers}
     />
   );
 }

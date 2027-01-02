@@ -18,7 +18,7 @@ export function ToastCard({ message, onUndo, action, onDismiss, className = '', 
       <span className="toast-card-message" title={message.length > MAX_TOAST_MESSAGE_LENGTH ? message : undefined}>
         {formatToastMessage(message)}
       </span>
-      {onUndo && <Button variant="secondary" size="sm" onClick={onUndo}><Undo2 size={16} aria-hidden="true"/>Undo</Button>}
+      {onUndo && <Button variant="secondary" size="sm" className="toast-card-undo" onClick={onUndo}><Undo2 size={16} aria-hidden="true"/>Undo</Button>}
       {action && <Button variant="secondary" size="sm" onClick={action.run}>{action.label}</Button>}
       <Button variant="tertiary" size="icon" aria-label="Dismiss notice" className="toast-card-dismiss" onClick={onDismiss}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

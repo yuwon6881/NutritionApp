@@ -110,8 +110,20 @@
 .dialog-toolbar.food-entry-shortcuts { display: flex; justify-content: flex-end; gap: 4px; width: auto; margin: 4px -8px 0; }
 .dialog-toolbar.food-entry-shortcuts + .saved-filter-segments { margin-top: 8px; }
 .dialog-toolbar.food-entry-shortcuts > .button { width: auto; min-height: 44px; gap: 6px; padding-inline: 12px; color: var(--primary-ink); font-size: var(--text-md); font-weight: 600; }
-/* What "+" just added, with the way back. It stays above the end of the list while that scrolls. */
-.batch-added { position: sticky; z-index: 3; bottom: 0; margin-top: 12px; animation: logFoodRise var(--motion-panel) var(--motion-ease) both; }
+/* What "+" just added, with the way back: last in the step on a wide window, where it stays above the end of the list while
+   that scrolls. Below that it lies under the dialog's header without taking room, over the ways in, so the batch, Close and
+   the search field stay free. */
+.dialog-toast { position: sticky; z-index: 3; }
+@media (min-width: 1024px) {
+  .dialog-toast { bottom: 0; order: 1; margin-top: 12px; }
+  .batch-added { animation: logFoodRise var(--motion-panel) var(--motion-ease) both; }
+}
+@media (max-width: 1023px) {
+  .dialog-toast { top: 8px; flex: none; height: 0; }
+  .batch-added { position: absolute; inset: 0 0 auto; }
+  /* Two lines of a long name keep it clear of the field. Its whole name is on the row that was pressed. */
+  .batch-added:has(.toast-card-undo) .toast-card-message { -webkit-line-clamp: 2; line-clamp: 2; }
+}
 /* A search that found nothing says so close under its field, so the way on stays above an open keyboard. */
 .empty-state.food-no-match { padding: 18px 12px 12px; }
 @media (prefers-reduced-motion: no-preference) { .empty-state.food-no-match { animation: arrive var(--motion-panel) ease-out; } }

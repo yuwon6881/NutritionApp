@@ -33,7 +33,7 @@ import {useFoodStepFocus} from './useFoodStepFocus';
 import {useAddToBatch} from './useAddToBatch';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {showUndo} from './ui/UndoToast';
-import {ToastCard} from './ui/ToastCard';
+import {DialogToast} from './ui/DialogToast';
 import {UNDO_WINDOW_MS} from '../lib/heldMutations';
 import {useNotice} from './ui/useNotice';
 import {useOnlineStatus} from './ui/useOnlineStatus';
@@ -398,6 +398,7 @@ export function LogFood({
   const handEntry=selectionPurpose==='log'&&!editing;
 
   const selection=<div ref={selectionRef} className="dialog-step food-selection">
+    {actionError?<DialogToast message={actionError} onDismiss={()=>setActionError('')}/>:quickBatch.added&&<DialogToast message={`Added ${quickBatch.added.name}`} onUndo={()=>void quickBatch.undo()} onDismiss={quickBatch.dismiss}/>}
     {selectionPurpose==='recipe'&&<ModalBack label="Back to recipe" onClick={cancelRecipeIngredient}/>}
     <SegmentedControl<'search'|'saved'|'barcode'|'ai'> layout="equal" className="section-segments food-methods" label="Food logging method" value={tab} options={[
       {value:'search',label:<><Search size={16}/><span>Search</span></>,ariaLabel:'Search'},
@@ -456,7 +457,6 @@ export function LogFood({
       onBackToBarcode={leaveBarcodeLabel}
     />}
     </MotionPanel>
-    {actionError?<ToastCard className="batch-added" message={actionError} onDismiss={()=>setActionError('')}/>:quickBatch.added&&<ToastCard className="batch-added" message={`Added ${quickBatch.added.name}`} onUndo={()=>void quickBatch.undo()} onDismiss={quickBatch.dismiss}/>}
   </div>;
 
   const child=step==='batch'

@@ -4,6 +4,7 @@ import {
   calculateSwipeOutcome,
   classifyGestureAxis,
   formatToastMessage,
+  leavesUpwards,
   MAX_TOAST_MESSAGE_LENGTH,
 } from './toastSwipe';
 
@@ -100,5 +101,18 @@ describe('classifyGestureAxis', () => {
   it('locks vertical when vertical movement dominates', () => {
     expect(classifyGestureAxis(4, 18)).toBe('vertical');
     expect(classifyGestureAxis(-5, -25)).toBe('vertical');
+  });
+});
+
+describe('leavesUpwards', () => {
+  it('takes a slow push past the threshold, or a short flick', () => {
+    expect(leavesUpwards(-28, 900)).toBe(true);
+    expect(leavesUpwards(-14, 200)).toBe(true);
+  });
+
+  it('settles back after a short slow push, and never leaves downwards', () => {
+    expect(leavesUpwards(-20, 900)).toBe(false);
+    expect(leavesUpwards(-10, 100)).toBe(false);
+    expect(leavesUpwards(80, 100)).toBe(false);
   });
 });

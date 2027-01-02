@@ -6,6 +6,8 @@ export const MAX_TOAST_MESSAGE_LENGTH = 140;
 export const TOAST_SWIPE_THRESHOLD_PX = 60;
 export const TOAST_FLICK_THRESHOLD_PX = 30;
 export const TOAST_FLICK_MAX_TIME_MS = 280;
+export const TOAST_LIFT_THRESHOLD_PX = 28;
+export const TOAST_LIFT_FLICK_PX = 14;
 
 /**
  * Truncate long toast messages with an ellipsis so long names or copy don't blow up the toast.
@@ -35,12 +37,17 @@ export function calculateSwipeOutcome(
   return 'settle';
 }
 
+/** Whether a message at the top edge, pushed up by `dy`, leaves or settles back. The way up is short, so less is asked of it. */
+export function leavesUpwards(dy: number, dt: number): boolean {
+  return dy <= -TOAST_LIFT_THRESHOLD_PX || (dy <= -TOAST_LIFT_FLICK_PX && dt <= TOAST_FLICK_MAX_TIME_MS);
+}
+
 /**
- * Compute toast opacity during dragging so it fades as it is pulled away.
+ * Compute toast opacity during dragging so it fades as it is pulled away. `size` is the toast's own extent along the drag.
  */
-export function calculateSwipeOpacity(dx: number, width: number): number {
-  const safeWidth = Math.max(1, width);
-  const ratio = Math.abs(dx) / (safeWidth * 0.75);
+export function calculateSwipeOpacity(distance: number, size: number): number {
+  const safeSize = Math.max(1, size);
+  const ratio = Math.abs(distance) / (safeSize * 0.75);
   return Math.max(0.1, Math.min(1, 1 - ratio));
 }
 

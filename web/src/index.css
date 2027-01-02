@@ -252,8 +252,6 @@ summary{cursor:pointer}
 
 /* Inline status feedback, placed with the action it reports on. */
 .status-banner{margin:0 0 20px;padding:12px 16px;border-radius:13px;background:var(--card);border:1px solid var(--border);font-size:var(--text-sm);color:var(--foreground)}
-.pwa-update-notice{margin:0 0 16px}
-.pwa-update-notice .card-feedback{margin:0}
 
 /* Compact figure rows replace prose summaries. */
 .figure-inline{font-size:var(--text-xl);font-variant-numeric:tabular-nums}
@@ -1205,13 +1203,16 @@ html,body{min-height:100dvh;-webkit-text-size-adjust:100%;overscroll-behavior-x:
 /* Page section tabs (Progress, Coach) on wider windows: natural-width tabs on a hairline. */
 
 /* Shell: the signed-in account sits at the foot of the side navigation; the top bar carries the brand on phones only and otherwise just the activity indicator. */
+/* The bar's own height below the status bar, which brief messages keep clear of (touch.css). */
+:root{--topbar-height:32px}
+@media(max-width:639px){:root{--topbar-height:56px}}
 .topbar-brand,.sidebar-account{display:none}
 @media(max-width:639px){
   .topbar>.topbar-brand{display:inline-flex;align-items:center;gap:8px;margin-right:auto;font-size:var(--text-body);font-weight:650;letter-spacing:-.035em;text-transform:none;color:var(--ink-strong)}
   .topbar>.topbar-brand>span{font-size:inherit;letter-spacing:inherit}
 }
 @media(min-width:640px){
-  .topbar{min-height:32px;margin-bottom:0;border-bottom:0}
+  .topbar{min-height:var(--topbar-height);margin-bottom:0;border-bottom:0}
   .topbar .topbar-ai{display:none}
   .topbar .topbar-signout{display:none}
   .sidebar-account{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding:14px 0 4px;border-top:1px solid var(--border);min-width:0}
