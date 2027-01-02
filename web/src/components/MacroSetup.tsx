@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useId,useState} from 'react';
 import {Field} from './ui/Field';
 import type {MacroKey,MacroSplit} from '../lib/macros';
 import {adjustSplit,gramsFromSplit,macroEnergy,macroKeys,macroLabels,macroLimits,macroPresetId,macroPresets} from '../lib/macros';
@@ -36,6 +36,7 @@ export function MacroSetup({
   coachDefaultGrams?:MacroSplit;
   customSplit?:MacroSplit;
 }){
+  const presetsId=useId();
   const [gramDrafts,setGramDrafts]=useState<Partial<Record<MacroKey,string>>>({});
   const grams=gramsFromSplit(calories,split);
   const minGrams=(key:MacroKey)=>calories>0?Math.round(calories*macroLimits[key].min/100/macroEnergy[key]):0;
@@ -61,8 +62,8 @@ export function MacroSetup({
               className={`macro-preset-card ${isSelected?'selected':''}`}
               aria-label={preset.label}
               onClick={()=>onPreset(preset.id,preset.id==='auto'?null:preset.split)}
+              aria-describedby={`${presetsId}-${preset.id}`}
               aria-pressed={isSelected}
-              aria-checked={isSelected}
             >
               <div className="macro-preset-card-header">
                 <div className="macro-preset-title-row">
@@ -73,6 +74,8 @@ export function MacroSetup({
                   {isSelected&&<div className="macro-preset-radio-inner"/>}
                 </div>
               </div>
+              {/* Its name is the preset's own, so what it holds is said after it. */}
+              <span id={`${presetsId}-${preset.id}`} hidden>{[preset.id==='auto'?'Recommended':null,presetDescriptions[preset.id],macroKeys.map(key=>`${macroLabels[key]} ${targetSplit[key]}%, ${targetGrams[key]} g`).join('; ')].filter(Boolean).join('. ')}</span>
               {presetDescriptions[preset.id]&&<p className="macro-preset-desc">{presetDescriptions[preset.id]}</p>}
               <div className="macro-preset-bar" aria-hidden="true">
                 <div className="macro-bar-segment protein" style={{width:`${targetSplit.protein}%`}}/>

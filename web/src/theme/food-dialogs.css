@@ -9,7 +9,7 @@
 .food-modal .search-line .field input {
   border-radius: var(--radius-control);
   background: var(--muted);
-  border: 1.5px solid color-mix(in srgb, var(--control-border) 45%, transparent);
+  border: 1px solid var(--control-border);
   padding: 12px 20px;
   font-size: var(--text-body);
   transition: background-color var(--motion-control) ease, border-color var(--motion-control) ease, box-shadow var(--motion-control) ease;

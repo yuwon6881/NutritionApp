@@ -16,6 +16,7 @@ import {GoogleHealthSyncOptions} from './GoogleHealthSyncOptions';
 import {DataFlow} from './DataFlow';
 import {Activity, CheckCircle2, AlertTriangle, Clock, RefreshCw, Unlink} from 'lucide-react';
 import {CardFeedback} from './ui/CardFeedback';
+import {FormError} from './ui/FormError';
 import {Checkbox} from './ui/Checkbox';
 import {googleHealthRequiresBrowser,openGoogleHealthSettingsInBrowser} from '../lib/googleHealthBrowser';
 
@@ -35,6 +36,7 @@ export function GoogleHealthSettings() {
   const [connecting, setConnecting] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [disconnectError, setDisconnectError] = useState('');
   const [bannerNotice, setBannerNotice] = useState<BannerNotice | null>(null);
 
   const [requestDataSync, setRequestDataSync] = useState(true);
@@ -169,15 +171,21 @@ export function GoogleHealthSettings() {
     }
   };
 
+  const openDisconnect = () => {
+    setActionError('');
+    setDisconnectError('');
+    setDisconnectOpen(true);
+  };
+
   const handleConfirmDisconnect = async () => {
     setDisconnecting(true);
-    setActionError('');
+    setDisconnectError('');
     try {
       await disconnect();
       setDisconnectOpen(false);
       setBannerNotice({type: 'success', title: 'Google Health disconnected', message: 'Local step data deleted.'});
     } catch (ex) {
-      setActionError((ex as Error).message || 'Failed to disconnect Google Health');
+      setDisconnectError((ex as Error).message || 'Google Health could not be disconnected. Try again.');
     } finally {
       setDisconnecting(false);
     }
@@ -244,7 +252,7 @@ export function GoogleHealthSettings() {
             Connection expired. Reconnect to resume syncing.
           </p>
           <div className="actions">
-            <Button variant="tertiary" onClick={() => setDisconnectOpen(true)}>
+            <Button variant="tertiary" onClick={openDisconnect}>
               Disconnect
             </Button>
             <Button variant="primary" onClick={() => openDisclosure()}>
@@ -326,7 +334,7 @@ export function GoogleHealthSettings() {
               <RefreshCw size={15} className={loading ? 'spin' : ''} aria-hidden="true" />
               <span>{loading ? 'Updating…' : 'Sync now'}</span>
             </Button>
-            <Button variant="tertiary" onClick={() => setDisconnectOpen(true)}>
+            <Button variant="tertiary" onClick={openDisconnect}>
               <Unlink size={15} aria-hidden="true" />
               <span>Disconnect</span>
             </Button>
@@ -349,12 +357,14 @@ export function GoogleHealthSettings() {
       <Modal
         open={disconnectOpen}
         onClose={() => setDisconnectOpen(false)}
+        preventDismiss={disconnecting}
         title="Disconnect Google Health?"
         mark={<Unlink size={21}/>}
         description="Steps and sync data are deleted here. Copies in Google and imported weigh-ins stay."
         width="sm"
       >
         <div className="disconnect-dialog">
+          <FormError title="Still connected" message={disconnectError}/>
           <div className="modal-actions">
             <Button variant="tertiary" onClick={() => setDisconnectOpen(false)} disabled={disconnecting}>
               Keep connected

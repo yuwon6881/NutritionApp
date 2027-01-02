@@ -57,7 +57,8 @@ const KIB = 1024;
 // Long food lists drawn as they scroll, a food search that answers offline, and Back steps inside dialogs add 5 KiB to the offline allowance.
 // Pages prepared one at a time, and Body records saved before their upload, add 2 KiB to the offline allowance.
 // A chart that follows the finger and a date picker for a phone on its side add 1 KiB to the offline allowance.
-const budgets = { firstLoad: 470 * KIB, precache: 1452 * KIB };
+// Arrow keys in the calendar, answers spoken once, a six-step first setup and estimates in the top bar add 6 KiB to the offline allowance.
+const budgets = { firstLoad: 470 * KIB, precache: 1458 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

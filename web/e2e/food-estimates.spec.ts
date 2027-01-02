@@ -57,11 +57,18 @@ async function sendPhoto(page: Page, submitted: { length: number }, count: numbe
   await expect.poll(() => submitted.length).toBe(count);
 }
 
-const card = (page: Page) => page.getByRole('region', { name: 'Food estimates' });
+const bar = (page: Page) => page.locator('.topbar');
+const analyzing = (page: Page) => bar(page).getByRole('status').filter({ hasText: 'Analyzing' });
+const line = (page: Page) => bar(page).locator('.working-line');
+const spot = (page: Page, name: string) => bar(page).getByRole('button', { name, exact: true });
+/** Where the page starts under the bar. Nothing said in the bar may change it. */
+const pageTop = (page: Page) => page.evaluate(() => document.querySelector('.topbar')!.getBoundingClientRect().height + document.querySelector('[data-page-heading]')!.getBoundingClientRect().top + window.scrollY);
 
 test('two meals analyzed at once both reach the batch while the person is elsewhere, and neither is logged', async ({ page, context, request }) => {
   const scans = await stubScans(context);
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  const top = await pageTop(page);
   await openAnalyze(page);
   await sendPhoto(page, scans.submitted, 1);
   await page.getByRole('button', { name: 'Scan another', exact: true }).click();
@@ -72,28 +79,38 @@ test('two meals analyzed at once both reach the batch while the person is elsewh
 
   await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(card(page)).toContainText('Analyzing 2 scans');
+  await expect(analyzing(page)).toHaveText('Analyzing 2 scans');
+  await expect(line(page)).toBeVisible();
+  expect(await pageTop(page)).toBe(top);
 
   scans.finish(1, estimate('Laksa', 600));
   await expect(page.getByText('Laksa added to your batch · 600 kcal')).toBeVisible({ timeout: 45000 });
-  await expect(card(page)).toContainText('1 food ready to log');
-  await expect(card(page)).toContainText('Analyzing your food');
+  await expect(spot(page, 'Review 1 food')).toBeVisible();
+  // One is still running, which the line goes on showing and the status goes on saying.
+  await expect(line(page)).toBeVisible();
+  await expect(analyzing(page)).toHaveText('Analyzing');
+  expect(await pageTop(page)).toBe(top);
   scans.finish(0, estimate('Kaya toast', 300));
-  await expect(card(page)).toContainText('2 foods ready to log', { timeout: 45000 });
-  await expect(card(page)).not.toContainText('Analyzing');
+  await expect(spot(page, 'Review 2 foods')).toBeVisible({ timeout: 45000 });
+  await expect(line(page)).toHaveCount(0);
+  await expect(analyzing(page)).toHaveCount(0);
+  expect(await pageTop(page)).toBe(top);
 
-  await page.getByRole('button', { name: 'Food Log', exact: true }).click();
-  await expect(card(page)).toContainText('2 foods ready to log');
+  // It stays on every page until the foods are logged.
+  for (const name of ['Coach', 'Food Log']) {
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name, exact: true }).click();
+    await expect(spot(page, 'Review 2 foods')).toBeVisible();
+  }
   expect((await (await request.get('/api/state')).json()).entries).toHaveLength(0);
-  await card(page).getByRole('button', { name: 'Review batch' }).click();
+  await spot(page, 'Review 2 foods').click();
   await expect(page.getByRole('heading', { name: 'Batch (2 foods)' })).toBeVisible();
   await page.getByRole('button', { name: 'Log 2 foods', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.food-time-card').getByText('Laksa')).toBeVisible();
-  await expect(card(page)).toHaveCount(0);
+  await expect(page.locator('.scan-spot')).toHaveCount(0);
 });
 
-test('a label waits for its amount and a failed scan can be opened or dismissed', async ({ page, context }) => {
+test('a label waits for its amount, and a failed scan is opened and discarded', async ({ page, context }) => {
   const scans = await stubScans(context);
   await page.goto('/');
   await openAnalyze(page);
@@ -106,46 +123,80 @@ test('a label waits for its amount and a failed scan can be opened or dismissed'
   await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
 
   scans.fail(0, 'No food is visible in this photo.');
+  await expect(spot(page, 'Scan failed')).toBeVisible({ timeout: 45000 });
   scans.finish(1, estimate('Oat milk', 120));
-  await expect(card(page)).toContainText('Could not estimate meal', { timeout: 45000 });
-  await expect(card(page)).toContainText('No food is visible in this photo.');
-  await expect(card(page)).toContainText('Nutrition label ready', { timeout: 45000 });
-  await expect(card(page)).not.toContainText('ready to log');
+  // Two things to act on share the one place, and each has its line in a list.
+  await spot(page, '2 to review').click({ timeout: 45000 });
+  const list = page.getByRole('dialog', { name: 'Food to review' });
+  await expect(list.getByRole('button', { name: 'Review label', exact: true })).toBeVisible();
+  const failed = list.getByRole('button', { name: 'Scan failed', exact: true });
+  await expect(failed).toHaveAccessibleDescription('No food is visible in this photo.');
+  await failed.click();
 
-  await card(page).getByRole('button', { name: 'Dismiss' }).click();
-  await expect(card(page)).not.toContainText('Could not estimate meal');
-  await card(page).getByRole('button', { name: 'Review label' }).click();
+  const form = page.getByRole('dialog', { name: 'Photo or label' });
+  await expect(form.getByRole('alert')).toContainText('No food is visible in this photo.');
+  await form.getByRole('button', { name: 'Discard', exact: true }).click();
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await expect(form.getByAltText('Selected meal photo')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
+  await spot(page, 'Review label').click();
   await expect(page.getByRole('dialog').getByLabel('Food name', { exact: true })).toHaveValue('Oat milk');
 });
 
-test('the estimate cards fit every width in both themes', async ({ page, context }) => {
+test('the top bar keeps its height and its words at every width, and stays in view', async ({ page, context }) => {
   test.setTimeout(120000);
   const scans = await stubScans(context);
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  const widths = [320, 360, 390, 768, 1440];
+  const heights = new Map<number, number>();
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    heights.set(width, (await bar(page).boundingBox())!.height);
+  }
   await openAnalyze(page);
   await sendPhoto(page, scans.submitted, 1);
   await page.getByRole('button', { name: 'Scan another', exact: true }).click();
   await sendPhoto(page, scans.submitted, 2);
-  await page.getByRole('button', { name: 'Scan another', exact: true }).click();
-  await sendPhoto(page, scans.submitted, 3);
   await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
-  scans.finish(0, estimate('Grilled chicken rice with a long descriptive name and extra cucumber', 620));
-  scans.fail(1, 'No food is visible in this photo.');
-  await expect(card(page)).toContainText('Could not estimate meal', { timeout: 45000 });
-  await expect(card(page)).toContainText('1 food ready to log', { timeout: 45000 });
 
+  const fits = async (shown: ReturnType<typeof spot>, width: number) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    expect((await bar(page).boundingBox())!.height, `bar height at ${width}`).toBe(heights.get(width));
+    expect(await shown.evaluate(element => element.scrollWidth <= element.clientWidth), `whole words at ${width}`).toBe(true);
+    if (width < 640) {
+      const words = (await shown.boundingBox())!, ask = (await bar(page).getByRole('button', { name: 'Ask AI' }).boundingBox())!;
+      expect(words.x + words.width).toBeLessThanOrEqual(ask.x);
+      const brand = (await bar(page).locator('.topbar-brand').boundingBox())!;
+      expect(brand.x + brand.width).toBeLessThanOrEqual(words.x);
+    }
+  };
+  await expect(analyzing(page)).toHaveText('Analyzing 2 scans');
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    await fits(analyzing(page), width);
+  }
+
+  scans.finish(0, estimate('Grilled chicken rice with a long descriptive name and extra cucumber', 620));
+  await expect(spot(page, 'Review 1 food')).toBeVisible({ timeout: 45000 });
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
-    for (const width of [320, 390, 768, 1440]) {
+    for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-      if (width < 1024) for (const button of await card(page).getByRole('button').all())
-        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
-      await debugScreenshot(card(page), { path: test.info().outputPath(`cards-${colorScheme}-${width}.png`) });
+      await fits(spot(page, 'Review 1 food').locator('span'), width);
+      expect((await spot(page, 'Review 1 food').boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
+      await debugScreenshot(bar(page), { path: test.info().outputPath(`bar-${colorScheme}-${width}.png`) });
     }
   }
+  // On a phone the bar goes along as the page scrolls, with the line on its lower edge.
   await page.setViewportSize({ width: 390, height: 844 });
-  await card(page).getByRole('button', { name: 'Review batch' }).click();
+  await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  await expect(spot(page, 'Review 1 food')).toBeInViewport();
+  const edge = (await line(page).boundingBox())!, frame = (await bar(page).boundingBox())!;
+  expect(Math.abs(edge.y + edge.height - frame.y - frame.height)).toBeLessThanOrEqual(1);
+  expect(edge.width).toBeCloseTo(frame.width, 0);
+  await spot(page, 'Review 1 food').click();
   await expect(page.getByRole('heading', { name: 'Batch (1 food)' })).toBeVisible();
   await debugScreenshot(page, { path: test.info().outputPath('batch-390.png') });
 });

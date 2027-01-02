@@ -47,6 +47,7 @@ import {entryForEditing,lineForSearchResult,lineFromEntry} from '../lib/recentFo
 import {longDate,shortDate,today} from '../lib/format';
 import {hapticTick} from '../lib/haptics';
 import {useFoodScanAnalysis} from './useFoodScanAnalysis';
+import {dismissFoodScan} from '../lib/foodScanQueue';
 import './logfood.css';
 import './food-list.css';
 import {findSavedFood} from '../lib/savedFoods';
@@ -145,7 +146,7 @@ export function LogFood({
   const scan=useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore:saved=>{
     setPendingBarcode(saved?.pendingBarcode);
     if(saved){setTab('ai');return;}
-    // "Scan food or label" was the choice, so the camera is the next tap. A text handed over opens as the description it is.
+    // "Photo or label" was the choice, so the camera is the next tap. A text handed over opens as the description it is.
     if(initialAi&&!initialAiDescription)setMode('photo');
     if(initialAiDescription&&!appliedAiSeed.current){
       appliedAiSeed.current=true;
@@ -154,6 +155,8 @@ export function LogFood({
     }
   }});
   const {description,setDescription,mode,setMode,photo,setPhoto,scanDraft,scanDraftRef}=scan;
+  // A failed scan let go leaves the top bar too; the form empties once it is gone.
+  const discardScan=()=>{setError('');setPhoto(null);if(scanDraft?.status==='failed')void dismissFoodScan(accountId,scanDraft).catch(()=>{ /* It stays listed, so it can be tried again. */ });};
   useEffect(()=>{if(!open)appliedAiSeed.current=false;},[open]);
   const removeScanDraft=scan.remove;
   const setScanDraftStorageError=scan.setStorageError;
@@ -389,7 +392,7 @@ export function LogFood({
   };
   const chooseSaved=(food:Food)=>chooseForPurpose(foodToSearchResult(food));
 
-  const title=step==='batch'?`Batch (${basket.lines.length} ${basket.lines.length===1?'food':'foods'})`:step==='selection'?(selectionPurpose==='recipe'?'Choose ingredient':initialAi&&tab==='ai'?'Scan food or label':'Log food'):step==='quick'?'Quick add':step==='recipe'?'New recipe':editing?'Edit food':saveFood?'Save custom food':'Review food';
+  const title=step==='batch'?`Batch (${basket.lines.length} ${basket.lines.length===1?'food':'foods'})`:step==='selection'?(selectionPurpose==='recipe'?'Choose ingredient':initialAi&&tab==='ai'&&!(scan.ready&&mode==='description')?'Photo or label':'Log food'):step==='quick'?'Quick add':step==='recipe'?'New recipe':editing?'Edit food':saveFood?'Save custom food':'Review food';
   const descriptionText=step==='selection'?(date===today(store.state!.profile?.timeZone)?`Today · ${shortDate(date)}`:longDate(date)):undefined;
   const hasSavedScanReview=scan.hasSavedReview;
   const handEntry=selectionPurpose==='log'&&!editing;
@@ -444,7 +447,7 @@ export function LogFood({
       onModeChange={value=>{setError('');setMode(value);setPhoto(null);}}
       description={description} onDescriptionChange={value=>{if(error)setError('');setDescription(value);}} photo={photo}
       onPhotoFile={file=>void run(()=>analysis.prepare(()=>prepareImage(file)))}
-      onClearPhoto={()=>{setError('');setPhoto(null);}} hasSavedReview={hasSavedScanReview}
+      onClearPhoto={()=>{if(description.trim()){setError('');setPhoto(null);}else discardScan();}} onDiscard={discardScan} hasSavedReview={hasSavedScanReview}
       scanDraft={scanDraft} storageError={scan.storageError} error={error}
       onQuickAdd={selectionPurpose==='log'&&!editing&&!pendingBarcode?()=>{setError('');go('quick');}:undefined}
       onSubmit={()=>void run(analysis.analyze)}
