@@ -11,6 +11,8 @@
 .modal-width-md { width: min(100% - 32px, 600px); }
 .modal-width-lg { width: min(100% - 32px, 800px); }
 .modal-width-xl { width: min(100% - 32px, 980px); }
+/* While a dialog is open only the dialog moves: a drag on the dimmed area, or inside a dialog with nothing to scroll, leaves the page where it was. */
+html:has(dialog.modal-shell[open]) { overflow: hidden; }
 .modal-shell::backdrop { background: rgba(20, 18, 30, .44); }
 :root[data-theme=dark] .modal-shell::backdrop { background: rgba(0, 0, 0, .66); }
 /* A dialog over a dialog dims only the one beneath it a little further. */
