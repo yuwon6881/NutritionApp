@@ -55,8 +55,6 @@
    The whole ring presses it, so the circle answers a pointer anywhere on the ring. */
 .prompt-dial { --prompt: var(--energy); }
 .prompt-dial[data-prompt=goal] { --prompt: var(--success); }
-/* White on the light theme's own green would be too faint to read at this size. */
-:root:not([data-theme=dark]) .prompt-dial[data-prompt=goal] { --prompt: color-mix(in srgb, var(--success) 82%, var(--ink-strong)); }
 .prompt-dial .ring-fill { stroke: color-mix(in srgb, var(--prompt) 26%, transparent); stroke-dasharray: 1; }
 .prompt-action { transform-box: fill-box; transform-origin: center; transition: transform var(--motion-control) var(--motion-ease); }
 .prompt-dial .prompt-action > circle { fill: var(--prompt); stroke: none; transition: fill var(--motion-control) ease; }

@@ -39,7 +39,7 @@ h2{font-weight:var(--bold-row);letter-spacing:-.022em}
 
 
 /* Fields: soft filled wells that sharpen to the accent on focus. */
-input:not([type=checkbox]):not([type=range]),select,textarea{border-radius:var(--radius-control);background:var(--muted);border-color:color-mix(in srgb,var(--control-border) 55%,transparent);transition:border-color var(--motion-control) ease,background-color var(--motion-control) ease,box-shadow var(--motion-control) ease}
+input:not([type=checkbox]):not([type=range]),select,textarea{border-radius:var(--radius-control);background:var(--muted);border-color:var(--control-border);transition:border-color var(--motion-control) ease,background-color var(--motion-control) ease,box-shadow var(--motion-control) ease}
 input:not([type=checkbox]):not([type=range]):focus,input:not([type=checkbox]):not([type=range]):focus-visible,select:focus,select:focus-visible,textarea:focus,textarea:focus-visible{background:var(--card);border-color:var(--primary);outline:none;box-shadow:none}
 
 /* Segmented choices and tabs share this one look: a sunken well, and one lifted tile that slides to the choice. */
