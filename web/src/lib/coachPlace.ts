@@ -9,9 +9,18 @@ export function coachOpensAt({choosingNextGoal}:Pick<SavedProfile,'choosingNextG
   return choosingNextGoal?{tab:'plan',step:'goal'}:{tab:'targets',step:'body'};
 }
 
-/** The steps of a plan in order. A held weight has no pace, and only a custom macro split is adjusted. */
-export function planSteps(goal:ProfileDraft['goal'],customMacros:boolean):{id:StepKey;label:string}[]{
-  return [
+// Both start at recommended values, so a first plan is not asked about them: Review shows each as a line to change.
+const LEFT_TO_REVIEW:readonly StepKey[]=['macros','macro-adjustments','distribution'];
+
+/** True for what a first plan opens beside its steps rather than as one of them. */
+export const isBesideSetup=(step:StepKey)=>LEFT_TO_REVIEW.includes(step);
+
+/**
+ * The steps of a plan in order. A held weight has no pace, and only a custom macro split is adjusted. A first plan
+ * leaves macros and distribution to its review.
+ */
+export function planSteps(goal:ProfileDraft['goal'],customMacros:boolean,firstPlan=false):{id:StepKey;label:string}[]{
+  const steps:{id:StepKey;label:string}[]=[
     {id:'body',label:'Body'},
     {id:'activity',label:'Activity'},
     {id:'goal',label:'Goal'},
@@ -22,6 +31,7 @@ export function planSteps(goal:ProfileDraft['goal'],customMacros:boolean):{id:St
     {id:'distribution',label:'Distribution'},
     {id:'review',label:'Review'}
   ];
+  return firstPlan?steps.filter(step=>!isBesideSetup(step.id)):steps;
 }
 
 /**
