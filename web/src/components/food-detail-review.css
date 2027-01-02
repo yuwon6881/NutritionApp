@@ -21,7 +21,8 @@
 }
 
 .food-detail-loading .live-calorie-card {
-  display: grid;
+  display: flex;
+  justify-content: space-between;
   gap: 16px;
 }
 

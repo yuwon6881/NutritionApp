@@ -3,7 +3,7 @@ import {TriangleAlert,X} from 'lucide-react';
 import {Button} from './Button';
 import {GUARD_KEY,MODAL_KEY,modalStack,readState,withModalEntry} from '../../lib/appHistory';
 import {isEditable} from '../../lib/virtualKeyboard';
-import {ModalBackSlot,ModalMark,type ModalTone} from './modalParts';
+import {ModalBackSlot,ModalLeave,ModalMark,type ModalTone} from './modalParts';
 import {useModalSurface} from './useModalSurface';
 
 /** Matches the closing keyframes in dialogs.css. */
@@ -195,6 +195,7 @@ export function Modal({
   },[dirty,onClose]);
 
   requestCloseRef.current=requestClose;
+  const leaveStep=useCallback(()=>requestCloseRef.current('cancel'),[]);
   useModalSurface({surface,present,open,canDismiss:!dirty,onDismiss:preventDismiss||confirming?undefined:()=>requestClose('close')});
 
   // A standalone PWA still receives Android/browser back as a history event.
@@ -320,7 +321,7 @@ export function Modal({
           {headerActions&&<div className="modal-header-actions">{headerActions}</div>}
           {!hideCloseButton&&<Button data-modal-dismiss variant="tertiary" size="icon" className="modal-round-button" aria-label={closeLabel} onClick={()=>requestClose('close')}><X size={19} aria-hidden="true"/></Button>}
         </header>
-        <div className="modal-body"><ModalBackSlot.Provider value={backSlot}>{children}</ModalBackSlot.Provider></div>
+        <div className="modal-body"><ModalBackSlot.Provider value={backSlot}><ModalLeave.Provider value={leaveStep}>{children}</ModalLeave.Provider></ModalBackSlot.Provider></div>
       </div>
       {confirming&&<div ref={confirmation} className="modal-confirmation-layer">
         <div className="modal-confirmation" role="alertdialog" aria-modal="true" aria-labelledby={`${titleId}-confirm-title`} aria-describedby={`${titleId}-confirm-description`}>

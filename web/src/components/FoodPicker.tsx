@@ -1,15 +1,17 @@
-import {lazy,Suspense,useEffect,useRef,useState,type ReactNode} from 'react';
-import {Barcode, LoaderCircle} from 'lucide-react';
+import {lazy,Suspense,useEffect,useRef,useState,type ReactNode,type RefObject} from 'react';
+import {Barcode,CloudOff,LoaderCircle} from 'lucide-react';
 import type {EnergyUnit} from '../types';
-import {api,ApiError} from '../lib/api';
+import {ApiError} from '../lib/api';
 import {Button} from './ui/Button';
+import {CardFeedback} from './ui/CardFeedback';
 import {EmptyState} from './ui/EmptyState';
 import {Field} from './ui/Field';
 import {Form} from './ui/Form';
 import {BarcodeCamera} from './BarcodeCamera';
 import {CapturePrompt} from './CapturePrompt';
 import {Modal} from './ui/Modal';
-import {useSearchAsYouType,type SearchCache} from './useSearchAsYouType';
+import {typeaheadQuery,useSearchAsYouType,type SearchCache} from './useSearchAsYouType';
+import type {ListReach} from './ui/useGrowingList';
 import {nativeBarcodeScannerAvailable} from '../lib/barcode/nativeScannerAvailability';
 const NativeBarcodeScanner=lazy(()=>import('./NativeBarcodeScanner').then(module=>({default:module.NativeBarcodeScanner})));
 import {FoodSearchField} from './FoodSearchField';
@@ -27,18 +29,19 @@ export interface FoodPickerProps {
   setResults:(r:SearchResult[])=>void;
   busy:boolean;
   pending?:boolean;
+  /** Why the last search or barcode lookup gave no answer. */
   error:string;
   setError:(err:string)=>void;
+  online?:boolean;
   camera:boolean;
   setCamera:(v:boolean|((prev:boolean)=>boolean))=>void;
   onChoose:(food:SearchResult)=>void;
-  /** Optional account-aware lookup used for offline saved barcode mappings. */
-  lookup?:(tab:'search'|'barcode',value:string)=>Promise<SearchResult|SearchResult[]>;
+  /** Finds a barcode; the account's own saved mappings answer first, offline too. */
+  lookupBarcode:(code:string)=>Promise<SearchResult>;
   /** The search field label can name the selection purpose without duplicating the panel. */
   searchLabel?:string;
   /** Lets the owner expose recovery actions for a barcode miss/outage. */
   onBarcodeError?:(code:string,error:ApiError)=>void;
-  onSaveFood?:(food:SearchResult)=>void;
   isSaved?:(food:SearchResult)=>boolean;
   onToggleSave?:(food:SearchResult)=>void;
   /** The portion a food opens with and its "+" adds. */
@@ -51,6 +54,10 @@ export interface FoodPickerProps {
   energyUnit?:EnergyUnit;
   /** Search answers kept by the dialog, so coming back from a review spends no new call. */
   searchCache?:SearchCache;
+  /** How far down the results had been drawn, kept by the dialog while a food is reviewed. */
+  reach?:RefObject<ListReach|null>;
+  /** Foods logged before that the words name, shown after the results while the catalogue cannot answer. */
+  loggedBefore?:ReactNode;
   /** Ways to add a food without a search; they keep their place when a search finds nothing. */
   shortcuts?:ReactNode;
   /** Opens a blank food under the searched name, offered when a search finds nothing. */
@@ -67,13 +74,13 @@ export function FoodPicker({
   pending=busy,
   error,
   setError,
+  online=true,
   camera,
   setCamera,
   onChoose,
-  lookup:customLookup,
+  lookupBarcode,
   searchLabel='Search term',
   onBarcodeError,
-  onSaveFood: _onSaveFood,
   isSaved,
   onToggleSave,
   usualLine,
@@ -83,13 +90,16 @@ export function FoodPicker({
   step,
   energyUnit='kcal',
   searchCache,
+  reach,
+  loggedBefore,
   shortcuts,
   onAddByHand,
 }:FoodPickerProps){
   const requestId=useRef(0);
   useEffect(()=>{requestId.current++;return()=>{requestId.current++;};},[tab,step,open]);
-  const {search,searching:typeaheadSearching,foundNothing}=useSearchAsYouType({
+  const {search,searching:typeaheadSearching,foundNothing,settled}=useSearchAsYouType({
     enabled:tab==='search'&&open&&step==='selection',
+    online,
     query,
     onResults:found=>{setError('');setResults(found);},
     onError:setError,
@@ -104,8 +114,13 @@ export function FoodPicker({
   },[]);
   // Typing and the keyboard's search key both search, so either one shows the same indicator.
   const searching=tab==='search'&&(typeaheadSearching||busy);
+  const offline=tab==='search'&&!online&&typeaheadQuery(query)!==null;
+  const nothing=!searching&&!error&&results.length===0&&!loggedBefore;
   // A failed search keeps its own message, and the person's own foods can answer where the catalogue has none.
-  const noMatch=tab==='search'&&foundNothing&&!searching&&!error&&results.length===0?`No foods match ${quotedSearch(query)}`:'';
+  const noMatch=tab==='search'&&nothing&&(offline?settled:foundNothing)?`No ${offline?'saved foods':'foods'} match ${quotedSearch(query)}`:'';
+  const noMatchHint=offline?'You’re offline, so only the foods on this device were searched.':NO_MATCH_HINT;
+  // A barcode can take a few seconds to find, so its digits stay in sight and a second scan has to wait.
+  const lookingUp=tab==='barcode'&&pending;
   const scanning=tab==='barcode'&&camera&&open&&step==='selection';
   const detected=(code:string)=>{
     setCamera(false);
@@ -116,22 +131,21 @@ export function FoodPicker({
     setError(message);
     setCamera(false);
   };
-  const resolve=async(value:string)=>{
-    if(tab==='search')return search(value);
-    if(customLookup)return customLookup(tab,value);
-    return tab==='barcode'
-      ?await api<SearchResult>('/foods/barcode/'+encodeURIComponent(value))
-      :await api<SearchResult[]>('/foods/search?q='+encodeURIComponent(value));
-  };
   const lookup=(value:string)=>{
     const id=++requestId.current;
-    void run(async()=>{try{const valueResult=await resolve(value);const found=Array.isArray(valueResult)?valueResult:[valueResult];if(id===requestId.current)setResults(found);}catch(error){
-      if(id===requestId.current&&tab==='barcode'){
-        const problem=error instanceof ApiError?error:new ApiError('Barcode lookup unavailable. Scan the label or enter this food manually.',503);
-        if(([404,408,422,429].includes(problem.status)||problem.status>=500)&&onBarcodeError){onBarcodeError(value,problem);return;}
+    void run(async()=>{
+      try{
+        const answer=tab==='search'?await search(value):await lookupBarcode(value);
+        if(id===requestId.current)setResults(Array.isArray(answer)?answer:[answer]);
+      }catch(error){
+        if(id!==requestId.current)return;
+        if(tab==='barcode'){
+          const problem=error instanceof ApiError?error:new ApiError('Barcode lookup unavailable. Scan the label or enter this food manually.',503);
+          if(([404,408,422,429].includes(problem.status)||problem.status>=500)&&onBarcodeError){onBarcodeError(value,problem);return;}
+        }
+        throw error;
       }
-      if(id===requestId.current)throw error;
-    }});
+    });
   };
 
   const changeQuery=(next:string)=>{
@@ -147,7 +161,7 @@ export function FoodPicker({
     {/* The method tab already names this panel; the heading remains for screen-reader structure. */}
     <h3 className="food-search-heading sr-only">{tab==='barcode'?'Packaged food':'Food search'}</h3>
     {tab==='barcode'&&<div className="barcode-ask"><CapturePrompt icon={Barcode} title="Scan a barcode or QR code">
-      <Button type="button" variant="primary" aria-label={camera?'Stop barcode camera':'Scan barcode with camera'} onClick={()=>setCamera(value=>!value)}>{camera?'Stop':'Scan barcode'}</Button>
+      <Button type="button" variant="primary" aria-label={camera?'Stop barcode camera':'Scan barcode with camera'} disabled={lookingUp} onClick={()=>setCamera(value=>!value)}>{camera?'Stop':'Scan barcode'}</Button>
     </CapturePrompt></div>}
     <Form onSubmit={event=>{
       event.preventDefault();
@@ -155,20 +169,8 @@ export function FoodPicker({
       // On a touch phone the keyboard's Search key is the way to put the keyboard away and see the
       // results; a mouse-and-keyboard user keeps the field focused to refine the query.
       if(window.matchMedia?.('(pointer: coarse)').matches&&document.activeElement instanceof HTMLElement)document.activeElement.blur();
-      const id=++requestId.current;
-      void run(async()=>{
-        try{
-          const valueResult=await resolve(query);
-          const found=Array.isArray(valueResult)?valueResult:[valueResult];
-          if(id===requestId.current)setResults(found);
-        }catch(error){
-          if(id===requestId.current&&tab==='barcode'){
-            const problem=error instanceof ApiError?error:new ApiError('Barcode lookup unavailable. Scan the label or enter this food manually.',503);
-            if(([404,408,422,429].includes(problem.status)||problem.status>=500)&&onBarcodeError){onBarcodeError(query,problem);return;}
-          }
-          if(id===requestId.current)throw error;
-        }
-      });
+      // Offline there is nobody to ask, and the foods on this device are already listed.
+      if(tab==='barcode'||online)lookup(query);
     }}>
       <div className="search-line">
         {tab==='barcode'?<Field
@@ -215,12 +217,16 @@ export function FoodPicker({
       </div>
     </Modal>}
 
+    {lookingUp&&<p className="barcode-looking-up" role="status"><LoaderCircle size={18} aria-hidden="true"/>Looking up {query}…</p>}
+    {error&&<CardFeedback title={tab==='barcode'?'Barcode lookup failed':'Food lookup failed'} message={error}/>}
+    {offline&&(results.length>0||loggedBefore)&&<p className="food-search-offline" role="status"><CloudOff size={16} aria-hidden="true"/>You’re offline. These are the foods on this device.</p>}
     <p role="status" aria-live="polite" className="sr-only">
-      {!searching&&results.length>0?`${results.length} ${results.length===1?'result':'results'} found.`:noMatch&&`${noMatch}. ${NO_MATCH_HINT}`}
+      {!searching&&results.length>0?`${results.length} ${results.length===1?'result':'results'} found.`:noMatch&&`${noMatch}. ${noMatchHint}`}
     </p>
-    {results.length>0&&<FoodSearchResults results={results} energyUnit={energyUnit} usualLine={usualLine} isSaved={isSaved} onChoose={onChoose} onToggleSave={onToggleSave} onAdd={onAdd}/>}
+    {results.length>0&&<FoodSearchResults results={results} listKey={`${tab}|${query.trim().toLowerCase()}`} reach={reach} energyUnit={energyUnit} usualLine={usualLine} isSaved={isSaved} onChoose={onChoose} onToggleSave={onToggleSave} onAdd={onAdd}/>}
+    {loggedBefore}
     {shortcuts}
-    {noMatch&&<EmptyState announce={false} className="food-no-match" title={noMatch} description={NO_MATCH_HINT}
+    {noMatch&&<EmptyState announce={false} className="food-no-match" title={noMatch} description={noMatchHint}
       action={onAddByHand&&<Button variant="secondary" onClick={()=>onAddByHand(query.trim())}>Add it yourself</Button>}/>}
   </>;
 }

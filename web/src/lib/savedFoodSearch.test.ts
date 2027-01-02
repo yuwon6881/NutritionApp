@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import type {Food,FoodSearchResult} from '../types';
-import {savedFoodKind,savedFoodsMatching,withSavedFoods} from './savedFoodSearch';
+import type {Entry,Food,FoodSearchResult} from '../types';
+import {loggedFoodsMatching,savedFoodKind,savedFoodsMatching,withSavedFoods} from './savedFoodSearch';
 
 const base:Food={id:'f',name:'Oats',calories:100,protein:null,carbs:null,fat:null,fiber:null,servingGrams:100,favourite:false,source:'manual',ingredientsJson:'[]',portionsJson:'[]',cookedYieldGrams:null,revision:1,deleted:false};
 const custom:Food={...base,id:'custom',name:'Homemade Protein Bar'};
@@ -58,5 +58,39 @@ describe('saved foods in food search',()=>{
   it('returns the catalogue rows untouched when nothing saved matches',()=>{
     const results=[row('Rice','USDA FoodData Central')];
     expect(withSavedFoods(results,foods,'rice',true)).toEqual(results);
+  });
+});
+
+describe('a search the catalogue cannot answer',()=>{
+  const entry=(id:string,name:string,extra:Partial<Entry>={}):Entry=>({id,revision:1,deleted:false,date:'2027-01-01',time:'12:00',name,calories:300,protein:10,carbs:30,fat:8,fiber:2,source:'Open Food Facts',quantity:1,unit:'serving',portionLabel:null,portionGrams:null,...extra});
+  const now={date:'2027-01-02',minutes:720};
+  const named=(entries:Entry[],query:string,shown:{name:string}[]=[])=>loggedFoodsMatching(entries,query,now,shown).map(item=>item.id);
+
+  it('brings in starred catalogue foods, which the catalogue would have returned',()=>{
+    expect(withSavedFoods([],foods,'protein',true,true).map(result=>[result.name,result.saved])).toEqual([
+      ['Protein powder',undefined],['Homemade Protein Bar','custom'],['Protein Milk','custom'],['Protein Pancakes','recipe'],
+    ]);
+    expect(withSavedFoods([],foods,'protein',true).map(result=>result.name)).not.toContain('Protein powder');
+  });
+
+  it('finds foods logged before by the start of every word, once each and newest first',()=>{
+    const entries=[entry('old','Chicken rice',{date:'2026-12-20'}),entry('new','Chicken rice'),entry('soup','Chicken soup')];
+    expect(named(entries,'chick ri')).toEqual(['new']);
+    expect(new Set(named(entries,'chicken'))).toEqual(new Set(['new','soup']));
+    expect(named(entries,'rice noodles')).toEqual([]);
+    expect(named(entries,'ch')).toEqual([]);
+  });
+
+  it('leaves out foods already shown, deleted ones and estimates',()=>{
+    const entries=[entry('shown','Chicken rice'),entry('gone','Chicken pie',{deleted:true}),entry('guess','Chicken plate',{source:'AI estimate'}),entry('left','Chicken wings')];
+    expect(named(entries,'chicken',[{name:'chicken rice '}])).toEqual(['left']);
+  });
+});
+
+describe('rows of an unchanged food',()=>{
+  it('stay the same object from one letter to the next, so the list does not draw them again',()=>{
+    const first=withSavedFoods([],foods,'prot',true);
+    const second=withSavedFoods([],foods,'prote',true);
+    expect(second.every((result,index)=>result===first[index])).toBe(true);
   });
 });

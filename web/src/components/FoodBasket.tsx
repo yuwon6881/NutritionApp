@@ -20,7 +20,6 @@ import {hapticTick} from '../lib/haptics';
 import {useAsyncAction} from './ui/useAsyncAction';
 import {showUndo} from './ui/UndoToast';
 import {UNDO_WINDOW_MS} from '../lib/heldMutations';
-import {useBackLayer} from '../lib/useBackLayer';
 
 export interface FoodBasketProps {
   basket:FoodBasketHook;
@@ -34,6 +33,10 @@ export interface FoodBasketProps {
   onScanAnother?:()=>void;
   /** The AI request whose foods just arrived; heads the review until the dialog closes. */
   arrival?:AiArrival|null;
+  /** The food whose amount is being changed. The dialog holds it, because leaving the change is a step of its Back. */
+  editingKey:string|undefined;
+  onEditingChange:(key:string|undefined)=>void;
+  onDirtyChange:(dirty:boolean)=>void;
 }
 
 export function FoodBasket({
@@ -46,12 +49,14 @@ export function FoodBasket({
   onTimeChange,
   onScanAnother,
   arrival,
+  editingKey,
+  onEditingChange,
+  onDirtyChange,
 }:FoodBasketProps){
   const [time,setTime]=useState(initialTime??(()=>mealTime(store.state!.profile?.timeZone)));
   const {busy,run,pending:busyPending}=useAsyncAction();
   const [error,setError]=useState('');
   const [announcement,setAnnouncement]=useState('');
-  const [editingKey,setEditingKey]=useState<string>();
   const [confirmClear,setConfirmClear]=useState(false);
   const [actionsKey,setActionsKey]=useState<string>();
   const root=useRef<HTMLDivElement>(null);
@@ -64,8 +69,6 @@ export function FoodBasket({
     target.focus({preventScroll:true});
   },[editingKey]);
   const units=unitsFor(store.state!.settings);
-  // Back leaves the line editor for the batch it came from; the batch step layer sits beneath.
-  useBackLayer(editingKey!==undefined,()=>setEditingKey(undefined));
 
   const totals=basketTotals(basket.lines);
   const arrived=arrival&&basket.lines.some(line=>arrival.keys.includes(line.key))?arrival:null;
@@ -89,7 +92,8 @@ export function FoodBasket({
   };
 
   const editing=basket.lines.find(line=>line.key===editingKey);
-  if(editing)return <div ref={root}><FoodEditor initial={editing} title="Edit batch food" energyUnit={units.energy} onClose={()=>setEditingKey(undefined)} onSave={async data=>{await basket.replaceLine(editing.key,{...editing,...data,portions:parsePortions(data.portionsJson)});setEditingKey(undefined);}}/></div>;
+  const leaveEditing=()=>{onDirtyChange(false);onEditingChange(undefined);};
+  if(editing)return <div ref={root}><FoodEditor initial={editing} title="Edit batch food" energyUnit={units.energy} onClose={leaveEditing} asksBeforeBack onDirtyChange={onDirtyChange} onSave={async data=>{await basket.replaceLine(editing.key,{...editing,...data,portions:parsePortions(data.portionsJson)});leaveEditing();}}/></div>;
   return <div ref={root} className="dialog-step food-basket">
     {announcement&&<p role="status" className="sr-only">{announcement}</p>}
     {arrived&&<AiResultBanner arrival={arrived}/>}
@@ -127,7 +131,7 @@ export function FoodBasket({
         {!arrived&&basket.lines.some(line=>line.source==='AI estimate')&&<p className="muted food-basket-hint">Portions are estimates. Check them before logging.</p>}
 
         <div className="batch-food-list">
-          {basket.lines.map(line=><BatchFoodRow key={line.key} line={line} energyUnit={units.energy} open={actionsKey===line.key} onOpen={open=>setActionsKey(open?line.key:undefined)} onEdit={()=>{setActionsKey(undefined);setEditingKey(line.key);}} onRemove={()=>{void basket.removeLine(line.key).then(()=>{setActionsKey(undefined);setAnnouncement('Removed '+line.name+' from batch.');}).catch(()=>setActionsKey(undefined));}}/>)}
+          {basket.lines.map(line=><BatchFoodRow key={line.key} line={line} energyUnit={units.energy} open={actionsKey===line.key} onOpen={open=>setActionsKey(open?line.key:undefined)} onEdit={()=>{setActionsKey(undefined);onEditingChange(line.key);}} onRemove={()=>{void basket.removeLine(line.key).then(()=>{setActionsKey(undefined);setAnnouncement('Removed '+line.name+' from batch.');}).catch(()=>setActionsKey(undefined));}}/>)}
         </div>
         {/* After the foods it empties, on the far side from each food's own bin. */}
         {basket.lines.length>0&&<div className="batch-clear"><Button size="sm" variant="tertiary" onClick={()=>setConfirmClear(true)} disabled={busyPending}>Clear batch</Button></div>}

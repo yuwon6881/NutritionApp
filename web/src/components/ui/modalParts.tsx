@@ -7,12 +7,18 @@ import {PageBack} from './PageBack';
 /** The leading edge of the nearest dialog's header, or null outside a dialog. */
 export const ModalBackSlot=createContext<HTMLElement|null>(null);
 
+/** Leaves the step the nearest dialog is on, asking first when it holds unsaved values; null outside a dialog. */
+export const ModalLeave=createContext<(()=>void)|null>(null);
+
 /**
  * The way back from an inner step. Inside a dialog it sits in the header beside the title, so a step
- * spends no row of its own on it; elsewhere it is the same round button in place.
+ * spends no row of its own on it; elsewhere it is the same round button in place. A `guarded` one goes the way
+ * of the device's Back, so the dialog asks before it drops what was typed.
  */
-export function ModalBack({label='Back',onClick,autoFocus=false}:{label?:string;onClick:()=>void;autoFocus?:boolean}){
+export function ModalBack({label='Back',onClick:goBack,autoFocus=false,guarded=false}:{label?:string;onClick:()=>void;autoFocus?:boolean;guarded?:boolean}){
   const slot=useContext(ModalBackSlot);
+  const leave=useContext(ModalLeave);
+  const onClick=guarded&&leave?leave:goBack;
   if(slot)return createPortal(<Button type="button" variant="tertiary" size="icon" className="modal-round-button modal-back" data-modal-autofocus={autoFocus?'':undefined} aria-label={label} onClick={onClick}><ArrowLeft size={19} aria-hidden="true"/></Button>,slot);
   return <div className="editor-back-nav"><PageBack label={label} autoFocus={autoFocus} onClick={onClick}/></div>;
 }

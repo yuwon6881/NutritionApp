@@ -5,7 +5,7 @@ import {measureOf,mergePortions,parsePortions,serializePortions,validPortion} fr
 import type {FoodDraft} from '../components/FoodEditor';
 
 export function isRecipe(food:Food):boolean{
-  if(!food.ingredientsJson)return false;
+  if(!food.ingredientsJson||food.ingredientsJson==='[]')return false;
   try{
     const parsed=JSON.parse(food.ingredientsJson);
     return Array.isArray(parsed)&&parsed.length>0;

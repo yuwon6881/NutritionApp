@@ -1,22 +1,19 @@
-import {useMemo,type CSSProperties} from 'react';
-import {PencilLine,Plus,Star} from 'lucide-react';
+import {useMemo,type RefObject} from 'react';
+import {Plus} from 'lucide-react';
 import type {EnergyUnit,Entry,Food,FoodSearchResult} from '../types';
 import {savedFoodKind} from '../lib/savedFoodSearch';
 import {NO_MATCH_HINT} from '../lib/searchWords';
-import {foodToSearchResult} from '../lib/logFood';
 import type {UsualLine} from '../lib/recentFoods';
-import {displayEnergy,energyLabel} from '../lib/units';
-import {measureOf} from '../lib/portions';
 import {Button} from './ui/Button';
 import {EmptyState} from './ui/EmptyState';
 import {FoodSearchField} from './FoodSearchField';
 import {SegmentedControl} from './ui/SegmentedControl';
 import {SelectField} from './ui/Select';
 import {useWindowTier} from './ui/useWindowTier';
-import {FoodMacroSummary} from './FoodMacroSummary';
+import {useGrowingList,type ListReach} from './ui/useGrowingList';
+import {useStableCallback} from './ui/useStableCallback';
 import {RecentFoodCard} from './RecentFoodCard';
-import {AddFoodButton} from './AddFoodButton';
-import {LastPortionSummary} from './FoodSearchResults';
+import {SavedFoodRow} from './SavedFoodRow';
 import {TYPEAHEAD_MIN_LENGTH} from './useSearchAsYouType';
 
 export type SavedFilter='all'|'favourites'|'custom'|'recipes'|'recent';
@@ -50,6 +47,7 @@ export function LogFoodSavedFoods({
   onCustomFood,
   onNewRecipe,
   onSearchAll,
+  reach,
 }:{
   purpose:'log'|'recipe';
   query:string;
@@ -72,6 +70,8 @@ export function LogFoodSavedFoods({
   onNewRecipe:()=>void;
   /** Asks the food search for the same words. */
   onSearchAll:()=>void;
+  /** How far down the list had been drawn, kept by the dialog while a food is reviewed. */
+  reach?:RefObject<ListReach|null>;
 }){
   const logging=purpose==='log';
   const filters:{value:SavedFilter;label:string}[]=[
@@ -85,74 +85,45 @@ export function LogFoodSavedFoods({
 
   // The kind parses each food's ingredients; do it once per library rather than per use per render.
   const kinds=useMemo(()=>new Map(savedFoods.map(food=>[food.id,savedFoodKind(food)])),[savedFoods]);
-  const usual=useMemo(()=>new Map(savedFoods.map(food=>[food.id,usualLine(foodToSearchResult(food))])),[savedFoods,usualLine]);
-  const recipes={has:(id:string)=>kinds.get(id)==='recipe'};
+  const choose=useStableCallback(onChoose);
+  const toggleFavourite=useStableCallback(onToggleFavourite);
+  const edit=useStableCallback(onEdit);
+  const add=useStableCallback(onAdd);
+  const pickRecent=useStableCallback(onPickRecent);
+  const addRecent=useStableCallback(onAddRecent);
 
   const words=query.trim().toLowerCase();
   const named=(food:{name:string})=>food.name.toLowerCase().includes(words);
   const foods=savedFoods.filter(food=>{
-    if(!logging&&recipes.has(food.id))return false;
+    if(!logging&&kinds.get(food.id)==='recipe')return false;
     if(!named(food))return false;
     if(filter==='favourites')return food.favourite;
     if(filter==='custom')return kinds.get(food.id)==='custom';
-    if(filter==='recipes')return recipes.has(food.id);
+    if(filter==='recipes')return kinds.get(food.id)==='recipe';
     return true;
   }).sort((a,b)=>Number(b.favourite)-Number(a.favourite));
   const recentGrid=(entries:Entry[])=><div className="recent-foods-grid">
-    {entries.map((entry,index)=><RecentFoodCard key={entry.id} index={index} entry={entry} energyUnit={energyUnit} onSelect={onPickRecent} onAdd={onAddRecent}/>)}
+    {entries.map((entry,index)=><RecentFoodCard key={entry.id} index={index} entry={entry} energyUnit={energyUnit} onSelect={pickRecent} onAdd={addRecent}/>)}
   </div>;
-  const foodRow=(food:Food,index:number)=><div
-    className="food-row interactive"
-    style={{'--i':Math.min(index,8)} as CSSProperties}
-    key={food.id}
-  >
-    {/* Covers the row so the whole card chooses the food; Favourite and Edit stay separate controls above it. */}
-    <Button presentation="plain" className="food-row-choose" aria-labelledby={`saved-${food.id}-name`} aria-describedby={`saved-${food.id}-summary`} onClick={()=>onChoose(food)}/>
-    <div className="food-description">
-      <div className="saved-food-title-row" id={`saved-${food.id}-name`}>
-        <strong>{food.name}</strong>
-        {recipes.has(food.id)&&<span className="food-badge recipe-badge">Recipe</span>}
-        {kinds.get(food.id)==='custom'&&<span className="food-badge recipe-badge">Custom</span>}
-      </div>
-      {usual.get(food.id)?.logged?<LastPortionSummary id={`saved-${food.id}-summary`} line={usual.get(food.id)!.line} energyUnit={energyUnit}/>:<div className="saved-food-meta" id={`saved-${food.id}-summary`}>
-        <span className="saved-food-energy">{displayEnergy(food.calories,energyUnit)} {energyLabel(energyUnit)} / 100 {measureOf(food)}</span>
-        {(food.protein!=null||food.carbs!=null||food.fat!=null)&&(
-          <FoodMacroSummary protein={food.protein} carbs={food.carbs} fat={food.fat}/>
-        )}
-      </div>}
-    </div>
-    <div className="food-row-actions">
-      <Button
-        variant="tertiary"
-        className={`food-row-star ${food.favourite?'starred':''}`}
-        aria-label={`${food.favourite?'Unfavourite':'Favourite'} ${food.name}`}
-        onClick={()=>onToggleFavourite(food)}
-      >
-        <Star size={18} fill={food.favourite?'currentColor':'none'}/>
-      </Button>
-      {logging&&<Button
-        variant="tertiary"
-        size="icon"
-        aria-label={`Edit ${food.name}`}
-        onClick={()=>onEdit(food)}
-      >
-        <PencilLine size={18} aria-hidden="true"/>
-      </Button>}
-      {logging&&<AddFoodButton name={food.name} onAdd={()=>onAdd(food)}/>}
-    </div>
-  </div>;
+  const foodRow=(food:Food,index:number)=><SavedFoodRow key={food.id} food={food} kind={kinds.get(food.id)} index={index} energyUnit={energyUnit}
+    usualLine={usualLine} onChoose={choose} onToggleFavourite={toggleFavourite} onEdit={logging?edit:undefined} onAdd={logging?add:undefined}/>;
   // The overview is split into labelled groups, favourites first, so a starred food is not buried in one long
   // list. A favourite shows only under Favourites; the rest fall under what they are.
   const sectioned=logging&&filter==='all'&&!words;
-  const favourites=sectioned?foods.filter(food=>food.favourite):[];
-  const rest=sectioned?foods.filter(food=>!food.favourite):[];
-  const customFoods=rest.filter(food=>kinds.get(food.id)==='custom');
-  const recipeFoods=rest.filter(food=>kinds.get(food.id)==='recipe');
-  const others=rest.filter(food=>kinds.get(food.id)==='provider');
-  const group=(id:string,title:string,count:number|null,items:Food[])=>items.length>0&&<section className="recent-foods-section" aria-labelledby={id} key={id}>
-    <div className="recent-foods-heading"><h4 id={id}>{title}{count!=null&&` (${count})`}</h4></div>
-    {items.map(foodRow)}
-  </section>;
+  const groups:{id:string;title:string;items:Food[]}[]=sectioned?[
+    {id:'favourite-foods-heading',title:'Favourites',items:foods.filter(food=>food.favourite)},
+    ...([['custom','Custom foods'],['recipe','Recipes'],['provider','Other saved foods']] as const).map(([kind,title])=>({
+      id:kind==='provider'?'saved-foods-heading':`${kind}-foods-heading`,title,items:foods.filter(food=>!food.favourite&&kinds.get(food.id)===kind),
+    })),
+  ]:[];
+  // A library of hundreds of foods is drawn as it is scrolled; the groups share one count, in reading order.
+  const {rows,end}=useGrowingList(foods.length,`${purpose}|${filter}|${words}`,reach);
+  let before=0;
+  const shownGroups=groups.map(group=>{
+    const items=group.items.slice(0,Math.max(0,rows-before));
+    before+=group.items.length;
+    return {...group,items};
+  });
 
   const recents=recentEntries.filter(named);
   const empty=EMPTY_LISTS[filter];
@@ -190,13 +161,12 @@ export function LogFoodSavedFoods({
         {foods.length===0
           ?nothingHere
           :sectioned
-          ?<>
-            {group('favourite-foods-heading','Favourites',null,favourites)}
-            {group('custom-foods-heading','Custom foods',null,customFoods)}
-            {group('recipe-foods-heading','Recipes',null,recipeFoods)}
-            {group('saved-foods-heading','Other saved foods',null,others)}
-          </>
-          :foods.map(foodRow)}
+          ?shownGroups.map(({id,title,items})=>items.length>0&&<section className="recent-foods-section" aria-labelledby={id} key={id}>
+            <div className="recent-foods-heading"><h4 id={id}>{title}</h4></div>
+            {items.map(foodRow)}
+          </section>)
+          :foods.slice(0,rows).map(foodRow)}
+        {end}
       </>}
   </>;
 }

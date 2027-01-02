@@ -54,7 +54,8 @@ const KIB = 1024;
 // Numeric input keystroke/paste guards and the responsive Log weight layout add 2 KiB to the offline allowance.
 // The Food Log now loads while the Dashboard is idle, and the page starts with one script instead of thirty-two: the first load fell from 519 to 456 KiB.
 // One shared look for field and dialog errors, with a plain sentence for each, adds 4 KiB to the offline allowance.
-const budgets = { firstLoad: 470 * KIB, precache: 1444 * KIB };
+// Long food lists drawn as they scroll, a food search that answers offline, and Back steps inside dialogs add 5 KiB to the offline allowance.
+const budgets = { firstLoad: 470 * KIB, precache: 1449 * KIB };
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const size = path => statSync(join(dist, path)).size;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
