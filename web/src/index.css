@@ -755,6 +755,20 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
   .custom-calendar-popover{width:min(352px,calc(100vw - 16px));padding:10px 8px}
   .calendar-day-btn{min-height:38px;aspect-ratio:1;font-size:var(--text-sm)}
 }
+/* A phone on its side: too short for the whole month under its heading, so the two stand side by side. */
+@media(max-height:479px){
+  .custom-calendar-popover{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+}
+@media(max-height:479px) and (min-width:560px){
+  .custom-calendar-popover{display:grid;grid-template:"heading weekdays" auto "heading days" 1fr "choice days" auto / 196px minmax(0,1fr);column-gap:16px;width:564px;max-width:calc(100vw - 24px)}
+  .calendar-header{grid-area:heading;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:8px;margin:0}
+  .calendar-header .calendar-title-controls{grid-column:1/-1;order:-1}
+  .calendar-header .calendar-nav-btn{width:100%}
+  .calendar-weekdays{grid-area:weekdays}
+  .calendar-grid{grid-area:days}
+  .calendar-footer{grid-area:choice;margin:0}
+  .calendar-day-btn{aspect-ratio:auto;min-height:clamp(36px,calc((100dvh - 92px) / 6),44px)}
+}
 
 /* Year and month are direct controls, so old dates do not require repeated arrow clicks. */
 .calendar-title-controls{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
