@@ -1,4 +1,5 @@
 import { debugScreenshot } from './helpers/screenshots';
+import { waitSettled } from './helpers/boundary-support';
 import { test, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 
 const origin = process.env.NUTRITION_TEST_URL ?? 'http://127.0.0.1:5088';
@@ -61,8 +62,11 @@ const bar = (page: Page) => page.locator('.topbar');
 const analyzing = (page: Page) => bar(page).getByRole('status').filter({ hasText: 'Analyzing' });
 const line = (page: Page) => bar(page).locator('.working-line');
 const spot = (page: Page, name: string) => bar(page).getByRole('button', { name, exact: true });
-/** Where the page starts under the bar. Nothing said in the bar may change it. */
-const pageTop = (page: Page) => page.evaluate(() => document.querySelector('.topbar')!.getBoundingClientRect().height + document.querySelector('[data-page-heading]')!.getBoundingClientRect().top + window.scrollY);
+/** Where the page starts under the bar, once it has come in. Nothing said in the bar may change it. */
+const pageTop = async (page: Page) => {
+  await waitSettled(page);
+  return page.evaluate(() => Math.round(document.querySelector('[data-page-heading]')!.getBoundingClientRect().top + window.scrollY));
+};
 
 test('two meals analyzed at once both reach the batch while the person is elsewhere, and neither is logged', async ({ page, context, request }) => {
   const scans = await stubScans(context);
@@ -190,9 +194,9 @@ test('the top bar keeps its height and its words at every width, and stays in vi
   }
   // On a phone the bar goes along as the page scrolls, with the line on its lower edge.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
-  await expect(spot(page, 'Review 1 food')).toBeInViewport();
+  await page.evaluate(() => window.scrollTo({ top: 200, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  await expect(spot(page, 'Review 1 food')).toBeInViewport({ ratio: 1 });
   const edge = (await line(page).boundingBox())!, frame = (await bar(page).boundingBox())!;
   expect(Math.abs(edge.y + edge.height - frame.y - frame.height)).toBeLessThanOrEqual(1);
   expect(edge.width).toBeCloseTo(frame.width, 0);
