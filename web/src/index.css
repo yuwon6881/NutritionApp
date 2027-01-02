@@ -1103,7 +1103,6 @@ input:read-only:not([type=checkbox]),input[readonly]{background:color-mix(in srg
 .google-health-weight-option .check-row>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
 .google-health-options-body .card-feedback{margin:12px 0 0;padding:12px}
 .integration-progress{margin:14px 0 0}
-.disconnect-dialog p{margin:0 0 16px;line-height:1.5;font-size:var(--text-md);color:var(--foreground)}
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 
