@@ -488,9 +488,10 @@ test('mobile scan shortcut supports food photos and label autofill before review
   await resolveMissingDays(page);
   await page.getByRole('button',{name:'Add entry',exact:true}).click();
   await page.getByRole('button',{name:'Scan food or label',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Log food',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Analyze',exact:true}).click();
+  // The camera is the next tap: the shortcut opens the meal photo and not another method.
+  await expect(page.getByRole('heading',{name:'Scan food or label',exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Analyze meal',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Take photo',exact:true})).toBeVisible();
   const modes:string[]=[];
   await page.route('**/api/scans',async route=>{
     const input=route.request().postDataJSON();modes.push(input.mode);

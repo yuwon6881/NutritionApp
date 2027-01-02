@@ -13,7 +13,7 @@ test('a label photo after an unknown barcode keeps Log food open',async({page})=
   await page.route('**/api/scans',route=>{const input=route.request().postDataJSON();return route.fulfill({json:{id:input.id,status:'complete',resultJson:JSON.stringify({foods:[{name:'Label yoghurt',quantity:100,unit:'g',calories:120,protein:6,carbs:15,fat:4,fiber:null,notes:'Per 100 g'}],questions:[],explanation:'Review.'})}});});
   await page.goto('/');
   await page.getByRole('button',{name:'Add entry',exact:true}).click();
-  await page.getByRole('button',{name:'Scan food or label',exact:true}).click();
+  await page.getByRole('button',{name:'Scan barcode',exact:true}).click();
   const logFood=page.getByRole('dialog',{name:'Log food',exact:true});
   await logFood.getByRole('button',{name:'Scan barcode with camera'}).click();
   const camera=page.getByRole('dialog',{name:'Scan barcode',exact:true});
@@ -61,7 +61,30 @@ test('a label photo after an unknown barcode keeps Log food open',async({page})=
   expect(remove.y-photo.y).toBeLessThan(8);
   for(const name of ['Remove photo','Retake','Replace','Add details'])expect((await logFood.getByRole('button',{name,exact:true}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-  // One Back still leaves Log food: the camera dialog left no entry behind.
+  // Back steps out of the label to its barcode, then leaves Log food: the camera dialog left no entry behind.
+  await page.goBack();
+  await expect(digits).toHaveValue('5012345678900');
   await page.goBack();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('Back from a label reading keeps the barcode it was read for',async({page})=>{
+  await page.route('**/api/foods/barcode/**',route=>route.fulfill({status:404,json:{title:'Not found'}}));
+  await page.route('**/api/scans',route=>{const input=route.request().postDataJSON();return route.fulfill({json:{id:input.id,status:'complete',resultJson:JSON.stringify({foods:[{name:'Label yoghurt',quantity:100,unit:'g',calories:120,protein:6,carbs:15,fat:4,fiber:null,notes:'Per 100 g'}],questions:[],explanation:'Review.'})}});});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Add entry',exact:true}).click();
+  await page.getByRole('button',{name:'Scan barcode',exact:true}).click();
+  const logFood=page.getByRole('dialog',{name:'Log food',exact:true});
+  await logFood.getByLabel('Barcode digits',{exact:true}).fill('5012345678917');
+  await logFood.getByLabel('Barcode digits',{exact:true}).press('Enter');
+  await expect(logFood.getByText('Barcode 5012345678917',{exact:true})).toBeVisible();
+  await logFood.locator('input[type="file"]').setInputFiles('public/icon-512.png');
+  await logFood.getByRole('button',{name:'Analyze label',exact:true}).click();
+  const review=page.getByRole('dialog',{name:'Save custom food',exact:true});
+  await expect(review.getByLabel('Food name',{exact:true})).toHaveValue('Label yoghurt');
+  await page.goBack();
+  await expect(logFood.getByText('Barcode 5012345678917',{exact:true})).toBeVisible();
+  await logFood.getByRole('button',{name:'Review saved analysis',exact:true}).click();
+  await expect(review.getByLabel('Food name',{exact:true})).toHaveValue('Label yoghurt');
+  await expect(review.getByLabel('Barcode (optional)',{exact:true})).toHaveValue('5012345678917');
 });

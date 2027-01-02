@@ -46,7 +46,7 @@ test.describe('quality of life workflows', () => {
 
     await page.getByRole('button', { name: 'Food Log', exact: true }).first().click();
     await expect(page.locator('.food-day-summary')).toBeVisible();
-    await expect(page.getByText('Afternoon shake')).toBeVisible();
+    await expect(page.getByText('Afternoon shake', { exact: true })).toBeVisible();
     await expect(page.locator('.food-day-nutrients')).toContainText(/\d+\s+g\s+(?:left|over)|On target/);
     await expect(page.locator('.food-day-status-text')).toContainText(/Fiber\s*8 g/);
   });

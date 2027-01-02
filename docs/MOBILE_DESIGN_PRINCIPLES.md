@@ -31,7 +31,7 @@ Phones are the primary surface. This document narrows `UI_UX_DESIGN_PRINCIPLES.m
 | Feature | Decision | Where |
 | --- | --- | --- |
 | Haptics (`lib/haptics.ts`) | **Used.** `selection` for tab changes, adding a recent food, barcode hits, card lift, swipe thresholds; `success` for a completed log or AI estimate; `warning` when a logging action fails. Native Haptics in Capacitor, `navigator.vibrate` in the PWA; silent under reduced motion or the Settings toggle. | Log food, diary, batch |
-| Hardware/predictive Back | **Used.** Back unwinds popover → step → selection → sheet → page via `useBackLayer`/`Modal` history. | Everywhere |
+| Hardware/predictive Back | **Used.** Back unwinds popover → step → selection → sheet → page via `useBackLayer`/`Modal` history, one visible thing at a time: copied foods before the selection they came from, a date step before its dialog. A step with changed values asks first, and its header arrow (`ModalBack guarded`) asks the same. | Everywhere |
 | ML Kit barcode scanner | **Used** in the Android app with the in-page camera as fallback. | Barcode tab |
 | Camera vs. gallery chooser | **Used.** Camera first, gallery one tap away. | AI photo/label |
 | Edge-to-edge, safe areas, themed status bar | **Used.** Sheets and sticky footers add `env(safe-area-inset-bottom)`. The sticky top bar keeps `env(safe-area-inset-top)` inside its own padding, never a negative margin, so it cannot cover the page heading. Native status bar dynamically matches the active theme: `#090A0C` (light icons) in dark, `#F6F6F9` (dark icons) in light. | Shell, sheets |
