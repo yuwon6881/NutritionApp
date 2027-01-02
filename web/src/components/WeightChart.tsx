@@ -69,7 +69,7 @@ export function WeightChart({series,weightUnit='kg',periodStart,periodEnd,view:f
   const held=lastTrend&&lastPlotted&&lastPlotted.date>lastTrend.date?[lastTrend,lastPlotted]:null;
   const scaleRuns=useMemo(()=>scaleLineRuns(series),[series]);
   const hasOutside=series.some(point=>point.outsideTrend);
-  const scrub=useChartScrub(positions,{tapToSelect:true,selectedIndex,onSelectIndex});
+  const scrub=useChartScrub(positions,{tapToSelect:viewport.scrollable,selectedIndex,onSelectIndex});
   const selectedDate=isoDay(start+scrub.index*DAY);
   const selected=pointsByDate.get(selectedDate);
   const interpolated=selected?.trendKg!=null&&!(held&&selectedDate>held[0].date)&&series.some(point=>point.date===selectedDate&&point.trendKg===null);

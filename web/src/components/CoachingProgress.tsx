@@ -39,7 +39,7 @@ export function CoachingProgress({store,points,rangeStart,rangeEnd}:{store:Nutri
   const low=ticks[0],high=ticks.at(-1)!;
   const axisY=(value:number)=>base-(value-low)/Math.max(1e-9,high-low)*(base-TOP);
   const y=(kcal:number)=>axisY(convert(kcal));
-  const scrub=useChartScrub(days.map((_,index)=>x(index)),{tapToSelect:true});
+  const scrub=useChartScrub(days.map((_,index)=>x(index)),{tapToSelect:viewport.scrollable});
   const selectedIndex=days.length?Math.min(scrub.index,days.length-1):-1;
   const selected:CoachingDay|undefined=days[selectedIndex];
   useRevealBar(viewport,Math.max(0,selectedIndex));

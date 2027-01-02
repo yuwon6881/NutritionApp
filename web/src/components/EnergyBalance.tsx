@@ -31,7 +31,7 @@ export function EnergyBalance({store,summary,error,view:fixedView,viewport:exter
   const stats=summary?.energy.statistics;
   const internalViewport=useBarViewport(rows.length);
   const viewport=externalViewport??internalViewport;
-  const scrub=useChartScrub(rows.map((_,index)=>viewport.slot*(index+.5)),{tapToSelect:true,selectedIndex,onSelectIndex});
+  const scrub=useChartScrub(rows.map((_,index)=>viewport.slot*(index+.5)),{tapToSelect:viewport.scrollable,selectedIndex,onSelectIndex});
   useRevealBar(viewport,scrub.index);
   const selected=rows[scrub.index];
   const readoutId=useId();

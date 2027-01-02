@@ -6,6 +6,8 @@
 .bar-chart-axis text,.bar-chart-plot text{fill:var(--muted-foreground);font-size:12px;font-variant-numeric:tabular-nums}
 .bar-chart-scroller{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;border-radius:8px}
 .bar-chart-scroller::-webkit-scrollbar{display:none}
+/* With the whole period in view there is nothing to scroll to, so a sideways finger reads along the chart instead. */
+.bar-chart-scroller.is-whole,.bar-chart-scroller.is-whole .bar-chart-plot{touch-action:pan-y}
 /* Faded edges say more bars wait off screen. Masks use alpha only, so no theme colour is involved. */
 .bar-chart-scroller.can-back{mask-image:linear-gradient(to right,transparent,black 12px)}
 .bar-chart-scroller.can-forward{mask-image:linear-gradient(to left,transparent,black 12px)}
