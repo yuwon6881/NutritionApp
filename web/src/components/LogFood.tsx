@@ -145,7 +145,7 @@ export function LogFood({
   const scan=useFoodScanDraft({open,accountId,date,pendingBarcode,onRestore:saved=>{
     setPendingBarcode(saved?.pendingBarcode);
     if(saved){setTab('ai');return;}
-    // "Scan food or label" was the choice, so the camera is the next tap. A text handed over opens as the description it is.
+    // "Photo or label" was the choice, so the camera is the next tap. A text handed over opens as the description it is.
     if(initialAi&&!initialAiDescription)setMode('photo');
     if(initialAiDescription&&!appliedAiSeed.current){
       appliedAiSeed.current=true;
@@ -389,7 +389,7 @@ export function LogFood({
   };
   const chooseSaved=(food:Food)=>chooseForPurpose(foodToSearchResult(food));
 
-  const title=step==='batch'?`Batch (${basket.lines.length} ${basket.lines.length===1?'food':'foods'})`:step==='selection'?(selectionPurpose==='recipe'?'Choose ingredient':initialAi&&tab==='ai'?'Scan food or label':'Log food'):step==='quick'?'Quick add':step==='recipe'?'New recipe':editing?'Edit food':saveFood?'Save custom food':'Review food';
+  const title=step==='batch'?`Batch (${basket.lines.length} ${basket.lines.length===1?'food':'foods'})`:step==='selection'?(selectionPurpose==='recipe'?'Choose ingredient':initialAi&&tab==='ai'?'Photo or label':'Log food'):step==='quick'?'Quick add':step==='recipe'?'New recipe':editing?'Edit food':saveFood?'Save custom food':'Review food';
   const descriptionText=step==='selection'?(date===today(store.state!.profile?.timeZone)?`Today · ${shortDate(date)}`:longDate(date)):undefined;
   const hasSavedScanReview=scan.hasSavedReview;
   const handEntry=selectionPurpose==='log'&&!editing;
